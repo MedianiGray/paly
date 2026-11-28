@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>B 树插位 · Pro Max</title>
+<meta name="description" content="一个页只装五个键，还得是有序的。新键从上面掉下来，你把它放到正确的缝里；页满了就得先分裂，把中间那个键提上去。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 14px 18px}
+  .incoming{text-align:center;margin-bottom:12px}
+  .incoming .k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim)}
+  .incoming .v{font-family:var(--mono);font-size:40px;line-height:1.1;color:var(--accent);letter-spacing:.04em}
+  .incoming .v.wait{color:var(--accent-2);font-size:15px;letter-spacing:.1em}
+
+  .parentbar{font-family:var(--mono);font-size:11px;color:var(--dim);margin:0 0 12px;text-align:center;min-height:16px}
+  .parentbar b{color:var(--accent-2)}
+
+  .page{display:flex;align-items:stretch;justify-content:center;gap:0;margin:0 auto}
+  .gap{width:34px;cursor:pointer;border-radius:6px;position:relative;flex:0 0 auto;
+    background:transparent;transition:background .1s}
+  .gap:hover{background:rgba(53,224,200,.14)}
+  .gap::after{content:"";position:absolute;inset:12px 50% 12px 50%;width:2px;background:#33414c;border-radius:2px;transition:background .1s}
+  .gap:hover::after{background:var(--accent)}
+  .gap::before{content:"+";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--mono);font-size:14px;color:#3a4854;line-height:1;transition:color .1s}
+  .gap:hover::before{color:var(--accent)}
+  .gap.bad{background:rgba(255,95,109,.18);animation:shk .22s}
+  .gap.ok{background:rgba(53,224,200,.2)}
+  .slot{flex:1 1 0;min-width:44px;height:74px;border:1px solid var(--line);border-radius:10px;
+    background:var(--panel-2);display:grid;place-items:center;margin:0 0;position:relative}
+  .slot .num{font-family:var(--mono);font-size:22px;color:var(--ink)}
+  .slot.filled{border-color:#24524c;background:#10211f}
+  .slot.filled .num{color:var(--accent)}
+  .slot.empty{border-style:dashed;opacity:.5}
+  .slot.hot{border-color:var(--accent)}
+  @keyframes shk{0%{transform:translateX(-4px)}50%{transform:translateX(4px)}100%{transform:none}}
+
+  .splitbar{margin-top:16px;text-align:center}
+  .btn{appearance:none;border:1px solid #4a3a1d;background:#1c1710;color:var(--accent-2);
+    border-radius:10px;padding:9px 18px;font-size:13.5px;cursor:pointer;font-family:inherit;letter-spacing:.06em}
+  .btn:disabled{opacity:.3;cursor:default}
+  .btn.ready{border-color:var(--accent-2);box-shadow:0 0 0 1px rgba(255,179,71,.3) inset}
+  .btn.go{border-color:#2e3b46;background:var(--panel-2);color:var(--ink)}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.9);
+    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:430px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.6}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn2{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn2:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+  @media (max-width:520px){.gap{width:22px} .slot{height:60px} .slot .num{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>B 树插位 <em>· split</em></h1>
+  <p class="goal"><b>目标</b>一个页只装五个键，而且必须一直有序。新键从上面掉下来，你把它放进正确的缝里（缝在格子和格子之间）。五个格子满了就不能再插，得先分裂：把中间那个键提到上层，页让出左半，再接着插。六十秒里插对和分裂赚到的分就是成绩，错满六次结束。</p>
+
+  <div class="bar">
+    <span class="chip">得分<b id="hScore">0</b></span>
+    <span class="chip">插入<b id="hIns">0</b></span>
+    <span class="chip warn">分裂<b id="hSplit">0</b></span>
+    <span class="chip warn">错<b id="hMiss">0</b></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage">
+    <div class="incoming">
+      <div class="k">待插入 · KEY</div>
+      <div class="v" id="keyV">—</div>
+    </div>
+    <div class="parentbar" id="parentBar"></div>
+    <div class="page" id="page"></div>
+    <div class="splitbar">
+      <button class="btn" id="splitBtn" type="button" disabled>分裂 · 把中间的提上去</button>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">SQLITE · IDLE</p>
+        <h2 class="ov-h" id="ovH">一个页，五个键</h2>
+        <p class="ov-p" id="ovP">缝在格子之间。放错就会破坏顺序，页就废了。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn2" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 得分</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：SQLite 的索引是 B 树，每个页只装固定个数的键，页里的键必须有序；页满了就把中间键提到父页、页一分为二。这是它唯一不能省的因果——数据量一大，不分裂就没有查询。</p>
+    <p><b>为什么这么玩</b>：只留两个动作：把键放进对的缝、页满了点分裂。前一个动作考你有没有看懂顺序，后一个动作考你有没有注意到“已经塞不下了”。第一版我让放错也能塞进去，只是扣分，结果玩家根本不知道错在哪；改成放错就丢掉这个键，页立刻看得出被谁弄坏了。</p>
+    <p><b>搬到别的题目</b>：凡是“有序 + 有容量上限 + 满了要分级”的东西都能照抄：书架排书、货架补货、值班表排班、索引目录、成绩排名表、代码里的有序数组扩容。骨架都是“找一个缝 + 到顶就分层”。</p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 6;
+  var CAP = 5;         // 一个页最多五个键
+  var KEEP = 2;        // 分裂后页留下左半几个
+
+  var BEST_KEY = 'paly.btree.best';
+  var RUNS_KEY = 'paly.btree.runs';
+  var SOUND_KEY = 'paly.btree.sound';
+
+  var pageEl = document.getElementById('page');
+  var parentBar = document.getElementById('parentBar');
+  var keyV = document.getElementById('keyV');
+  var splitBtn = document.getElementById('splitBtn');
+  var overlay = document.getElementById('overlay');
+  var startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'),
+      ovP = document.getElementById('ovP'), ovRank = document.getElementById('ovRank'),
+      ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hIns = document.getElementById('hIns'),
+      hSplit = document.getElementById('hSplit'), hMiss = document.getElementById('hMiss');
+  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
+  var soundBtn = document.getElementById('soundBtn');
+
+  var state = 'idle';
+  var keys = [];           // 当前页里的键，始终有序
+  var parents = [];        // 上提的键
+  var curKey = null;       // 待插入的键
+  var score = 0, ins = 0, splits = 0, miss = 0;
+  var t0 = 0, raf = 0;
+  var best = 0;
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxIns() { tone(640, 0.06, 'triangle', 0.055, 0, 760); }
+  function sfxBad() { tone(210, 0.17, 'sawtooth', 0.08, 0, 120); }
+  function sfxSplit() { tone(420, 0.1, 'triangle', 0.055); tone(640, 0.12, 'triangle', 0.05, 0.1); }
+  function sfxStart() { tone(500, 0.09, 'triangle', 0.05); tone(760, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(280, 0.3, 'sawtooth', 0.08); tone(170, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 分</span>' +
+        '<span>插入 ' + r.i + ' · 分裂 ' + r.s + ' · 错 ' + r.m + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 130) return 'GODLIKE';
+    if (n >= 110) return 'INVINCIBLE';
+    if (n >= 85) return 'STRONG';
+    if (n >= 60) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 键生成 ---------- */
+  function nextKey() {
+    var k, tries = 0;
+    do {
+      k = 1 + Math.floor(Math.random() * 98);
+      tries++;
+    } while (keys.indexOf(k) >= 0 && tries < 200);
+    return k;
+  }
+
+  function render() {
+    keyV.textContent = curKey === null ? '—' : String(curKey);
+    keyV.className = 'v' + (keys.length >= CAP ? ' wait' : '');
+    parentBar.innerHTML = parents.length
+      ? '父层 · 上提 ' + parents.length + ' 个 · 最近 <b>' + parents.slice(-5).join(' · ') + '</b>'
+      : '父层 · 还是空的';
+
+    var full = keys.length >= CAP;
+    splitBtn.disabled = !(full && curKey !== null);
+    splitBtn.className = 'btn' + (full && curKey !== null ? ' ready' : '');
+
+    pageEl.innerHTML = '';
+    for (var g = 0; g <= CAP; g++) {
+      var gap = document.createElement('div');
+      gap.className = 'gap';
+      if (g <= keys.length) {
+        (function (idx) { gap.addEventListener('click', function () { place(idx); }); })(g);
+      } else {
+        gap.style.pointerEvents = 'none';
+        gap.style.opacity = '.2';
+      }
+      pageEl.appendChild(gap);
+      if (g < CAP) {
+        var slot = document.createElement('div');
+        if (g < keys.length) {
+          slot.className = 'slot filled';
+          slot.innerHTML = '<div class="num">' + keys[g] + '</div>';
+        } else {
+          slot.className = 'slot empty';
+          slot.innerHTML = '<div class="num">·</div>';
+        }
+        pageEl.appendChild(slot);
+      }
+    }
+  }
+
+  function flashGap(idx, cls) {
+    var gaps = pageEl.querySelectorAll('.gap');
+    if (!gaps[idx]) return;
+    gaps[idx].classList.add(cls);
+    setTimeout(function () { if (gaps[idx]) gaps[idx].classList.remove(cls); }, 260);
+  }
+
+  function place(idx) {
+    if (state !== 'running' || curKey === null) return;
+    if (keys.length >= CAP) { // 满了必须分裂，插不进去
+      flashGap(idx, 'bad');
+      sfxBad();
+      miss += 1; hMiss.textContent = String(miss);
+      if (miss >= MAX_MISS) endGame(false);
+      return;
+    }
+    var ok = (idx === 0 || keys[idx - 1] < curKey) && (idx === keys.length || curKey < keys[idx]);
+    if (!ok) {
+      miss += 1; hMiss.textContent = String(miss);
+      sfxBad();
+      curKey = nextKey();          // 这个键放坏了，换一个
+      render();
+      flashGap(idx, 'bad');
+      if (miss >= MAX_MISS) { setTimeout(function(){ endGame(false); }, 260); return; }
+      return;
+    }
+    keys.splice(idx, 0, curKey);
+    ins += 1; score += 1;
+    hIns.textContent = String(ins); hScore.textContent = String(score);
+    sfxIns();
+    curKey = nextKey();
+    render();
+    flashGap(idx, 'ok');
+  }
+
+  function doSplit() {
+    if (state !== 'running') return;
+    if (keys.length < CAP || curKey === null) return;
+    var mid = Math.floor(keys.length / 2);        // 第 3 个（索引 2）上提
+    parents.push(keys[mid]);
+    keys = keys.slice(0, KEEP);                    // 页只留左半
+    splits += 1; score += 2;
+    hSplit.textContent = String(splits); hScore.textContent = String(score);
+    sfxSplit();
+    render();
+  }
+
+  function loop() {
+    if (state !== 'running') return;
+    var el = performance.now() - t0;
+    var p = Math.min(1, el / DURATION);
+    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
+    if (el >= DURATION) { endGame(true); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running';
+    keys = []; parents = [];
+    score = 0; ins = 0; splits = 0; miss = 0;
+    hScore.textContent = '0'; hIns.textContent = '0'; hSplit.textContent = '0'; hMiss.textContent = '0';
+    curKey = nextKey();
+    // 开局先给两个键，让玩家有事可做
+    keys.push(nextKey()); keys.sort(function (a, b) { return a - b; });
+    keys.push(nextKey()); keys.sort(function (a, b) { return a - b; });
+    render();
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    t0 = performance.now();
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUp) {
+    if (state !== 'running') return;
+    state = 'over';
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(score);
+    var isBest = saveBest();
+    var run = { d: score, i: ins, s: splits, m: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '得分 ' + score + ' · 插入 ' + ins + ' · 分裂 ' + splits + ' · 错 ' + miss;
+    ovK.textContent = timeUp ? 'SQLITE · 60 秒到' : 'SQLITE · 错满六次';
+    ovH.textContent = timeUp ? '时间到，页停在这里' : '顺序坏了太多次';
+    ovP.textContent = '评级看得分（插入 +1，分裂 +2）：130 分是分界线。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  startBtn.addEventListener('click', startGame);
+  splitBtn.addEventListener('click', doSplit);
+  document.addEventListener('keydown', function (e) {
+    if (state !== 'running') { if (e.key === 'r' || e.key === 'R') startGame(); return; }
+    if (e.key === 's' || e.key === 'S') { e.preventDefault(); doSplit(); }
+  });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns());
+  keys = [14, 39]; parents = []; curKey = 57; render();
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, keys: keys.slice(), parents: parents.slice(), key: curKey,
+        score: score, ins: ins, splits: splits, miss: miss,
+        gaps: keys.length + 1, full: keys.length >= CAP,
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+  }
+})();
+</script>
+</body>
+</html>
