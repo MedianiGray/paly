@@ -313,11 +313,11 @@
     if (at >= 0) {
       // 命中：这张页已经在内存里，直接算过，但它的时刻要刷新
       phase = 'hit';
-      hits += 1;
+      hits += 1; hHit.textContent = String(hits);
       slots[at].t = clock; clock += 1;
       slots[at].cls = 'rev';
       askT.textContent = 'HIT';
-      askD.innerHTML = '页 <b>' + p + '</b> 已经框 ' + (at + 1) + ' 里，不用置换';
+      askD.innerHTML = '页 <b>' + p + '</b> 已经在框 ' + (at + 1) + ' 里，不用置换';
       sfxHit();
       renderFrames();
       timer = setTimeout(function () { if (state === 'running') nextRequest(); }, 240);
