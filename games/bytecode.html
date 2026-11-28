@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>字节码栈 · Pro Max</title>
+<meta name="description" content="CPython 的执行核心就是一个栈：取栈顶两个数算一下，再压回去。指令摆在那里，你要算出新的栈顶。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .lab{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim);margin-bottom:8px}
+  .stackrow{display:flex;align-items:stretch;gap:7px;justify-content:flex-end}
+  .cell{flex:0 0 62px;height:66px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);
+    display:grid;place-items:center;font-family:var(--mono);font-size:22px;color:var(--ink)}
+  .cell.top{border-color:#24524c;background:#10211f;color:var(--accent)}
+  .cell.ghost{flex:1 1 auto;border-style:dashed;opacity:.35;color:var(--dim)}
+  .topmark{font-family:var(--mono);font-size:10px;color:var(--accent-2);align-self:center;margin-right:2px;letter-spacing:.1em}
+  @keyframes refillIn{0%{transform:translateY(-7px);opacity:.2}100%{transform:none;opacity:1}}
+  .stackrow.refill .cell{animation:refillIn .3s ease-out}
+  .arrow{margin-top:8px;font-family:var(--mono);font-size:11px;color:#5d6a76;text-align:right}
+
+  .instr{margin:12px 0 0;border:1px solid #3a2f1c;background:#1a1510;border-radius:12px;padding:12px 14px;
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .instr .op{font-family:var(--mono);font-size:25px;color:var(--accent-2);letter-spacing:.06em}
+  .instr .note{font-size:12.5px;color:var(--dim)}
+  .instr .q{margin-left:auto;font-family:var(--mono);font-size:11px;color:#6f7d8a}
+
+  .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
+  .opt{appearance:none;border:1px solid #26313a;background:var(--panel-2);border-radius:12px;
+    padding:16px 8px;font-family:var(--mono);font-size:24px;color:var(--ink);cursor:pointer;
+    transition:border-color .12s,transform .08s;font-family:var(--mono)}
+  .opt:hover{border-color:#3a4a56}
+  .opt:active{transform:scale(.98)}
+  .opt.good{border-color:var(--accent);background:#0f2422;color:var(--accent)}
+  .opt.bad{border-color:var(--bad);background:#1e1114;color:var(--bad)}
+  .opt.dim{opacity:.5}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.74);
+    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:430px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.6}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+  @media (max-width:520px){.cell{flex-basis:48px;height:54px;font-size:18px} .opt{font-size:20px;padding:13px 6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>字节码栈 <em>· stack</em></h1>
+  <p class="goal"><b>目标</b>Python 跑代码的时候，中间结果全在一个栈上：一条指令弹掉栈顶两个数、算一下、把结果压回去。上面给你一条指令，你要点出新栈顶会是多少。加、减、乘轮流来，越往后数越大。六十秒里答对多少题就是成绩，错满六次结束。</p>
+
+  <div class="bar">
+    <span class="chip">答对<b id="hScore">0</b></span>
+    <span class="chip warn">答错<b id="hMiss">0</b></span>
+    <span class="chip">连对<b id="hStreak">0</b></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage">
+    <div class="panel">
+      <div class="lab">STACK · 栈底 → 栈顶</div>
+      <div class="stackrow" id="stackRow"></div>
+      <div class="arrow">↑ 栈顶在这里，指令只碰这两个</div>
+
+      <div class="instr">
+        <span class="op" id="opV">ADD</span>
+        <span class="note" id="opNote">弹出栈顶两个数，相加，压回</span>
+        <span class="q">指令 <b id="qNo">0</b></span>
+      </div>
+      <div class="opts" id="opts"></div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">CPYTHON · IDLE</p>
+        <h2 class="ov-h" id="ovH">一个栈，三条指令</h2>
+        <p class="ov-p" id="ovP">ADD 相加，SUB 相减（下面的减上面的），MUL 相乘。新栈顶是多少？</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 答对题数</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：CPython 3.11 之前，解释器就是一台“栈机”：字节码里没有寄存器，所有中间值都压在同一个栈上，一条二元指令弹两个、算一个、压回去。这是它唯一不可省的因果——栈顶的顺序决定了谁减谁，搞反了结果就反了。</p>
+    <p><b>为什么这么玩</b>：只留一个动作——看着栈顶两个数和一条指令，算出新栈顶。它把“读字节码”这件事压成一次心算。第一版我加了 DUP 和 SWAP，结果玩家看不出差别：栈顶不变的时候，三个候选看起来一样，纯靠猜；砍到只有加、减、乘，每个候选都能算出不同的数，才算有判断。</p>
+    <p><b>搬到别的题目</b>：凡是“一堆待处理的东西 + 按固定规则合并”的流程都能照抄：结算流水逐笔合并、括号求值、表达式计算器、库存批次先入先出、审批链逐级会签、舆情逐条归类。骨架都是“只看最上面两个，算完塞回去”。</p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 6;
+  var DEPTH = 4;
+  var WINDOW = 2400;       // 每题思考时间上限，超了算错
+
+  var BEST_KEY = 'paly.stack.best';
+  var RUNS_KEY = 'paly.stack.runs';
+  var SOUND_KEY = 'paly.stack.sound';
+
+  var stackRow = document.getElementById('stackRow');
+  var opV = document.getElementById('opV'), opNote = document.getElementById('opNote');
+  var qNo = document.getElementById('qNo');
+  var optsEl = document.getElementById('opts');
+  var overlay = document.getElementById('overlay');
+  var startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'),
+      ovP = document.getElementById('ovP'), ovRank = document.getElementById('ovRank'),
+      ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hMiss = document.getElementById('hMiss'),
+      hStreak = document.getElementById('hStreak');
+  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
+  var soundBtn = document.getElementById('soundBtn');
+
+  var state = 'idle';
+  var stack = [];          // 栈底在左，栈顶在右
+  var op = 'ADD';
+  var answer = 0, choices = [];
+  var score = 0, miss = 0, streak = 0, questions = 0;
+  var qStart = 0, lock = false, justRefilled = false;
+  var t0 = 0, raf = 0;
+  var best = 0;
+
+  var OPS = {
+    ADD: { note: '弹出栈顶两个数，相加，压回', fn: function (a, b) { return a + b; } },
+    SUB: { note: '弹出栈顶两个数，下面的减上面的', fn: function (a, b) { return a - b; } },
+    MUL: { note: '弹出栈顶两个数，相乘，压回', fn: function (a, b) { return a * b; } }
+  };
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxRight() { tone(620, 0.06, 'triangle', 0.055, 0, 800); }
+  function sfxWrong() { tone(210, 0.16, 'sawtooth', 0.08, 0, 120); }
+  function sfxStart() { tone(520, 0.09, 'triangle', 0.05); tone(800, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(280, 0.3, 'sawtooth', 0.08); tone(170, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 题</span>' +
+        '<span>答错 ' + r.m + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 33) return 'GODLIKE';
+    if (n >= 27) return 'INVINCIBLE';
+    if (n >= 21) return 'STRONG';
+    if (n >= 14) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 出题 ---------- */
+  function topTwo() {
+    var b = stack[stack.length - 1], a = stack[stack.length - 2];
+    return { a: a, b: b };
+  }
+  function makeChoices(right, a, b) {
+    var set = [right];
+    var cands = [
+      OPS.ADD.fn(a, b), OPS.SUB.fn(a, b), OPS.MUL.fn(a, b),
+      b - a, a * b + 1, a + b - 1, a - b - 1
+    ];
+    for (var i = 0; i < cands.length && set.length < 3; i++) {
+      var v = cands[i];
+      if (v === right) continue;
+      if (set.indexOf(v) >= 0) continue;
+      set.push(v);
+    }
+    var guard = 0;
+    while (set.length < 3 && guard < 40) {
+      var r = right + (Math.floor(Math.random() * 9) - 4);
+      if (r !== right && set.indexOf(r) < 0) set.push(r);
+      guard++;
+    }
+    // 打乱
+    for (var j = set.length - 1; j > 0; j--) {
+      var k = Math.floor(Math.random() * (j + 1));
+      var t = set[j]; set[j] = set[k]; set[k] = t;
+    }
+    return set;
+  }
+
+  function newQuestion() {
+    questions += 1;
+    qNo.textContent = String(questions);
+    // 每 6 题换一次帧：栈整体重压，避免数字越堆越大（真实解释器里也是一帧一个栈）
+    if (questions % 6 === 0) {
+      stack = [];
+      for (var f = 0; f < DEPTH; f++) stack.push(1 + Math.floor(Math.random() * 19));
+      justRefilled = true;
+    }
+    var tt = topTwo();
+    // 只出结果落在 -18..400 的指令：三位数以内，眼睛扫得完
+    var keys = ['ADD', 'SUB', 'MUL'].filter(function (k) {
+      var v = OPS[k].fn(tt.a, tt.b);
+      return v >= -18 && v <= 400;
+    });
+    if (!keys.length) keys = ['SUB'];
+    op = keys[Math.floor(Math.random() * keys.length)];
+    answer = OPS[op].fn(tt.a, tt.b);
+    choices = makeChoices(answer, tt.a, tt.b);
+    opV.textContent = op === 'ADD' ? 'ADD' : op === 'SUB' ? 'SUB' : 'MUL';
+    opNote.textContent = OPS[op].note;
+    renderStack();
+    renderOpts(-9, '');
+    qStart = performance.now();
+    lock = false;
+  }
+
+  function renderStack() {
+    stackRow.innerHTML = '';
+    var tm = document.createElement('div');
+    tm.className = 'topmark';
+    tm.textContent = 'TOP →';
+    stackRow.appendChild(tm);
+    var pad = DEPTH - stack.length;
+    for (var p = 0; p < pad; p++) {
+      var g = document.createElement('div');
+      g.className = 'cell ghost';
+      g.innerHTML = '·';
+      stackRow.appendChild(g);
+    }
+    for (var i = 0; i < stack.length; i++) {
+      var c = document.createElement('div');
+      c.className = 'cell' + (i === stack.length - 1 ? ' top' : '');
+      c.textContent = String(stack[i]);
+      stackRow.appendChild(c);
+    }
+    if (justRefilled) {
+      justRefilled = false;
+      stackRow.classList.remove('refill');
+      void stackRow.offsetWidth;
+      stackRow.classList.add('refill');
+      opNote.textContent = '换了一帧，栈重新开始';
+    }
+  }
+
+  function renderOpts(markIdx, cls) {
+    optsEl.innerHTML = '';
+    for (var i = 0; i < choices.length; i++) {
+      (function (v, idx) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        var c = 'opt' + (idx === markIdx && cls ? ' ' + cls : '');
+        if (cls === 'bad' && idx !== markIdx) c += ' dim';
+        b.className = c;
+        b.textContent = String(v);
+        b.addEventListener('click', function () { pick(idx); });
+        optsEl.appendChild(b);
+      })(choices[i], i);
+    }
+  }
+
+  function pick(idx) {
+    if (state !== 'running' || lock) return;
+    var v = choices[idx];
+    if (v === answer) {
+      lock = true;
+      score += 1; streak += 1;
+      hScore.textContent = String(score); hStreak.textContent = String(streak);
+      sfxRight();
+      renderOpts(idx, 'good');
+      // 执行这条指令：弹二压一，再补一个新数
+      stack.pop(); stack.pop();
+      stack.push(answer);
+      while (stack.length < DEPTH) stack.push(1 + Math.floor(Math.random() * 19));
+      setTimeout(function () {
+        if (state === 'running') newQuestion();
+      }, 170);
+    } else {
+      miss += 1; streak = 0;
+      hMiss.textContent = String(miss); hStreak.textContent = '0';
+      sfxWrong();
+      lock = true;
+      renderOpts(choices.indexOf(answer), 'good');
+      var els = optsEl.querySelectorAll('.opt');
+      if (els[idx]) els[idx].classList.add('bad');
+      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 380); return; }
+      setTimeout(function () {
+        if (state === 'running') newQuestion();
+      }, 380);
+    }
+  }
+
+  function loop() {
+    if (state !== 'running') return;
+    var now = performance.now();
+    var el = now - t0;
+    var p = Math.min(1, el / DURATION);
+    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
+    if (!lock && now - qStart > WINDOW) {
+      // 想太久，这条指令就当执行错了
+      miss += 1; streak = 0;
+      hMiss.textContent = String(miss); hStreak.textContent = '0';
+      sfxWrong();
+      lock = true;
+      renderOpts(choices.indexOf(answer), 'good');
+      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 380); return; }
+      setTimeout(function () { if (state === 'running') newQuestion(); }, 380);
+    }
+    if (el >= DURATION) { endGame(true); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running';
+    score = 0; miss = 0; streak = 0; questions = 0;
+    hScore.textContent = '0'; hMiss.textContent = '0'; hStreak.textContent = '0';
+    stack = [];
+    for (var i = 0; i < DEPTH; i++) stack.push(1 + Math.floor(Math.random() * 19));
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    t0 = performance.now();
+    newQuestion();
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUp) {
+    if (state !== 'running') return;
+    state = 'over';
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(score);
+    var isBest = saveBest();
+    var run = { d: score, m: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '答对 ' + score + ' 题 · 答错/超时 ' + miss + ' 次 · 共出 ' + questions + ' 题';
+    ovK.textContent = timeUp ? 'CPYTHON · 60 秒到' : 'CPYTHON · 错满六次';
+    ovH.textContent = timeUp ? '时间到，栈停在半路' : '栈被算乱了太多次';
+    ovP.textContent = '评级看答对题数：33 题是分界线。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  startBtn.addEventListener('click', startGame);
+  document.addEventListener('keydown', function (e) {
+    if (state !== 'running') { if (e.key === 'r' || e.key === 'R') startGame(); return; }
+    if (e.key === '1' || e.key === '2' || e.key === '3') { e.preventDefault(); pick(parseInt(e.key, 10) - 1); }
+  });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns());
+  stack = [7, 5, 3, 2]; op = 'ADD'; answer = 5; choices = [5, 1, 6];
+  renderStack(); opV.textContent = 'ADD'; opNote.textContent = OPS.ADD.note; renderOpts(-9, '');
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, stack: stack.slice(), op: op, answer: answer, choices: choices.slice(),
+        score: score, miss: miss, streak: streak, q: questions,
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+  }
+})();
+</script>
+</body>
+</html>
