@@ -160,10 +160,11 @@
 
   var W = 720, H = 380;
   var LINE_X = 0.62;               // 准线位置（占宽比例）
+  // gap 越小越"远"：远处纹理密而淡，近处疏而亮，眼里的纵深才成立
   var LANES = [
-    { y: 118, speed: 70,  color: '#3d5560', label: '远' },
-    { y: 200, speed: 130, color: '#4e7180', label: '中' },
-    { y: 282, speed: 210, color: '#6c98a6', label: '近' }
+    { y: 118, speed: 70,  color: '#3a505c', label: '远', gap: 34, lw: 1,   alpha: 0.30, slant: 10 },
+    { y: 200, speed: 130, color: '#4e7180', label: '中', gap: 62, lw: 1.4, alpha: 0.45, slant: 16 },
+    { y: 282, speed: 210, color: '#79a7b6', label: '近', gap: 104, lw: 2.2, alpha: 0.62, slant: 26 }
   ];
   var TOL_OK = 22, TOL_PERFECT = 7;   // 像素
 
@@ -388,13 +389,13 @@
       ctx.fillStyle = l === 0 ? '#0c1116' : (l === 1 ? '#0e141a' : '#101820');
       ctx.fillRect(0, top, W, hh);
       ctx.strokeStyle = lane.color;
-      ctx.lineWidth = 1;
-      ctx.globalAlpha = 0.55;
-      var off = bands[l] % 64;
-      for (var x = -off; x < W + 64; x += 64) {
+      ctx.lineWidth = lane.lw;
+      ctx.globalAlpha = lane.alpha;
+      var off = bands[l] % lane.gap;
+      for (var x = -off - lane.gap; x < W + lane.gap; x += lane.gap) {
         ctx.beginPath();
         ctx.moveTo(x, top + 6);
-        ctx.lineTo(x - 18, top + hh - 6);
+        ctx.lineTo(x - lane.slant, top + hh - 6);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
