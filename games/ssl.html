@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>密钥配对 · Pro Max</title>
+<meta name="description" content="一把公钥和一把私钥，靠同一个模数认亲。八张卡摆在桌上，你得把 n 对得上的那一对点出来。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 9px;
+    cursor:pointer;user-select:none;min-height:96px;display:flex;flex-direction:column;justify-content:center;
+    transition:border-color .12s,transform .08s,opacity .2s}
+  .card:hover{border-color:#2e3b46}
+  .card:active{transform:scale(.985)}
+  .card .kind{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--dim)}
+  .card .kind.pub{color:#7fb6ad}
+  .card .kind.priv{color:var(--accent-2)}
+  .card .n{font-family:var(--mono);font-size:19px;letter-spacing:.06em;margin:5px 0 2px;color:var(--ink)}
+  .card .sub{font-family:var(--mono);font-size:9.5px;color:#5d6a76;letter-spacing:.08em}
+  .card.sel{border-color:var(--accent);box-shadow:0 0 0 1px rgba(53,224,200,.35) inset}
+  .card.bad{border-color:var(--bad);animation:shk .22s}
+  .card.gone{opacity:0;transform:scale(.9)}
+  .card.empty{border-style:dashed;border-color:#1b2229;background:transparent;cursor:default;opacity:.35}
+  @keyframes shk{0%{transform:translateX(-4px)}50%{transform:translateX(4px)}100%{transform:none}}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.88);
+    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:420px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.6}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+  @media (max-width:520px){.grid{grid-template-columns:repeat(2,1fr)} .card .n{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>密钥配对 <em>· same n</em></h1>
+  <p class="goal"><b>目标</b>一把公钥和它对应的私钥共享同一个模数 n，凭这个数认亲。八张卡摆在桌上，每张写着角色和 n 的尾巴。先点一张，再点 n 对得上的另一张，配成一对；点错就不算。六十秒里配成多少对就是成绩，错满六次结束。</p>
+
+  <div class="bar">
+    <span class="chip">配对<b id="hPair">0</b></span>
+    <span class="chip warn">点错<b id="hMiss">0</b></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage">
+    <div class="grid" id="grid"></div>
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">OPENSSL · IDLE</p>
+        <h2 class="ov-h" id="ovH">八把钥匙，四对</h2>
+        <p class="ov-p" id="ovP">公钥和私钥的 n 是同一个数。看尾巴，配对。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 配成对数</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：RSA 的钥匙是一对整数，公钥 (n,e)、私钥 (n,d)，共用同一个 n。n 相同才可能握手，这是整件事唯一不能省的因果——不认 n，配出来的钥匙开不了同一把锁。</p>
+    <p><b>为什么这么玩</b>：把“认亲”压成一次视觉比对：八张卡摆在明面上，全部信息可见，你要做的是扫一眼找出 n 尾巴相同的两张。它不像翻牌那样考记忆，考的是扫视速度和细心；后半段我把 n 的前两位收窄到同一批前缀，只留后两位不同，逼你四位一起看，不然就会顺手点错。</p>
+    <p><b>搬到别的题目</b>：任何“靠共享标识配对”的活都能照抄：设备与证书、订单与回执、病历与检验单、发票与报销单、学生与学号。骨架都是“同一串标识才能配对，其余全是干扰项”。</p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 6;
+  var SLOTS = 8;
+
+  var BEST_KEY = 'paly.ssl.best';
+  var RUNS_KEY = 'paly.ssl.runs';
+  var SOUND_KEY = 'paly.ssl.sound';
+
+  var gridEl = document.getElementById('grid');
+  var overlay = document.getElementById('overlay');
+  var startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'),
+      ovP = document.getElementById('ovP'), ovRank = document.getElementById('ovRank'),
+      ovNums = document.getElementById('ovNums');
+  var hPair = document.getElementById('hPair'), hMiss = document.getElementById('hMiss');
+  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
+  var soundBtn = document.getElementById('soundBtn');
+
+  var state = 'idle';
+  var slots = [];        // {code, kind} 或 null
+  var selected = -1;
+  var pairs = 0, miss = 0;
+  var t0 = 0, raf = 0, lockUntil = 0, busy = false;
+  var best = 0;
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxPick() { tone(560, 0.05, 'triangle', 0.045, 0, 660); }
+  function sfxPair() { tone(700, 0.08, 'sine', 0.06); tone(990, 0.1, 'sine', 0.05, 0.07); }
+  function sfxBad() { tone(200, 0.16, 'sawtooth', 0.08, 0, 120); }
+  function sfxStart() { tone(480, 0.09, 'triangle', 0.05); tone(720, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(280, 0.3, 'sawtooth', 0.08); tone(170, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (pairs > best) { best = pairs; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 对</span>' +
+        '<span>点错 ' + r.m + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 56) return 'GODLIKE';
+    if (n >= 46) return 'INVINCIBLE';
+    if (n >= 34) return 'STRONG';
+    if (n >= 22) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 卡 ---------- */
+  var NARROW = ['3f', '4a', '7c', 'd1', 'a9', '5e'];
+  var used = {};
+
+  function hex2() {
+    var v = Math.floor(Math.random() * 256).toString(16);
+    return v.length < 2 ? '0' + v : v;
+  }
+  function newCode(p) {
+    var c, tries = 0;
+    do {
+      // 后半段前缀池收窄：四位都得看，不能只瞟前两位
+      if (Math.random() < p * 0.75) c = NARROW[Math.floor(Math.random() * NARROW.length)] + hex2();
+      else c = hex2() + hex2();
+      tries++;
+    } while (used[c] && tries < 300);
+    used[c] = true;
+    return c;
+  }
+  function newPair(p) {
+    var code = newCode(p);
+    var pick = Math.random() < 0.5;
+    return [{ code: code, kind: 'pub' }, { code: code, kind: 'priv' }];
+  }
+
+  function freeSlots() {
+    var out = [];
+    for (var i = 0; i < slots.length; i++) if (!slots[i]) out.push(i);
+    return out;
+  }
+  function fillFree(p) {
+    var free = freeSlots();
+    while (free.length >= 2) {
+      var pair = newPair(p);
+      var a = Math.floor(Math.random() * free.length);
+      var ia = free.splice(a, 1)[0];
+      var b = Math.floor(Math.random() * free.length);
+      var ib = free.splice(b, 1)[0];
+      var flip = Math.random() < 0.5;
+      slots[ia] = flip ? pair[0] : pair[1];
+      slots[ib] = flip ? pair[1] : pair[0];
+    }
+  }
+
+  function renderGrid(badIdx) {
+    gridEl.innerHTML = '';
+    for (var i = 0; i < SLOTS; i++) {
+      var c = slots[i];
+      var el = document.createElement('div');
+      if (!c) {
+        el.className = 'card empty';
+        el.innerHTML = '<div class="sub">slot</div>';
+      } else {
+        el.className = 'card' + (i === selected ? ' sel' : '') + (i === badIdx ? ' bad' : '');
+        el.innerHTML = '<div class="kind ' + c.kind + '">' + (c.kind === 'pub' ? 'PUBLIC' : 'PRIVATE') + '</div>' +
+          '<div class="n">n:' + c.code + '</div>' +
+          '<div class="sub">' + (c.kind === 'pub' ? 'e=65537' : 'd 保密') + '</div>';
+        (function (idx) {
+          el.addEventListener('click', function () { tap(idx); });
+        })(i);
+      }
+      gridEl.appendChild(el);
+    }
+  }
+
+  function tap(i) {
+    if (state !== 'running' || busy) return;
+    if (performance.now() < lockUntil) return;
+    var c = slots[i];
+    if (!c) return;
+    if (selected < 0) {
+      selected = i;
+      renderGrid(-1);
+      sfxPick();
+      return;
+    }
+    if (selected === i) {
+      selected = -1;
+      renderGrid(-1);
+      return;
+    }
+    var a = slots[selected];
+    if (a.code === c.code && a.kind !== c.kind) {
+      pairs += 1;
+      hPair.textContent = String(pairs);
+      var x = selected, y = i;
+      selected = -1;
+      sfxPair();
+      busy = true;
+      renderGrid(-1);
+      // 消失动画后再补一对
+      var cards = gridEl.querySelectorAll('.card');
+      if (cards[x]) cards[x].classList.add('gone');
+      if (cards[y]) cards[y].classList.add('gone');
+      setTimeout(function () {
+        slots[x] = null; slots[y] = null;
+        fillFree(progress());
+        busy = false;
+        renderGrid(-1);
+      }, 260);
+    } else {
+      miss += 1;
+      hMiss.textContent = String(miss);
+      sfxBad();
+      var wasSel = selected;
+      selected = -1;
+      busy = true;
+      renderGrid(i);
+      var cards2 = gridEl.querySelectorAll('.card');
+      if (cards2[wasSel]) cards2[wasSel].classList.add('bad');
+      setTimeout(function () {
+        busy = false;
+        renderGrid(-1);
+      }, 240);
+      if (miss >= MAX_MISS) setTimeout(function () { endGame(false); }, 260);
+    }
+  }
+
+  function progress() { return Math.min(1, (performance.now() - t0) / DURATION); }
+
+  function loop() {
+    if (state !== 'running') return;
+    var el = performance.now() - t0;
+    var p = Math.min(1, el / DURATION);
+    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
+    if (el >= DURATION) { endGame(true); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running';
+    pairs = 0; miss = 0; selected = -1; busy = false;
+    used = {};
+    slots = [];
+    for (var i = 0; i < SLOTS; i++) slots.push(null);
+    hPair.textContent = '0'; hMiss.textContent = '0';
+    fillFree(0);
+    renderGrid(-1);
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    t0 = performance.now();
+    lockUntil = t0 + 300;
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUp) {
+    if (state !== 'running') return;
+    state = 'over';
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(pairs);
+    var isBest = saveBest();
+    var run = { d: pairs, m: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '配成 ' + pairs + ' 对 · 点错 ' + miss + ' 次';
+    ovK.textContent = timeUp ? 'OPENSSL · 60 秒到' : 'OPENSSL · 错满六次';
+    ovH.textContent = timeUp ? '时间到，桌上还剩几把锁' : '手太急，配错了太多次';
+    ovP.textContent = '评级看配成对数：56 对是分界线。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  startBtn.addEventListener('click', startGame);
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns());
+  slots = [];
+  for (var i = 0; i < SLOTS; i++) slots.push(null);
+  fillFree(0);
+  renderGrid(-1);
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, pairs: pairs, miss: miss, selected: selected,
+        slots: slots.map(function (c) { return c ? c.kind + ':' + c.code : ''; }),
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+  }
+})();
+</script>
+</body>
+</html>
