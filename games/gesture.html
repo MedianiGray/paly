@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>手势连线 · Pro Max</title>
+<meta name="description" content="一笔画。手指不离开，按编号顺序把点连完，粒子跟着你的指尖走。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:680px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.ok{border-color:#24524c;color:var(--accent)}
+  .chip.ok b{color:var(--accent)}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a0d10}
+  canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+  .hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-family:var(--mono);
+    font-size:11px;letter-spacing:.12em;color:#4d5a66;pointer-events:none}
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.80);
+    backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:460px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.65}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>手势连线 <em>· gesture</em></h1>
+  <p class="goal"><b>目标</b>一笔画。屏上散着几个点，每个点带编号，顶部给出这一笔的顺序。把指标按住不松，按顺序依次划过所有点——粒子会跟着你的指尖走。划错一个点、或者中途提前松手，这笔就废了。连成的笔越长分越多，六十秒里拿多少分就是成绩，废满八笔结束。</p>
+
+  <div class="bar">
+    <span class="chip ok">得分<b id="hScore">0</b></span>
+    <span class="chip">连成<b id="hDone">0</b></span>
+    <span class="chip warn">划废<b id="hMiss">0</b></span>
+    <span class="chip">这一笔<b id="hLen">3</b>点</span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage">
+    <canvas id="cv" width="720" height="400"></canvas>
+    <div class="hint">按住 · 依次划过 · 松手即结算</div>
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">GESTURE · IDLE</p>
+        <h2 class="ov-h" id="ovH">一笔，按序</h2>
+        <p class="ov-p" id="ovP">顶部那串数字就是这一笔的顺序。点上有编号，照着划：从第一个点起手，不松手、不跳序、不提前松。划完一笔，下一笔多一个点，分也更高；划废了回到三个点。空白处按下不算，随便点。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 得分</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：手势粒子这类效果的因果只有一条——<b>粒子是位置的函数</b>，指尖在哪，粒子就在哪生、往哪飘。它没有对错，只是一根跟着你的线。所以要让它成关，必须另外挂一条能判的规则上去：这一关挂的是"顺序"。</p>
+    <p><b>为什么这么玩</b>：第一版我让玩家随手乱画，画得越多粒子越多——三十秒就腻了，因为没有输赢。第二版给点标号但不给顺序，玩家自己猜，错的不是手，是猜；那不公平。第三版才定成"顺序写在顶部、点上有编号、跳点或提前松手算废"，手上才真的有活。</p>
+    <p><b>搬到别的题目</b>：凡是"连续动作里带规则"的场景都能照抄：手术器械的固定步骤、点焊的走位顺序、书法笔顺、巡检打卡的固定路线、舞蹈动作的衔接、装配的工序卡。<b>要点是：把装饰（粒子、拖影、光效）和判据（顺序、路径、时长）拆开，装饰负责爽，判据负责分。</b></p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 8;
+  var MIN_LEN = 3, MAX_LEN = 8;
+  var HIT_R = 19;
+
+  var BEST_KEY = 'paly.gesture.best';
+  var RUNS_KEY = 'paly.gesture.runs';
+  var SOUND_KEY = 'paly.gesture.sound';
+
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
+      ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hDone = document.getElementById('hDone'),
+      hMiss = document.getElementById('hMiss'), hLen = document.getElementById('hLen');
+  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
+  var soundBtn = document.getElementById('soundBtn');
+
+  var W = 720, H = 400, TOP = 54;
+  var state = 'idle';
+  var dots = [];        // {x, y, label}
+  var order = [];       // 这一笔应依次经过的 label
+  var cur = 0;          // 已经划到第几个
+  var drawing = false;
+  var trail = [];       // 指迹
+  var len = MIN_LEN;
+  var score = 0, done = 0, miss = 0;
+  var t0 = 0, raf = 0, best = 0;
+
+  /* ---------- 尺寸 ---------- */
+  function fit() {
+    var cssW = cv.clientWidth || 720;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(400 * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    W = cssW; H = 400;
+  }
+  window.addEventListener('resize', function () {
+    var keep = dots.length ? true : false;
+    fit();
+    if (keep) { layoutDots(len); render(); }
+  });
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxTouch(i) { tone(560 + i * 55, 0.05, 'triangle', 0.05, 0, 700 + i * 40); }
+  function sfxDone() { tone(900, 0.08, 'triangle', 0.06, 0, 1180); tone(1240, 0.1, 'sine', 0.05, 0.08); }
+  function sfxFail() { tone(200, 0.17, 'sawtooth', 0.08, 0, 110); }
+  function sfxStart() { tone(520, 0.09, 'triangle', 0.05); tone(800, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(900, 0.13, 'sine', 0.08); tone(1200, 0.16, 'sine', 0.07, 0.11); tone(1520, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(270, 0.3, 'sawtooth', 0.08); tone(160, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 统一反馈 ---------- */
+  var __fxHost = null;
+  function fxLayer() {
+    if (!__fxHost) {
+      __fxHost = document.createElement('div');
+      __fxHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden';
+      document.body.appendChild(__fxHost);
+      var st = document.createElement('style');
+      st.textContent = '@keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}.fxShake{animation:fxShake .42s ease-in-out}';
+      document.head.appendChild(st);
+    }
+    return __fxHost;
+  }
+  function spawnparts(x, y, color, count) {
+    var host = fxLayer(), n = count || 10;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i');
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
+      var dist = 24 + Math.random() * 46;
+      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .52s cubic-bezier(.2,.7,.3,1),opacity .52s linear';
+      host.appendChild(p);
+      (function (el, dx, dy) {
+        requestAnimationFrame(function () {
+          el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
+          el.style.opacity = '0';
+        });
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 720);
+      })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
+    }
+  }
+  function shakeScreen() {
+    document.body.classList.remove('fxShake');
+    void document.body.offsetWidth;
+    document.body.classList.add('fxShake');
+    setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
+  }
+  function countdown(then) {
+    var cd = document.createElement('div');
+    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
+    document.body.appendChild(cd);
+    var n = 3;
+    cd.textContent = '3';
+    tone(620, 0.09, 'triangle', 0.05);
+    var iv = setInterval(function () {
+      n -= 1;
+      if (n > 0) {
+        cd.textContent = String(n);
+        tone(620, 0.09, 'triangle', 0.05);
+      } else {
+        clearInterval(iv);
+        cd.textContent = 'GO';
+        tone(920, 0.14, 'triangle', 0.06);
+        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
+      }
+    }, 480);
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 分</span>' +
+        '<span>连成 ' + (r.k || 0) + ' · 废 ' + r.m + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 90) return 'GODLIKE';
+    if (n >= 74) return 'INVINCIBLE';
+    if (n >= 58) return 'STRONG';
+    if (n >= 40) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 布点 ---------- */
+  function layoutDots(n) {
+    dots = [];
+    var pad = 52;
+    var guard = 0;
+    while (dots.length < n && guard < 900) {
+      guard++;
+      var x = pad + Math.random() * (W - pad * 2);
+      var y = TOP + 40 + Math.random() * (H - TOP - 40 - pad);
+      var ok = true;
+      for (var i = 0; i < dots.length; i++) {
+        var dx = dots[i].x - x, dy = dots[i].y - y;
+        if (Math.sqrt(dx * dx + dy * dy) < 112) { ok = false; break; }
+      }
+      if (ok) dots.push({ x: x, y: y, label: 0 });
+    }
+    // 编号从 1 开始，顺序随机
+    for (var j = 0; j < dots.length; j++) dots[j].label = j + 1;
+    order = dots.map(function (d) { return d.label; });
+    for (var k = order.length - 1; k > 0; k--) {
+      var r = Math.floor(Math.random() * (k + 1));
+      var tmp = order[k]; order[k] = order[r]; order[r] = tmp;
+    }
+    cur = 0; trail = []; drawing = false;
+  }
+
+  /* ---------- 画 ---------- */
+  function hexToRgba(hex, a) {
+    var m = /^#(\w\w)(\w\w)(\w\w)$/.exec(hex);
+    if (!m) return 'rgba(53,224,200,' + a + ')';
+    return 'rgba(' + parseInt(m[1], 16) + ',' + parseInt(m[2], 16) + ',' + parseInt(m[3], 16) + ',' + a + ')';
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    // 背景网格
+    ctx.strokeStyle = '#131a20';
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx < W; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, TOP); ctx.lineTo(gx, H); ctx.stroke(); }
+    for (var gy = TOP; gy < H; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+    // 顶部顺序
+    ctx.fillStyle = '#3d4a55';
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillText('这一笔的顺序', 12, 20);
+    var shown = order.join('  ');
+    ctx.font = '20px ui-monospace, monospace';
+    var x0 = 12;
+    for (var i = 0; i < order.length; i++) {
+      var lab = String(order[i]);
+      var wLab = ctx.measureText(lab).width;
+      var passed = i < cur;
+      var now = (i === cur && drawing) || (i === cur && state === 'running');
+      ctx.fillStyle = passed ? '#24524c' : (i === cur ? '#35e0c8' : '#5c6a76');
+      ctx.fillText(lab, x0, 44);
+      x0 += wLab + 14;
+      if (i < order.length - 1) {
+        ctx.fillStyle = '#2b3742';
+        ctx.font = '14px ui-monospace, monospace';
+        ctx.fillText('/', x0 - 9, 43);
+        ctx.font = '20px ui-monospace, monospace';
+        x0 += 6;
+      }
+    }
+    ctx.strokeStyle = '#1b242c';
+    ctx.beginPath(); ctx.moveTo(0, TOP); ctx.lineTo(W, TOP); ctx.stroke();
+
+    // 轨迹
+    if (trail.length > 1) {
+      ctx.strokeStyle = hexToRgba('#35e0c8', 0.55);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(trail[0].x, trail[0].y);
+      for (var t = 1; t < trail.length; t++) ctx.lineTo(trail[t].x, trail[t].y);
+      ctx.stroke();
+      // 指尖光
+      var last = trail[trail.length - 1];
+      var grd = ctx.createRadialGradient(last.x, last.y, 0, last.x, last.y, 26);
+      grd.addColorStop(0, hexToRgba('#35e0c8', 0.5));
+      grd.addColorStop(1, hexToRgba('#35e0c8', 0));
+      ctx.fillStyle = grd;
+      ctx.fillRect(last.x - 26, last.y - 26, 52, 52);
+    }
+
+    // 点
+    for (var d = 0; d < dots.length; d++) {
+      var dot = dots[d];
+      var isNext = state === 'running' && cur < order.length && dot.label === order[cur];
+      var isDone = indexOfLabel(order.slice(0, cur), dot.label) >= 0;
+      ctx.beginPath();
+      ctx.arc(dot.x, dot.y, isNext ? 20 : 17, 0, Math.PI * 2);
+      ctx.fillStyle = isDone ? 'rgba(53,224,200,.16)' : (isNext ? 'rgba(53,224,200,.10)' : 'rgba(255,255,255,.03)');
+      ctx.fill();
+      ctx.strokeStyle = isDone ? '#24524c' : (isNext ? '#35e0c8' : '#3a4750');
+      ctx.lineWidth = isNext ? 2.4 : (isDone ? 1 : 1.4);
+      ctx.stroke();
+      ctx.fillStyle = isDone ? '#2c5a54' : (isNext ? '#35e0c8' : '#8b98a5');
+      ctx.font = 'bold 15px ui-monospace, monospace';
+      var tw = ctx.measureText(String(dot.label)).width;
+      ctx.fillText(String(dot.label), dot.x - tw / 2, dot.y + 5);
+    }
+  }
+  function indexOfLabel(arr, l) { for (var i = 0; i < arr.length; i++) if (arr[i] === l) return i; return -1; }
+
+  /* ---------- 交互 ---------- */
+  function toLocal(e) {
+    var r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (W / r.width) };
+  }
+  function nearLabel(p) {
+    for (var i = 0; i < dots.length; i++) {
+      var dx = dots[i].x - p.x, dy = dots[i].y - p.y;
+      if (dx * dx + dy * dy <= HIT_R * HIT_R) return dots[i].label;
+    }
+    return 0;
+  }
+
+  function fail(reason) {
+    if (state !== 'running') return;
+    drawing = false; trail = [];
+    miss += 1; hMiss.textContent = String(miss);
+    len = MIN_LEN; hLen.textContent = String(len);
+    sfxFail();
+    var r0 = cv.getBoundingClientRect();
+    spawnparts(r0.left + W / 2, r0.top + H / 2, '#ff5f6d', 12);
+    shakeScreen();
+    if (miss >= MAX_MISS) { endGame(false); return; }
+    setTimeout(function () {
+      if (state !== 'running') return;
+      layoutDots(len);
+      render();
+    }, 260);
+    render();
+  }
+
+  function succeed() {
+    done += 1; score += order.length;
+    hScore.textContent = String(score); hDone.textContent = String(done);
+    sfxDone();
+    drawing = false;
+    var r0 = cv.getBoundingClientRect();
+    for (var i = 0; i < dots.length; i++) {
+      spawnparts(r0.left + dots[i].x, r0.top + dots[i].y, i % 2 ? '#ffb347' : '#35e0c8', 4);
+    }
+    len = Math.min(MAX_LEN, len + 1);
+    hLen.textContent = String(len);
+    trail = [];
+    cur = order.length;
+    render();
+    setTimeout(function () {
+      if (state !== 'running') return;
+      layoutDots(len);
+      render();
+    }, 170);
+  }
+
+  cv.addEventListener('pointerdown', function (e) {
+    if (state !== 'running') return;
+    e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    var p = toLocal(e);
+    var lab = nearLabel(p);
+    if (!lab) return;
+    if (lab !== order[0]) { fail('start'); return; }
+    drawing = true; cur = 1; trail = [p];
+    sfxTouch(0);
+    render();
+  });
+
+  cv.addEventListener('pointermove', function (e) {
+    if (state !== 'running' || !drawing) return;
+    e.preventDefault();
+    var p = toLocal(e);
+    trail.push(p);
+    if (trail.length > 90) trail.shift();
+    var lab = nearLabel(p);
+    if (lab && cur < order.length) {
+      if (lab === order[cur]) {
+        cur += 1;
+        sfxTouch(cur);
+        if (cur >= order.length) { succeed(); return; }
+      } else if (indexOfLabel(order.slice(0, cur), lab) < 0) {
+        // 碰到了不是这一笔该走的点
+        fail('wrong');
+        return;
+      }
+    }
+    render();
+  });
+
+  function pointerEnd(e) {
+    if (state !== 'running') return;
+    if (drawing && cur < order.length) { fail('early'); return; }
+    drawing = false; trail = [];
+    render();
+  }
+  cv.addEventListener('pointerup', pointerEnd);
+  cv.addEventListener('pointercancel', pointerEnd);
+  cv.addEventListener('pointerleave', function () { if (drawing) pointerEnd(); });
+
+  /* ---------- 循环 ---------- */
+  function loop(ts) {
+    if (state !== 'running') return;
+    var el = ts - t0;
+    var p = Math.min(1, el / DURATION);
+    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
+    if (el >= DURATION) { endGame(true); return; }
+    if (!drawing) render();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    fit();
+    state = 'running';
+    score = 0; done = 0; miss = 0; len = MIN_LEN;
+    hScore.textContent = '0'; hDone.textContent = '0'; hMiss.textContent = '0'; hLen.textContent = String(len);
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    t0 = performance.now();
+    layoutDots(len);
+    render();
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUp) {
+    if (state !== 'running') return;
+    state = 'over';
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(score);
+    var isBest = saveBest();
+    var run = { d: score, k: done, m: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '得分 ' + score + ' 分 · 连成 ' + done + ' 笔 · 划废 ' + miss + ' 笔';
+    ovK.textContent = timeUp ? 'GESTURE · 60 秒到' : 'GESTURE · 废满八笔';
+    ovH.textContent = timeUp ? '时间到，笔停在半路' : '废了太多笔';
+    ovP.textContent = '评级看总分：90 分是分界线。一笔几个点就几分。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    render();
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  startBtn.addEventListener('click', function () { countdown(startGame); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'r' || e.key === 'R') { if (state === 'over') countdown(startGame); }
+  });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(700, 0.1, 'triangle', 0.06);
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns());
+  fit();
+  layoutDots(4);
+  render();
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, score: score, done: done, miss: miss, len: len,
+        cur: cur, drawing: drawing,
+        order: order.slice(),
+        dots: dots.map(function (d) { return d.label + '@' + Math.round(d.x) + ',' + Math.round(d.y); }),
+        next: cur < order.length ? order[cur] : null,
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+    // 给自动化用：按编号模拟一笔（依次 pointerdown/move/up）
+    window.__drawPerfect = function () {
+      var hit = function (id, type) {
+        var dot = null;
+        for (var i = 0; i < dots.length; i++) if (dots[i].label === id) dot = dots[i];
+        if (!dot) return;
+        var r = cv.getBoundingClientRect();
+        var e = new PointerEvent(type, {
+          clientX: r.left + dot.x * (r.width / W),
+          clientY: r.top + dot.y * (r.width / W),
+          pointerId: 1, bubbles: true, cancelable: true
+        });
+        cv.dispatchEvent(e);
+      };
+      if (state !== 'running') return 'x';
+      var seq = order.slice();
+      hit(seq[0], 'pointerdown');
+      for (var i = 1; i < seq.length; i++) hit(seq[i], 'pointermove');
+      hit(seq[seq.length - 1], 'pointerup');
+      return 'ok';
+    };
+  }
+})();
+</script>
+</body>
+</html>
