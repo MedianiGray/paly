@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>怎么把一个真机制改成一局游戏 · 方法</title>
+<meta name="description" content="从真实机制到一个能玩的小游戏，四步、三条硬规矩、一张迁移表。照抄即可，唯一请求是把验收那栏也抄走。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0e11'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%2335e0c8' font-family='monospace'>p</text></svg>">
+<link rel="stylesheet" href="assets/portal.css?v=20261128g">
+<style>
+  .m-wrap{max-width:900px;margin:0 auto;padding:0 24px 70px}
+  .m-hero{padding:26px 0 6px}
+  .m-hero h1{font-size:clamp(28px,5vw,44px);line-height:1.14;margin:0 0 14px;letter-spacing:-.4px}
+  .m-hero h1 em{font-style:normal;color:var(--accent)}
+  .m-lede{max-width:740px;color:var(--dim);margin:0 0 10px}
+  h2.m{font-size:22px;margin:44px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h2.m span{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--accent-2);margin-right:10px}
+  .step{border-left:2px solid var(--line);padding:2px 0 2px 16px;margin:0 0 18px}
+  .step:hover{border-color:var(--accent)}
+  .step h3{font-size:16px;margin:0 0 4px}
+  .step p{margin:0;color:var(--dim);font-size:14.5px}
+  .step b{color:var(--ink);font-weight:500}
+  .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 0}
+  @media (max-width:760px){.rules{grid-template-columns:1fr}}
+  .rule{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .rule h4{margin:0 0 6px;font-size:14.5px;color:var(--accent)}
+  .rule p{margin:0;color:var(--dim);font-size:13.5px}
+  table.m{width:100%;border-collapse:collapse;margin:12px 0 6px;font-size:13.5px}
+  table.m th{text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--dim);font-weight:400;border-bottom:1px solid var(--line);padding:8px 10px}
+  table.m td{border-bottom:1px solid #191f25;padding:9px 10px;vertical-align:top;color:var(--dim)}
+  table.m td b{color:var(--ink);font-weight:500}
+  .tpl{background:#070a0c;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-family:var(--mono);font-size:12.5px;line-height:1.9;color:#cfe6e1;overflow-x:auto;margin:12px 0 6px}
+  .tpl i{color:var(--dim);font-style:normal}
+  .case{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+  .case h3{margin:0 0 8px;font-size:16px}
+  .case p{margin:0 0 8px;color:var(--dim);font-size:14px}
+  .case p:last-child{margin-bottom:0}
+  .case .num{font-family:var(--mono);color:var(--accent);font-size:12px}
+  .foot-note{margin-top:44px;border-top:1px solid var(--line);padding-top:22px;color:var(--dim);font-size:13.5px}
+  .foot-note b{color:var(--ink)}
+  .back{display:inline-block;margin-top:16px;font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="GODLIKE 首页">
+    <span class="brand-mark">G</span>
+    <span class="brand-name">Godlike</span>
+    <span class="brand-pro">Pro&nbsp;Max</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html#games">游戏</a>
+    <a href="stack.html">底座</a>
+    <a href="craft.html">方法</a>
+    <a href="https://github.com/MedianiGray/paly" rel="noopener">源码</a>
+  </nav>
+</header>
+
+<main class="m-wrap">
+
+  <section class="m-hero">
+    <p class="kicker">Method · Free to copy</p>
+    <h1>把一个真机制<br><em>压成一局游戏</em></h1>
+    <p class="m-lede">这页不是讲这站多好玩，是讲它是怎么来的：每一关都是先在真实系统里找一条不能省的因果，再把它变成每秒都在发生的事。方法可以原样搬到别的题目上——教学、运维、财务、写作都行。随便抄，不用署名。</p>
+    <p class="m-lede">唯一请求：抄的时候把“验收”那一栏也抄走。方法本身不值钱，没有验收的方法只会变成拍脑袋。</p>
+  </section>
+
+  <h2 class="m"><span>01</span>四步，从机制到一局</h2>
+
+  <div class="step">
+    <h3>第一，找出这条机制里唯一不能省的因果</h3>
+    <p>一个系统能写成很多条特性，但只有一条是“删了它就不是它”。Redis 的这条是：<b>键的倒计时到点，键就消失</b>。没有第二条路径能删掉一个过期的键。找不到这种唯一因果的题目，通常还不适合做游戏——先回去把机制读薄。</p>
+  </div>
+
+  <div class="step">
+    <h3>第二，把这根因果变成节拍</h3>
+    <p>因果要规律地发生，玩家才有节奏可踩。<b>九个槽错开出生时间</b>，让到期大约每 0.8 秒来一次；如果九个一起开始倒计时，就不是节拍，是一次性塌方——第一版就是这么失败的，五秒内丢满。</p>
+  </div>
+
+  <div class="step">
+    <h3>第三，玩家动作必须和因果同向</h3>
+    <p>因果是“到期即消失”，那玩家的唯一动作就该是“赶在到期前出手”。动作方向反了（比如奖励等待）就把机制讲反了。<b>一关只给一个动词</b>，点一下；其余交互（拖、摇、输入）都先别加。</p>
+  </div>
+
+  <div class="step">
+    <h3>第四，用参数把分界线调到人手边缘</h3>
+    <p>这一步最容易被跳过，也最决定好不好玩。<b>先用可跑的模拟找临界</b>：盯着最紧的槽、每 0.55 秒点一次、跑满 60 秒——78 命中、15 热点、1 次丢失、108 分。于是评级线放在 105：极限手速才够 GODLIKE，日常落在 STRONG 附近。参数和评级线是同一件事，不能分开调。</p>
+  </div>
+
+  <h2 class="m"><span>02</span>三条硬规矩</h2>
+  <div class="rules">
+    <div class="rule">
+      <h4>名字即承诺</h4>
+      <p>这一关只做它机制里的那件事。缓存关不做持久化、不做集群、不做主从——那些不是 Redis 的全部，做了就变成四不像。</p>
+    </div>
+    <div class="rule">
+      <h4>只做一个动作，只设一个失败</h4>
+      <p>点一下；丢满 8 次结束。失败条件必须是玩家能数出来的，不能是“感觉不妙”。</p>
+    </div>
+    <div class="rule">
+      <h4>每个数字都要能被复现</h4>
+      <p>0.8 秒一个到期、105 分是 GODLIKE、60 秒 108 分——这些都能用同一套模拟重跑。数字不能复现，就说明是编的。</p>
+    </div>
+  </div>
+
+  <h2 class="m"><span>03</span>照搬到别的题目</h2>
+  <p class="m-lede">同一套四步，换掉第一栏就行。下面是五个方向，每行都写清“唯一因果是什么、动作是什么、迁移时要注意什么”。</p>
+
+  <table class="m">
+    <tr><th>主题</th><th>唯一不能省的因果</th><th>玩法骨架</th><th>迁移时注意</th></tr>
+    <tr>
+      <td><b>语法教学</b></td>
+      <td>非法字符必须被抓住，语法分析才成立</td>
+      <td>一行代码快速流过，点错的那一处</td>
+      <td>错误要真错，不能是“看起来像错”；每个错都得有出处</td>
+    </tr>
+    <tr>
+      <td><b>客服排班</b></td>
+      <td>在班人数少于队列就必然堆积</td>
+      <td>请求涌进队列，把人拖到最堵的那一段</td>
+      <td>人手和到达率要同时变，否则只会变成“一直拖”</td>
+    </tr>
+    <tr>
+      <td><b>对账 / 预算</b></td>
+      <td>借贷不平就绝不能过账</td>
+      <td>两栏数字配对，配不上的那笔抖一下</td>
+      <td>金额必须是可算的精确值，不能四舍五入糊过去</td>
+    </tr>
+    <tr>
+      <td><b>急诊分诊</b></td>
+      <td>危重必须先于轻症被处理</td>
+      <td>病人陆续到，按病情插队</td>
+      <td>不能做成“越快点越好”，要点在顺序而不是速度</td>
+    </tr>
+    <tr>
+      <td><b>写作 / 论证</b></td>
+      <td>没有证据的句子不算论证</td>
+      <td>给每个句子配一条证据，配不上的标红</td>
+      <td>证据必须是原文里真有的，不能让玩家自己编</td>
+    </tr>
+  </table>
+
+  <h2 class="m"><span>04</span>可复制的模板</h2>
+  <p class="m-lede">立项时先把这七行写满，写不满就别写代码。写满之后，玩法基本自己长出来了。</p>
+  <pre class="tpl">机制断言  <i>一句话，能被同行反驳的。例：TTL 到点即淘汰，无第二条删键路径。</i>
+节拍      <i>每秒发生几次。例：约 1.2 次到期（九槽 / 8 秒平均 TTL）。</i>
+玩家动词  <i>只有一个。例：点。</i>
+失败条件  <i>可数的。例：丢满 8 次。</i>
+评级分界  <i>数字，和节拍同一套参数推出来的。例：GODLIKE 105。</i>
+验收      <i>怎么用脚本复跑到同一结果。例：0.55 秒一击 × 60 秒 → 108 分。</i>
+不做什么  <i>列三条。例：不做持久化、不做集群、不做多难度。</i></pre>
+
+  <h2 class="m"><span>05</span>这一关的实际推演（Redis 例）</h2>
+
+  <div class="case">
+    <h3>要从“九个槽一起倒计时”改成错峰，是怎么算出来的</h3>
+    <p><span class="num">第一版</span>九槽同时生成，TTL 2.9–4.3 秒。模拟里 5 秒就丢满——因为到期全挤在同一个两秒窗口里，谁都不可能同时点九下。</p>
+    <p><span class="num">改法</span>按槽位把剩余时间铺成 0.5–1.0 倍 TTL：第一个大约 4 秒后到期，第九个接近满血。九槽的平均到期间隔就落到 0.8 秒左右——一个人一只手跟得上。</p>
+    <p><span class="num">再调</span>TTL 拉到 9.2–11.8 秒，末段收到 6.2–8.2 秒；丢满从 5 次放宽到 8 次。这三处一起改，才让“跟得上但一直紧张”成立。</p>
+    <p><span class="num">验收</span>0.55 秒一击跑满 60 秒：78 命中 / 15 热点 / 1 丢 / 108 分。评级线因此定在 105。换分辨率、换设备都不用重调——节拍是按时间算的。</p>
+  </div>
+
+  <p class="foot-note"><b>关于抄。</b>这页的文字、参数、表格都可以直接拿走，改个主题就能用。这个仓库是公开的，没有版权声明拦你。如果你做出来的东西也公开，最好在它里面留一句“这一关的因果是什么”——后面的人能顺着这句往下改。</p>
+
+  <a class="back" href="index.html">← 回首页玩</a>
+
+</main>
+
+<footer class="foot">
+  <span>GODLIKE INVINCIBLE FUN ZONE · PRO MAX</span>
+  <span class="foot-right">方法 · 公开可抄</span>
+</footer>
+
+</body>
+</html>
