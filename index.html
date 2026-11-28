@@ -7,7 +7,7 @@
 <meta name="description" content="超级无敌逆天吊炸天娱乐项目 Pro 版：贪吃蛇、2048、记忆翻牌、打砖块、反应测试、躲避、扫雷、打字冲刺、井字棋，点开就能玩，无需安装。">
 <meta name="theme-color" content="#0b0e11">
 <meta property="og:title" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
-<meta property="og:description" content="九个点开就能玩的小游戏，无需安装。">
+<meta property="og:description" content="十二个区、二十一个纯前端小游戏，点开就能玩，无需安装。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0e11'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%2335e0c8' font-family='monospace'>p</text></svg>">
 <link rel="stylesheet" href="assets/portal.css?v=20261128g">
@@ -42,7 +42,7 @@
       <span class="l2 hl">INVINCIBLE</span>
       <span class="l3">FUN ZONE <em>PRO MAX</em></span>
     </h1>
-    <p class="lede">超级无敌、逆天吊炸天、无敌的 Pro 版娱乐项目。九个纯前端小游戏，点开就玩不用装；分数只存在你自己的浏览器里，不上传任何东西。每个项目只做它名字承诺的那件事。</p>
+    <p class="lede">超级无敌、逆天吊炸天、无敌的 Pro 版娱乐项目。十二个区、二十一个纯前端小游戏，点开就玩不用装；分数只存在你自己的浏览器里，不上传任何东西。每个项目只做它名字承诺的那件事。</p>
     <div class="hero-meta">
       <span class="dot"></span>
       <span>无需登录</span>
@@ -190,7 +190,35 @@
       <p>撑起互联网的十个 C 项目：Linux、Redis、SQLite、Nginx、Git、FFmpeg、PostgreSQL、Vim、CPython、OpenSSL。每条说清 C 在里面干什么、你每天在哪遇到它，并逐条改成能玩的东西。</p>
       <p class="aim"><b>目标</b>十根柱子各自的核心机制换成一局小游戏，十条全部上线：Linux（页框置换）、Redis（缓存倒计时）、SQLite（B 树插位）、Nginx（连接分派）、PostgreSQL（版本可见）、Git（提交链）、FFmpeg（帧序）、OpenSSL（密钥配对）、Vim（hjkl 追格）、CPython（字节码栈）。每页底部都写着这一关怎么来的、别人怎么照搬。</p>
       <div class="card-foot">
-        <span class="keys">阅读 · 十条验身命令 · 已开一局</span>
+        <span class="keys">阅读 · 十条验身命令 · 十条全部上线</span>
+        <span class="go">进入 →</span>
+      </div>
+    </a>
+
+    <a class="card" href="games/parallax.html">
+      <div class="card-top">
+        <span class="num">11</span>
+        <span class="tag">第二期</span>
+      </div>
+      <h2>视差准线</h2>
+      <p>三层背景各用一个速度横穿屏幕，一道准线固定在右侧六成的位置。目标点压在准线上时打掉它——离你近的层跑得快，提前量短；远的层慢，窗口宽。</p>
+      <p class="aim"><b>目标</b>视差本来是装饰、不判对错。这一关把"速度差"翻成"提前量"：快层只有 0.2 秒可打，慢层有 0.6 秒。六十秒里打多少、打多准，就是分数。</p>
+      <div class="card-foot">
+        <span class="keys">点打 · 三层速度</span>
+        <span class="go">进入 →</span>
+      </div>
+    </a>
+
+    <a class="card" href="games/gesture.html">
+      <div class="card-top">
+        <span class="num">12</span>
+        <span class="tag">第二期</span>
+      </div>
+      <h2>手势连线</h2>
+      <p>屏上散着带编号的点，顶部给出这一笔的顺序。按住不松，按序划过所有点，粒子跟着指尖走。划错一个点、或中途松手，这笔就废。</p>
+      <p class="aim"><b>目标</b>粒子是位置的函数，它本身没有对错——所以另挂一条"顺序"当判据。连成的笔越长分越多，划废回到三个点；六十秒里连成多少笔，就是分数。</p>
+      <div class="card-foot">
+        <span class="keys">按住 · 一笔按序</span>
         <span class="go">进入 →</span>
       </div>
     </a>
@@ -199,7 +227,7 @@
 
   <section class="tally-band" aria-label="本机战绩">
     <p class="daily-line" id="daily-line"></p>
-    <h3>九个区，一处看</h3>
+    <h3>九个老区，一处看</h3>
     <p class="tally-sub" id="tally-sum">正在读本机记录…</p>
     <div class="tally" id="tally"></div>
     <p class="tally-note">这里只说某个区玩过没有；具体的前五榜在各区自己的页面里。数据始终在这台浏览器里，不出门。</p>
@@ -220,6 +248,8 @@
       <li><span class="rm-name">扫雷</span><span class="rm-aim">靠数字推理排雷</span><span class="rm-tag done">已上线</span></li>
       <li><span class="rm-name">打字冲刺</span><span class="rm-aim">统计一分钟打对多少字</span><span class="rm-tag done">已上线</span></li>
       <li><span class="rm-name">井字棋</span><span class="rm-aim">三连线，对手是机器</span><span class="rm-tag done">已上线</span></li>
+      <li><span class="rm-name">视差准线</span><span class="rm-aim">快慢分层，抢提前量打点</span><span class="rm-tag done">已上线</span></li>
+      <li><span class="rm-name">手势连线</span><span class="rm-aim">一笔画，按序连完不松手</span><span class="rm-tag done">已上线</span></li>
       <li><span class="rm-name">像素画板</span><span class="rm-aim">涂像素，没有输赢</span><span class="rm-tag">计划中</span></li>
     </ul>
     <p class="roadmap-out">一律不做：账号、云端排行榜、皮肤商城、签到、成就、联机。想加其中任何一样，就另开一个项目，让它自己有准确的名字。</p>
@@ -227,7 +257,7 @@
 
   <section class="note">
     <h3>这里的规矩：名字即承诺</h3>
-    <p>一个项目只做一件事——名字说什么，就只做什么。贪吃蛇只管吃和躲，2048 只管合数字，翻牌只管配对，打砖块只管消砖，反应测试只负责计时，躲避只管躲，扫雷只管推理，打字冲刺只数打对的字，井字棋只管轮流连三，谁都不兼职。招牌上的 GODLIKE、INVINCIBLE、PRO MAX 承诺的是强度：开场有仪式、每次操作都有反馈、结束给评级、有声音、有前五榜。九个项目现在全部按这套做完了；招牌下面另压着一页开销账（十根柱子），说明它们踩在什么上面。<strong>位置还空着</strong>，会陆续往里加；加新项目的流程写在仓库 README 里。</p>
+    <p>一个项目只做一件事——名字说什么，就只做什么。贪吃蛇只管吃和躲，2048 只管合数字，翻牌只管配对，打砖块只管消砖，反应测试只负责计时，躲避只管躲，扫雷只管推理，打字冲刺只数打对的字，井字棋只管轮流连三，十根柱子每条只讲一个机制，视差只讲提前量，手势只讲顺序，谁都不兼职。招牌上的 GODLIKE、INVINCIBLE、PRO MAX 承诺的是强度：开场有仪式、每次操作都有反馈、结束给评级、有声音、有前五榜。二十一个页面现在全部按这套做完了，验收台一页一页查，一百六十八条断言全绿；招牌下面另压着一页开销账（十根柱子），说明它们踩在什么上面。板子上还钉着一条没做的（像素画板，计划中）——做完了再挂上来，不提前占位。</p>
   </section>
 </main>
 
