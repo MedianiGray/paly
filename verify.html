@@ -128,7 +128,7 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
     </div>
   </div>
 
-  <p class="foot" id="foot">正在读取九个页面…</p>
+  <p class="foot" id="foot">正在读取十九个页面…</p>
 </div>
 
 <script>
@@ -153,7 +153,27 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
     { n: '打字冲刺', key: 'typing',      f: 'games/typing.html',
       ritual: ['CD_STEP', 'startCountdown', 'sfxGo'], extra: ['beginPlay', 'cpm', 'sfxKey'] },
     { n: '井字棋',   key: 'tictactoe',   f: 'games/tictactoe.html',
-      ritual: ['scan', 'sfxScan', 'sweep'], extra: ['machineMove', 'markWin', 'sfxWin'] }
+      ritual: ['scan', 'sfxScan', 'sweep'], extra: ['machineMove', 'markWin', 'sfxWin'] },
+    { n: '页框置换', key: 'lru',        f: 'games/lru.html',
+      ritual: ['countdown'], extra: ['rankOf', 'pushRun'] },
+    { n: '缓存倒计时', key: 'redis',      f: 'games/redis.html',
+      ritual: ['countdown'], extra: ['rankOf', 'pushRun'] },
+    { n: '连接分派', key: 'nginx',      f: 'games/nginx.html',
+      ritual: ['countdown'], extra: ['rankOf', 'pushRun'] },
+    { n: '提交链',   key: 'git',        f: 'games/git.html',
+      ritual: ['countdown'], extra: ['rankOf', 'pushRun'] },
+    { n: 'B 树插位', key: 'btree',      f: 'games/btree.html',
+      ritual: ['countdown'], extra: ['rankOf', 'pushRun'] },
+    { n: '版本可见', key: 'pg',         f: 'games/pg.html',
+      ritual: ['countdown'], extra: ['rankOf', 'pushRun'] },
+    { n: '帧序',     key: 'frames',     f: 'games/frames.html',
+      ritual: ['countdown'], extra: ['rankOf', 'pushRun'] },
+    { n: '密钥配对', key: 'ssl',        f: 'games/ssl.html',
+      ritual: ['countdown'], extra: ['rankOf', 'pushRun'] },
+    { n: '字节码栈', key: 'stack',      f: 'games/bytecode.html',
+      ritual: ['countdown'], extra: ['rankOf', 'pushRun'] },
+    { n: 'hjkl 追格', key: 'vim',       f: 'games/vim.html',
+      ritual: ['countdown'], extra: ['rankOf', 'pushRun'] }
   ];
 
   var FX = ['burst(', 'parts', 'shatter(', 'spawn('];
