@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>帧序 · Pro Max</title>
+<meta name="description" content="播放顺序只有一个规矩：时间戳从小到大。十二个帧散在桌上，每次点出最小的那一张，它才播得出来。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:670px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative}
+  .head{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+  .head .row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .head .k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim)}
+  .head .v{font-family:var(--mono);font-size:30px;line-height:1;color:var(--accent)}
+  .head .sub{font-size:12px;color:var(--dim);margin-left:auto}
+  .strip{height:6px;background:#0e1317;border:1px solid var(--line);border-radius:999px;margin-top:10px;position:relative;overflow:hidden}
+  .strip i{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,#17544c,var(--accent))}
+
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .fr{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 8px;cursor:pointer;
+    user-select:none;text-align:center;transition:border-color .12s,transform .08s,opacity .2s;min-height:78px;
+    display:flex;flex-direction:column;justify-content:center}
+  .fr:hover{border-color:#2e3b46}
+  .fr:active{transform:scale(.985)}
+  .fr .pts{font-family:var(--mono);font-size:19px;color:var(--ink);letter-spacing:.02em}
+  .fr .idx{font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:4px;letter-spacing:.1em}
+  .fr.good{border-color:var(--accent);background:#0f2422}
+  .fr.bad{border-color:var(--bad);background:#1e1114;animation:shk .2s}
+  .fr.gone{opacity:0;transform:scale(.88)}
+  @keyframes shk{0%{transform:translateX(-4px)}50%{transform:translateX(4px)}100%{transform:none}}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.9);
+    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:430px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.6}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+  @media (max-width:520px){.grid{grid-template-columns:repeat(3,1fr)} .fr .pts{font-size:16px} .fr{min-height:66px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>帧序 <em>· pts</em></h1>
+  <p class="goal"><b>目标</b>播放只要一条规矩：时间戳从小到大。十二张帧卡散在桌上，每张写着它的 PTS（毫秒）。你每次点出最小的那一张，它就播出去、时间轴往前走；点错就把这一帧丢在错误的时刻上，画面就跳了。六十秒里播出去多少帧就是成绩，错满六次结束。</p>
+
+  <div class="bar">
+    <span class="chip">已播<b id="hPlayed">0</b></span>
+    <span class="chip warn">点错<b id="hMiss">0</b></span></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage">
+    <div class="head">
+      <div class="row">
+        <div class="k">PLAYHEAD · 已播到</div>
+        <div class="v" id="headV">0</div>
+        <div class="sub">下一次必须点比它大的最小那个</div>
+      </div>
+      <div class="strip"><i id="stripFill"></i></div>
+    </div>
+    <div class="grid" id="grid"></div>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">FFMPEG · IDLE</p>
+        <h2 class="ov-h" id="ovH">十二张帧，一个播放头</h2>
+        <p class="ov-p" id="ovP">每次点 PTS 最小的那张，播放头就往前走。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 播出的帧数</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：FFmpeg 输出一帧一帧的画面，每帧带一个 PTS（presentation timestamp），播放器就照着这个数从小到大摆。帧的到达顺序和播放顺序可以不一样，但显示顺序只有一个——PTS 说了算。这是它唯一不能省的因果：不管时间戳，画面就会倒放。</p>
+    <p><b>为什么这么玩</b>：只留一个动作——从一堆数字里挑最小的那个，挑对了播放头才往前走。它是这套十个关卡里最朴素的一关，但恰好是“顺序即正确”这件事最干净的形态：你不需要懂编解码，只需要每次比一遍。第一版我给每张卡都标了帧号，结果玩家照着帧号点，完全绕过了时间戳——把帧号缩到看不清、只留 PTS，才是这关的本意。</p>
+    <p><b>搬到别的题目</b>：凡是“有一串带时间的东西要按时间排”的场景都能照抄：素材剪辑、直播切片、会议录音分轨、行车记录仪回放、施工日志、股票成交明细。骨架都是“把时间戳摆在明面上，只认最小”。</p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 6;
+  var SLOTS = 12;
+
+  var BEST_KEY = 'paly.frames.best';
+  var RUNS_KEY = 'paly.frames.runs';
+  var SOUND_KEY = 'paly.frames.sound';
+
+  var gridEl = document.getElementById('grid');
+  var headV = document.getElementById('headV'), stripFill = document.getElementById('stripFill');
+  var overlay = document.getElementById('overlay');
+  var startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'),
+      ovP = document.getElementById('ovP'), ovRank = document.getElementById('ovRank'),
+      ovNums = document.getElementById('ovNums');
+  var hPlayed = document.getElementById('hPlayed'), hMiss = document.getElementById('hMiss');
+  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
+  var soundBtn = document.getElementById('soundBtn');
+
+  var state = 'idle';
+  var cards = [];          // {pts, idx}
+  var head = 0;
+  var played = 0, miss = 0;
+  var seq = 0;             // 发出去的帧号
+  var t0 = 0, raf = 0, lock = false;
+  var best = 0;
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxPlay() { tone(600, 0.05, 'triangle', 0.05, 0, 760); }
+  function sfxBad() { tone(210, 0.16, 'sawtooth', 0.08, 0, 120); }
+  function sfxStart() { tone(520, 0.09, 'triangle', 0.05); tone(800, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(280, 0.3, 'sawtooth', 0.08); tone(170, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (played > best) { best = played; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 帧</span>' +
+        '<span>点错 ' + r.m + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 78) return 'GODLIKE';
+    if (n >= 64) return 'INVINCIBLE';
+    if (n >= 50) return 'STRONG';
+    if (n >= 35) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 帧 ---------- */
+  function makeCard() {
+    // 一定比播放头大，否则永远播不到
+    var lo = head + 8, hi = head + 260;
+    var pts = lo + Math.floor(Math.random() * (hi - lo));
+    seq += 1;
+    return { pts: pts, idx: seq };
+  }
+  function fill() {
+    while (cards.length < SLOTS) cards.push(makeCard());
+  }
+  function minIndex() {
+    var mi = 0;
+    for (var i = 1; i < cards.length; i++) if (cards[i].pts < cards[mi].pts) mi = i;
+    return mi;
+  }
+  function render(markIdx, cls) {
+    gridEl.innerHTML = '';
+    for (var i = 0; i < cards.length; i++) {
+      (function (c, idx) {
+        var el = document.createElement('div');
+        el.className = 'fr' + (idx === markIdx && cls ? ' ' + cls : '');
+        el.innerHTML = '<div class="pts">' + c.pts + '</div><div class="idx">#' + c.idx + '</div>';
+        el.addEventListener('click', function () { tap(idx); });
+        gridEl.appendChild(el);
+      })(cards[i], i);
+    }
+    headV.textContent = String(head);
+    stripFill.style.width = Math.min(100, (head / 1200) * 100).toFixed(1) + '%';
+  }
+
+  function tap(i) {
+    if (state !== 'running' || lock) return;
+    var c = cards[i];
+    if (!c) return;
+    var mi = minIndex();
+    if (i !== mi && c.pts >= head) {
+      miss += 1; hMiss.textContent = String(miss);
+      sfxBad();
+      render(i, 'bad');
+      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 260); }
+      return;
+    }
+    // 点中了最小的
+    lock = true;
+    played += 1; hPlayed.textContent = String(played);
+    head = Math.max(head, c.pts);
+    sfxPlay();
+    render(i, 'good');
+    var el = gridEl.querySelectorAll('.fr')[i];
+    if (el) el.classList.add('gone');
+    setTimeout(function () {
+      cards = cards.filter(function (c) { return c.pts > head; });
+      fill();
+      lock = false;
+      render(-9, '');
+    }, 190);
+  }
+
+  function loop() {
+    if (state !== 'running') return;
+    var el = performance.now() - t0;
+    var p = Math.min(1, el / DURATION);
+    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
+    if (el >= DURATION) { endGame(true); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running';
+    played = 0; miss = 0; head = 0; seq = 0; cards = [];
+    hPlayed.textContent = '0'; hMiss.textContent = '0';
+    fill();
+    render(-9, '');
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    t0 = performance.now();
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUp) {
+    if (state !== 'running') return;
+    state = 'over';
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(played);
+    var isBest = saveBest();
+    var run = { d: played, m: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '播出 ' + played + ' 帧 · 点错 ' + miss + ' 次';
+    ovK.textContent = timeUp ? 'FFMPEG · 60 秒到' : 'FFMPEG · 错满六次';
+    ovH.textContent = timeUp ? '时间到，播放头停在这里' : '跳帧太多次，解码器放弃了';
+    ovP.textContent = '评级看播出帧数：78 帧是分界线。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  startBtn.addEventListener('click', startGame);
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns());
+  fill(); render(-9, '');
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, played: played, miss: miss, head: head,
+        pool: cards.map(function (c) { return c.pts; }),
+        min: cards.length ? cards[minIndex()].pts : -1,
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+  }
+})();
+</script>
+</body>
+</html>
