@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>视差准线 · Pro Max</title>
+<meta name="description" content="远的东西走得慢，近的东西走得快。目标点在三条轨道上横穿，你要在它压住准线的那一刻打点。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:680px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.ok{border-color:#24524c;color:var(--accent)}
+  .chip.ok b{color:var(--accent)}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a0d10}
+  canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+  .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-family:var(--mono);
+    font-size:11px;letter-spacing:.12em;color:#4d5a66;pointer-events:none}
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.78);
+    backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:450px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.65}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.hit{margin-top:10px;width:100%;padding:13px;font-family:var(--mono);letter-spacing:.14em}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>视差准线 <em>· parallax</em></h1>
+  <p class="goal"><b>目标</b>三层风景以不同速度横走：远层慢、近层快，这就是视差。目标点会出现在其中一条轨道上，从左边或右边穿过准线。你要在它压住准线的那一刻打点——完美的落点只差几个像素。六十秒里拿到多少分就是成绩，打空八次结束。</p>
+
+  <div class="bar">
+    <span class="chip ok">得分<b id="hScore">0</b></span>
+    <span class="chip">完美<b id="hPerfect">0</b></span>
+    <span class="chip warn">打空<b id="hMiss">0</b></span>
+    <span class="chip">连中<b id="hStreak">0</b></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage">
+    <canvas id="cv" width="720" height="380"></canvas>
+    <div class="hint">空格 打点 · 或点下面的按钮</div>
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">PARALLAX · IDLE</p>
+        <h2 class="ov-h" id="ovH">越近，越快</h2>
+        <p class="ov-p" id="ovP">三层速度不一样：远层约 70 像素每秒，中层 130，近层 210。目标点跟着它所在的那一层走，所以近层几乎是一闪而过——你得提前按，不能等它压线。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+  <button class="btn hit" id="hitBtn" type="button">打 点 · 空格</button>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 得分</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：视差的唯一因果是<b>同一段时间里，不同距离的东西位移不同</b>。远的东西在你眼里几乎不动，近的东西刷地掠过——这不是美术风格，是一条几何事实：位移 = 速度 × 时间，而速度跟距离挂钩。所以只要三层各用一个速度，画面就"有了纵深"。</p>
+    <p><b>为什么这么玩</b>：视差本身是装饰，装饰不能判对错。我把这条因果翻过来当难度用：目标点压在它所在的那层上，远层慢、近层快，于是"该按多早"不是凭感觉，而是能算的——近层 210 像素每秒、容差 16 像素，提前量只有七十毫秒左右。第一版我让目标点匀速走过三条轨道，结果三层的速度差毫无意义，玩家只要等它压线；改成"速度跟着层走"，纵深才变成手上的事。</p>
+    <p><b>搬到别的题目</b>：凡是"同一个尺子上有快有慢"的地方都能套：不同优先级工单的流动速度、不同重量包裹的分拣、列车在不同线路上的到站间隔、缓存热数据与冷数据的淘汰节奏、直播里弹幕的滚动速度。<b>要点是让快慢本身成为判断的一部分，而不是背景。</b></p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 8;
+
+  var BEST_KEY = 'paly.parallax.best';
+  var RUNS_KEY = 'paly.parallax.runs';
+  var SOUND_KEY = 'paly.parallax.sound';
+
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn'), hitBtn = document.getElementById('hitBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
+      ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hPerfect = document.getElementById('hPerfect'),
+      hMiss = document.getElementById('hMiss'), hStreak = document.getElementById('hStreak');
+  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
+  var soundBtn = document.getElementById('soundBtn');
+
+  var W = 720, H = 380;
+  var LINE_X = 0.62;               // 准线位置（占宽比例）
+  var LANES = [
+    { y: 118, speed: 70,  color: '#3d5560', label: '远' },
+    { y: 200, speed: 130, color: '#4e7180', label: '中' },
+    { y: 282, speed: 210, color: '#6c98a6', label: '近' }
+  ];
+  var TOL_OK = 22, TOL_PERFECT = 7;   // 像素
+
+  var state = 'idle';
+  var targets = [];
+  var bands = [0, 0, 0];             // 三层条纹偏移
+  var score = 0, perfect = 0, miss = 0, streak = 0;
+  var t0 = 0, last = 0, raf = 0, spawnAt = 0;
+  var best = 0;
+
+  /* ---------- 画布尺寸 ---------- */
+  function fit() {
+    var cssW = cv.clientWidth || 720;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(380 * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    W = cssW; H = 380;
+  }
+  window.addEventListener('resize', fit);
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxPerfect() { tone(980, 0.07, 'triangle', 0.06, 0, 1240); }
+  function sfxOk() { tone(660, 0.07, 'triangle', 0.055, 0, 760); }
+  function sfxMissHit() { tone(210, 0.17, 'sawtooth', 0.08, 0, 120); }
+  function sfxStart() { tone(520, 0.09, 'triangle', 0.05); tone(800, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(900, 0.13, 'sine', 0.08); tone(1200, 0.16, 'sine', 0.07, 0.11); tone(1520, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(270, 0.3, 'sawtooth', 0.08); tone(160, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 统一反馈（粒子 + 震屏 + 倒计时） ---------- */
+  var __fxHost = null;
+  function fxLayer() {
+    if (!__fxHost) {
+      __fxHost = document.createElement('div');
+      __fxHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden';
+      document.body.appendChild(__fxHost);
+      var st = document.createElement('style');
+      st.textContent = '@keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}.fxShake{animation:fxShake .42s ease-in-out}';
+      document.head.appendChild(st);
+    }
+    return __fxHost;
+  }
+  function fxX() { return Math.round(cv.getBoundingClientRect().left + cv.getBoundingClientRect().width * LINE_X); }
+  function fxY() { return Math.round(cv.getBoundingClientRect().top + 40); }
+  function spawnparts(x, y, color, count) {
+    var host = fxLayer(), n = count || 10;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i');
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
+      var dist = 24 + Math.random() * 46;
+      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .52s cubic-bezier(.2,.7,.3,1),opacity .52s linear';
+      host.appendChild(p);
+      (function (el, dx, dy) {
+        requestAnimationFrame(function () {
+          el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
+          el.style.opacity = '0';
+        });
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 720);
+      })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
+    }
+  }
+  function shakeScreen() {
+    document.body.classList.remove('fxShake');
+    void document.body.offsetWidth;
+    document.body.classList.add('fxShake');
+    setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
+  }
+  function countdown(then) {
+    var cd = document.createElement('div');
+    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
+    document.body.appendChild(cd);
+    var n = 3;
+    cd.textContent = '3';
+    tone(620, 0.09, 'triangle', 0.05);
+    var iv = setInterval(function () {
+      n -= 1;
+      if (n > 0) {
+        cd.textContent = String(n);
+        tone(620, 0.09, 'triangle', 0.05);
+      } else {
+        clearInterval(iv);
+        cd.textContent = 'GO';
+        tone(920, 0.14, 'triangle', 0.06);
+        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
+      }
+    }, 480);
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 分</span>' +
+        '<span>完美 ' + (r.p || 0) + ' · 空 ' + r.m + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 54) return 'GODLIKE';
+    if (n >= 44) return 'INVINCIBLE';
+    if (n >= 34) return 'STRONG';
+    if (n >= 22) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 生成目标 ---------- */
+  function spawn() {
+    // 同一层同时只放一个点：三层最多三个，屏上不糊
+    var busy = [false, false, false];
+    for (var i = 0; i < targets.length; i++) if (targets[i].alive) busy[targets[i].lane] = true;
+    var free = [];
+    for (var l = 0; l < 3; l++) if (!busy[l]) free.push(l);
+    if (!free.length) return;
+    var lane = free[Math.floor(Math.random() * free.length)];
+    var fromLeft = Math.random() < 0.5;
+    var lineX = W * LINE_X;
+    var tg = {
+      lane: lane,
+      x: fromLeft ? -30 : W + 30,
+      dir: fromLeft ? 1 : -1,
+      speed: LANES[lane].speed * 0.9,
+      y: LANES[lane].y,
+      alive: true,
+      passed: false
+    };
+    targets.push(tg);
+  }
+
+  /* ---------- 打点 ---------- */
+  function strike() {
+    if (state !== 'running') return;
+    var lineX = W * LINE_X;
+    var best_i = -1, best_d = 1e9;
+    for (var i = 0; i < targets.length; i++) {
+      if (!targets[i].alive) continue;
+      var d = Math.abs(targets[i].x - lineX);
+      if (d < best_d) { best_d = d; best_i = i; }
+    }
+    if (best_i < 0) return;
+    var tg = targets[best_i];
+    if (best_d <= TOL_OK) {
+      var isP = best_d <= TOL_PERFECT;
+      score += isP ? 3 : 1;
+      if (isP) perfect += 1;
+      streak += 1;
+      hScore.textContent = String(score);
+      hPerfect.textContent = String(perfect);
+      hStreak.textContent = String(streak);
+      tg.alive = false;
+      var rect = cv.getBoundingClientRect();
+      if (isP) {
+        sfxPerfect();
+        spawnparts(rect.left + lineX, rect.top + tg.y, '#ffb347', 14);
+      } else {
+        sfxOk();
+        spawnparts(rect.left + lineX, rect.top + tg.y, '#35e0c8', 9);
+      }
+    } else {
+      miss += 1; streak = 0;
+      hMiss.textContent = String(miss); hStreak.textContent = '0';
+      sfxMissHit();
+      tg.alive = false;
+      var rc = cv.getBoundingClientRect();
+      spawnparts(rc.left + lineX, rc.top + tg.y, '#ff5f6d', 11);
+      shakeScreen();
+      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 340); return; }
+    }
+  }
+
+  /* ---------- 主循环 ---------- */
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // 三层条纹：各用各的速度，这就是视差
+    for (var l = 0; l < LANES.length; l++) {
+      var lane = LANES[l];
+      var top = lane.y - 46, hh = 92;
+      ctx.fillStyle = l === 0 ? '#0c1116' : (l === 1 ? '#0e141a' : '#101820');
+      ctx.fillRect(0, top, W, hh);
+      ctx.strokeStyle = lane.color;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.55;
+      var off = bands[l] % 64;
+      for (var x = -off; x < W + 64; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, top + 6);
+        ctx.lineTo(x - 18, top + hh - 6);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#1a232b';
+      ctx.beginPath(); ctx.moveTo(0, top + hh); ctx.lineTo(W, top + hh); ctx.stroke();
+      // 层名
+      ctx.fillStyle = '#3e4b56';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText(lane.label + ' · ' + lane.speed + 'px/s', 10, top + 14);
+    }
+    // 准线
+    var lineX = W * LINE_X;
+    ctx.strokeStyle = '#35e0c8';
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(lineX, 52); ctx.lineTo(lineX, H - 40); ctx.stroke();
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = '#35e0c8';
+    ctx.fillRect(lineX - TOL_OK, 52, TOL_OK * 2, H - 92);
+    ctx.globalAlpha = 0.22;
+    ctx.fillRect(lineX - TOL_PERFECT, 52, TOL_PERFECT * 2, H - 92);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#2c3a44';
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillText('准线', lineX - 12, 46);
+
+    // 目标
+    for (var i = 0; i < targets.length; i++) {
+      var tg = targets[i];
+      if (!tg.alive) continue;
+      var r = 13;
+      ctx.beginPath();
+      ctx.arc(tg.x, tg.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,179,71,.16)';
+      ctx.fill();
+      ctx.strokeStyle = '#ffb347';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(tg.x, tg.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffb347';
+      ctx.fill();
+      // 方向尾巴
+      ctx.strokeStyle = 'rgba(255,179,71,.3)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(tg.x - tg.dir * 14, tg.y);
+      ctx.lineTo(tg.x - tg.dir * 40, tg.y);
+      ctx.stroke();
+    }
+  }
+
+  function loop(ts) {
+    if (state !== 'running') return;
+    if (!last) last = ts;
+    var dt = Math.min(50, ts - last) / 1000;
+    last = ts;
+
+    // 条纹按层速滚动
+    for (var l = 0; l < LANES.length; l++) bands[l] += LANES[l].speed * dt;
+
+    // 目标移动
+    for (var i = 0; i < targets.length; i++) {
+      var tg = targets[i];
+      if (!tg.alive) continue;
+      tg.x += tg.dir * tg.speed * dt;
+      if ((tg.dir > 0 && tg.x > W + 40) || (tg.dir < 0 && tg.x < -40)) {
+        // 走出屏幕就算自己错过，不打点也算一次失手
+        if (!tg.passed) {
+          tg.passed = true; tg.alive = false;
+          miss += 1; streak = 0;
+          hMiss.textContent = String(miss); hStreak.textContent = '0';
+          sfxMissHit();
+          shakeScreen();
+          if (miss >= MAX_MISS) { endGame(false); return; }
+        }
+      }
+    }
+    targets = targets.filter(function (x) { return x.alive; });
+
+    // 出生
+    if (ts > spawnAt) {
+      spawn();
+      spawnAt = ts + 850 + Math.random() * 560;
+    }
+
+    var el = ts - t0;
+    var p = Math.min(1, el / DURATION);
+    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
+    if (el >= DURATION) { endGame(true); return; }
+
+    draw();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    fit();
+    state = 'running';
+    targets = [];
+    bands = [0, 0, 0];
+    score = 0; perfect = 0; miss = 0; streak = 0;
+    hScore.textContent = '0'; hPerfect.textContent = '0'; hMiss.textContent = '0'; hStreak.textContent = '0';
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    t0 = performance.now(); last = 0; spawnAt = 0;
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUp) {
+    if (state !== 'running') return;
+    state = 'over';
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(score);
+    var isBest = saveBest();
+    var run = { d: score, p: perfect, m: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '得分 ' + score + ' 分 · 完美 ' + perfect + ' 次 · 打空 ' + miss + ' 次';
+    ovK.textContent = timeUp ? 'PARALLAX · 60 秒到' : 'PARALLAX · 打空八次';
+    ovH.textContent = timeUp ? '时间到，准线停在半路' : '空手太多次了';
+    ovP.textContent = '评级看总分：54 分是分界线。完美一次 3 分，压中一次 1 分。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    draw();
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  startBtn.addEventListener('click', function () { countdown(startGame); });
+  hitBtn.addEventListener('click', function (e) { e.stopPropagation(); strike(); });
+  cv.addEventListener('pointerdown', function (e) {
+    if (state !== 'running') return;
+    e.preventDefault();
+    strike();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (state === 'running') strike();
+      else if (state === 'over' || state === 'idle') { /* 由按钮起跑 */ }
+    }
+    if (e.key === 'r' || e.key === 'R') { if (state === 'over') countdown(startGame); }
+  });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(700, 0.1, 'triangle', 0.06);
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns());
+  fit(); draw();
+  targets = [{ lane: 1, x: W * LINE_X + 26, dir: 1, speed: 130, y: 200, alive: true, passed: false }];
+  draw();
+  targets = [];
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      var lineX = W * LINE_X;
+      var near = null, nd = 1e9;
+      for (var i = 0; i < targets.length; i++) {
+        if (!targets[i].alive) continue;
+        var d = Math.abs(targets[i].x - lineX);
+        if (d < nd) { nd = d; near = i; }
+      }
+      return {
+        state: state, score: score, perfect: perfect, miss: miss, streak: streak,
+        n: targets.length,
+        near: near === null ? null : { lane: targets[near].lane, off: Math.round(nd), dir: targets[near].dir },
+        lineX: Math.round(lineX),
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+  }
+})();
+</script>
+</body>
+</html>
