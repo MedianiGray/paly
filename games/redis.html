@@ -94,6 +94,12 @@
     padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
   .run b{color:var(--ink)}
   .run.hi b{color:var(--accent)}
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+  .craft a:hover{border-bottom-color:var(--accent)}
   @media (max-width:520px){.slot{height:74px}}
 </style>
 </head>
@@ -109,6 +115,7 @@
     <nav class="nav">
       <a href="../index.html">首页</a>
       <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
       <a href="javascript:;" id="soundBtn">音效 开</a>
     </nav>
   </header>
@@ -142,6 +149,14 @@
   <section class="runs" aria-label="本机前五">
     <h3>本机前五 · 分数</h3>
     <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：Redis 删键只有一条路：TTL 到点，它自己消失。没有第二条路径能让一个过期的键继续存在——过期淘汰是它不可省的因果。</p>
+    <p><b>为什么这么玩</b>：把这根因果变成“每秒都在发生”的节拍：九个槽按槽位错开，平均 0.8 秒到期一个；玩家唯一的动作就是抢在到期前点掉。第一版九槽同时倒计时，5 秒丢满，改成错峰才立住。评级线 105 分是模拟跑出来的：0.55 秒一击、60 秒 78 命中。</p>
+    <p><b>搬到别的题目</b>：换成任一“到点即失效”的规则都能照抄：令牌过期、优惠券失效、值班交接、作业迟交、试用期结束。动作永远是“在失效前处理掉”，失败永远是“攒够几次没处理”——机制换了，骨架不用换。</p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
   </section>
 
 </div>
