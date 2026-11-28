@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>底座 · 撑起互联网的十个 C 项目 · Pro Max</title>
+<meta name="description" content="十个用 C 写成的底层项目：Linux、Redis、SQLite、Nginx、Git、FFmpeg、PostgreSQL、Vim、CPython、OpenSSL。每条给一条能在本机验身的命令。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0e11'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%2335e0c8' font-family='monospace'>p</text></svg>">
+<link rel="stylesheet" href="assets/portal.css?v=20261128g">
+<style>
+  .px-wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px 60px; }
+  .px-hero { padding: 26px 0 8px; }
+  .px-hero h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.12; margin: 0 0 14px; letter-spacing: -0.5px; }
+  .px-hero h1 em { font-style: normal; color: var(--accent); }
+  .px-lede { max-width: 720px; color: var(--dim); margin: 0 0 10px; }
+  .px-rule { margin: 0; color: var(--ink); border-left: 2px solid var(--accent); padding-left: 12px; }
+  .px-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 30px; }
+  @media (max-width: 760px) { .px-grid { grid-template-columns: 1fr; } }
+  .px-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 16px; }
+  .px-card:hover { border-color: #2e3b46; }
+  .px-head { display: flex; align-items: baseline; gap: 10px; }
+  .px-no { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: 0.12em; }
+  .px-name { font-size: 20px; margin: 0; letter-spacing: 0.2px; }
+  .px-tag { margin: 0 0 0 auto; font-family: var(--mono); font-size: 11px; color: var(--accent-2); border: 1px solid #3a2f1c; background: #1a1510; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+  .px-row { margin: 12px 0 0; font-size: 14.5px; }
+  .px-row b { display: inline-block; min-width: 62px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; color: var(--dim); font-weight: 400; }
+  .px-cmd { margin: 12px 0 0; display: flex; align-items: center; gap: 8px; background: #070a0c; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .px-cmd code { font-family: var(--mono); font-size: 12.5px; color: #cfe6e1; overflow-x: auto; white-space: nowrap; }
+  .px-cmd span { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--dim); letter-spacing: 0.1em; white-space: nowrap; }
+  .px-link { display: inline-block; margin-top: 12px; font-family: var(--mono); font-size: 12px; color: var(--accent); text-decoration: none; border-bottom: 1px solid #1e4a45; }
+  .px-link:hover { border-bottom-color: var(--accent); }
+  .px-use { margin-top: 44px; border-top: 1px solid var(--line); padding-top: 26px; }
+  .px-use h2 { font-size: 20px; margin: 0 0 8px; }
+  .px-use p { color: var(--dim); max-width: 760px; margin: 0 0 6px; }
+  .px-next { margin-top: 26px; font-family: var(--mono); font-size: 12px; color: var(--dim); border: 1px dashed var(--line); border-radius: 10px; padding: 12px 14px; }
+  .px-next b { color: var(--accent-2); font-weight: 400; letter-spacing: 0.1em; margin-right: 8px; }
+</style>
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="GODLIKE 首页">
+    <span class="brand-mark">G</span>
+    <span class="brand-name">Godlike</span>
+    <span class="brand-pro">Pro&nbsp;Max</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html#games">游戏</a>
+    <a href="stack.html">底座</a>
+    <a href="verify.html">验收台</a>
+    <a href="https://github.com/MedianiGray/paly" rel="noopener">源码</a>
+  </nav>
+</header>
+
+<main class="px-wrap">
+
+  <section class="px-hero">
+    <p class="kicker">Ten Pillars · Written in C</p>
+    <h1>撑起互联网的<br><em>十根柱子</em></h1>
+    <p class="px-lede">这页不是游戏，是账单。招牌上写着神级、无敌、顶配，那就得说清楚它踩在什么上面——下面十个项目全是 C 写的，你现在这一秒就在用它们中的好几个。</p>
+    <p class="px-rule">每条只回答三件事：C 在里面具体干什么、你每天在哪遇到它、你本机怎么一条命令验身。不给“重要性”之类的空话。</p>
+  </section>
+
+  <section class="px-grid" aria-label="十个 C 项目">
+
+    <article class="px-card">
+      <div class="px-head"><span class="px-no">01</span><h2 class="px-name">Linux</h2><span class="px-tag">操作系统基石</span></div>
+      <p class="px-row"><b>C 干什么</b>整个内核就是 C：调度器在 kernel/sched/fair.c，CFS 决定下一个谁跑；内存管理在 mm/，所有设备驱动也在这一层。</p>
+      <p class="px-row"><b>每天在哪</b>路由器、电视盒子、手机底下那层安卓内核、你租的云主机。</p>
+      <div class="px-cmd"><code>uname -r</code><span>内核版本</span></div>
+      <a class="px-link" href="https://github.com/torvalds/linux" rel="noopener">源码 torvalds/linux ↗</a>
+    </article>
+
+    <article class="px-card">
+      <div class="px-head"><span class="px-no">02</span><h2 class="px-name">Redis</h2><span class="px-tag">高并发缓存</span></div>
+      <p class="px-row"><b>C 干什么</b>单线程事件循环：ae.c 里一个 aeEventLoop 管全部连接和定时器——不靠多线程也能扛十万连接，就靠这一层。</p>
+      <p class="px-row"><b>每天在哪</b>点赞数、排行榜、验证码倒计时、秒杀的库存扣减。</p>
+      <div class="px-cmd"><code>redis-cli INFO server</code><span>版本 / 运行时长</span></div>
+      <a class="px-link" href="https://github.com/redis/redis" rel="noopener">源码 redis/redis ↗</a>
+    </article>
+
+    <article class="px-card">
+      <div class="px-head"><span class="px-no">03</span><h2 class="px-name">SQLite</h2><span class="px-tag">嵌入式数据库</span></div>
+      <p class="px-row"><b>C 干什么</b>btree.c 是 B 树存储引擎，vdbe.c 是个“虚拟机”逐条执行 SQL；一个 .db 文件就是一个完整数据库，没有服务端进程。</p>
+      <p class="px-row"><b>每天在哪</b>聊天记录、浏览器书签、App 的离线数据、无数桌面软件里的那个 .db。</p>
+      <div class="px-cmd"><code>sqlite3 :memory: "select sqlite_version();"</code><span>版本</span></div>
+      <a class="px-link" href="https://github.com/sqlite/sqlite" rel="noopener">源码 sqlite/sqlite ↗</a>
+    </article>
+
+    <article class="px-card">
+      <div class="px-head"><span class="px-no">04</span><h2 class="px-name">Nginx</h2><span class="px-tag">高性能 Web 服务器</span></div>
+      <p class="px-row"><b>C 干什么</b>Linux 上走 ngx_epoll_module.c：一个 epoll 实例盯着几万个套接字；master 管配置、worker 干活，一个 worker 一个核。</p>
+      <p class="px-row"><b>每天在哪</b>你打开的网站前面那一层反向代理，大概率是它。</p>
+      <div class="px-cmd"><code>nginx -v</code><span>版本</span></div>
+      <a class="px-link" href="https://github.com/nginx/nginx" rel="noopener">源码 nginx/nginx ↗</a>
+    </article>
+
+    <article class="px-card">
+      <div class="px-head"><span class="px-no">05</span><h2 class="px-name">Git</h2><span class="px-tag">分布式版本控制</span></div>
+      <p class="px-row"><b>C 干什么</b>对象库是“内容寻址 + zlib 压缩”：文件内容算成 SHA-1 当名字；packfile.c 再把成千上万个对象打包成一个文件，一次传走。</p>
+      <p class="px-row"><b>每天在哪</b>这个站点每一次推送，就是走它的对象格式进 GitHub。</p>
+      <div class="px-cmd"><code>git cat-file -p HEAD</code><span>看一个提交的真实结构</span></div>
+      <a class="px-link" href="https://github.com/git/git" rel="noopener">源码 git/git ↗</a>
+    </article>
+
+    <article class="px-card">
+      <div class="px-head"><span class="px-no">06</span><h2 class="px-name">FFmpeg</h2><span class="px-tag">音视频处理</span></div>
+      <p class="px-row"><b>C 干什么</b>libavcodec 管编解码（H.264、AAC 这些），libavformat 管容器（mp4、mkv 这些）；播放器、剪辑、直播推流的底层几乎都在这一套。</p>
+      <p class="px-row"><b>每天在哪</b>视频上传后的转码、直播开播前的推流、你剪完导出的那一下。</p>
+      <div class="px-cmd"><code>ffmpeg -version</code><span>版本 / 编解码列表</span></div>
+      <a class="px-link" href="https://github.com/FFmpeg/FFmpeg" rel="noopener">源码 FFmpeg/FFmpeg ↗</a>
+    </article>
+
+    <article class="px-card">
+      <div class="px-head"><span class="px-no">07</span><h2 class="px-name">PostgreSQL</h2><span class="px-tag">开源关系型数据库</span></div>
+      <p class="px-row"><b>C 干什么</b>执行器走“火山模型”：executor/execMain.c 一层层往上拉一行数据；MVCC 多版本并发控制在 access/heap 里。</p>
+      <p class="px-row"><b>每天在哪</b>很多开源后台、论坛、内部系统的账本。</p>
+      <div class="px-cmd"><code>psql --version</code><span>版本</span></div>
+      <a class="px-link" href="https://github.com/postgres/postgres" rel="noopener">源码 postgres/postgres ↗</a>
+    </article>
+
+    <article class="px-card">
+      <div class="px-head"><span class="px-no">08</span><h2 class="px-name">Vim</h2><span class="px-tag">终端编辑器</span></div>
+      <p class="px-row"><b>C 干什么</b>整套东西是一个模式状态机：normal.c 处理“不在插入模式时，每个键是什么意思”，所以它能在没有鼠标的终端里编辑。</p>
+      <p class="px-row"><b>每天在哪</b>服务器上改一行配置、修一个挂掉的服务，只有它一定在线。</p>
+      <div class="px-cmd"><code>vim --version | head -1</code><span>版本</span></div>
+      <a class="px-link" href="https://github.com/vim/vim" rel="noopener">源码 vim/vim ↗</a>
+    </article>
+
+    <article class="px-card">
+      <div class="px-head"><span class="px-no">09</span><h2 class="px-name">CPython</h2><span class="px-tag">Python 解释器</span></div>
+      <p class="px-row"><b>C 干什么</b>Python/ceval.c 里那个大 switch：一条字节码、一条字节码地执行；GIL 那把锁也在这层，所以同一时刻只有一个线程在跑 Python 代码。</p>
+      <p class="px-row"><b>每天在哪</b>你敲的每个 .py、pip 装东西、跑脚本——也包括本站构建时算分的那几个脚本。</p>
+      <div class="px-cmd"><code>python -c "import sys; print(sys.version.split()[0])"</code><span>版本</span></div>
+      <a class="px-link" href="https://github.com/python/cpython" rel="noopener">源码 python/cpython ↗</a>
+    </article>
+
+    <article class="px-card">
+      <div class="px-head"><span class="px-no">10</span><h2 class="px-name">OpenSSL</h2><span class="px-tag">加密安全库</span></div>
+      <p class="px-row"><b>C 干什么</b>crypto/evp 给出一套统一加密接口（摘要、对称、非对称都从这里走）；ssl/ 是 TLS 握手，地址栏那把锁就是它谈成的。</p>
+      <p class="px-row"><b>每天在哪</b>每一次 https 握手、每个证书、每次“连接是安全的”。</p>
+      <div class="px-cmd"><code>openssl version</code><span>版本</span></div>
+      <a class="px-link" href="https://github.com/openssl/openssl" rel="noopener">源码 openssl/openssl ↗</a>
+    </article>
+
+  </section>
+
+  <section class="px-use">
+    <h2>这页怎么用</h2>
+    <p>十条不用背。哪天你在装东西、改配置、查一个诡异问题时，回来对照一眼：它大概就在这十根柱子里的某一条，你也就知道该去翻哪个仓库、看哪个目录。</p>
+    <p>命令只在装了对应软件的机器上有用；没装就说明你还没在那个场景里遇到过它，不是这页写错了。</p>
+    <p class="px-next"><b>下一期</b>六个零成本的前端效果（视差、Live2D 自动绑骨、照片驱动表情、照片转 3D、手势粒子、一张图生成 3D 模型）——位置先占着，做完了再接上来，不做空卡。</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span>GODLIKE INVINCIBLE FUN ZONE · PRO MAX</span>
+  <span class="foot-right">底座 · 十根柱子</span>
+</footer>
+
+</body>
+</html>
