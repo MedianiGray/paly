@@ -232,8 +232,13 @@
     o.start(t); o.stop(t + dur + 0.02);
   }
   function sfxIns() { tone(640, 0.06, 'triangle', 0.055, 0, 760); }
-  function sfxBad() { tone(210, 0.17, 'sawtooth', 0.08, 0, 120); }
-  function sfxSplit() { tone(420, 0.1, 'triangle', 0.055); tone(640, 0.12, 'triangle', 0.05, 0.1); }
+  function sfxBad() { tone(210, 0.17, 'sawtooth', 0.08, 0, 120); 
+    spawnparts(fxX(), fxY(), '#ff5f6d', 10);
+    shakeScreen();
+  }
+  function sfxSplit() { tone(420, 0.1, 'triangle', 0.055); tone(640, 0.12, 'triangle', 0.05, 0.1); 
+    spawnparts(fxX(), fxY(), '#35e0c8', 12);
+  }
   function sfxStart() { tone(500, 0.09, 'triangle', 0.05); tone(760, 0.1, 'triangle', 0.05, 0.09); }
   function sfxOver2(good) {
     if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
@@ -417,7 +422,67 @@
     sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
   }
 
-  startBtn.addEventListener('click', startGame);
+
+  /* ===== 统一反馈内核：起跑倒计时 + 粒子 + 震屏 ===== */
+  var __fxHost = null;
+  function fxLayer() {
+    if (!__fxHost) {
+      __fxHost = document.createElement('div');
+      __fxHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden';
+      document.body.appendChild(__fxHost);
+      var st = document.createElement('style');
+      st.textContent = '@keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}.fxShake{animation:fxShake .42s ease-in-out}';
+      document.head.appendChild(st);
+    }
+    return __fxHost;
+  }
+  function fxX() { return Math.round(window.innerWidth / 2); }
+  function fxY() { return Math.round(window.innerHeight * 0.42); }
+  function spawnparts(x, y, color, count) {
+    var host = fxLayer(), n = count || 10;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i');
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
+      var dist = 24 + Math.random() * 46;
+      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .52s cubic-bezier(.2,.7,.3,1),opacity .52s linear';
+      host.appendChild(p);
+      (function (el, dx, dy) {
+        requestAnimationFrame(function () {
+          el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
+          el.style.opacity = '0';
+        });
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 720);
+      })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
+    }
+  }
+  function shakeScreen() {
+    document.body.classList.remove('fxShake');
+    void document.body.offsetWidth;
+    document.body.classList.add('fxShake');
+    setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
+  }
+  function countdown(then) {
+    var cd = document.createElement('div');
+    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
+    document.body.appendChild(cd);
+    var n = 3;
+    cd.textContent = '3';
+    if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
+    var iv = setInterval(function () {
+      n -= 1;
+      if (n > 0) {
+        cd.textContent = String(n);
+        if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
+      } else {
+        clearInterval(iv);
+        cd.textContent = 'GO';
+        if (typeof tone === 'function') tone(920, 0.14, 'triangle', 0.06);
+        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
+      }
+    }, 480);
+  }
+
+  startBtn.addEventListener('click', function () { countdown(startGame); });
   splitBtn.addEventListener('click', doSplit);
   document.addEventListener('keydown', function (e) {
     if (state !== 'running') { if (e.key === 'r' || e.key === 'R') startGame(); return; }
