@@ -202,6 +202,7 @@ button:focus-visible{outline:2px solid rgba(53,224,200,.55); outline-offset:2px}
   var t0 = 0;
   var thinkTimer = null;
   var slack = 0;          // 这一局它还剩几次"看漏"
+  var firstRun = true;    // 只有第一局播满速开场，之后快进，重开不用等半秒
 
   /* ---------- 音效 ---------- */
   var AC = null, soundOn = true;
@@ -645,20 +646,24 @@ button:focus-visible{outline:2px solid rgba(53,224,200,.55); outline-offset:2px}
     t0 = performance.now();
 
     // 开场仪式：九格逐格扫亮，扫完才交给你
+    // 第一局 48ms/格（看得清仪式），之后 14ms/格——重开一局不该等半秒
+    var first = firstRun;
+    firstRun = false;
+    var step = first ? 48 : 14;
     for (var i = 0; i < 9; i++) {
       (function (idx) {
         setTimeout(function () {
           if (!cells[idx]) return;
           cells[idx].classList.add('scan');
-          sfxScan(idx);
-          setTimeout(function () { if (cells[idx]) cells[idx].classList.remove('scan'); }, 130);
-        }, idx * 48);
+          if (first) sfxScan(idx);
+          setTimeout(function () { if (cells[idx]) cells[idx].classList.remove('scan'); }, first ? 130 : 60);
+        }, idx * step);
       })(i);
     }
     setTimeout(function () {
       busy = false;
       setStatus('你先手，点一格落子。');
-    }, 9 * 48 + 140);
+    }, 9 * step + (first ? 140 : 70));
   }
 
   boardEl.addEventListener('click', function (e) {
