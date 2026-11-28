@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>版本可见 · Pro Max</title>
+<meta name="description" content="同一行有好几个版本，你的快照只认一个：生 ≤ 快照 < 死，多个都满足就读生得最晚的那个。快照一直在走，你得跟着判断。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+  .goal code{font-family:var(--mono);color:#9df3e6}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative}
+  .snap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .snap .k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim)}
+  .snap .v{font-family:var(--mono);font-size:38px;line-height:1;color:var(--accent-2);min-width:96px}
+  .snap .q{font-size:12.5px;color:var(--dim);line-height:1.5;margin-left:auto;text-align:right}
+  .qbar{height:4px;background:#0e1317;border-radius:999px;overflow:hidden;margin-top:8px;width:100%}
+  .qbar i{display:block;height:100%;width:0%;background:var(--accent);transition:width .1s linear}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .vcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 10px;cursor:pointer;
+    user-select:none;transition:border-color .12s,transform .08s;text-align:center}
+  .vcard:hover{border-color:#2e3b46}
+  .vcard:active{transform:scale(.985)}
+  .vcard .id{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--dim)}
+  .vcard .val{font-family:var(--mono);font-size:24px;color:var(--ink);margin:5px 0 6px}
+  .vcard .life{font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.6}
+  .vcard .life b{color:#7fb6ad;font-weight:500}
+  .vcard .life i{color:#8a6a72;font-style:normal}
+  .vcard.good{border-color:var(--accent);background:#0f2422}
+  .vcard.bad{border-color:var(--bad);background:#1e1114;animation:shk .2s}
+  .vcard.dim{opacity:.55}
+  @keyframes shk{0%{transform:translateX(-4px)}50%{transform:translateX(4px)}100%{transform:none}}
+
+  .nothing{margin-top:10px;width:100%;appearance:none;border:1px dashed #3a3f45;background:transparent;
+    color:var(--dim);border-radius:10px;padding:11px;font-size:13px;cursor:pointer;font-family:inherit;letter-spacing:.06em}
+  .nothing:hover{border-color:var(--accent-2);color:var(--accent-2)}
+  .nothing.good{border-style:solid;border-color:var(--accent);color:var(--accent)}
+  .nothing.bad{border-style:solid;border-color:var(--bad);color:var(--bad)}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.9);
+    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:440px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.65}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+  @media (max-width:520px){.cards{grid-template-columns:1fr} .snap .v{font-size:30px}
+    .vcard .val{font-size:20px} .snap .q{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>版本可见 <em>· MVCC</em></h1>
+  <p class="goal"><b>目标</b>同一行躺着三个版本，每个写着它什么时候生、什么时候死。你的快照数字一直在往上走，只有当 <code>生 ≤ 快照 &lt; 死</code> 时那个版本才看得见；如果两个都满足，读生得最晚的那个。一个都看不见就点“这一行是空的”。每次快照一跳，你必须在一秒半内给出答案，答对得分。</p>
+
+  <div class="bar">
+    <span class="chip">答对<b id="hScore">0</b></span>
+    <span class="chip warn">超时 / 答错<b id="hMiss">0</b></span>
+    <span class="chip">第<b id="hQ">0</b>题</span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage">
+    <div class="snap">
+      <div>
+        <div class="k">SNAPSHOT · 我的快照</div>
+        <div class="v" id="snapV">0</div>
+        <div class="qbar"><i id="qFill"></i></div>
+      </div>
+      <div class="q" id="qHint">生 ≤ 快照 &lt; 死<br>都满足就读生得最晚的</div>
+    </div>
+
+    <div class="cards" id="cards"></div>
+    <button class="nothing" id="nothingBtn" type="button">这一行是空的 · 没有可见版本</button>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">POSTGRES · IDLE</p>
+        <h2 class="ov-h" id="ovH">三个版本，一个快照</h2>
+        <p class="ov-p" id="ovP">版本写着“生”和“死”。你的快照夹在中间才看得见。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 答对数</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：PostgreSQL 的 MVCC 让同一行同时留着好几个版本，每个版本带 xmin（写入它的事务号）和 xmax（删掉它的事务号）。读的时候只认“生 ≤ 我的快照 < 死”的那些；都满足就取最新的一份。一个都不满足就是空行。这是它唯一不能省的因果——不按快照裁版本，读写就会互相看到对方的半成品。</p>
+    <p><b>为什么这么玩</b>：把裁决压成一次点击：快照一直在走，三个版本的生死区间是固定的，你要在它跨过边界的那一刻给出答案。它逼你看两个数（生、死）和第三个数（快照）的关系，而不是凭印象点。第一版我把快照停住不动，玩家点一次就完事，一局不到十秒；改成快照自己往前跳，题目才源源不断。</p>
+    <p><b>搬到别的题目</b>：所有“按时间区间判定谁有效”的场景都能照抄：合同生效与终止、优惠券有效期、学历在读与毕业、设备保养周期、政策施行与废止、版本回滚窗口。骨架都是“拿一个当下时间，照着生/死两个数去裁”。</p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 6;
+  var WINDOW = 1600;      // 每题给的时间
+  var SNAP_STEP = 13;     // 每次快照跳多少（±4）
+
+  var BEST_KEY = 'paly.pg.best';
+  var RUNS_KEY = 'paly.pg.runs';
+  var SOUND_KEY = 'paly.pg.sound';
+
+  var cardsEl = document.getElementById('cards');
+  var nothingBtn = document.getElementById('nothingBtn');
+  var snapV = document.getElementById('snapV');
+  var qFill = document.getElementById('qFill');
+  var overlay = document.getElementById('overlay');
+  var startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'),
+      ovP = document.getElementById('ovP'), ovRank = document.getElementById('ovRank'),
+      ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hMiss = document.getElementById('hMiss'),
+      hQ = document.getElementById('hQ');
+  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
+  var soundBtn = document.getElementById('soundBtn');
+
+  var state = 'idle';
+  var versions = [];       // {id, val, born, died}
+  var snap = 0;
+  var q = 0, score = 0, miss = 0;
+  var qStart = 0, answered = false;
+  var t0 = 0, raf = 0, tick = 0;
+  var best = 0;
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxRight() { tone(660, 0.06, 'triangle', 0.055, 0, 820); }
+  function sfxWrong() { tone(220, 0.16, 'sawtooth', 0.08, 0, 130); }
+  function sfxJump() { tone(420, 0.04, 'square', 0.03); }
+  function sfxStart() { tone(500, 0.09, 'triangle', 0.05); tone(760, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(280, 0.3, 'sawtooth', 0.08); tone(170, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 题</span>' +
+        '<span>错/超时 ' + r.m + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 42) return 'GODLIKE';
+    if (n >= 34) return 'INVINCIBLE';
+    if (n >= 26) return 'STRONG';
+    if (n >= 18) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 版本数据 ---------- */
+  function makeVersions() {
+    // 三段首尾相接的生死区间，允许留空档（空档就是“没有可见版本”）
+    var b1 = 0, d1 = 34 + Math.floor(Math.random() * 10);
+    var b2 = d1 + Math.floor(Math.random() * 22);
+    var d2 = b2 + 30 + Math.floor(Math.random() * 12);
+    var b3 = d2 + Math.floor(Math.random() * 22);
+    var d3 = b3 + 34;
+    return [
+      { id: 'v1', val: 100 + Math.floor(Math.random() * 90), born: b1, died: d1 },
+      { id: 'v2', val: 200 + Math.floor(Math.random() * 90), born: b2, died: d2 },
+      { id: 'v3', val: 300 + Math.floor(Math.random() * 90), born: b3, died: d3 }
+    ];
+  }
+  function maxBorn() {
+    var m = 0;
+    for (var i = 0; i < versions.length; i++) if (versions[i].born > m) m = versions[i].born;
+    return m;
+  }
+  function visible() {
+    var hit = [];
+    for (var i = 0; i < versions.length; i++) {
+      var v = versions[i];
+      if (v.born <= snap && snap < v.died) hit.push(v);
+    }
+    return hit;
+  }
+  function answerIndex() {
+    var hit = visible();
+    if (!hit.length) return -1;             // -1 = 空
+    var best = hit[0];
+    for (var i = 1; i < hit.length; i++) if (hit[i].born > best.born) best = hit[i];
+    return versions.indexOf(best);
+  }
+
+  function renderCards(markIdx, markCls) {
+    cardsEl.innerHTML = '';
+    for (var i = 0; i < versions.length; i++) {
+      (function (v, idx) {
+        var el = document.createElement('div');
+        var cls = 'vcard';
+        if (idx === markIdx && markCls) cls += ' ' + markCls;
+        if (markCls === 'bad' && idx !== markIdx) cls += ' dim';
+        el.className = cls;
+        el.innerHTML = '<div class="id">' + v.id + ' · VERSION</div>' +
+          '<div class="val">' + v.val + '</div>' +
+          '<div class="life">生 <b>' + v.born + '</b> · 死 <i>' + v.died + '</i></div>';
+        el.addEventListener('click', function () { answer(idx); });
+        cardsEl.appendChild(el);
+      })(versions[i], i);
+    }
+    nothingBtn.className = 'nothing';
+    if (markCls === 'good' && markIdx === -1) nothingBtn.className = 'nothing good';
+    if (markCls === 'bad' && markIdx === -2) nothingBtn.className = 'nothing bad';
+  }
+
+  function nextQuestion() {
+    q += 1;
+    hQ.textContent = String(q);
+    snap = Math.max(0, snap + SNAP_STEP + Math.floor(Math.random() * 9) - 4);
+    // 走到头就换一批版本，重新开始走
+    if (snap > versions[2].died + 12) {
+      versions = makeVersions();
+      snap = Math.floor(Math.random() * 8);
+    }
+    snapV.textContent = String(snap);
+    answered = false;
+    qStart = performance.now();
+    qFill.style.width = '0%';
+    sfxJump();
+    renderCards(-9, '');
+  }
+
+  function answer(idx) {
+    if (state !== 'running' || answered) return;
+    answered = true;
+    var right = answerIndex();
+    var ok = (idx === right);
+    if (ok) {
+      score += 1;
+      hScore.textContent = String(score);
+      sfxRight();
+      renderCards(idx, 'good');
+      if (idx === -1) { nothingBtn.className = 'nothing good'; }
+    } else {
+      miss += 1;
+      hMiss.textContent = String(miss);
+      sfxWrong();
+      renderCards(right, 'good');
+      if (right === -1) nothingBtn.className = 'nothing good';
+      var wrongEls = cardsEl.querySelectorAll('.vcard');
+      if (idx >= 0 && wrongEls[idx]) wrongEls[idx].classList.add('bad');
+      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 420); return; }
+    }
+    setTimeout(function () {
+      if (state === 'running') nextQuestion();
+    }, 420);
+  }
+
+  function loop() {
+    if (state !== 'running') return;
+    var now = performance.now();
+    var el = now - t0;
+    var p = Math.min(1, el / DURATION);
+    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
+    if (!answered) {
+      var aged = Math.min(1, (now - qStart) / WINDOW);
+      qFill.style.width = (aged * 100).toFixed(1) + '%';
+      if (aged >= 1) {
+        answered = true;
+        miss += 1;
+        hMiss.textContent = String(miss);
+        sfxWrong();
+        renderCards(answerIndex(), 'good');
+        if (answerIndex() === -1) nothingBtn.className = 'nothing good';
+        if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 400); return; }
+        setTimeout(function () { if (state === 'running') nextQuestion(); }, 400);
+      }
+    }
+    if (el >= DURATION) { endGame(true); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running';
+    q = 0; score = 0; miss = 0;
+    hScore.textContent = '0'; hMiss.textContent = '0'; hQ.textContent = '0';
+    versions = makeVersions();
+    snap = 2;
+    snapV.textContent = '2';
+    answered = false;
+    renderCards(-9, '');
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    t0 = performance.now();
+    qStart = t0;
+    qFill.style.width = '0%';
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUp) {
+    if (state !== 'running') return;
+    state = 'over';
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(score);
+    var isBest = saveBest();
+    var run = { d: score, m: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '答对 ' + score + ' 题 · 错/超时 ' + miss + ' 次 · 共 ' + q + ' 题';
+    ovK.textContent = timeUp ? 'POSTGRES · 60 秒到' : 'POSTGRES · 错满六次';
+    ovH.textContent = timeUp ? '时间到，快照停在这里' : '错过太多次，事务结束';
+    ovP.textContent = '评级看答对数：42 题是分界线。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  startBtn.addEventListener('click', startGame);
+  nothingBtn.addEventListener('click', function () { answer(-1); });
+  document.addEventListener('keydown', function (e) {
+    if (state !== 'running') { if (e.key === 'r' || e.key === 'R') startGame(); return; }
+    if (e.key === '1' || e.key === '2' || e.key === '3') { e.preventDefault(); answer(parseInt(e.key, 10) - 1); }
+    if (e.key === '0' || e.key === 'n') { e.preventDefault(); answer(-1); }
+  });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns());
+  versions = makeVersions(); snap = 2; snapV.textContent = '2'; renderCards(-9, '');
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, snap: snap, q: q, score: score, miss: miss, answered: answered,
+        right: answerIndex(),
+        versions: versions.map(function (v) { return v.id + '|' + v.val + '|' + v.born + '|' + v.died; }),
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+  }
+})();
+</script>
+</body>
+</html>
