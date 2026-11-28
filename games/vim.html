@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>hjkl 追格 · Pro Max</title>
+<meta name="description" content="只用 hjkl 把光标送到目标格。模式不对时移动键是打字，得先按 Esc——Vim 的第一条规矩。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  #modeChip{margin-left:auto;font-family:var(--mono);font-size:12px;letter-spacing:.14em;
+    border-radius:9px;padding:6px 12px;border:1px solid #24524c;background:#0f2320;color:var(--accent)}
+  #modeChip.ins{border-color:#5a2a2f;background:#1c1013;color:var(--bad)}
+
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 6px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+  .ttlbar{height:4px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
+  .ttlbar i{display:block;height:100%;width:100%;background:var(--bad);transform-origin:left}
+
+  .stage{position:relative}
+  .grid{display:grid;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;
+    transition:filter .15s, border-color .15s}
+  .grid.ins{filter:saturate(.35) brightness(.72);border-color:#4a2024}
+  .cell{height:34px;border-radius:5px;background:#0e1317;border:1px solid #171d23}
+  .cell.tgt{background:#2a1f0c;border-color:#6b4d1c}
+  .cell.tgt::after{content:"";display:block;width:8px;height:8px;border-radius:50%;background:var(--accent-2);margin:12px auto}
+  .cell.cur{border-color:var(--accent);background:#0f2320;box-shadow:0 0 0 1px var(--accent) inset}
+  .cell.cur.tgt{border-color:var(--accent-2);background:#2a1f0c;box-shadow:0 0 0 1px var(--accent-2) inset}
+  .grid.shake{animation:shk .26s ease-out}
+  @keyframes shk{0%{transform:translateX(calc(var(--amp,3px) * -1))}30%{transform:translateX(var(--amp,3px))}
+    60%{transform:translateX(calc(var(--amp,3px) * -.5))}100%{transform:translateX(0)}}
+
+  .floater{position:absolute;font-family:var(--mono);font-size:12px;color:var(--bad);
+    pointer-events:none;animation:fl 1s ease-out forwards}
+  @keyframes fl{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.87);
+    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:430px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:20px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+  .keys{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
+  kbd{font-family:var(--mono);font-size:12px;border:1px solid #2e3b46;background:var(--panel-2);
+    border-bottom-width:2px;border-radius:6px;padding:2px 7px;color:var(--ink)}
+  @media (max-width:520px){.cell{height:28px} .grid{gap:2px;padding:7px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>hjkl 追格 <em>· 模式</em></h1>
+  <p class="goal"><b>目标</b>Vim 的第一条规矩：按键什么意思，看当时在哪个模式。常态下 h j k l 是左、下、上、右；一旦掉进 INSERT，这四个键就是在打字，光标一步也动不了——得先按 Esc 回到 NORMAL。屏幕上会随时冒出目标格，用方向键赶过去；赶不到就记一次丢失，丢满六次结束。</p>
+
+  <div class="bar">
+    <span class="chip">分数<b id="hScore">0</b></span>
+    <span class="chip">命中<b id="hHits">0</b></span>
+    <span class="chip">丢失<b id="hMiss">0</b></span>
+    <span class="chip" id="modeChip">NORMAL</span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+  <div class="ttlbar"><i id="ttlFill"></i></div>
+
+  <div class="stage">
+    <div class="grid" id="grid"></div>
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">VIM · NORMAL</p>
+        <h2 class="ov-h" id="ovH">先记住四个方向</h2>
+        <p class="ov-p" id="ovP">h 左 · j 下 · k 上 · l 右。45 秒，追目标。掉进 INSERT 就按 Esc。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="keys">
+    <kbd>h</kbd><kbd>j</kbd><kbd>k</kbd><kbd>l</kbd><span>移动</span>
+    <kbd>Esc</kbd><span>回到 NORMAL</span>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 命中</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：Vim 的核心不是四个方向键，是“同一颗键在不同模式下含义不同”。normal.c 管的就是这件事——不在插入模式时，每个键都是一个命令。</p>
+    <p><b>为什么这么玩</b>：把这条因果压成一个会出事的瞬间：你正赶路，模式被切成 INSERT，h j k l 立刻变成打字，光标冻住。动作只有一个——按 Esc。第一版没有模式，纯移动，三关就腻；加上模式切换之后，同样的格子有了“手被绑住”的紧张。</p>
+    <p><b>搬到别的题目</b>：凡是“同一操作在不同状态下含义不同”的规则都能照抄：编辑器模态、终端的前台/后台、审批流程里的待审/已审、比赛中暂停/进行中。骨架都是“状态切走 → 常用动作失效 → 先做一次恢复动作”。</p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var COLS = 11, ROWS = 7;
+  var DURATION = 45000;
+  var MAX_MISS = 6;
+
+  var BEST_KEY = 'paly.vim.best';
+  var RUNS_KEY = 'paly.vim.runs';
+  var SOUND_KEY = 'paly.vim.sound';
+
+  var gridEl = document.getElementById('grid');
+  var overlay = document.getElementById('overlay');
+  var startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'),
+      ovP = document.getElementById('ovP'), ovRank = document.getElementById('ovRank'),
+      ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hHits = document.getElementById('hHits'),
+      hMiss = document.getElementById('hMiss'), modeChip = document.getElementById('modeChip');
+  var timeFill = document.getElementById('timeFill'), ttlFill = document.getElementById('ttlFill');
+  var runsEl = document.getElementById('runs'), soundBtn = document.getElementById('soundBtn');
+
+  var cells = [];
+  var cx = 5, cy = 3;
+  var tx = -1, ty = -1;
+  var state = 'idle';           // idle | running | over
+  var mode = 'normal';          // normal | insert
+  var score = 0, hits = 0, miss = 0;
+  var t0 = 0, raf = 0;
+  var targetBorn = 0, targetTtl = 0;
+  var best = 0;
+  var ttlWarned = false;
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxMove() { tone(300, 0.03, 'square', 0.025); }
+  function sfxWall() { tone(150, 0.1, 'triangle', 0.05, 0, 110); }
+  function sfxHit() { tone(720, 0.07, 'triangle', 0.06, 0, 940); }
+  function sfxMiss() { tone(210, 0.2, 'sawtooth', 0.08, 0, 100); }
+  function sfxIns() { tone(520, 0.06, 'square', 0.05); tone(360, 0.08, 'square', 0.04, 0.06); }
+  function sfxEsc() { tone(880, 0.06, 'triangle', 0.05); }
+  function sfxStart() { tone(420, 0.09, 'triangle', 0.05); tone(660, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver(good) {
+    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(280, 0.3, 'sawtooth', 0.08); tone(170, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (hits > best) { best = hits; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.h === 'number'; })
+      .sort(function (a, b) { return b.h - a.h; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.h - a.h; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.h + '</b> 命中</span>' +
+        '<span>丢 ' + r.m + ' · Esc ' + r.e + ' 次</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+
+  function rankOf(h) {
+    if (h >= 24) return 'GODLIKE';
+    if (h >= 20) return 'INVINCIBLE';
+    if (h >= 16) return 'STRONG';
+    if (h >= 11) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 网格 ---------- */
+  function buildGrid() {
+    gridEl.innerHTML = '';
+    cells = [];
+    for (var y = 0; y < ROWS; y++) {
+      for (var x = 0; x < COLS; x++) {
+        var d = document.createElement('div');
+        d.className = 'cell';
+        gridEl.appendChild(d);
+        cells.push(d);
+      }
+    }
+  }
+  function cellAt(x, y) { return cells[y * COLS + x]; }
+  function paint() {
+    for (var i = 0; i < cells.length; i++) {
+      var el = cells[i];
+      var x = i % COLS, y = Math.floor(i / COLS);
+      var cls = 'cell';
+      if (tx >= 0 && x === tx && y === ty) cls += ' tgt';
+      if (x === cx && y === cy) cls += ' cur';
+      if (el.className !== cls) el.className = cls;
+    }
+  }
+
+  function shake(amp) {
+    gridEl.style.setProperty('--amp', (amp || 3) + 'px');
+    gridEl.classList.remove('shake');
+    void gridEl.offsetWidth;
+    gridEl.classList.add('shake');
+    clearTimeout(shake.tm);
+    shake.tm = setTimeout(function () { gridEl.classList.remove('shake'); }, 280);
+  }
+  function floater(txt, x, y) {
+    var r = cellAt(x, y).getBoundingClientRect();
+    var g = gridEl.getBoundingClientRect();
+    var s = document.createElement('span');
+    s.className = 'floater';
+    s.textContent = txt;
+    s.style.left = (r.left - g.left + 10) + 'px';
+    s.style.top = (r.top - g.top) + 'px';
+    document.querySelector('.stage').appendChild(s);
+    setTimeout(function () { s.remove(); }, 1000);
+  }
+
+  /* ---------- 目标 ---------- */
+  function dist() { return Math.abs(tx - cx) + Math.abs(ty - cy); }
+
+  function spawnTarget() {
+    var minD = 2 + Math.min(4, Math.floor(hits / 4));
+    var tries = 0, x, y, d;
+    do {
+      x = Math.floor(Math.random() * COLS);
+      y = Math.floor(Math.random() * ROWS);
+      d = Math.abs(x - cx) + Math.abs(y - cy);
+      tries++;
+    } while (d < minD && tries < 40);
+    tx = x; ty = y;
+    // 目标存活时间：距离越远给得越多，但有下限
+    targetTtl = 1700 + Math.min(900, d * 110);
+    targetBorn = performance.now();
+    ttlWarned = false;
+    paint();
+  }
+
+  function setMode(m) {
+    mode = m;
+    if (m === 'insert') {
+      modeChip.textContent = 'INSERT';
+      modeChip.classList.add('ins');
+      gridEl.classList.add('ins');
+      sfxIns();
+    } else {
+      modeChip.textContent = 'NORMAL';
+      modeChip.classList.remove('ins');
+      gridEl.classList.remove('ins');
+    }
+  }
+
+  function move(dx, dy) {
+    if (state !== 'running') return;
+    if (mode === 'insert') {
+      // 在 INSERT 里 hjkl 只是打字
+      floater(['h', 'j', 'k', 'l'][{ '-1,0': 0, '0,1': 1, '0,-1': 2, '1,0': 3 }[dx + ',' + dy]] || 'x', cx, cy);
+      tone(420, 0.03, 'square', 0.02);
+      return;
+    }
+    var nx = cx + dx, ny = cy + dy;
+    if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) { sfxWall(); shake(2.4); return; }
+    cx = nx; cy = ny;
+    sfxMove();
+    paint();
+    if (tx >= 0 && cx === tx && cy === ty) hitTarget();
+  }
+
+  function hitTarget() {
+    hits += 1;
+    score = hits;
+    hScore.textContent = String(score);
+    hHits.textContent = String(hits);
+    sfxHit();
+    var g = cellAt(cx, cy).getBoundingClientRect();
+    var gb = gridEl.getBoundingClientRect();
+    burstish(g.left - gb.left + g.width / 2, g.top - gb.top + g.height / 2);
+    // 每命中三个，下一次有机会掉进 INSERT
+    if (hits % 3 === 0 && Math.random() < 0.55) setMode('insert');
+    spawnTarget();
+  }
+
+  function burstish(x, y) {
+    for (var i = 0; i < 6; i++) {
+      var s = document.createElement('span');
+      s.className = 'floater';
+      s.textContent = '·';
+      s.style.left = (x + (Math.random() * 34 - 17)) + 'px';
+      s.style.top = (y + (Math.random() * 20 - 10)) + 'px';
+      s.style.color = '#35e0c8';
+      s.style.fontSize = '11px';
+      document.querySelector('.stage').appendChild(s);
+      setTimeout(function (el) { return function () { el.remove(); }; }(s), 900);
+    }
+  }
+
+  function loseTarget() {
+    miss += 1;
+    hMiss.textContent = String(miss);
+    sfxMiss(); shake(4.2);
+    floater('MISS', tx, ty);
+    tx = ty = -1;
+    paint();
+    if (miss >= MAX_MISS) { endGame(false); return; }
+    setTimeout(function () { if (state === 'running') spawnTarget(); }, 260);
+  }
+
+  /* ---------- 循环 ---------- */
+  function loop() {
+    if (state !== 'running') return;
+    var now = performance.now();
+    var el = now - t0;
+    timeFill.style.width = ((1 - el / DURATION) * 100).toFixed(2) + '%';
+
+    if (tx >= 0) {
+      var left = targetTtl - (now - targetBorn);
+      var k = Math.max(0, Math.min(1, left / targetTtl));
+      ttlFill.style.transform = 'scaleX(' + k.toFixed(3) + ')';
+      if (left <= 0) { loseTarget(); }
+      else if (left < 600 && !ttlWarned) { ttlWarned = true; tone(520, 0.04, 'square', 0.03); }
+    }
+    if (el >= DURATION) { endGame(true); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running';
+    score = 0; hits = 0; miss = 0;
+    cx = Math.floor(COLS / 2); cy = Math.floor(ROWS / 2);
+    escCount = 0;
+    setMode('normal');
+    hScore.textContent = '0'; hHits.textContent = '0'; hMiss.textContent = '0';
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    t0 = performance.now();
+    spawnTarget();
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUp) {
+    state = 'over';
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(hits);
+    var isBest = saveBest();
+    var run = { h: hits, m: miss, e: escCount, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '命中 ' + hits + ' · 丢失 ' + miss + ' · Esc ' + escCount + ' 次';
+    ovK.textContent = timeUp ? 'VIM · 45 秒到' : 'VIM · 丢满六次';
+    ovH.textContent = timeUp ? '时间到，光标停住' : '目标被丢太多，这局收摊';
+    ovP.textContent = '评级看命中：24 次是分界线——45 秒里平均每 1.9 秒送一次。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  var escCount = 0;
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'Escape') {
+      if (state !== 'running') { if (state === 'over' || state === 'idle') startGame(); return; }
+      e.preventDefault();
+      escCount += 1;
+      if (mode === 'insert') { setMode('normal'); sfxEsc(); }
+      return;
+    }
+    if (state !== 'running') {
+      if ((k === 'r' || k === 'R') && state !== 'running') startGame();
+      return;
+    }
+    var map = { h: [-1, 0], j: [0, 1], k: [0, -1], l: [1, 0] };
+    if (map[k]) { e.preventDefault(); move(map[k][0], map[k][1]); }
+    else if (k === 'i' && mode === 'normal') { setMode('insert'); }
+  });
+
+  startBtn.addEventListener('click', startGame);
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns()); buildGrid(); paint();
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, mode: mode, cx: cx, cy: cy, tx: tx, ty: ty,
+        hits: hits, miss: miss, esc: escCount,
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0,
+        ttlLeft: tx >= 0 ? Math.round(targetTtl - (performance.now() - targetBorn)) : 0
+      };
+    };
+  }
+})();
+</script>
+</body>
+</html>
