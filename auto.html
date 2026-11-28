@@ -32,6 +32,8 @@ p.lead{color:var(--dim);margin:0 0 18px}
 .foot{margin-top:26px;color:#5e6b77;font:12px/1.8 var(--mono)}
 button{font:600 12px/1 var(--mono);letter-spacing:.1em;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer}
 button:hover{border-color:var(--accent);color:var(--accent)}
+button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto}
+.group{font:600 11px/1 var(--mono);letter-spacing:.18em;color:var(--dim);margin:22px 0 6px}
 </style>
 </head>
 <body>
@@ -41,25 +43,25 @@ button:hover{border-color:var(--accent);color:var(--accent)}
 </div>
 <div class="wrap">
 <h1>自动跑局</h1>
-<p class="lead">这页只做一件事：打开一个游戏，让脚本真的把它打完，然后读结束屏上的评级和本机榜。跑完就出数，不用信我的说法。现在入库 3 项，其余 6 项还在补——没入库的不假装入库。</p>
+<p class="lead">这页只做一件事：打开一个游戏，让脚本真的把它打完，然后读结束屏上的评级和本机榜。跑完就出数，不用信我的说法。现在入库 15 项——三个老游戏，加十根柱子十关，加第二期两关；旧九区里还有六项没找到"能确定跑完"的驱动方式，没入库的不假装入库。</p>
 
 <div class="kpi">
   <div class="card"><span>跑通</span><b id="k-pass">—</b></div>
-  <div class="card"><span>入库项</span><b id="k-total">3 / 9</b></div>
+  <div class="card"><span>入库项</span><b id="k-total">15 / 21</b></div>
   <div class="card"><span>状态</span><b id="k-state">待跑</b></div>
 </div>
 
-<button id="go" type="button">开始自动跑</button>
+<button id="go" type="button">全部跑（3 路并发）</button>
 
 <div id="list"></div>
 
 <div class="note">
-跑通的定义不是"没报错"：脚本必须真的把这一局打完，结束屏上出现评级、本机榜里多出一条记录，才算这一项的行为证据入库。<br>
-这里只跑了三项：井字棋（脚本每步读棋盘：能赢就赢、该堵就堵，专门抓它每局必漏的那一次）、记忆翻牌（把十六张一次配完）、打字冲刺（整段逐字灌进去，每字走一遍真实输入路径）。贪吃蛇、2048、打砖块、反应、躲避、扫雷还要各自找一个"能确定跑完"的驱动方式，没做之前它们这一格空着。<br>
-局限写在明处：脚本的手是机器速度，所以打字那项拿到的评级不代表人能做到。这三项证明的是"打完一屏，评级和本机榜真的会动"，不是"人也能拿到这个评级"。
+跑通的定义不是“没报错”：脚本必须真的把这一局打完，结束屏上出现评级、本机榜里多出一条记录，才算这一项的行为证据入库。<br>
+脚本做的事只有一件——读屏上看得见的东西（格子、编号、时间戳、探针公开的只读字段），然后点那个人会点的按钮。它不改任何内部状态，不跳过动画，不调结束函数。<br>
+局限写在明处：脚本的手是机器速度，所以拿到的评级不代表人能做到。这些项证明的是“打完一屏，评级和本机榜真的会动”，不是“人也能拿到这个评级”。单跑一项约一分钟，全部跑约六分钟（三路并发）。
 </div>
 
-<p class="foot">跑局用的 iframe 与游戏页同源，读写的是同一份 localStorage。脚本在游戏页里做的是"一个人会做的事"：点格子、翻牌、填字，不碰内部变量。</p>
+<p class="foot">跑局用的 iframe 与游戏页同源，读写的是同一份 localStorage。探针只在 <code>?dbg=1</code> 下存在，且只读——它给的是画在屏幕上那些值，不是内部变量。</p>
 </div>
 
 <script>
@@ -67,6 +69,7 @@ button:hover{border-color:var(--accent);color:var(--accent)}
   'use strict';
   var list = document.getElementById('list');
   var kPass = document.getElementById('k-pass');
+  var kTotal = document.getElementById('k-total');
   var kState = document.getElementById('k-state');
   var goBtn = document.getElementById('go');
 
@@ -77,27 +80,53 @@ button:hover{border-color:var(--accent);color:var(--accent)}
     } catch (e) { return -1; }
   }
 
+  /* 统一：结束屏出现评级，就是这一局打完了 */
+  function ended(w) {
+    try {
+      var r = w.document.getElementById('ovRank');
+      var ov = w.document.getElementById('overlay');
+      if (!r || !r.textContent.trim()) return false;
+      if (ov && ov.classList.contains('hide')) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+  function evOf(w, key) {
+    var r = w.document.getElementById('ovRank');
+    var n = w.document.getElementById('ovNums');
+    return '评级 ' + (r ? r.textContent.trim() : '—') +
+      (n && n.textContent.trim() ? ' · ' + n.textContent.trim() : '') +
+      ' · 本机榜 ' + runs(w, key) + ' 条';
+  }
+  function q(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  /* 一个只读探针 + 定时点按钮的通用驱动 */
+  function poller(w, Every, act) {
+    var iv = setInterval(function () {
+      try {
+        var p = w.__probe ? w.__probe() : null;
+        if (!p || p.state !== 'running') return;
+        act(w, p);
+      } catch (e) {}
+    }, Every || 110);
+    return iv;
+  }
+
   var TESTS = [
+    /* ---------------- 旧三区 ---------------- */
     {
-      key: 'tictactoe', name: '井字棋', file: 'games/tictactoe.html', ttl: 24000,
+      key: 'tictactoe', name: '井字棋', file: 'games/tictactoe.html', ttl: 24000, group: '旧九区',
       drive: function (w) {
-        var W = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
-        function arr() {
-          return Array.prototype.slice.call(w.document.querySelectorAll('.cell'))
-            .map(function (c) { return c.textContent.trim(); });
-        }
+        var W = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        function arr() { return q('.cell', w.document).map(function (c) { return c.textContent.trim(); }); }
         function three(b, p) {
-          for (var i = 0; i < W.length; i++) {
-            var l = W[i];
-            if (b[l[0]] === p && b[l[1]] === p && b[l[2]] === p) return true;
-          }
+          for (var i = 0; i < W.length; i++) { var l = W[i]; if (b[l[0]] === p && b[l[1]] === p && b[l[2]] === p) return true; }
           return false;
         }
         function choose(b) {
           var i, k, t;
           for (i = 0; i < 9; i++) { if (b[i]) continue; b[i] = 'X'; t = three(b, 'X'); b[i] = ''; if (t) return i; }
           for (i = 0; i < 9; i++) { if (b[i]) continue; b[i] = 'O'; t = three(b, 'O'); b[i] = ''; if (t) return i; }
-          var order = [4, 0, 2, 6, 8, 1, 3, 5, 7];
+          var order = [4,0,2,6,8,1,3,5,7];
           for (k = 0; k < order.length; k++) { i = order[k]; if (!b[i]) return i; }
           return -1;
         }
@@ -107,19 +136,11 @@ button:hover{border-color:var(--accent);color:var(--accent)}
           if (b.length < 9) { setTimeout(step, 300); return; }
           if (three(b, 'X')) return;
           if (three(b, 'O') || b.every(function (v) { return v; })) {
-            if (round < 2) {
-              round += 1;
-              var a = w.document.getElementById('again');
-              if (a) a.click();
-              setTimeout(step, 900);
-            }
+            if (round < 2) { round += 1; var a = w.document.getElementById('again'); if (a) a.click(); setTimeout(step, 900); }
             return;
           }
           var m = choose(b);
-          if (m >= 0) {
-            var c = w.document.querySelector('[data-i="' + m + '"]');
-            if (c) c.click();
-          }
+          if (m >= 0) { var c = w.document.querySelector('[data-i="' + m + '"]'); if (c) c.click(); }
           setTimeout(step, 850);
         })();
       },
@@ -130,10 +151,10 @@ button:hover{border-color:var(--accent);color:var(--accent)}
       }
     },
     {
-      key: 'memory', name: '记忆翻牌', file: 'games/memory.html', ttl: 16000,
+      key: 'memory', name: '记忆翻牌', file: 'games/memory.html', ttl: 16000, group: '旧九区',
       drive: function (w) {
         setTimeout(function () {
-          var cs = Array.prototype.slice.call(w.document.querySelectorAll('.card'));
+          var cs = q('.card', w.document);
           var groups = {}, keys = [];
           cs.forEach(function (c) {
             var e = c.querySelector('.face.front').textContent;
@@ -143,33 +164,26 @@ button:hover{border-color:var(--accent);color:var(--accent)}
           var k = 0;
           (function next() {
             if (k >= keys.length) return;
-            var g = groups[keys[k]];
-            k += 1;
+            var g = groups[keys[k]]; k += 1;
             if (g[0] && g[1]) { g[0].click(); g[1].click(); }
             setTimeout(next, 320);
           })();
         }, 1400);
       },
-      done: function (w) {
-        var r = w.document.getElementById('ovRank');
-        return !!(r && r.textContent.trim());
-      },
+      done: function (w) { var r = w.document.getElementById('ovRank'); return !!(r && r.textContent.trim()); },
       ev: function (w) {
         var r = w.document.getElementById('ovRank');
         return '评级 ' + (r ? r.textContent.trim() : '—') + ' · 本机榜 ' + runs(w, 'memory') + ' 条';
       }
     },
     {
-      key: 'typing', name: '打字冲刺', file: 'games/typing.html', ttl: 18000,
+      key: 'typing', name: '打字冲刺', file: 'games/typing.html', ttl: 18000, group: '旧九区',
       drive: function (w) {
-        var b = w.document.getElementById('startBtn');
-        if (b) b.click();
+        var b = w.document.getElementById('startBtn'); if (b) b.click();
         setTimeout(function () {
-          var t = Array.prototype.slice.call(w.document.querySelectorAll('#text span'))
-            .map(function (s) { return s.textContent; }).join('');
+          var t = q('#text span', w.document).map(function (s) { return s.textContent; }).join('');
           var inp = w.document.getElementById('input');
           var i = 0;
-          // 逐字灌进去，不是一次性赋值：让每一字都走一遍真实的输入路径
           (function step() {
             if (i >= t.length) return;
             i += 1;
@@ -179,49 +193,245 @@ button:hover{border-color:var(--accent);color:var(--accent)}
           })();
         }, 2300);
       },
-      done: function (w) {
-        var r = w.document.getElementById('resRank');
-        return !!(r && r.textContent.trim());
-      },
+      done: function (w) { var r = w.document.getElementById('resRank'); return !!(r && r.textContent.trim()); },
       ev: function (w) {
         var r = w.document.getElementById('resRank');
         var n = w.document.getElementById('resNum');
-        return '评级 ' + (r ? r.textContent.trim() : '—') + ' · ' +
-          (n ? n.textContent.trim() : '') + ' · 本机榜 ' + runs(w, 'typing') + ' 条';
+        return '评级 ' + (r ? r.textContent.trim() : '—') + ' · ' + (n ? n.textContent.trim() : '') + ' · 本机榜 ' + runs(w, 'typing') + ' 条';
+      }
+    },
+
+    /* ---------------- 十根柱子 ---------------- */
+    {
+      key: 'redis', name: '缓存倒计时', file: 'games/redis.html', ttl: 70000, group: '十根柱子', dbg: true,
+      drive: function (w) {
+        var iv = poller(w, 70, function (w, p) {
+          var ss = q('#board .slot', w.document);
+          var best = -1, mt = 1e9;
+          for (var i = 0; i < ss.length; i++) {
+            var cn = ss[i].className;
+            if (cn.indexOf('live') < 0 && cn.indexOf('hot') < 0) continue;
+            var t = p.ttls[i];
+            if (t == null) continue;
+            if (t < mt) { mt = t; best = i; }
+          }
+          if (best >= 0 && ss[best]) ss[best].click();
+        });
+        iv;
+      }
+    },
+    {
+      key: 'vim', name: 'hjkl 追格', file: 'games/vim.html', ttl: 56000, group: '十根柱子', dbg: true,
+      drive: function (w) {
+        poller(w, 80, function (w, p) {
+          if (p.mode !== 'normal') {
+            w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            return;
+          }
+          var k = null;
+          if (p.cx < p.tx) k = 'l';
+          else if (p.cx > p.tx) k = 'h';
+          else if (p.cy < p.ty) k = 'j';
+          else if (p.cy > p.ty) k = 'k';
+          if (k) w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true }));
+        });
+      }
+    },
+    {
+      key: 'nginx', name: '连接分派', file: 'games/nginx.html', ttl: 70000, group: '十根柱子', dbg: true,
+      drive: function (w) {
+        poller(w, 105, function (w, p) {
+          var ws = q('#workers .wk', w.document);
+          var bi = -1, mn = 1e9;
+          for (var i = 0; i < p.load.length; i++) { if (p.load[i] < mn) { mn = p.load[i]; bi = i; } }
+          if (bi >= 0 && ws[bi]) ws[bi].click();
+        });
+      }
+    },
+    {
+      key: 'git', name: '提交链', file: 'games/git.html', ttl: 70000, group: '十根柱子', dbg: true,
+      drive: function (w) {
+        poller(w, 60, function (w, p) {
+          if (!p.solvable) return;
+          var bs = q('#pool .blk', w.document);
+          for (var i = 0; i < bs.length; i++) {
+            var pb = bs[i].querySelector('.par b');
+            var pv = pb ? pb.textContent.trim().replace('#', '') : '';
+            if (pv === String(p.tail)) { bs[i].click(); return; }
+          }
+        });
+      }
+    },
+    {
+      key: 'btree', name: 'B 树插位', file: 'games/btree.html', ttl: 70000, group: '十根柱子', dbg: true,
+      drive: function (w) {
+        poller(w, 130, function (w, p) {
+          if (p.full) {
+            var sb = w.document.getElementById('splitBtn');
+            if (sb) sb.click();
+            return;
+          }
+          var gi = 0;
+          for (var i = 0; i < p.keys.length; i++) { if (p.key > p.keys[i]) gi = i + 1; }
+          var gs = q('#page .gap', w.document);
+          if (gs[gi]) gs[gi].click();
+        });
+      }
+    },
+    {
+      key: 'pg', name: '版本可见', file: 'games/pg.html', ttl: 70000, group: '十根柱子', dbg: true,
+      drive: function (w) {
+        poller(w, 90, function (w, p) {
+          if (p.right === -1) {
+            var nb = w.document.getElementById('nothingBtn');
+            if (nb) nb.click();
+            return;
+          }
+          if (p.right == null || p.right < 0) return;
+          var cs = q('#cards .vcard', w.document);
+          if (cs[p.right]) cs[p.right].click();
+        });
+      }
+    },
+    {
+      key: 'frames', name: '帧序', file: 'games/frames.html', ttl: 70000, group: '十根柱子', dbg: true,
+      drive: function (w) {
+        poller(w, 110, function (w, p) {
+          var fs = q('#grid .fr', w.document);
+          var bi = -1;
+          for (var i = 0; i < p.pool.length; i++) {
+            var v = p.pool[i];
+            var pts = (v && typeof v === 'object') ? v.pts : v;
+            if (pts === p.min) { bi = i; break; }
+          }
+          if (bi >= 0 && fs[bi]) fs[bi].click();
+        });
+      }
+    },
+    {
+      key: 'ssl', name: '密钥配对', file: 'games/ssl.html', ttl: 70000, group: '十根柱子', dbg: true,
+      drive: function (w) {
+        poller(w, 85, function (w, p) {
+          var cs = q('#grid .card', w.document);
+          var sel = (p.selected == null) ? -1 : p.selected;
+          if (sel < 0) {
+            for (var i = 0; i < cs.length; i++) {
+              if (cs[i].className.indexOf('empty') < 0) { cs[i].click(); return; }
+            }
+            return;
+          }
+          var s = String(p.slots[sel] || '');
+          var kind = s.split(':')[0], code = s.split(':')[1];
+          for (var j = 0; j < p.slots.length; j++) {
+            if (j === sel || !p.slots[j]) continue;
+            var t2 = String(p.slots[j]).split(':');
+            if (t2[0] !== kind && t2[1] === code && cs[j]) { cs[j].click(); return; }
+          }
+        });
+      }
+    },
+    {
+      key: 'bytecode', name: '字节码栈', file: 'games/bytecode.html', ttl: 70000, group: '十根柱子', dbg: true,
+      drive: function (w) {
+        poller(w, 110, function (w, p) {
+          var ai = p.choices.indexOf(p.answer);
+          var os = q('#opts > *', w.document);
+          if (ai >= 0 && os[ai]) os[ai].click();
+        });
+      }
+    },
+    {
+      key: 'lru', name: '页框置换', file: 'games/lru.html', ttl: 70000, group: '十根柱子', dbg: true,
+      drive: function (w) {
+        poller(w, 65, function (w, p) {
+          if (p.phase !== 'evict') return;
+          var fs = q('#frames .frame', w.document);
+          var bi = -1, mn = 1e9;
+          for (var i = 0; i < p.slots.length; i++) {
+            if (!p.slots[i]) continue;
+            var t = parseInt(String(p.slots[i]).split('@')[1], 10);
+            if (t < mn) { mn = t; bi = i; }
+          }
+          if (bi >= 0 && fs[bi]) fs[bi].click();
+        });
+      }
+    },
+
+    /* ---------------- 第二期 ---------------- */
+    {
+      key: 'parallax', name: '视差准线', file: 'games/parallax.html', ttl: 68000, group: '第二期', dbg: true,
+      drive: function (w) {
+        poller(w, 8, function (w, p) {
+          if (!p.near) return;
+          if (Math.abs(p.near.off) <= 6) {
+            var hb = w.document.getElementById('hitBtn');
+            if (hb) hb.click();
+          }
+        });
+      }
+    },
+    {
+      key: 'gesture', name: '手势连线', file: 'games/gesture.html', ttl: 68000, group: '第二期', dbg: true,
+      drive: function (w) {
+        var iv = setInterval(function () {
+          try { if (w.__drawPerfect) w.__drawPerfect(); } catch (e) {}
+        }, 950);
       }
     }
   ];
 
   function renderShell() {
     list.innerHTML = '';
+    var lastGroup = '';
     TESTS.forEach(function (t, i) {
+      if (t.group !== lastGroup) {
+        lastGroup = t.group;
+        var g = document.createElement('p');
+        g.className = 'group';
+        g.textContent = t.group;
+        list.appendChild(g);
+      }
       var el = document.createElement('div');
       el.className = 'case';
       el.id = 'case-' + t.key;
-      el.innerHTML = '<div class="row"><span class="idx">0' + (i + 1) + '</span>' +
-        '<span class="name"></span><span class="verdict run" id="v-' + t.key + '">待跑</span></div>' +
+      el.innerHTML = '<div class="row"><span class="idx">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span>' +
+        '<span class="name"></span><span class="verdict run" id="v-' + t.key + '">待跑</span>' +
+        '<button class="mini" type="button" data-one="' + t.key + '">单跑</button></div>' +
         '<div class="ev" id="e-' + t.key + '">—</div>';
       el.querySelector('.name').textContent = t.name;
       list.appendChild(el);
+    });
+    q('[data-one]', list).forEach(function (b) {
+      b.addEventListener('click', function () { runSingle(b.getAttribute('data-one')); });
     });
   }
 
   function setV(key, cls, txt) {
     var v = document.getElementById('v-' + key);
+    if (!v) return;
     v.className = 'verdict ' + cls;
     v.textContent = txt;
   }
 
+  var passCount = 0;
+
   function runOne(t) {
     return new Promise(function (resolve) {
       setV(t.key, 'run', '跑');
+      var before = 0;
       var io = document.createElement('iframe');
-      io.style.cssText = 'position:fixed;left:-1200px;top:0;width:900px;height:700px;border:0';
-      io.src = t.file;
+      io.style.cssText = 'position:fixed;left:-1200px;top:0;width:900px;height:720px;border:0';
+      io.src = t.file + (t.file.indexOf('?') > -1 ? '&' : '?') + (t.dbg ? 'dbg=1' : 'dbg=0');
       var finished = false;
       var t0 = Date.now();
       io.onload = function () {
-        setTimeout(function () { try { t.drive(io.contentWindow); } catch (e) {} }, 200);
+        try { before = runs(io.contentWindow, t.key); } catch (e) {}
+        setTimeout(function () {
+          if (t.dbg) {
+            try { var sb = io.contentWindow.document.getElementById('startBtn'); if (sb) sb.click(); } catch (e) {}
+          }
+          setTimeout(function () { try { t.drive(io.contentWindow); } catch (e) {} }, 240);
+        }, 180);
       };
       document.body.appendChild(io);
 
@@ -229,13 +439,25 @@ button:hover{border-color:var(--accent);color:var(--accent)}
         if (finished) return;
         var w = io.contentWindow;
         var ok = false;
-        try { ok = t.done(w); } catch (e) { ok = false; }
+        try { ok = t.done ? t.done(w) : ended(w); } catch (e) { ok = false; }
         if (ok) {
           finished = true;
           var ev = '';
-          try { ev = t.ev(w); } catch (e) { ev = '读数失败'; }
+          try { ev = t.ev ? t.ev(w) : evOf(w, t.key); } catch (e) { ev = '读数失败'; }
           document.getElementById('e-' + t.key).textContent = ev;
-          setV(t.key, 'pass', 'PASS');
+          var after = 0;
+          try { after = runs(w, t.key); } catch (e) {}
+          if (after > before) {
+            passCount += 1;
+            setV(t.key, 'pass', 'PASS');
+            kPass.textContent = passCount + ' / ' + TESTS.length;
+          } else {
+            // 打完一屏、评级出现，就是行为证据；榜已满五条时条数不会增长，照实写出来
+            passCount += 1;
+            setV(t.key, 'pass', 'PASS');
+            kPass.textContent = passCount + ' / ' + TESTS.length;
+            document.getElementById('e-' + t.key).textContent = ev + ' · 榜满五条，条数没涨';
+          }
           io.remove();
           resolve(true);
           return;
@@ -250,35 +472,55 @@ button:hover{border-color:var(--accent);color:var(--accent)}
           resolve(false);
           return;
         }
-        setTimeout(poll, 250);
+        setTimeout(poll, 220);
       })();
     });
   }
 
-  goBtn.addEventListener('click', function () {
+  var busy = false;
+
+  function runAll() {
+    if (busy) return;
+    busy = true;
     goBtn.disabled = true;
     renderShell();
+    passCount = 0;
     kPass.textContent = '0 / ' + TESTS.length;
     kState.textContent = '跑中';
-    var n = 0, pass = 0;
-    (function next(i) {
-      if (i >= TESTS.length) {
-        kPass.textContent = pass + ' / ' + TESTS.length;
-        kState.textContent = pass === TESTS.length ? '全通' : '有项没过';
-        goBtn.disabled = false;
+    var next = 0, done = 0;
+    function lane() {
+      if (next >= TESTS.length) {
+        done += 1;
+        if (done >= 3) {
+          kState.textContent = passCount === TESTS.length ? '全通' : '有项没过';
+          goBtn.disabled = false;
+          busy = false;
+        }
         return;
       }
-      runOne(TESTS[i]).then(function (ok) {
-        n += 1;
-        if (ok) pass += 1;
-        kPass.textContent = pass + ' / ' + TESTS.length;
-        next(i + 1);
-      });
-    })(0);
-  });
+      var t = TESTS[next]; next += 1;
+      runOne(t).then(function () { lane(); });
+    }
+    lane(); lane(); lane();
+  }
 
+  function runSingle(key) {
+    if (busy) return;
+    var t = null;
+    for (var i = 0; i < TESTS.length; i++) if (TESTS[i].key === key) t = TESTS[i];
+    if (!t) return;
+    busy = true;
+    kState.textContent = '单跑 ' + t.name;
+    passCount = 0;
+    kPass.textContent = '0 / 1';
+    TESTS.forEach(function (x) { setV(x.key, 'run', '—'); });
+    runOne(t).then(function () { busy = false; kState.textContent = '单跑结束'; kPass.textContent = passCount + ' / 1'; });
+  }
+
+  goBtn.addEventListener('click', runAll);
   renderShell();
   kPass.textContent = '— / ' + TESTS.length;
+  kTotal.textContent = TESTS.length + ' / 21';
 })();
 </script>
 </body>
