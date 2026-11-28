@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>页框置换 · Pro Max</title>
+<meta name="description" content="内存只有四个框，新的页要进来就必须挤走一个。挤走谁由它们的上次使用时刻决定。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .chip.hit{border-color:#24524c;color:var(--accent)}
+  .chip.hit b{color:var(--accent)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .lab{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim);margin-bottom:10px}
+  .lab span{color:var(--accent-2)}
+
+  .frames{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .frame{position:relative;border:1px solid #26313a;background:var(--panel-2);border-radius:12px;
+    padding:10px 8px 9px;text-align:center;cursor:pointer;user-select:none;
+    transition:border-color .12s,transform .08s,background .12s;min-height:96px}
+  .frame:hover{border-color:#3c4d59}
+  .frame:active{transform:scale(.98)}
+  .frame .pg{font-family:var(--mono);font-size:27px;line-height:1.1;color:var(--ink)}
+  .frame .when{font-family:var(--mono);font-size:10.5px;color:#697684;margin-top:6px;letter-spacing:.06em}
+  .frame .when b{color:var(--dim);font-weight:500}
+  .frame .slotno{position:absolute;top:5px;left:7px;font-family:var(--mono);font-size:9px;color:#4b5761}
+  .frame.newin{border-color:var(--accent);background:#0f2422}
+  .frame.newin .pg{color:var(--accent)}
+  .frame.rev{border-color:var(--accent-2);background:#1a1510;animation:revIn .35s ease-out}
+  @keyframes revIn{0%{transform:translateY(6px);opacity:.35}100%{transform:none;opacity:1}}
+  .frame.err{border-color:var(--bad);background:#1e1114}
+  .frame.err .pg{color:var(--bad)}
+
+  .ask{margin-top:12px;border:1px solid #3a2f1c;background:#1a1510;border-radius:12px;padding:11px 13px;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:56px}
+  .ask .t{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2)}
+  .ask .d{font-size:13.5px;color:#d7e0e8}
+  .ask .d b{font-family:var(--mono);font-size:16px;color:var(--accent-2)}
+  .ask .clk{margin-left:auto;font-family:var(--mono);font-size:11px;color:#6f7d8a}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.74);
+    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:460px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.65}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+  @media (max-width:520px){
+    .frames{gap:6px}
+    .frame{min-height:84px;padding:8px 4px}
+    .frame .pg{font-size:22px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>页框置换 <em>· lru</em></h1>
+  <p class="goal"><b>目标</b>内存只有四个页框，新的页要求进来时，必须挤走一个。挤走哪个不看页号大小，只看它上一次被用过是什么时候：最久没被碰过的先走。四个格子摆着，你要点出该淘汰的那一格。六十秒里处理掉多少张缺页就是成绩，错满六次结束。</p>
+
+  <div class="bar">
+    <span class="chip">淘汰对<b id="hScore">0</b></span>
+    <span class="chip hit">命中<b id="hHit">0</b></span>
+    <span class="chip warn">淘汰错<b id="hMiss">0</b></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage">
+    <div class="panel">
+      <div class="lab">PAGE FRAMES · 每格写着页号与上次使用的时刻</div>
+      <div class="frames" id="frames"></div>
+      <div class="ask">
+        <span class="t" id="askT">WAITING</span>
+        <span class="d" id="askD">点一格，让新的页进去</span>
+        <span class="clk">时钟 <b id="clkV">5</b></span>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">LINUX · MM</p>
+        <h2 class="ov-h" id="ovH">四个框，一个规则</h2>
+        <p class="ov-p" id="ovP">页已经在框里，就算命中，直接算过；页不在，就要你点掉一格。该点哪格，看格子下半行的“上次”数字：最小的那个最久没用，它先走。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 处理掉的页</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：Linux 的页框是有限的，物理内存装不下所有页，于是每一张要进内存的新页都逼着内核挑一个旧页扔出去。它挑的标准是“最近最少使用”：谁最久没被碰过，谁就先走。这条规则只有一个可判的入口——四个框各自的“上次使用时刻”。</p>
+    <p><b>为什么这么玩</b>：我第一版做的是 CPU 调度抢核，做完自己玩了三局就废了：CFS 的稳态里，几个任务的虚拟运行时间差得太小，屏幕上根本看不出该抢哪个，玩家只能瞎点。那不是难，是不可判。换成页框置换后，判断依据是四个明摆着的数字，答案是唯一的，快慢才是本事。</p>
+    <p><b>搬到别的题目</b>：所有“容量有限、来新的就得扔旧的”地方都能套：手机相册的缓存清理、浏览器标签的休眠、仓库拣货位的腾挪、候诊名单的排队、看板上的在制品上限、CDN 边缘节点回源。<b>要点是同一件事：把“该扔谁”写成一个看得见的数字，而不是一条藏在系统里的规则。</b></p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 6;
+  var FRAMES = 4;
+  var PAGES = 10;
+
+  var BEST_KEY = 'paly.lru.best';
+  var RUNS_KEY = 'paly.lru.runs';
+  var SOUND_KEY = 'paly.lru.sound';
+
+  var framesEl = document.getElementById('frames');
+  var askT = document.getElementById('askT'), askD = document.getElementById('askD'), clkV = document.getElementById('clkV');
+  var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
+      ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hHit = document.getElementById('hHit'), hMiss = document.getElementById('hMiss');
+  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
+  var soundBtn = document.getElementById('soundBtn');
+
+  var state = 'idle';
+  var slots = [];      // {page, t, cls}
+  var clock = 5;
+  var pending = null;  // 正在等淘汰的页号
+  var score = 0, hits = 0, miss = 0;
+  var t0 = 0, raf = 0, phase = 'idle';
+  var best = 0;
+  var timer = 0;
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxEvict() { tone(520, 0.07, 'triangle', 0.055, 0, 700); }
+  function sfxHit() { tone(880, 0.055, 'sine', 0.045, 0, 980); }
+  function sfxWrong() { tone(200, 0.17, 'sawtooth', 0.08, 0, 110); }
+  function sfxStart() { tone(500, 0.09, 'triangle', 0.05); tone(760, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(900, 0.13, 'sine', 0.08); tone(1200, 0.16, 'sine', 0.07, 0.11); tone(1520, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(270, 0.3, 'sawtooth', 0.08); tone(160, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 张</span>' +
+        '<span>命中 ' + (r.h || 0) + ' · 错 ' + r.m + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 40) return 'GODLIKE';
+    if (n >= 33) return 'INVINCIBLE';
+    if (n >= 26) return 'STRONG';
+    if (n >= 17) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderFrames() {
+    framesEl.innerHTML = '';
+    for (var i = 0; i < FRAMES; i++) {
+      (function (idx) {
+        var s = slots[idx];
+        var d = document.createElement('div');
+        d.className = 'frame' + (s.cls ? ' ' + s.cls : '');
+        d.innerHTML = '<span class="slotno">框 ' + (idx + 1) + '</span>' +
+          '<div class="pg">' + s.page + '</div>' +
+          '<div class="when">上次 <b>' + s.t + '</b></div>';
+        d.addEventListener('click', function () { tap(idx); });
+        framesEl.appendChild(d);
+      })(i);
+    }
+    clkV.textContent = String(clock);
+  }
+
+  function clearCls() { for (var i = 0; i < slots.length; i++) slots[i].cls = ''; }
+
+  function askPending() {
+    askT.textContent = 'MISS';
+    askD.innerHTML = '页 <b>' + pending + '</b> 不在框里，要挤走哪一格';
+  }
+
+  /* ---------- 请求 ---------- */
+  function nextRequest() {
+    if (state !== 'running') return;
+    clearCls();
+    var p = Math.floor(Math.random() * PAGES);
+    var at = -1;
+    for (var i = 0; i < slots.length; i++) if (slots[i].page === p) { at = i; break; }
+    if (at >= 0) {
+      // 命中：这张页已经在内存里，直接算过，但它的时刻要刷新
+      phase = 'hit';
+      hits += 1;
+      slots[at].t = clock; clock += 1;
+      slots[at].cls = 'rev';
+      askT.textContent = 'HIT';
+      askD.innerHTML = '页 <b>' + p + '</b> 已经框 ' + (at + 1) + ' 里，不用置换';
+      sfxHit();
+      renderFrames();
+      timer = setTimeout(function () { if (state === 'running') nextRequest(); }, 240);
+      return;
+    }
+    phase = 'evict';
+    pending = p;
+    askPending();
+    renderFrames();
+  }
+
+  function tap(idx) {
+    if (state !== 'running' || phase !== 'evict') return;
+    phase = 'done';
+    var oldest = 0;
+    for (var i = 1; i < slots.length; i++) if (slots[i].t < slots[oldest].t) oldest = i;
+    var ok = (idx === oldest);
+    if (ok) {
+      score += 1; hScore.textContent = String(score);
+      sfxEvict();
+      slots[idx].page = pending; slots[idx].t = clock; clock += 1;
+      slots[idx].cls = 'newin';
+    } else {
+      miss += 1; hMiss.textContent = String(miss);
+      sfxWrong();
+      slots[idx].cls = 'err';
+      // 挤错了也得让它进来：点错那格被新页占住，真正该走的那格还留在里面
+      slots[idx].page = pending; slots[idx].t = clock; clock += 1;
+      renderFrames();
+      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 360); return; }
+      setTimeout(function () {
+        if (state === 'running') { slots[idx].cls = ''; nextRequest(); }
+      }, 420);
+      return;
+    }
+    renderFrames();
+    setTimeout(function () { if (state === 'running') nextRequest(); }, 220);
+  }
+
+  function loop() {
+    if (state !== 'running') return;
+    var el = performance.now() - t0;
+    var p = Math.min(1, el / DURATION);
+    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
+    if (el >= DURATION) { endGame(true); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running'; phase = 'hit';
+    score = 0; hits = 0; miss = 0;
+    hScore.textContent = '0'; hHit.textContent = '0'; hMiss.textContent = '0';
+    clock = 5;
+    slots = [];
+    for (var i = 0; i < FRAMES; i++) {
+      var tries = 0, pg;
+      do { pg = Math.floor(Math.random() * PAGES); tries++; }
+      while (tries < 20 && slots.some(function (s) { return s.page === pg; }));
+      slots.push({ page: pg, t: i + 1, cls: '' });
+    }
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    t0 = performance.now();
+    renderFrames();
+    sfxStart();
+    if (timer) clearTimeout(timer);
+    nextRequest();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUp) {
+    if (state !== 'running') return;
+    state = 'over';
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (timer) clearTimeout(timer);
+    var rank = rankOf(score);
+    var isBest = saveBest();
+    var run = { d: score, h: hits, m: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '淘汰对 ' + score + ' 张 · 命中 ' + hits + ' 张 · 淘汰错 ' + miss + ' 次';
+    ovK.textContent = timeUp ? 'LINUX · 60 秒到' : 'LINUX · 错满六次';
+    ovH.textContent = timeUp ? '时间到，内存停在半路' : '挤错了太多次';
+    ovP.textContent = '评级看淘汰对的张数：40 张是分界线。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  startBtn.addEventListener('click', startGame);
+  document.addEventListener('keydown', function (e) {
+    if (state !== 'running') { if (e.key === 'r' || e.key === 'R') startGame(); return; }
+    if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
+      e.preventDefault(); tap(parseInt(e.key, 10) - 1);
+    }
+  });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(700, 0.1, 'triangle', 0.06);
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns());
+  slots = [{ page: 3, t: 2, cls: '' }, { page: 7, t: 4, cls: '' }, { page: 1, t: 5, cls: '' }, { page: 9, t: 1, cls: '' }];
+  clock = 6; renderFrames();
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      var oldest = 0;
+      for (var i = 1; i < slots.length; i++) if (slots[i].t < slots[oldest].t) oldest = i;
+      return {
+        state: state, phase: phase, pending: pending, clock: clock,
+        slots: slots.map(function (s) { return s.page + '@' + s.t; }),
+        oldest: oldest, correct: slots[oldest] ? slots[oldest].page : null,
+        score: score, hits: hits, miss: miss,
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+  }
+})();
+</script>
+</body>
+</html>
