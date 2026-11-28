@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>缓存倒计时 · Pro Max</title>
+<meta name="description" content="九个缓存槽，每个键有自己的倒计时。过期前点掉是命中，过期没点是丢失。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347;
+    --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 80% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim)}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,40px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:640px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .hud{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:7px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.hot{border-color:#3a2f1c;color:var(--accent-2)}
+  .miss-chip b{color:var(--accent)}
+  .miss-chip b.on{color:var(--bad)}
+
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s linear}
+
+  .stage{position:relative}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
+  .board.shake{animation:shk .28s ease-out}
+  @keyframes shk{0%{transform:translateX(calc(var(--amp,3px) * -1))}
+    25%{transform:translateX(var(--amp,3px))}50%{transform:translateX(calc(var(--amp,3px) * -.6))}
+    75%{transform:translateX(calc(var(--amp,3px) * .4))}100%{transform:translateX(0)}}
+
+  .slot{position:relative;height:86px;border-radius:11px;border:1px solid var(--line);
+    background:#0e1317;cursor:pointer;overflow:hidden;user-select:none;
+    display:flex;flex-direction:column;justify-content:flex-end;padding:8px 9px;transition:border-color .12s}
+  .slot.live{border-color:#28323c}
+  .slot.live.warn{border-color:#5a2a2f;background:#140f10}
+  .slot.live.warn .bar{background:var(--bad)}
+  .slot.hot{border-color:#4a3a1d;background:#171208}
+  .slot.cooldown{border-color:#1b2229;background:#0b0f12;cursor:default}
+  .slot.gone{border-color:#3a1d21;background:#150c0e}
+  .slot .kn{font-family:var(--mono);font-size:12.5px;letter-spacing:.06em;color:var(--ink);z-index:1}
+  .slot.hot .kn{color:var(--accent-2)}
+  .slot .tl{position:absolute;left:0;bottom:0;height:100%;width:100%;transform-origin:bottom;
+    background:linear-gradient(180deg,transparent,rgba(53,224,200,.10));}
+  .slot .bar{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--accent);transform-origin:left;z-index:1}
+  .slot.hot .bar{background:var(--accent-2)}
+  .slot.gone .bar{background:var(--bad)}
+  .slot .star{position:absolute;top:7px;right:8px;font-family:var(--mono);font-size:10px;color:var(--accent-2);letter-spacing:.1em}
+  .fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.86);
+    border-radius:16px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:420px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:20px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.ghost{background:transparent}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:14px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+  @media (max-width:520px){.slot{height:74px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>缓存倒计时 <em>· TTL</em></h1>
+  <p class="goal"><b>目标</b>九个槽各有一个键，每个键都有倒计时。在它到底之前点掉，算一次命中；拖过期，算一次丢失。丢满八次这局就结束。金色是热点键，倒计时更短，点中算三分——贪它就是拿命换分。</p>
+
+  <div class="hud">
+    <span class="chip">分数<b id="hScore">0</b></span>
+    <span class="chip">命中<b id="hHits">0</b></span>
+    <span class="chip hot">热点<b id="hHot">0</b></span>
+    <span class="chip miss-chip">还能丢<b id="hMiss" class="on">8</b></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage">
+    <div class="board" id="board"></div>
+    <canvas class="fx" id="fx"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">CACHE · WARMUP</p>
+        <h2 class="ov-h" id="ovH">九个键已经在倒计时</h2>
+        <p class="ov-p" id="ovP">点开始，60 秒。别让任何一个键冷掉。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 分数</h3>
+    <div id="runs"></div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var SLOTS = 9;
+  var DURATION = 60000;     // 一局 60 秒
+  var MAX_MISS = 8;
+  var COOLDOWN = 300;       // 槽清空后多久补新键
+
+  var BEST_KEY = 'paly.redis.best';
+  var RUNS_KEY = 'paly.redis.runs';
+  var SOUND_KEY = 'paly.redis.sound';
+
+  var board = document.getElementById('board');
+  var fx = document.getElementById('fx');
+  var ctx = fx.getContext('2d');
+  var overlay = document.getElementById('overlay');
+  var startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK');
+  var ovH = document.getElementById('ovH');
+  var ovP = document.getElementById('ovP');
+  var ovRank = document.getElementById('ovRank');
+  var ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore');
+  var hHits = document.getElementById('hHits');
+  var hHot = document.getElementById('hHot');
+  var hMiss = document.getElementById('hMiss');
+  var timeFill = document.getElementById('timeFill');
+  var runsEl = document.getElementById('runs');
+  var soundBtn = document.getElementById('soundBtn');
+
+  var slots = [];
+  var state = 'idle';       // idle | running | over
+  var score = 0, hits = 0, hotHits = 0, miss = 0;
+  var t0 = 0, raf = 0, lastT = 0;
+  var parts = [];
+  var cw = 0, ch = 0;
+  var best = 0;
+  var shakeUntil = 0;
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      AC = new C();
+    }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t0s = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0s);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t0s + dur);
+    g.gain.setValueAtTime(0, t0s);
+    g.gain.linearRampToValueAtTime(vol || 0.06, t0s + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0s + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t0s); o.stop(t0s + dur + 0.02);
+  }
+  function sfxHit() { tone(760, 0.07, 'triangle', 0.06, 0, 980); }
+  function sfxHot() { tone(1040, 0.08, 'square', 0.05, 0, 1380); tone(1560, 0.07, 'sine', 0.045, 0.04); }
+  function sfxMiss() { tone(200, 0.22, 'sawtooth', 0.09, 0, 96); tone(140, 0.2, 'square', 0.05, 0.05, 80); }
+  function sfxTick() { tone(560, 0.03, 'square', 0.02); }
+  function sfxStart() { tone(420, 0.1, 'triangle', 0.05); tone(640, 0.1, 'triangle', 0.05, 0.1); tone(880, 0.12, 'triangle', 0.05, 0.2); }
+  function sfxOver(won) {
+    if (won) { tone(880, 0.14, 'sine', 0.09); tone(1180, 0.16, 'sine', 0.08, 0.12); tone(1480, 0.2, 'sine', 0.07, 0.26); }
+    else { tone(300, 0.3, 'sawtooth', 0.08); tone(180, 0.36, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() {
+    try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; }
+  }
+  function saveBest() {
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
+      return true;
+    }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.s === 'number'; })
+      .sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns();
+    list.push(run);
+    list.sort(function (a, b) { return b.s - a.s; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) {
+      runsEl.innerHTML = '<p class="run">还没有记录，这一局就是第一条。</p>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      html += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.s + '</b> 分</span>' +
+        '<span>命中 ' + r.h + ' · 热点 ' + r.hot + ' · 丢 ' + r.m + '</span></p>';
+    }
+    runsEl.innerHTML = html;
+  }
+
+  /* ---------- 评级 ---------- */
+  function rankOf(s) {
+    if (s >= 105) return 'GODLIKE';
+    if (s >= 82) return 'INVINCIBLE';
+    if (s >= 62) return 'STRONG';
+    if (s >= 42) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 画布 ---------- */
+  function sizeFx() {
+    var r = board.getBoundingClientRect();
+    cw = r.width; ch = r.height;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    fx.width = Math.round(cw * dpr);
+    fx.height = Math.round(ch * dpr);
+    fx.style.width = cw + 'px';
+    fx.style.height = ch + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function burst(x, y, n, a, b, power) {
+    for (var i = 0; i < n; i++) {
+      var ang = Math.random() * Math.PI * 2, sp = (0.6 + Math.random() * 1.4) * (power || 30) / 60;
+      parts.push({
+        x: x, y: y, vx: Math.cos(ang) * sp * 1000, vy: Math.sin(ang) * sp * 1000 - 5,
+        life: 0.35 + Math.random() * 0.4, age: 0, col: Math.random() < 0.5 ? a : b, r: 1.4 + Math.random() * 1.8
+      });
+    }
+  }
+  function drawParts(dt) {
+    ctx.clearRect(0, 0, cw, ch);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.age += dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt;
+      var k = 1 - p.age / p.life;
+      if (k <= 0) { parts.splice(i, 1); continue; }
+      ctx.globalAlpha = k;
+      ctx.fillStyle = p.col;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * k + 0.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function shakeBoard(amp) {
+    board.style.setProperty('--amp', (amp || 3) + 'px');
+    board.classList.remove('shake');
+    void board.offsetWidth;
+    board.classList.add('shake');
+    clearTimeout(shakeBoard.tm);
+    shakeBoard.tm = setTimeout(function () { board.classList.remove('shake'); }, 300);
+  }
+
+  /* ---------- 槽 ---------- */
+  var KEY_POOL = ['u:12', 's:8f', 'c:01', 'q:7a', 't:33', 'p:9d', 'r:44', 'b:5e', 'k:21', 'm:60', 'j:0c', 'n:af'];
+
+  function buildBoard() {
+    board.innerHTML = '';
+    slots = [];
+    for (var i = 0; i < SLOTS; i++) {
+      var el = document.createElement('div');
+      el.className = 'slot cooldown';
+      el.setAttribute('data-i', String(i));
+      el.innerHTML = '<span class="star"></span><span class="kn"></span><span class="tl"></span><span class="bar"></span>';
+      board.appendChild(el);
+      slots.push({ i: i, el: el, kn: el.querySelector('.kn'), bar: el.querySelector('.bar'),
+        star: el.querySelector('.star'), state: 'cooldown', born: 0, ttl: 0, hot: false, cdUntil: 0, first: true });
+      el.addEventListener('click', onSlotClick(i));
+    }
+    sizeFx();
+  }
+
+  function diff() {
+    var p = Math.min(1, (performance.now() - t0) / DURATION);
+    return p;
+  }
+  function spawn(s) {
+    var p = state === 'running' ? diff() : 0;
+    var baseMin = 9.2 - 3.0 * p;
+    var baseMax = 11.8 - 3.6 * p;
+    var hot = Math.random() < (0.09 + 0.16 * p);
+    var ttl = (baseMin + Math.random() * (baseMax - baseMin));
+    if (hot) ttl *= 0.72;
+    s.ttl = ttl * 1000;
+    // 第一轮九个槽按槽位把到期时间铺开（大约每 0.8 秒走一个），
+    // 而不是九个一起开始倒计时——否则开局几秒内会一口气到期一片
+    var preAge = s.first ? (s.ttl * (0.5 - 0.0625 * s.i)) : 0;
+    s.first = false;
+    s.born = performance.now() - preAge;
+    s.hot = hot;
+    s.state = 'live';
+    s.el.className = 'slot live' + (hot ? ' hot' : '');
+    s.kn.textContent = KEY_POOL[Math.floor(Math.random() * KEY_POOL.length)];
+    s.star.textContent = hot ? 'HOT ×3' : '';
+    s.bar.style.transform = 'scaleX(1)';
+  }
+
+  function onSlotClick(i) {
+    return function () {
+      var s = slots[i];
+      if (state !== 'running' || s.state !== 'live') return;
+      var now = performance.now();
+      var left = s.ttl - (now - s.born);
+      if (left <= 0) return;   // 已过期那一下不算，交给 tick 判 miss
+      var val = s.hot ? 3 : 1;
+      score += val; hits += 1;
+      if (s.hot) hotHits += 1;
+      renderHud();
+      var p = slotCenter(i);
+      if (s.hot) { sfxHot(); burst(p.x, p.y, 14, '#ffb347', '#ffe0a3', 46); shakeBoard(3.2); }
+      else { sfxHit(); burst(p.x, p.y, 8, '#35e0c8', '#9df3e6', 32); }
+      s.state = 'cooldown';
+      s.cdUntil = now + COOLDOWN;
+      s.el.className = 'slot cooldown';
+      s.kn.textContent = ''; s.star.textContent = '';
+      s.el.style.transform = 'scale(.96)';
+      setTimeout(function () { s.el.style.transform = ''; }, 140);
+    };
+  }
+
+  function slotCenter(i) {
+    var r = slots[i].el.getBoundingClientRect();
+    var br = board.getBoundingClientRect();
+    return { x: r.left - br.left + r.width / 2, y: r.top - br.top + r.height / 2 };
+  }
+
+  function loseSlot(s) {
+    miss += 1;
+    s.state = 'gone';
+    s.el.className = 'slot gone';
+    s.bar.style.transform = 'scaleX(0)';
+    sfxMiss();
+    var p = slotCenter(s.i);
+    burst(p.x, p.y, 10, '#ff5f6d', '#8a2c34', 30);
+    shakeBoard(4.6);
+    renderHud();
+    s.cdUntil = performance.now() + COOLDOWN + 160;
+    if (miss >= MAX_MISS) endGame(false);
+  }
+
+  function renderHud() {
+    hScore.textContent = String(score);
+    hHits.textContent = String(hits);
+    hHot.textContent = String(hotHits);
+    var left = MAX_MISS - miss;
+    hMiss.textContent = String(Math.max(0, left));
+    hMiss.className = left <= 3 ? 'on' : '';
+  }
+
+  /* ---------- 主循环 ---------- */
+  function loop(ts) {
+    if (state !== 'running') return;
+    var dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
+    lastT = ts;
+    var now = performance.now();
+    var el = now - t0;
+    var frac = Math.max(0, 1 - el / DURATION);
+    timeFill.style.width = (frac * 100).toFixed(2) + '%';
+
+    for (var i = 0; i < slots.length; i++) {
+      var s = slots[i];
+      if (s.state === 'live') {
+        var left = s.ttl - (now - s.born);
+        var k = Math.max(0, Math.min(1, left / s.ttl));
+        s.bar.style.transform = 'scaleX(' + k.toFixed(3) + ')';
+        if (left <= 0) loseSlot(s);
+        else if (left < 480) s.el.classList.add('warn');
+        else s.el.classList.remove('warn');
+      } else if (s.state !== 'live' && now >= s.cdUntil) {
+        spawn(s);
+      }
+    }
+    drawParts(dt);
+    if (el >= DURATION) { endGame(true); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running';
+    score = 0; hits = 0; hotHits = 0; miss = 0;
+    parts = [];
+    renderHud();
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    t0 = performance.now();
+    lastT = 0;
+    for (var i = 0; i < slots.length; i++) {
+      slots[i].state = 'cooldown';
+      slots[i].first = true;
+      slots[i].cdUntil = performance.now() + 120 + i * 90;
+      slots[i].el.className = 'slot cooldown';
+      slots[i].kn.textContent = '';
+      slots[i].star.textContent = '';
+      slots[i].bar.style.transform = 'scaleX(1)';
+    }
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUp) {
+    state = 'over';
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(score);
+    var isBest = saveBest();
+    var run = { s: score, h: hits, hot: hotHits, m: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '分数 ' + score + ' · 命中 ' + hits + ' · 热点 ' + hotHits + ' · 丢失 ' + miss;
+    ovK.textContent = timeUp ? 'CACHE · 60 秒到' : 'CACHE · 丢满八次';
+    ovH.textContent = timeUp ? '时间到，池子清点完了' : '键冷太多次，这局提前收摊';
+    ovP.textContent = '评级看总分：热点一分顶三分，所以 105 分是分界线。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  startBtn.addEventListener('click', startGame);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'r' || e.key === 'R') { if (state !== 'running') startGame(); }
+  });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn;
+    renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+  });
+  window.addEventListener('resize', sizeFx);
+
+  loadBest();
+  renderSound();
+  renderRuns(readRuns());
+  buildBoard();
+  timeFill.style.width = '100%';
+
+  // 只读探针：只在 ?dbg=1 下存在
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, score: score, hits: hits, hot: hotHits, miss: miss,
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0,
+        live: slots.filter(function (s) { return s.state === 'live'; }).length,
+        ttls: slots.map(function (s) { return Math.round(s.ttl); })
+      };
+    };
+  }
+})();
+</script>
+</body>
+</html>
