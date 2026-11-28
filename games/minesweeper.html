@@ -196,6 +196,7 @@ button:focus-visible{outline:2px solid rgba(53,224,200,.55); outline-offset:2px}
   var best = 0;
   var pressTimer = null;
   var suppressClick = false;
+  var introDone = false;       // 全盘扫描只在第一次落子播一次，重开不再拖半秒
 
   /* ---------- 音效 ---------- */
   var AC = null, soundOn = true;
@@ -490,7 +491,7 @@ button:focus-visible{outline:2px solid rgba(53,224,200,.55); outline-offset:2px}
     if (state === 'ready') {
       placeMines(i);
       state = 'running';
-      sweepIntro();
+      if (!introDone) { introDone = true; sweepIntro(); }
       startClock();
     }
 
