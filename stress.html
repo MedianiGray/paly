@@ -100,7 +100,7 @@ h1{font-size:clamp(24px,4vw,34px); margin:0 0 8px; letter-spacing:-.01em}
 
   <div class="sum">
     <div class="kpi" id="k1"><span>压测通过</span><b>—</b></div>
-    <div class="kpi" id="k2"><span>页面</span><b>22</b></div>
+    <div class="kpi" id="k2"><span>页面</span><b>23</b></div>
     <div class="kpi" id="k3"><span>报错总数</span><b>—</b></div>
   </div>
 
@@ -118,8 +118,8 @@ h1{font-size:clamp(24px,4vw,34px); margin:0 0 8px; letter-spacing:-.01em}
     <h2>这页判不了的三条</h2>
     <p><b>P1 &middot; 真切标签页</b>：这里用 <code>defineProperty</code> 伪造 <code>hidden</code> 再派 <code>visibilitychange</code>，是模拟。真把标签切走、浏览器节流 rAF，只有人手能做。模拟过不代表真机过。</p>
     <p><b>P2 &middot; 长时间泡</b>：这里只压 5 秒一波。挂十分钟、累积十几个定时器之后会不会漂，这页测不出。</p>
-    <p><b>P3 &middot; 多标签同时开</b>：二十二个页面各开一个标签、同机互抢 CPU，会不会掉帧，需要人开。</p>
-    <p style="color:#6f7d8a">这页的定位是：把"无敌"从一句形容词，压成 110 个能跑出读数的判定点。</p>
+    <p><b>P3 &middot; 多标签同时开</b>：二十三个页面各开一个标签、同机互抢 CPU，会不会掉帧，需要人开。</p>
+    <p style="color:#6f7d8a">这页的定位是：把"无敌"从一句形容词，压成 115 个能跑出读数的判定点。</p>
   </div>
 </div>
 
@@ -147,7 +147,8 @@ h1{font-size:clamp(24px,4vw,34px); margin:0 0 8px; letter-spacing:-.01em}
     {n:'hjkl 追格', p:'games/vim.html',     start:true},
     {n:'视差准线', p:'games/parallax.html', start:true},
     {n:'手势连线', p:'games/gesture.html',  start:true},
-    {n:'决策循环', p:'games/react.html',    start:true}
+    {n:'决策循环', p:'games/react.html',    start:true},
+    {n:'投屏延迟', p:'games/scrcpy.html',   start:true}
   ];
   var STEPS=['spam','resize','hide','storage','input'];
   var CN={spam:'连点 100 次', resize:'缩放抖动 40 次', hide:'切走 1.5 秒再回来',
