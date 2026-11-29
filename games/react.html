@@ -45,6 +45,9 @@
   .chip.warn b{color:var(--accent-2)}
   .chip.bad{border-color:#4a2027;color:var(--bad)}
   .chip.bad b{color:var(--bad)}
+  .chip.hot{border-color:rgba(255,179,71,.65);color:var(--accent-2);background:#1d1710;animation:hotPulse .9s ease-in-out infinite alternate}
+  .chip.hot b{color:var(--accent-2)}
+  @keyframes hotPulse{from{box-shadow:0 0 0 0 rgba(255,179,71,0)}to{box-shadow:0 0 12px 0 rgba(255,179,71,.35)}}
   .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
   .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
 
@@ -116,13 +119,14 @@
   </header>
 
   <h1>决策循环 <em>· react</em></h1>
-  <p class="goal"><b>目标</b>屏幕上一次只给你一条观察，底下四个动作，只有一个是对的。规则只有三句：<b>信息不够就先去看</b>；<b>看全了才动手</b>；<b>做完了就汇报</b>。答错记一次失误，不改题；每一步都有时限，超时这条任务线整条作废、换一条。六十秒里做完多少条线、答对多少步就是成绩，失误满六次结束。</p>
+  <p class="goal"><b>目标</b>屏幕上一次只给你一条观察，底下四个动作，只有一个是对的。规则只有三句：<b>信息不够就先去看</b>；<b>看全了才动手</b>；<b>做完了就汇报</b>。答错记一次失误，不改题；每一步都有时限，超时这条任务线整条作废、换一条。六十秒里做完多少条线、答对多少步就是成绩，失误满六次结束。最后 <b>十五秒收紧</b>：每步从 6.2 秒压到 3.8 秒。</p>
 
   <div class="bar">
     <span class="chip ok">得分<b id="hScore">0</b></span>
     <span class="chip">做完<b id="hDone">0</b>条线</span>
     <span class="chip warn">答对<b id="hStep">0</b>步</span>
     <span class="chip bad">失误<b id="hMiss">0</b></span>
+    <span class="chip" id="rushChip">每步<b id="hWin">6.2</b>秒</span>
   </div>
   <div class="timebar"><i id="timeFill"></i></div>
 
@@ -169,6 +173,8 @@
   var DURATION = 60000;
   var MAX_MISS = 6;
   var WINDOW = 6200;
+  /* 尾段收紧：最后十五秒窗口压到 62%，一步从 6.2 秒变成 3.8 秒 */
+  var RUSH_AT = 15000, RUSH_WIN = 0.62, rushOn = false;
 
   var BEST_KEY = 'paly.react.best';
   var RUNS_KEY = 'paly.react.runs';
@@ -350,6 +356,8 @@
   var whyEl = document.getElementById('why');
   var stepFill = document.getElementById('stepFill');
   var timeFill = document.getElementById('timeFill');
+  var rushChip = document.getElementById('rushChip'), hWin = document.getElementById('hWin');
+  var tickTimer = null;
   var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
   var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
       ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
@@ -490,6 +498,16 @@
     if (n >= 100) return 'SOLID';
     return 'WARMUP';
   }
+  /* 差一点：结束屏直接写"距下一档还差几分" */
+  function gapLine(n) {
+    var t = [['GODLIKE', 250], ['INVINCIBLE', 195], ['STRONG', 150], ['SOLID', 100]];
+    for (var i = 0; i < t.length; i++) if (n < t[i][1]) return '距 ' + t[i][0] + ' 还差 ' + (t[i][1] - n) + ' 分';
+    return '已经站在最高档';
+  }
+  function winNow() {
+    if (state !== 'running') return WINDOW;
+    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(WINDOW * RUSH_WIN) : WINDOW;
+  }
 
   /* ---------- 抽线 ---------- */
   function shuffle(a) {
@@ -612,22 +630,42 @@
   });
 
   /* ---------- 循环 ---------- */
+  function enterRush() {
+    rushOn = true;
+    rushChip.className = 'chip hot';
+    hWin.textContent = (winNow() / 1000).toFixed(1);
+    tone(760, 0.16, 'square', 0.07);
+    setTimeout(function () { tone(980, 0.14, 'square', 0.05); }, 160);
+  }
+
   function loop(ts) {
     if (state !== 'running') return;
     var el = ts - t0;
     var p = Math.min(1, el / DURATION);
     timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
     if (el >= DURATION) { endGame(true); return; }
-    var left = 1 - (ts - tq) / WINDOW;
+    if (!rushOn && el > DURATION - RUSH_AT) enterRush();
+    var left = 1 - (ts - tq) / winNow();
     stepFill.style.width = Math.max(0, left * 100).toFixed(2) + '%';
     if (left <= 0) { timeUp(); }
     raf = requestAnimationFrame(loop);
+  }
+
+  /* 兜底：切走标签页时 rAF 会被停掉，半秒一跳的定时器把时间到判掉 */
+  function guardTick() {
+    if (state !== 'running') return;
+    var el = performance.now() - t0;
+    timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
+    if (!rushOn && el > DURATION - RUSH_AT) enterRush();
+    if (el >= DURATION) endGame(true);
   }
 
   function startGame() {
     state = 'running';
     score = 0; done = 0; steps = 0; miss = 0; lock = false;
     hScore.textContent = '0'; hDone.textContent = '0'; hStep.textContent = '0'; hMiss.textContent = '0';
+    rushOn = false;
+    rushChip.className = 'chip'; hWin.textContent = '6.2';
     overlay.classList.add('hide');
     ovRank.textContent = ''; ovNums.textContent = '';
     queue = [];
@@ -636,12 +674,15 @@
     sfxStart();
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = setInterval(guardTick, 500);
   }
 
   function endGame(timeUpFlag) {
     if (state !== 'running') return;
     state = 'over';
     lock = true;
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     var rank = rankOf(score);
     var isBest = saveBest();
@@ -652,7 +693,7 @@
     ovNums.textContent = '得分 ' + score + ' 分 · 做完 ' + done + ' 条线 · 答对 ' + steps + ' 步 · 失误 ' + miss;
     ovK.textContent = timeUpFlag ? 'REACT · 60 秒到' : 'REACT · 失误满六次';
     ovH.textContent = timeUpFlag ? '时间到' : '失误太多，循环断了';
-    ovP.textContent = '评级看总分：250 分是分界线。每答对一步 +2，做完一条线再加 +5。';
+    ovP.innerHTML = '评级看总分：250 分是分界线。每答对一步 +2，做完一条线再加 +5；最后十五秒每步从 6.2 秒压到 3.8 秒。<b style="color:#ffb347">' + gapLine(score) + '</b>。';
     startBtn.textContent = '再来一局';
     overlay.classList.remove('hide');
     sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
@@ -676,6 +717,7 @@
         step: si, steps: line ? line.steps.length : 0,
         okIndex: okIdx, choices: cur.map(function (c) { return c.t; }),
         score: score, done: done, hits: steps, miss: miss,
+        win: winNow(),
         elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
       };
     };
