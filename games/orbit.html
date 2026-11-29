@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>深空拖船 · Pro Max</title>
+<meta name="description" content="四光分外的一艘拖船。你按下的每一次推力，零点五秒后才到。三章，一个核心，一次对接机会。">
+<meta name="theme-color" content="#07090c">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#07090c; --panel:#10151a; --panel-2:#151b21; --line:#1f2831;
+    --ink:#e8eff5; --dim:#8593a1; --accent:#39e6cf; --accent-2:#ffb347; --bad:#ff5f6d;
+    --violet:#9b8cff;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(1100px 620px at 72% -14%,rgba(57,230,207,.10),transparent 60%),
+      radial-gradient(900px 520px at 8% 6%,rgba(155,140,255,.08),transparent 58%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:860px;margin:0 auto;padding:18px 18px 46px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,40px);margin:8px 0 4px;letter-spacing:-.6px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.26em;color:var(--dim);margin:0 0 8px}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.7;margin:0 0 14px;max-width:790px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.ok{border-color:#24524c;color:var(--accent)}
+  .chip.ok b{color:var(--accent)}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .chip.bad{border-color:#4a2027;color:var(--bad)}
+  .chip.bad b{color:var(--bad)}
+  .chip.calm{border-color:#2d2c52;color:var(--violet)}
+  .chip.calm b{color:var(--violet)}
+
+  .timebar{height:5px;background:#0d1216;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
+  .timebar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .12s linear}
+
+  .stage{position:relative;border:1px solid var(--line);border-radius:16px;background:#080c10;padding:10px;overflow:hidden;
+    box-shadow:0 30px 70px -40px rgba(0,0,0,.9)}
+  canvas{display:block;width:100%;height:460px;border-radius:10px;touch-action:none;cursor:crosshair}
+  .hint{position:absolute;left:16px;bottom:13px;font-family:var(--mono);font-size:11px;color:#465260;letter-spacing:.05em}
+
+  .overlay{position:absolute;inset:10px;display:grid;place-items:center;background:rgba(5,8,11,.96);
+    border-radius:10px;z-index:3;text-align:center;padding:22px 20px;overflow:auto}
+  .overlay.hide{display:none}
+  .ov-in{max-width:540px;animation:ovIn .45s ease both}
+  @keyframes ovIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .ov-k{font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;color:var(--accent);margin:0 0 10px}
+  .ov-h{font-size:clamp(20px,4.4vw,27px);margin:0 0 10px;letter-spacing:-.3px}
+  .ov-p{font-size:13.5px;line-height:1.75;color:var(--dim);margin:0 0 14px}
+  .ov-p b{color:var(--ink);font-weight:500}
+  .ov-p em{font-style:normal;color:var(--accent-2)}
+  .ov-rank{font-family:var(--mono);font-size:13px;letter-spacing:.18em;color:var(--accent);margin:6px 0}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin:0 0 14px}
+  .btn{font-family:var(--mono);font-size:13px;letter-spacing:.1em;color:var(--accent);
+    background:#0f1b1c;border:1px solid #2a4f4a;border-radius:10px;padding:11px 22px;cursor:pointer}
+  .btn:hover{background:#122423;border-color:#3b6b64;color:#7ff3e4}
+  .btn[disabled]{opacity:.5;cursor:default}
+  .tip{font-family:var(--mono);font-size:11px;color:#5b6875;margin:10px 0 0}
+
+  .runs{margin-top:20px;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:14px 16px}
+  .runs h3{margin:0 0 10px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--dim);font-weight:500}
+  .run-row{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:12px;
+    color:var(--dim);padding:6px 0;border-bottom:1px dashed #1b232b}
+  .run-row:last-child{border-bottom:0}
+  .run-row b{color:var(--ink);font-weight:500}
+  .run-empty{font-size:12px;color:#54606c}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+
+  @keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
+  .fxShake{animation:fxShake .48s ease-in-out}
+  @media (max-width:560px){ canvas{height:400px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <p class="kicker">CAMPAIGN · 03 CHAPTERS · ONE CORE</p>
+  <h1>深空拖船 <em>· orbit</em></h1>
+  <p class="goal"><b>任务</b>补给船 Kestrel 停在离中继站四光分的位置。信号单程要走 <b>0.38 秒</b>，所以你按下的每一次推力，都要晚半拍才到船上——而船带着惯性，不会等你。<b>你看到的船是它半秒前的位置</b>，真正的船在虚线圈里。三章，把三个货舱拖回核心，最后一章要在自旋里锚定。</p>
+
+  <div class="bar">
+    <span class="chip ok">船体<b id="hHull">5</b></span>
+    <span class="chip warn">延迟<b id="hLat">380</b>ms</span>
+    <span class="chip calm">章节<b id="hCh">Ⅰ</b></span>
+    <span class="chip">距目标<b id="hDist">—</b></span>
+    <span class="chip">速度<b id="hSpd">0</b></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="hint" id="hint">方向键 / WASD 给推力 · 空格推进 · 停稳才算对接</div>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">CAMPAIGN START</p>
+        <h2 class="ov-h" id="ovH">你按下的，半秒后才到</h2>
+        <p class="ov-p" id="ovP">船在无重力里漂。没有刹车，只有反向推力；推力还要晚 0.38 秒。想停在一处，得提前半秒开始反着推。三章：<b>静默走廊</b>、<b>碎片带</b>、<b>引力潮</b>。撞一次掉一格船体，三格打完任务中断——但只退回本章。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始任务</button>
+        <p class="tip">空格继续 · 方向键操作</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 任务评级</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：远距操控的本质不是"遥控失灵"，是<b>反馈比动作慢</b>。屏幕里的船是半秒前的船，推力是半秒后才到的推力，中间那半秒只能靠推算——这就是深空作业真实的样子。</p>
+    <p><b>为什么这么玩</b>：因为惯性不能作弊。按一下不会立刻转向，必须提前反推；停稳比冲过去难得多。规则不写在说明书里，写在你手上：按早了撞墙，按晚了飘走。</p>
+    <p><b>搬到别的题目</b>：任何"看不到当下"的场景都能照抄：远程运维、异地交易、会议上迟到的点头。<b>要点：把延迟做成必须提前量的动作，而不是做成一句提示。</b></p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var W = 720, H = 460, dpr = 1;
+  var WORLD_W = 2400, WORLD_H = 1240;
+
+  var RUNS_KEY = 'paly.orbit.runs';
+  var BEST_KEY = 'paly.orbit.best';
+  var SOUND_KEY = 'paly.orbit.sound';
+  var DBG = /[?&]dbg=1\b/.test(location.search);
+
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var stage = document.getElementById('stage');
+  var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
+      ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
+  var hHull = document.getElementById('hHull'), hLat = document.getElementById('hLat'), hCh = document.getElementById('hCh'),
+      hDist = document.getElementById('hDist'), hSpd = document.getElementById('hSpd');
+  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs'),
+      soundBtn = document.getElementById('soundBtn'), hintEl = document.getElementById('hint');
+
+  /* ---------- 关卡 ---------- */
+  var CH = [
+    {
+      tag: 'CHAPTER Ⅰ', name: '静默走廊', sub: '中继站在四光分外失联。先接住第一个货舱。',
+      lat: 380, acc: 420, cap: 250, hull: 5, limit: 105, rocks: 7,
+      beacons: [ { x: 1120, y: 620, r: 86 } ],
+      start: { x: 140, y: 620 }
+    },
+    {
+      tag: 'CHAPTER Ⅱ', name: '碎片带', sub: '旧卫星散了，走廊被切成一格一格。别用眼睛量距离。',
+      lat: 440, acc: 450, cap: 258, hull: 5, limit: 115, rocks: 10,
+      beacons: [ { x: 1420, y: 760, r: 86 } ],
+      start: { x: 170, y: 560 }
+    },
+    {
+      tag: 'CHAPTER Ⅲ', name: '引力潮', sub: '核心在自旋，走廊会呼吸。三个锚位，一个一个来。',
+      lat: 500, acc: 480, cap: 262, hull: 6, limit: 170, rocks: 11,
+      beacons: [ { x: 1180, y: 420, r: 105 }, { x: 1620, y: 780, r: 105 }, { x: 1980, y: 500, r: 105 } ],
+      start: { x: 240, y: 600 },
+      tide: true
+    }
+  ];
+
+  var state = 'idle';           /* idle | inter | run | over */
+  var chIdx = 0;
+  var ship = { x: 140, y: 620, vx: 0, vy: 0, hull: 3, inv: 0 };
+  var cam = { x: 140, y: 620 };
+  var rocks = [], parts = [], floats = [], hist = [], inQ = [];
+  var stars = [], neb = [];
+  var hold = 0, hitAnchor = 0, hits = 0, chHits = 0, tCh = 0, totalMs = 0, scoreTotal = 0;
+  var latNowMs = 420, accNow = 300, capNow = 250;
+  var keys = { l: 0, r: 0, u: 0, d: 0 };
+  var touchVec = { x: 0, y: 0, on: 0 };
+  var best = 0, soundOn = true;
+  var raf = 0, guard = null, loopPrev = 0, tEnd = 0;
+  var flash = 0, shk = 0, alarm = 0;
+  var chTitleT = 0, lastThrustSnd = 0, lockUntil = 0;
+
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+
+  /* ---------- 音效 ---------- */
+  var AC = null;
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  function sfxThrust() { tone(96, 0.2, 'sawtooth', 0.028, 0, 64); }
+  function sfxHit() { tone(180, 0.28, 'square', 0.09, 0, 48); tone(74, 0.36, 'sawtooth', 0.07, 0.03); }
+  function sfxHold() { tone(420, 0.14, 'triangle', 0.05); }
+  function sfxLock() { tone(520, 0.5, 'triangle', 0.08, 0, 780); tone(780, 0.6, 'sine', 0.05, 0.16, 1040); }
+  function sfxFail() { tone(220, 0.7, 'sawtooth', 0.1, 0, 70); tone(110, 0.9, 'square', 0.07, 0.12, 44); }
+  function sfxChapter() { tone(300, 0.3, 'triangle', 0.07, 0, 460); tone(460, 0.34, 'sine', 0.05, 0.18, 620); }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function loadRuns() {
+    var arr = [];
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]') || []; } catch (e) { arr = []; }
+    if (!arr.length) { runsEl.innerHTML = '<p class="run-empty">还没有完成过任务。第一章就在上面。</p>'; return; }
+    runsEl.innerHTML = arr.slice(0, 5).map(function (r, i) {
+      return '<div class="run-row"><span>' + (i + 1) + '. ' + (r.r || 'WARMUP') + '</span><span><b>' + r.s + '</b> 分 · ' + r.t + 's · 撞 ' + r.h + '</span></div>';
+    }).join('');
+  }
+  function pushRun(score, secs, hitN, rank) {
+    var arr = [];
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]') || []; } catch (e) { arr = []; }
+    arr.push({ s: score, t: secs, h: hitN, r: rank, at: Date.now() });
+    arr.sort(function (a, b) { return b.s - a.s; });
+    arr = arr.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(arr)); } catch (e) {}
+    loadRuns();
+  }
+  function saveBest(n) {
+    if (n > best) { best = n; try { localStorage.setItem(BEST_KEY, String(n)); } catch (e) {} }
+  }
+
+  /* ---------- 评级 ---------- */
+  function rankOf(n) {
+    if (n >= 900) return 'GODLIKE';
+    if (n >= 680) return 'INVINCIBLE';
+    if (n >= 460) return 'STRONG';
+    if (n >= 240) return 'SOLID';
+    return 'WARMUP';
+  }
+  function gapLine(n) {
+    var t = [['GODLIKE', 900], ['INVINCIBLE', 680], ['STRONG', 460], ['SOLID', 240]];
+    for (var i = 0; i < t.length; i++) if (n < t[i][1]) return '距 ' + t[i][0] + ' 还差 ' + (t[i][1] - n) + ' 分';
+    return '已经站在最高档';
+  }
+
+  /* ---------- 画布 ---------- */
+  function setup() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineJoin = 'round';
+  }
+
+  function seedSky() {
+    stars = [];
+    for (var i = 0; i < 760; i++) {
+      stars.push({ x: Math.random() * (W + 200), y: Math.random() * (H + 200), r: Math.random() * 1.5 + 0.25, a: Math.random() * 0.55 + 0.15, z: Math.random() * 0.75 + 0.25 });
+    }
+    neb = [];
+    for (var j = 0; j < 6; j++) {
+      neb.push({ x: Math.random() * (W + 240) - 120, y: Math.random() * (H + 240) - 120, r: 200 + Math.random() * 300, h: Math.random() * 340 });
+    }
+  }
+
+  /* ---------- 关卡启动 ---------- */
+  function curCfg() { return CH[chIdx]; }
+  function curBeacon() {
+    var c = curCfg();
+    return c.beacons[Math.min(hitAnchor, c.beacons.length - 1)];
+  }
+
+  function buildRocks() {
+    rocks = []; var c = curCfg();
+    var pts = [{ x: c.start.x, y: c.start.y }];
+    for (var bi = 0; bi < c.beacons.length; bi++) pts.push({ x: c.beacons[bi].x, y: c.beacons[bi].y });
+    var segs = pts.length - 1, n = c.rocks;
+    for (var i = 0; i < n; i++) {
+      var seg = i % segs;
+      var k = Math.floor(i / segs), perSeg = Math.ceil(n / segs);
+      var f = (k + 0.35 + Math.random() * 0.55) / perSeg;
+      f = Math.min(0.96, Math.max(0.12, f));
+      var A = pts[seg], B = pts[seg + 1];
+      var x = A.x + (B.x - A.x) * f + (Math.random() - 0.5) * 250;
+      var y = A.y + (B.y - A.y) * f + (Math.random() - 0.5) * 240;
+      x = Math.max(110, Math.min(WORLD_W - 110, x));
+      y = Math.max(110, Math.min(WORLD_H - 110, y));
+      for (var bb = 0; bb < c.beacons.length; bb++) {
+        var b2 = c.beacons[bb];
+        if (Math.abs(x - b2.x) < 150 && Math.abs(y - b2.y) < 130) { x = b2.x + 190; }
+      }
+      rocks.push({
+        x: x, y: y, r: 16 + Math.random() * 20,
+        rot: Math.random() * 6.28, spin: (Math.random() - 0.5) * 1.3,
+        drift: (Math.random() - 0.5) * 16
+      });
+    }
+  }
+
+  function startChapter(i) {
+    chIdx = i;
+    var c = curCfg();
+    ship.x = c.start.x; ship.y = c.start.y; ship.vx = 0; ship.vy = 0;
+    ship.hull = c.hull; ship.inv = 1.2;
+    cam.x = ship.x; cam.y = ship.y;
+    latNowMs = c.lat; accNow = c.acc; capNow = c.cap;
+    inQ = []; hist = []; parts = []; floats = [];
+    hold = 0; hitAnchor = 0; tCh = 0; chHits = 0;
+    flash = 0; shk = 0; alarm = 0;
+    buildRocks();
+    hLat.textContent = c.lat;
+    hCh.textContent = c.tag.replace('CHAPTER ', '');
+    paint();
+    state = 'run';
+    overlay.classList.add('hide');
+    chTitleT = performance.now();
+    lockUntil = performance.now() + 900;
+    sfxChapter();
+    tEnd = performance.now();
+    loopPrev = tEnd;
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+    if (guard) clearInterval(guard);
+    guard = setInterval(guardTick, 500);
+  }
+
+  /* ---------- 输入 ---------- */
+  var KEYMAP = {
+    'ArrowLeft': 'l', 'ArrowRight': 'r', 'ArrowUp': 'u', 'ArrowDown': 'd',
+    'a': 'l', 'd': 'r', 'w': 'u', 's': 'd'
+  };
+  window.addEventListener('keydown', function (e) {
+    var k = KEYMAP[e.key];
+    if (k) { keys[k] = 1; if (state === 'run') e.preventDefault(); }
+    if (e.key === ' ' || e.key === 'Enter') {
+      if (state === 'idle' || state === 'over') { e.preventDefault(); startBtn.click(); }
+      else if (state === 'inter') { e.preventDefault(); startBtn.click(); }
+    }
+  });
+  window.addEventListener('keyup', function (e) {
+    var k = KEYMAP[e.key];
+    if (k) keys[k] = 0;
+  });
+
+  cv.addEventListener('pointerdown', function (e) {
+    cv.setPointerCapture(e.pointerId);
+    var r = cv.getBoundingClientRect();
+    touchVec.on = 1; touchVec.x = 0; touchVec.y = 0;
+    cv.__px = (e.clientX - r.left) / r.width * W;
+    cv.__py = (e.clientY - r.top) / r.height * H;
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!touchVec.on) return;
+    var r = cv.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    var dx = x - (cv.__px || x), dy = y - (cv.__py || y);
+    cv.__px = x; cv.__py = y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) { touchVec.x = Math.max(-1, Math.min(1, dx / 12)); touchVec.y = Math.max(-1, Math.min(1, dy / 12)); }
+  });
+  function endTouch() { touchVec.on = 0; touchVec.x = 0; touchVec.y = 0; }
+  cv.addEventListener('pointerup', endTouch);
+  cv.addEventListener('pointercancel', endTouch);
+
+  /* ---------- 物理 ---------- */
+  function inputAxis() {
+    if (performance.now() < lockUntil) return { ax: 0, ay: 0 };
+    var ax = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+    var ay = (keys.d ? 1 : 0) - (keys.u ? 1 : 0);
+    if (touchVec.on) { ax += touchVec.x; ay += touchVec.y; }
+    ax = Math.max(-1, Math.min(1, ax)); ay = Math.max(-1, Math.min(1, ay));
+    if (ax && ay) { ax *= 0.72; ay *= 0.72; }
+    return { ax: ax, ay: ay };
+  }
+
+  function queuedAxis(now) {
+    var want = now - latNowMs, out = { ax: 0, ay: 0 };
+    for (var i = inQ.length - 1; i >= 0; i--) {
+      if (inQ[i].t <= want) { out = inQ[i]; break; }
+    }
+    while (inQ.length && inQ[0].t < now - 1500) inQ.shift();
+    return out;
+  }
+
+  function step(dt) {
+    var now = performance.now();
+    var a = inputAxis();
+    inQ.push({ t: now, ax: a.ax, ay: a.ay });
+
+    var q = queuedAxis(now);
+    if ((q.ax || q.ay) && now - lastThrustSnd > 140) { lastThrustSnd = now; sfxThrust(); }
+
+    ship.vx += q.ax * accNow * dt;
+    ship.vy += q.ay * accNow * dt;
+
+    /* 引力潮：第三章核心自旋带来的横向拉力 */
+    if (curCfg().tide) {
+      ship.vx += Math.sin((now - chTitleT) / 600) * 30 * dt;
+      ship.vy += Math.cos((now - chTitleT) / 760) * 22 * dt;
+    }
+
+    ship.vx *= (1 - 0.42 * dt);
+    ship.vy *= (1 - 0.42 * dt);
+
+    var sp = Math.sqrt(ship.vx * ship.vx + ship.vy * ship.vy);
+    if (sp > capNow) { ship.vx *= capNow / sp; ship.vy *= capNow / sp; }
+
+    ship.x += ship.vx * dt; ship.y += ship.vy * dt;
+
+    if (ship.x < 40) { ship.x = 40; ship.vx = Math.abs(ship.vx) * 0.45; }
+    if (ship.x > WORLD_W - 40) { ship.x = WORLD_W - 40; ship.vx = -Math.abs(ship.vx) * 0.45; }
+    if (ship.y < 40) { ship.y = 40; ship.vy = Math.abs(ship.vy) * 0.45; }
+    if (ship.y > WORLD_H - 40) { ship.y = WORLD_H - 40; ship.vy = -Math.abs(ship.vy) * 0.45; }
+
+    if (ship.inv > 0) ship.inv -= dt;
+
+    /* 撞碎片：判真实位置 */
+    for (var i = 0; i < rocks.length; i++) {
+      var r = rocks[i];
+      r.rot += r.spin * dt;
+      r.y += Math.sin(now / 1000 + r.x) * r.drift * dt;
+      var dx = ship.x - r.x, dy = ship.y - r.y;
+      var dd = Math.sqrt(dx * dx + dy * dy);
+      if (dd < r.r + 13 && ship.inv <= 0) {
+        ship.inv = 1.1;
+        ship.vx *= -0.45; ship.vy *= -0.45;
+        ship.hull -= 1; hits += 1; chHits += 1;
+        shk = 1; flash = 1;
+        spawnParts(r.x, r.y, 16 + Math.min(10, hits * 2));
+        floatText(r.x, r.y - 26, ship.hull <= 0 ? '船体报废' : '撞上了', '#ff5f6d');
+        shakeStage(1);
+        sfxHit();
+        paint();
+        if (ship.hull <= 0) { failChapter(); return; }
+      }
+    }
+
+    /* 对接 */
+    var b = curBeacon();
+    var bx = ship.x - b.x, by = ship.y - b.y;
+    var bd = Math.sqrt(bx * bx + by * by);
+    var spd = Math.sqrt(ship.vx * ship.vx + ship.vy * ship.vy);
+    if (bd < b.r && spd < 190) {
+      hold += dt;
+      if (hold > 0.2 && Math.floor(hold * 4) !== Math.floor((hold - dt) * 4)) sfxHold();
+      if (hold >= 0.6) {
+        hitAnchor += 1; hold = 0;
+        spawnParts(b.x, b.y, 26);
+        floatText(b.x, b.y - 40, '锚定 ' + hitAnchor + '/' + curCfg().beacons.length, '#39e6cf');
+        sfxLock();
+        if (hitAnchor >= curCfg().beacons.length) { clearChapter(); return; }
+        paint();
+      }
+    } else {
+      hold = Math.max(0, hold - dt * 0.6);
+    }
+
+    /* 相机 */
+    cam.x += (ship.x - cam.x) * Math.min(1, dt * 5.5);
+    cam.y += (ship.y - cam.y) * Math.min(1, dt * 5.5);
+
+    /* 粒子 */
+    for (var p = parts.length - 1; p >= 0; p--) {
+      var q2 = parts[p];
+      q2.life -= dt; q2.x += q2.vx * dt; q2.y += q2.vy * dt; q2.vy += 120 * dt;
+      if (q2.life <= 0) parts.splice(p, 1);
+    }
+    for (var f = floats.length - 1; f >= 0; f--) {
+      var fl = floats[f]; fl.life -= dt; fl.y -= 46 * dt;
+      if (fl.life <= 0) floats.splice(f, 1);
+    }
+
+    tCh = (performance.now() - tEnd) / 1000;
+    if (tCh > curCfg().limit) { failChapter(); return; }
+
+    hist.push({ t: now, x: ship.x, y: ship.y, vx: ship.vx, vy: ship.vy });
+    while (hist.length && hist[0].t < now - 1200) hist.shift();
+
+    flash = Math.max(0, flash - dt * 2.4);
+    shk = Math.max(0, shk - dt * 3.2);
+    if (curCfg().tide) alarm = 0.5 + 0.5 * Math.sin(now / 620);
+    paint();
+  }
+
+  /* ---------- 粒子与飘字 ---------- */
+  function spawnParts(x, y, n) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * 6.283, s = 40 + Math.random() * 180;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 1 + Math.random() * 2.2, life: 0.5 + Math.random() * 0.5, max: 1, color: Math.random() < 0.4 ? '#ffb347' : '#39e6cf' });
+    }
+  }
+  function floatText(x, y, txt, color) {
+    floats.push({ x: x, y: y, text: txt, color: color || '#39e6cf', life: 1.3, max: 1.3 });
+  }
+  function shakeStage(n) {
+    shk = Math.max(shk, n || 1);
+    stage.classList.add('fxShake');
+    setTimeout(function () { stage.classList.remove('fxShake'); }, 480);
+  }
+
+  /* ---------- 绘制 ---------- */
+  function camX() { return cam.x - W / 2; }
+  function camY() { return cam.y - H / 2; }
+  function bdNow() {
+    var b = curBeacon();
+    return Math.sqrt(Math.pow(ship.x - b.x, 2) + Math.pow(ship.y - b.y, 2));
+  }
+
+  function delayedShip() {
+    var now = performance.now(), want = now - latNowMs, snap = null;
+    for (var i = hist.length - 1; i >= 0; i--) { if (hist[i].t <= want) { snap = hist[i]; break; } }
+    return snap || { x: ship.x, y: ship.y };
+  }
+
+  function paint() {
+    if (!ctx) return;
+    var ox = camX(), oy = camY();
+    ctx.clearRect(0, 0, W, H);
+
+    /* 深空底 */
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#080d13'); g.addColorStop(0.55, '#060a0e'); g.addColorStop(1, '#04070a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    /* 星云（屏幕循环） */
+    for (var n = 0; n < neb.length; n++) {
+      var ne = neb[n];
+      var nx = ((ne.x - ox * 0.22) % (W + 240) + (W + 240)) % (W + 240) - 120;
+      var ny = ((ne.y - oy * 0.22) % (H + 240) + (H + 240)) % (H + 240) - 120;
+      var rg = ctx.createRadialGradient(nx, ny, 6, nx, ny, ne.r);
+      rg.addColorStop(0, 'hsla(' + ne.h + ',70%,58%,.10)');
+      rg.addColorStop(1, 'hsla(' + ne.h + ',70%,50%,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(nx, ny, ne.r, 0, 6.283); ctx.fill();
+    }
+
+    /* 远景行星：给深空一个"这里有一整个天体"的尺度 */
+    (function () {
+      var px = 1500 - ox * 0.28, py = -260 - oy * 0.28, pr = 560;
+      if (px < -pr - 200 || px > W + pr + 200 || py > H + pr + 200) return;
+      var pg = ctx.createRadialGradient(px - pr * 0.3, py - pr * 0.3, pr * 0.1, px, py, pr);
+      pg.addColorStop(0, 'rgba(96,124,148,.13)');
+      pg.addColorStop(0.55, 'rgba(58,80,102,.10)');
+      pg.addColorStop(1, 'rgba(18,28,38,0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,160,190,.10)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(px, py, pr * 0.995, 0, 6.283); ctx.stroke();
+    })();
+
+    /* 星点（三层视差，按屏幕循环，不随世界留白） */
+    for (var s = 0; s < stars.length; s++) {
+      var st = stars[s];
+      var sxp = ((st.x - ox * st.z) % (W + 200) + (W + 200)) % (W + 200) - 100;
+      var syp = ((st.y - oy * st.z) % (H + 200) + (H + 200)) % (H + 200) - 100;
+      if (sxp < -6 || sxp > W + 6 || syp < -6 || syp > H + 6) continue;
+      ctx.globalAlpha = st.a * (0.4 + st.z * 0.7);
+      ctx.fillStyle = st.z > 0.62 ? '#cfd8e6' : '#8fb0c4';
+      ctx.beginPath(); ctx.arc(sxp, syp, st.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    /* 世界边框：四条细边 + 四角标记，不抢画面 */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(57,230,207,.055)'; ctx.lineWidth = 1;
+    var x0 = 40 - ox, y0 = 40 - oy, x1 = WORLD_W - 40 - ox, y1 = WORLD_H - 40 - oy;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y1); ctx.lineTo(x0, y1); ctx.closePath();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(57,230,207,.18)';
+    var cs = 16;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 + cs); ctx.lineTo(x0, y0); ctx.lineTo(x0 + cs, y0);
+    ctx.moveTo(x1 - cs, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + cs);
+    ctx.moveTo(x1, y1 - cs); ctx.lineTo(x1, y1); ctx.lineTo(x1 - cs, y1);
+    ctx.moveTo(x0 + cs, y1); ctx.lineTo(x0, y1); ctx.lineTo(x0, y1 - cs);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(57,230,207,.05)';
+    ctx.font = '500 10px ui-monospace, monospace';
+    ctx.fillText('KESTREL · TRACTOR · ' + (chIdx + 1) + '/3', x0 + 12, y0 - 10);
+
+    var b = curBeacon(), cfg = curCfg();
+
+    /* 信标 */
+    var bsx = b.x - ox, bsy = b.y - oy;
+    if (bsx > -120 && bsx < W + 120 && bsy > -120 && bsy < H + 120) {
+      var pulse = 0.5 + 0.5 * Math.sin(performance.now() / 420);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(57,230,207,' + (0.28 + pulse * 0.3) + ')';
+      ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc(bsx, bsy, b.r, 0, 6.283); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(57,230,207,.5)';
+      ctx.beginPath(); ctx.arc(bsx, bsy, b.r * 0.42, 0, 6.283); ctx.stroke();
+      var gr = ctx.createRadialGradient(bsx, bsy, 2, bsx, bsy, b.r * 0.9);
+      gr.addColorStop(0, 'rgba(57,230,207,.35)'); gr.addColorStop(1, 'rgba(57,230,207,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(bsx, bsy, b.r * 0.9, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(57,230,207,.85)';
+      ctx.font = '500 9px ui-monospace, monospace';
+      ctx.fillText('DOCK ' + (hitAnchor + 1) + '/' + cfg.beacons.length, bsx - 30, bsy - b.r - 12);
+      if (hold > 0.05) {
+        ctx.strokeStyle = 'rgba(255,179,71,.85)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(bsx, bsy, b.r - 4, -1.57, -1.57 + 6.283 * Math.min(1, hold)); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /* 碎片 */
+    for (var i = 0; i < rocks.length; i++) {
+      var r = rocks[i];
+      var rx = r.x - ox, ry = r.y - oy;
+      if (rx < -60 || rx > W + 60 || ry < -60 || ry > H + 60) continue;
+      ctx.save();
+      ctx.translate(rx, ry); ctx.rotate(r.rot);
+      ctx.beginPath();
+      var sides = 6;
+      for (var k = 0; k < sides; k++) {
+        var ang = (k / sides) * 6.283;
+        var rr = r.r * (0.62 + 0.38 * Math.abs(Math.sin(k * 2.1 + r.x)));
+        if (k === 0) ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+        else ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(120,140,160,.16)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(150,175,195,.45)'; ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* 真实船：虚线（判这里） */
+    var tsx = ship.x - ox, tsy = ship.y - oy;
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = ship.hull <= 1 ? '#ff5f6d' : '#5d7c88';
+    ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.arc(tsx, tsy, 13, 0, 6.283); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    /* 延迟船：玩家看见的那只 */
+    var d = delayedShip();
+    var dsx = d.x - ox, dsy = d.y - oy;
+    var sp = Math.sqrt(d.vx * d.vx + d.vy * d.vy);
+    var ang = Math.atan2(d.vy, d.vx);
+    ctx.save();
+    ctx.translate(dsx, dsy);
+
+    /* 尾焰 */
+    if (sp > 22) {
+      var len = 8 + Math.min(26, sp * 0.12);
+      var fg = ctx.createLinearGradient(-Math.cos(ang) * len, -Math.sin(ang) * len, 0, 0);
+      fg.addColorStop(0, 'rgba(255,179,71,0)');
+      fg.addColorStop(0.55, 'rgba(255,179,71,.5)');
+      fg.addColorStop(1, 'rgba(57,230,207,.85)');
+      ctx.strokeStyle = fg; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-Math.cos(ang) * len, -Math.sin(ang) * len);
+      ctx.lineTo(0, 0); ctx.stroke();
+    }
+
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(15, 0); ctx.lineTo(-9, -8); ctx.lineTo(-4, 0); ctx.lineTo(-9, 8);
+    ctx.closePath();
+    ctx.fillStyle = ship.inv > 0.6 ? 'rgba(255,179,71,.85)' : '#39e6cf';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(210,255,250,.7)'; ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    /* 延迟标记 */
+    ctx.strokeStyle = 'rgba(57,230,207,.16)';
+    ctx.beginPath(); ctx.arc(dsx, dsy, 20, 0, 6.283); ctx.stroke();
+
+    /* 速度线 */
+    if (sp > 120) {
+      for (var v = 0; v < 5; v++) {
+        ctx.globalAlpha = 0.12 + v * 0.03;
+        ctx.strokeStyle = '#8fe9db'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(dsx - Math.cos(ang) * (30 + v * 16), dsy - Math.sin(ang) * (30 + v * 16));
+        ctx.lineTo(dsx - Math.cos(ang) * (52 + v * 16), dsy - Math.sin(ang) * (52 + v * 16));
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    /* 粒子 */
+    for (var pp = 0; pp < parts.length; pp++) {
+      var q3 = parts[pp];
+      ctx.globalAlpha = Math.max(0, q3.life / q3.max);
+      ctx.fillStyle = q3.color;
+      ctx.beginPath(); ctx.arc(q3.x - ox, q3.y - oy, q3.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    /* 飘字 */
+    for (var fi = 0; fi < floats.length; fi++) {
+      var f2 = floats[fi];
+      ctx.globalAlpha = Math.max(0, f2.life / f2.max);
+      ctx.fillStyle = f2.color;
+      ctx.font = '600 15px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(f2.text, f2.x - ox, f2.y - oy);
+      ctx.textAlign = 'left';
+    }
+    ctx.globalAlpha = 1;
+
+    /* 目标指示：信标不在视野里就贴在屏幕边缘 */
+    (function () {
+      var tbx = b.x - ox, tby = b.y - oy;
+      if (tbx > 34 && tbx < W - 34 && tby > 34 && tby < H - 34) return;
+      var ang = Math.atan2(tby - H / 2, tbx - W / 2);
+      var tx = Math.min((W / 2 - 44) / Math.max(1e-6, Math.abs(Math.cos(ang))), (H / 2 - 44) / Math.max(1e-6, Math.abs(Math.sin(ang))));
+      var ax0 = W / 2 + Math.cos(ang) * tx, ay0 = H / 2 + Math.sin(ang) * tx;
+      ctx.save();
+      ctx.translate(ax0, ay0); ctx.rotate(ang);
+      ctx.fillStyle = 'rgba(57,230,207,.85)';
+      ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-6, -7); ctx.lineTo(-3, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = 'rgba(57,230,207,.6)';
+      ctx.font = '500 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(Math.round(bdNow()) + 'm', ax0, ay0 + 22);
+      ctx.textAlign = 'left';
+    })();
+
+    /* 雷达：左下角，看得出"周围还有什么" */
+    (function () {
+      var rx = 62, ry = H - 62, rr = 44, range = 520;
+      ctx.save();
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = 'rgba(57,230,207,.22)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(rx, ry, rr, 0, 6.283); ctx.stroke();
+      ctx.beginPath(); ctx.arc(rx, ry, rr * 0.55, 0, 6.283); ctx.stroke();
+      ctx.moveTo(rx - rr, ry); ctx.lineTo(rx + rr, ry);
+      ctx.moveTo(rx, ry - rr); ctx.lineTo(rx, ry + rr);
+      ctx.stroke();
+      for (var ri2 = 0; ri2 < rocks.length; ri2++) {
+        var ro = rocks[ri2];
+        var ddx = (ro.x - ship.x) / range, ddy = (ro.y - ship.y) / range;
+        if (ddx * ddx + ddy * ddy > 1) continue;
+        ctx.fillStyle = 'rgba(255,95,109,.75)';
+        ctx.beginPath(); ctx.arc(rx + ddx * rr, ry + ddy * rr, 2.2, 0, 6.283); ctx.fill();
+      }
+      var bdx = (b.x - ship.x) / range, bdy = (b.y - ship.y) / range;
+      var bl = bdx * bdx + bdy * bdy;
+      if (bl > 1) { var sc = 1 / Math.sqrt(bl); bdx *= sc; bdy *= sc; }
+      ctx.fillStyle = 'rgba(57,230,207,.9)';
+      ctx.beginPath(); ctx.arc(rx + bdx * rr, ry + bdy * rr, 3.4, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(232,239,245,.9)';
+      ctx.beginPath(); ctx.arc(rx, ry, 2.6, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(127,233,219,.5)';
+      ctx.font = '500 8px ui-monospace, monospace';
+      ctx.fillText('RADAR', rx - 15, ry + rr + 12);
+      ctx.restore();
+    })();
+
+
+    var edgeD = Math.min(ship.x - 40, ship.y - 40, WORLD_W - 40 - ship.x, WORLD_H - 40 - ship.y);
+    if (edgeD < 90 && state === 'run') {
+      ctx.globalAlpha = 0.18 + (1 - edgeD / 90) * 0.4;
+      ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 4;
+      ctx.strokeRect(6, 6, W - 12, H - 12);
+      ctx.globalAlpha = 1;
+    }
+
+    /* 章牌 */
+    var sinceTitle = performance.now() - chTitleT;
+    if (sinceTitle < 2600 && state === 'run') {
+      var al = sinceTitle < 300 ? sinceTitle / 300 : (sinceTitle > 2100 ? (2600 - sinceTitle) / 500 : 1);
+      ctx.globalAlpha = Math.max(0, Math.min(1, al));
+      ctx.fillStyle = 'rgba(4,7,10,.82)';
+      ctx.fillRect(0, H / 2 - 72, W, 144);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#39e6cf';
+      ctx.font = '500 11px ui-monospace, monospace';
+      ctx.fillText(cfg.tag, W / 2, H / 2 - 34);
+      ctx.fillStyle = '#e8eff5';
+      ctx.font = '700 30px system-ui, sans-serif';
+      ctx.fillText(cfg.name, W / 2, H / 2 + 6);
+      ctx.fillStyle = '#8593a1';
+      ctx.font = '400 12px system-ui, sans-serif';
+      ctx.fillText(cfg.sub, W / 2, H / 2 + 36);
+      ctx.textAlign = 'left';
+      ctx.globalAlpha = 1;
+    }
+
+    /* 命中闪白 / 震动后置 */
+    if (flash > 0.01) { ctx.fillStyle = 'rgba(255,95,109,' + (flash * 0.22) + ')'; ctx.fillRect(0, 0, W, H); }
+
+    /* 扫描线 */
+    ctx.globalAlpha = 0.05;
+    ctx.strokeStyle = '#39e6cf'; ctx.lineWidth = 1;
+    for (var sl = 0; sl < H; sl += 10) { ctx.beginPath(); ctx.moveTo(0, sl); ctx.lineTo(W, sl); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- HUD ---------- */
+  function paintHud() {
+    var b = curBeacon();
+    var d = Math.sqrt(Math.pow(ship.x - b.x, 2) + Math.pow(ship.y - b.y, 2));
+    hDist.textContent = Math.round(d) + 'm';
+    hSpd.textContent = Math.round(Math.sqrt(ship.vx * ship.vx + ship.vy * ship.vy));
+    hHull.textContent = Math.max(0, ship.hull);
+    hLat.textContent = Math.round(latNowMs);
+    var cfg = curCfg();
+    timeFill.style.width = Math.min(100, (1 - tCh / cfg.limit) * 100).toFixed(1) + '%';
+  }
+
+  /* ---------- 过场 ---------- */
+  function interlude(tag, title, body, btnText, cb) {
+    state = 'inter';
+    ovK.textContent = tag;
+    ovH.textContent = title;
+    ovP.innerHTML = body;
+    ovRank.textContent = '';
+    ovNums.textContent = '';
+    startBtn.textContent = btnText;
+    startBtn.disabled = false;
+    overlay.classList.remove('hide');
+    startBtn.onclick = function () { overlay.classList.add('hide'); cb(); };
+  }
+
+  function failChapter() {
+    if (state !== 'run') return;
+    state = 'over';
+    if (raf) cancelAnimationFrame(raf);
+    if (guard) clearInterval(guard);
+    sfxFail();
+    shk = 1;
+    var why = ship.hull <= 0 ? '六格船体打完了' : '窗口期过了';
+    interlude(
+      'SIGNAL LOST',
+      '信号断了',
+      '<b>' + why + '</b>。这一次不往前推，退回本章开头：船体和窗口期都重新给满。<br>记住：推力要提前半拍，反向推力比正向更难估——但只有它能让船停下。',
+      '重试本章',
+      function () { startChapter(chIdx); }
+    );
+  }
+
+  function clearChapter() {
+    state = 'over';
+    if (raf) cancelAnimationFrame(raf);
+    if (guard) clearInterval(guard);
+    var spent = (performance.now() - tEnd) / 1000;
+    totalMs += spent;
+    scoreTotal += Math.round(520 - spent * 3 - chHits * 46);
+    spawnParts(curBeacon().x, curBeacon().y, 40);
+    paint();
+    if (chIdx < CH.length - 1) {
+      interlude(
+        'DOCK COMPLETE · ' + Math.round(spent) + 's',
+        '货舱接上了',
+        '这一章用了 <b>' + Math.round(spent) + ' 秒</b>，撞了 <b>' + hits + ' 次</b>。<br>下一段更窄、更慢：延迟会加长，碎片会变多。' +
+        '<br><em>提示：进下一章之前，手先离开方向键。</em>',
+        '进下一章',
+        function () { startChapter(chIdx + 1); }
+      );
+    } else {
+      finish();
+    }
+  }
+
+  function finish() {
+    state = 'over';
+    var secs = Math.round(totalMs / 1000);
+    var score = Math.max(0, scoreTotal);
+    var rank = rankOf(score);
+    if (!DBG) { saveBest(score); pushRun(score, secs, hits, rank); }
+    sfxLock();
+    interlude(
+      'MISSION COMPLETE',
+      '三个货舱都回来了',
+      '核心重新亮起。你没有把船停在它上面，是在半秒之前就把它停好了。<br><em>这艘船不会因为你按得快而听话，只会因为你算得早而听话。</em>',
+      '再来一次',
+      function () { scoreTotal = 0; totalMs = 0; hits = 0; startChapter(0); }
+    );
+    ovRank.textContent = rank + ' · ' + score + ' 分';
+    ovNums.textContent = '全程 ' + secs + 's · 撞 ' + hits + ' 次 · 延迟终值 ' + Math.round(CH[2].lat) + 'ms · 本机最高 ' + best;
+  }
+
+  /* ---------- 主循环 ---------- */
+  function loop(ts) {
+    if (state !== 'run') return;
+    var dt = Math.min(0.05, (ts - loopPrev) / 1000 || 0.016);
+    loopPrev = ts;
+    step(dt);
+    if (state !== 'run') return;
+    paintHud();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function guardTick() {
+    if (state !== 'run') return;
+    tCh = (performance.now() - tEnd) / 1000;
+    paintHud();
+    if (tCh > curCfg().limit) { failChapter(); return; }
+  }
+
+  /* ---------- 按钮 ---------- */
+  startBtn.onclick = function () {
+    scoreTotal = 0; totalMs = 0; hits = 0;
+    startChapter(0);
+  };
+  soundBtn.onclick = function () {
+    soundOn = !soundOn;
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    renderSound();
+    if (soundOn) sfxHold();
+  };
+
+  /* ---------- 探针 ---------- */
+  window.__probe = function () {
+    var b = curBeacon();
+    var d = Math.sqrt(Math.pow(ship.x - b.x, 2) + Math.pow(ship.y - b.y, 2));
+    var best = 1e9, nX = 0, nY = 0, nR = 0;
+    for (var i = 0; i < rocks.length; i++) {
+      var r0 = rocks[i];
+      var dd = Math.sqrt(Math.pow(ship.x - r0.x, 2) + Math.pow(ship.y - r0.y, 2));
+      if (dd < best) { best = dd; nX = r0.x - ship.x; nY = r0.y - ship.y; nR = r0.r; }
+    }
+    return {
+      state: state, ch: chIdx, hull: ship.hull, hits: hits,
+      bx: Math.round(b.x), by: Math.round(b.y),
+      x: Math.round(ship.x), y: Math.round(ship.y),
+      vx: Math.round(ship.vx), vy: Math.round(ship.vy),
+      dist: Math.round(d), hold: +hold.toFixed(2), anchor: hitAnchor,
+      lat: Math.round(latNowMs), acc: accNow, cap: capNow,
+      t: +tCh.toFixed(1), score: scoreTotal, rank: rankOf(Math.max(0, scoreTotal)),
+      rocks: rocks.length, parts: parts.length,
+      nearX: Math.round(nX), nearY: Math.round(nY), nearD: Math.round(best), nearR: Math.round(nR)
+    };
+  };
+  window.__keys = function (l, r, u, d) { keys.l = l ? 1 : 0; keys.r = r ? 1 : 0; keys.u = u ? 1 : 0; keys.d = d ? 1 : 0; };
+  window.__teleport = function (x, y) {
+    ship.x = x; ship.y = y; ship.vx = 0; ship.vy = 0; hist = [];
+  };
+  window.__drop = function () { startChapter(chIdx); };
+
+  /* ---------- 启动 ---------- */
+  setup();
+  seedSky();
+  loadBest();
+  loadRuns();
+  renderSound();
+  latNowMs = CH[0].lat; accNow = CH[0].acc; capNow = CH[0].cap;
+  paint();
+  paintHud();
+  state = 'idle';
+})();
+</script>
+</body>
+</html>
