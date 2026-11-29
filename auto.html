@@ -43,11 +43,11 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
 </div>
 <div class="wrap">
 <h1>自动跑局</h1>
-<p class="lead">这页只做一件事：打开一个游戏，让脚本真的把它打完，然后读结束屏上的评级和本机榜。跑完就出数，不用信我的说法。现在入库 15 项——三个老游戏，加十根柱子十关，加第二期两关；旧九区里还有六项没找到"能确定跑完"的驱动方式，没入库的不假装入库。</p>
+<p class="lead">这页只做一件事：打开一个游戏，让脚本真的把它打完，然后读结束屏上的评级和本机榜。跑完就出数，不用信我的说法。现在入库 16 项——三个老游戏，加十根柱子十关，加第二期两关，加第三期一关；旧九区里还有六项没找到"能确定跑完"的驱动方式，没入库的不假装入库。</p>
 
 <div class="kpi">
   <div class="card"><span>跑通</span><b id="k-pass">—</b></div>
-  <div class="card"><span>入库项</span><b id="k-total">15 / 21</b></div>
+  <div class="card"><span>入库项</span><b id="k-total">16 / 22</b></div>
   <div class="card"><span>状态</span><b id="k-state">待跑</b></div>
 </div>
 
@@ -377,6 +377,15 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
           try { if (w.__drawPerfect) w.__drawPerfect(); } catch (e) {}
         }, 950);
       }
+    },
+    /* ---------------- 第三期 ---------------- */
+    {
+      key: 'react', name: '决策循环', file: 'games/react.html', ttl: 72000, group: '第三期', dbg: true,
+      drive: function (w) {
+        var iv = setInterval(function () {
+          try { if (w.__answer) w.__answer(); } catch (e) {}
+        }, 330);
+      }
     }
   ];
 
@@ -520,7 +529,7 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
   goBtn.addEventListener('click', runAll);
   renderShell();
   kPass.textContent = '— / ' + TESTS.length;
-  kTotal.textContent = TESTS.length + ' / 21';
+  kTotal.textContent = TESTS.length + ' / 22';
 })();
 </script>
 </body>
