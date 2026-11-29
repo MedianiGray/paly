@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>调度者 · SCHEDULER · Pro Max</title>
+<meta name="description" content="一台八核机器，三个波次，一次 OOM。你是内核里的调度器：把进程分到核上，别让实时的截止时间过去。">
+<meta name="theme-color" content="#05070a">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#05070a; --panel:#0c1116; --panel2:#121922; --line:#1c2530;
+    --ink:#e9f0f6; --dim:#7d8b99; --accent:#4ef0b8; --accent2:#ffb347; --bad:#ff5b6e;
+    --rt:#ff5b6e; --violet:#9d8bff; --gold:#ffd479;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;color:var(--ink);background:var(--bg);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;overflow:hidden}
+  #app{position:relative;width:min(100vw,1120px);margin:0 auto;height:100vh;display:flex;flex-direction:column}
+
+  /* 顶部条 */
+  #top{display:flex;align-items:center;gap:10px;padding:8px 14px 6px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#070b10,#05070a)}
+  .mark{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:#111922;border:1px solid var(--line);
+    color:var(--accent);font:700 12px var(--mono)}
+  .logo{font-weight:700;letter-spacing:.5px}
+  .pro{font:10px var(--mono);letter-spacing:.18em;color:var(--accent2);border:1px solid #3a2f1c;background:#191308;border-radius:999px;padding:2px 7px}
+  #hud{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+  .chip{font:11.5px var(--mono);letter-spacing:.05em;color:var(--dim);background:var(--panel);
+    border:1px solid var(--line);border-radius:8px;padding:4px 9px;white-space:nowrap}
+  .chip b{color:var(--ink);font-weight:600;margin-left:5px}
+  .chip.g{border-color:#1f4d3f;color:var(--accent)} .chip.g b{color:var(--accent)}
+  .chip.w{border-color:#4a3a1d;color:var(--accent2)} .chip.w b{color:var(--accent2)}
+  .chip.r{border-color:#4a2028;color:var(--bad)} .chip.r b{color:var(--bad)}
+  .chip.v{border-color:#2b2a55;color:var(--violet)} .chip.v b{color:var(--violet)}
+
+  /* 舞台 */
+  #stage{position:relative;flex:1;min-height:0;display:flex;justify-content:center;align-items:center;padding:10px 14px}
+  #frame{position:relative;width:100%;max-width:960px;border:1px solid var(--line);border-radius:14px;background:#06090d;
+    box-shadow:0 40px 80px -50px #000,inset 0 0 60px -30px #0f2b24;overflow:hidden}
+  #cv{display:block;width:100%;height:auto;aspect-ratio:980/620;touch-action:none;cursor:crosshair}
+  #scan{position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:.18;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0 1px,transparent 1px 3px)}
+  #vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgba(0,0,0,.85)}
+  #sub{position:absolute;left:0;right:0;bottom:0;padding:8px 14px;font-size:12.5px;color:#9fb0bf;
+    background:linear-gradient(180deg,transparent,rgba(4,7,10,.92) 45%);pointer-events:none;letter-spacing:.2px}
+
+  /* 覆盖层 */
+  .ov{position:absolute;inset:0;z-index:4;display:none;background:rgba(4,7,10,.965);backdrop-filter:blur(3px);
+    overflow:auto;padding:26px 22px}
+  .ov.on{display:block}
+  .ovbox{max-width:660px;margin:0 auto;animation:up .5s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .k{font:10.5px var(--mono);letter-spacing:.28em;color:var(--accent);margin:0 0 10px}
+  .title{font-size:clamp(24px,5vw,38px);margin:0 0 10px;letter-spacing:-.5px;line-height:1.15}
+  .title em{font-style:normal;color:var(--accent)}
+  .lead{color:#9aa8b5;font-size:13.5px;line-height:1.75;margin:0 0 18px;max-width:560px}
+  .menu{display:flex;flex-direction:column;gap:8px;max-width:330px;margin:16px 0 0}
+  .btn{cursor:pointer;text-align:left;background:var(--panel);border:1px solid var(--line);color:var(--ink);
+    border-radius:10px;padding:11px 14px;font-size:14px;letter-spacing:.3px;transition:.18s;display:flex;align-items:center;justify-content:space-between}
+  .btn:hover{border-color:#2e4a42;background:#0f171c;transform:translateX(2px)}
+  .btn small{font:10.5px var(--mono);color:var(--dim);letter-spacing:.12em}
+  .btn.primary{border-color:#26584b;background:linear-gradient(90deg,#0e1a18,#0c1512);color:var(--accent)}
+  .btn.ghost{background:transparent}
+  .cols{display:flex;gap:10px;flex-wrap:wrap}
+  .kv{font:11px var(--mono);color:var(--dim);letter-spacing:.08em}
+  .foot{margin:20px 0 0;font:11px var(--mono);color:#5b6875;letter-spacing:.06em;line-height:1.8}
+  .hr{height:1px;background:var(--line);margin:16px 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .card h4{margin:0 0 6px;font-size:13px;letter-spacing:.3px}
+  .card p{margin:0;color:var(--dim);font-size:12.5px;line-height:1.65}
+  .codex{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:640px}
+  .cx{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+  .cx.on{border-color:#26584b}
+  .cx h5{margin:0 0 4px;font-size:12.5px;color:#c9d5e0}
+  .cx.on h5{color:var(--accent)}
+  .cx p{margin:0;font-size:11.5px;line-height:1.6;color:#6f7d8b}
+  .cx.on p{color:#93a2b0}
+  .rows{display:flex;flex-direction:column;gap:9px;max-width:420px}
+  .row{display:flex;align-items:center;gap:10px;font-size:13px;color:#b7c4d0}
+  .row input[type=range]{flex:1;accent-color:#4ef0b8}
+  .seg{display:flex;gap:6px}
+  .seg button{cursor:pointer;font:11.5px var(--mono);background:var(--panel);border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:6px 10px}
+  .seg button.on{border-color:#26584b;color:var(--accent);background:#0d1714}
+  .endstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 4px;max-width:600px}
+  .st{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+  .st b{display:block;font:18px var(--mono);color:var(--ink);letter-spacing:-.5px}
+  .st span{font:10px var(--mono);color:var(--dim);letter-spacing:.12em}
+  .rank{font:700 clamp(28px,7vw,46px) var(--mono);letter-spacing:.12em;color:var(--gold);margin:6px 0 2px;
+    text-shadow:0 0 24px rgba(255,212,121,.35)}
+  .runs{margin:14px 0 0;max-width:520px}
+  .runs div{display:flex;justify-content:space-between;font:11.5px var(--mono);color:#8b99a7;padding:4px 0;border-bottom:1px dashed #161d25}
+  .runs div:first-child{color:#c9d5e0}
+  .toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;
+    background:#0d1714;border:1px solid #26584b;color:var(--accent);font:12px var(--mono);letter-spacing:.06em;
+    padding:7px 13px;border-radius:9px;opacity:0;transition:.3s;pointer-events:none}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div class="mark">G</div>
+    <div class="logo">Godlike</div>
+    <div class="pro">Pro Max</div>
+    <div id="hud">
+      <div class="chip" id="cCh">章节 <b id="vCh">—</b></div>
+      <div class="chip g" id="cSys">系统 <b id="vSys">—</b></div>
+      <div class="chip" id="cCore">在跑 <b id="vCore">0</b></div>
+      <div class="chip v" id="cMem">内存 <b id="vMem">0%</b></div>
+      <div class="chip" id="cDone">完成 <b id="vDone">0</b></div>
+      <div class="chip r" id="cMiss">失误 <b id="vMiss">0</b></div>
+      <div class="chip w" id="cTime">波次 <b id="vTime">0.0s</b></div>
+    </div>
+  </div>
+
+  <div id="stage">
+    <div id="frame">
+      <canvas id="cv" width="980" height="620"></canvas>
+      <div id="scan"></div>
+      <div id="vig"></div>
+      <div id="sub">把进程拖进核里。红色的有截止时间。</div>
+
+      <!-- 标题 -->
+      <div class="ov on" id="ovTitle">
+        <div class="ovbox">
+          <p class="k">LINUX KERNEL · CAMPAIGN · THREE CHAPTERS</p>
+          <h1 class="title">调度者 <em>SCHEDULER</em></h1>
+          <p class="lead">一台八核机器。你是内核里那个决定谁先跑的东西。<br>
+            红色进程带着截止时间进来，过一秒就是一次失误；核会热，热了就降频；内存池满了，OOM killer 会替你挑一个杀掉。<br>
+            三章：冷启动、编译风暴、内存熔毁。一次 panic 就结束。</p>
+          <div class="menu">
+            <button class="btn primary" id="btnNew">新战役 <small>CHAPTER Ⅰ</small></button>
+            <button class="btn" id="btnContinue" style="display:none">继续 <small id="contCh">—</small></button>
+            <button class="btn" id="btnCodex">图鉴 <small id="contCx">0 / 12</small></button>
+            <button class="btn" id="btnSet">设置 <small>音效 · 难度</small></button>
+          </div>
+          <p class="foot">操作：拖动进程卡到核 · 键盘 1–8 把最紧急的一张丢给对应核 · Esc 暂停<br>
+            判定：30 秒内看懂，90 秒内想再来一局 · 战报全部可复跑</p>
+        </div>
+      </div>
+
+      <!-- 暂停 -->
+      <div class="ov" id="ovPause">
+        <div class="ovbox">
+          <p class="k">PAUSED · 时钟已停</p>
+          <h2 class="title">先停一下</h2>
+          <p class="lead" id="pauseLead">核温还在，进程还在等。</p>
+          <div class="menu">
+            <button class="btn primary" id="btnResume">回到调度台 <small>ESC</small></button>
+            <button class="btn" id="btnPauseSet">设置 <small>音效 · 难度</small></button>
+            <button class="btn ghost" id="btnAbandon">放弃本章 <small>回标题</small></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 图鉴 -->
+      <div class="ov" id="ovCodex">
+        <div class="ovbox">
+          <p class="k">CODEX · 内核里的十二件事</p>
+          <h2 class="title">图鉴</h2>
+          <p class="lead">每章打到一半会解锁两条。这里不是设定集，是你刚才真的踩过的东西。</p>
+          <div class="codex" id="codexList"></div>
+          <div class="menu"><button class="btn ghost" id="btnCodexBack">返回 <small>ESC</small></button></div>
+        </div>
+      </div>
+
+      <!-- 设置 -->
+      <div class="ov" id="ovSet">
+        <div class="ovbox">
+          <p class="k">SETTINGS</p>
+          <h2 class="title">设置</h2>
+          <div class="rows">
+            <div class="row"><span style="width:86px">音量</span><input type="range" id="vol" min="0" max="100" value="55"><span class="kv" id="volV">55</span></div>
+            <div class="row"><span style="width:86px">配乐</span><div class="seg" id="segMusic"><button data-v="1" class="on">开</button><button data-v="0">关</button></div></div>
+            <div class="row"><span style="width:86px">难度</span><div class="seg" id="segDiff"><button data-v="normal" class="on">正常</button><button data-v="hard">硬核</button></div></div>
+            <div class="row"><span style="width:86px">辅助线</span><div class="seg" id="segAid"><button data-v="1" class="on">开</button><button data-v="0">关</button></div></div>
+          </div>
+          <p class="foot">硬核：截止时间紧 20%，核温升得更快。辅助线：显示拖拽落点与核的空位。<br>
+            难度只影响本章判定，不影响评级线——评级看的是你在什么难度下打出了什么。</p>
+          <div class="menu"><button class="btn ghost" id="btnSetBack">返回 <small>ESC</small></button></div>
+        </div>
+      </div>
+
+      <!-- 结束 -->
+      <div class="ov" id="ovEnd">
+        <div class="ovbox">
+          <p class="k" id="endK">CHAPTER CLEAR</p>
+          <h2 class="title" id="endTitle">三章走完了</h2>
+          <p class="lead" id="endLead"></p>
+          <div class="rank" id="endRank">—</div>
+          <p class="kv" id="endRankLine">评级线 1000 / 760 / 520 / 280</div>
+          <div class="endstats">
+            <div class="st"><b id="endDone">0</b><span>完成的进程</span></div>
+            <div class="st"><b id="endMiss">0</b><span>错的截止</span></div>
+            <div class="st"><b id="endUpt">0s</b><span>开机时长</span></div>
+            <div class="st"><b id="endScore">0</b><span>得分</span></div>
+          </div>
+          <div class="runs" id="endRuns"></div>
+          <div class="menu cols" style="max-width:600px">
+            <button class="btn primary" id="btnAgain">再来一局 <small>R</small></button>
+            <button class="btn" id="btnEndCodex">图鉴 <small>你解锁了什么</small></button>
+            <button class="btn ghost" id="btnHome">回标题 <small>ESC</small></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+const DBG = /[?&]dbg=1\b/.test(location.search);
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const W = 980, H = 620;
+
+/* ---------- 小工具 ---------- */
+const clamp = (v,a,b)=> v<a?a:v>b?b:v;
+const rnd = (a,b)=> a + Math.random()*(b-a);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const fmt = n => (Math.round(n*10)/10).toFixed(1);
+
+function rr(c,x,y,w,h,r){
+  r = Math.min(r, w/2, h/2);
+  c.beginPath();
+  c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath();
+}
+function glow(c,color,blur){ c.shadowColor=color; c.shadowBlur=blur; }
+function noglow(c){ c.shadowBlur=0; c.shadowColor='transparent'; }
+
+/* ---------- 存档 ---------- */
+const LS = {
+  save:'paly.sched.save',
+  runs:'paly.sched.runs',
+  best:'paly.sched.best',
+  cfg:'paly.sched.cfg',
+  codex:'paly.sched.codex'
+};
+function readJSON(k, dflt){
+  try{ const v = localStorage.getItem(k); return v? JSON.parse(v): dflt; }catch(e){ return dflt; }
+}
+function writeJSON(k, v){
+  if (DBG) return;
+  try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){}
+}
+const CFG = Object.assign({vol:55, music:1, diff:'normal', aid:1}, readJSON(LS.cfg, {}));
+function saveCfg(){ writeJSON(LS.cfg, CFG); }
+const CODEX_ALL = [
+  {id:'cfs',  t:'CFS · 完全公平调度', d:'按权重分时间片，跑得越久优先级越低。这是“每张卡都别等太久”的来源。'},
+  {id:'ctx',  t:'上下文切换', d:'换一个进程要保存寄存器、换页表。切得越勤，真正干活的时间越少。'},
+  {id:'rt',   t:'实时截止时间', d:'红色的进程不是优先级高，是有 deadline。错过一次就是一次系统失误。'},
+  {id:'heat', t:'热降频', d:'核温过高会自己降频。你把活堆到一个核上，它就会变慢——这不是惩罚，是物理。'},
+  {id:'aff',  t:'CPU 亲和性', d:'进程绑在固定的核上，缓存不失效；来回搬，L1 全凉。'},
+  {id:'inv',  t:'优先级反转', d:'低优先的进程握着锁，高优先的只能等它。解法叫优先级继承。'},
+  {id:'oom',  t:'OOM Killer', d:'内存真的没了的时候，内核会挑一个进程杀掉。挑谁，是它替你做的决定。'},
+  {id:'page', t:'页框回收', d:'内存压力上来，内核开始回收干净的页。回收不及，就开始换出。'},
+  {id:'irq',  t:'中断风暴', d:'设备每秒打断几万次，核被切成碎片。软中断要尽快排空。'},
+  {id:'numa', t:'NUMA 距离', d:'内存挂在不同的插槽上。跨节点访问要慢一截，调度器得知道谁离数据近。'},
+  {id:'lock', t:'自旋锁', d:'等锁的时候原地烧 CPU，不睡。短临界区划算，长了就是浪费。'},
+  {id:'panic',t:'Kernel Panic', d:'内核自己都不信自己了。屏幕上那行字之后，机器只剩重启。'}
+];
+let CODEX_ON = new Set(readJSON(LS.codex, []));
+function unlock(id){
+  if (CODEX_ON.has(id)) return;
+  CODEX_ON.add(id);
+  writeJSON(LS.codex, Array.from(CODEX_ON));
+  toast('图鉴解锁 · ' + (CODEX_ALL.find(c=>c.id===id)||{}).t);
+}
+
+/* ---------- 音频 ---------- */
+const AU = {
+  ac:null, master:null, musicGain:null, on:false, beat:0, nextBeat:0, timer:0
+};
+function auInit(){
+  if (AU.ac) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  AU.ac = new AC();
+  AU.master = AU.ac.createGain();
+  AU.master.gain.value = CFG.vol/100;
+  AU.master.connect(AU.ac.destination);
+  AU.musicGain = AU.ac.createGain();
+  AU.musicGain.gain.value = CFG.music? 0.34: 0;
+  AU.musicGain.connect(AU.master);
+  AU.on = true;
+}
+function auVol(){ if (AU.master) AU.master.gain.value = CFG.vol/100; }
+function auMusicGate(){ if (AU.musicGain) AU.musicGain.gain.value = CFG.music? 0.34: 0; }
+
+function tone(freq, dur, type, gain, dest){
+  if (!AU.ac || !CFG.vol) return;
+  const o = AU.ac.createOscillator(), g = AU.ac.createGain();
+  o.type = type || 'sine';
+  o.frequency.value = freq;
+  g.gain.value = 0;
+  o.connect(g); g.connect(dest || AU.master);
+  const t0 = AU.ac.currentTime;
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain || 0.2, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noiseBurst(dur, gain, filt){
+  if (!AU.ac || !CFG.vol) return;
+  const len = Math.floor(AU.ac.sampleRate * dur);
+  const buf = AU.ac.createBuffer(1, len, AU.ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
+  const src = AU.ac.createBufferSource(); src.buffer = buf;
+  const f = AU.ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value = filt||900;
+  const g = AU.ac.createGain(); g.gain.value = gain||0.25;
+  src.connect(f); f.connect(g); g.connect(AU.master);
+  src.start();
+}
+const SFX = {
+  grab:()=> tone(880, 0.06, 'triangle', 0.10),
+  drop:()=> tone(520, 0.10, 'square', 0.08),
+  ok:()=>{ tone(660, 0.10, 'triangle', 0.16); setTimeout(()=>tone(990,0.12,'triangle',0.14),70); },
+  bad:()=>{ tone(220, 0.18, 'sawtooth', 0.16); noiseBurst(0.16,0.12,600); },
+  oom:()=>{ noiseBurst(0.5, 0.4, 380); tone(90, 0.5, 'sine', 0.2); },
+  irq:()=> noiseBurst(0.22, 0.3, 2400),
+  chap:()=>{ tone(392,0.5,'sine',0.12); setTimeout(()=>tone(523,0.6,'sine',0.10),160); setTimeout(()=>tone(784,0.8,'sine',0.08),340); }
+};
+
+/* 程序化配乐：每章 bpm 与音阶不同，四拍一循环 */
+const MUSIC = [
+  {bpm:66, root:196, pat:[0,0,3,5]},
+  {bpm:84, root:220, pat:[0,2,5,7,2,5,9,7]},
+  {bpm:96, root:174, pat:[0,1,3,2,5,3,7,1]}
+];
+function musicTick(now){
+  if (!AU.ac || !CFG.music) return;
+  if (now < AU.nextBeat) return;
+  const m = MUSIC[G.ch] || MUSIC[0];
+  const beat = 60/m.bpm;
+  AU.nextBeat = now + beat;
+  const idx = AU.beat % 4;
+  // 低频脉冲
+  if (idx === 0) { tone(m.root, beat*1.6, 'sine', 0.05, AU.musicGain); }
+  // 琶音
+  const step = m.pat[AU.beat % m.pat.length];
+  if (idx === 1 || idx === 3) {
+    tone(m.root + step*2 + 12, beat*0.7, 'triangle', 0.035, AU.musicGain);
+  }
+  if (G.ch === 2 && idx === 2) {
+    tone(m.root + 24, beat*0.4, 'square', 0.02, AU.musicGain);
+  }
+  AU.beat++;
+}
+
+/* ---------- DOM ---------- */
+const $ = id => document.getElementById(id);
+const el = {
+  ovTitle:$('ovTitle'), ovPause:$('ovPause'), ovCodex:$('ovCodex'), ovSet:$('ovSet'), ovEnd:$('ovEnd'),
+  vCh:$('vCh'), vSys:$('vSys'), vCore:$('vCore'), vMem:$('vMem'), vDone:$('vDone'), vMiss:$('vMiss'), vTime:$('vTime'),
+  cSys:$('cSys'), cMem:$('cMem'), cCore:$('cCore'), cDone:$('cDone'), cMiss:$('cMiss'), cCh:$('cCh'), cTime:$('cTime'),
+  sub:$('sub'), toast:$('toast'),
+  btnNew:$('btnNew'), btnContinue:$('btnContinue'), contCh:$('contCh'), contCx:$('contCx'),
+  btnCodex:$('btnCodex'), btnSet:$('btnSet'), btnResume:$('btnResume'), btnPauseSet:$('btnPauseSet'),
+  btnAbandon:$('btnAbandon'), codexList:$('codexList'), btnCodexBack:$('btnCodexBack'),
+  vol:$('vol'), volV:$('volV'), segMusic:$('segMusic'), segDiff:$('segDiff'), segAid:$('segAid'), btnSetBack:$('btnSetBack'),
+  endK:$('endK'), endTitle:$('endTitle'), endLead:$('endLead'), endRank:$('endRank'), endRankLine:$('endRankLine'),
+  endDone:$('endDone'), endMiss:$('endMiss'), endUpt:$('endUpt'), endScore:$('endScore'), endRuns:$('endRuns'),
+  btnAgain:$('btnAgain'), btnEndCodex:$('btnEndCodex'), btnHome:$('btnHome'), pauseLead:$('pauseLead')
+};
+function toast(msg){
+  el.toast.textContent = msg;
+  el.toast.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=> el.toast.classList.remove('on'), 1900);
+}
+function showOv(node){
+  [el.ovTitle, el.ovPause, el.ovCodex, el.ovSet, el.ovEnd].forEach(n=>{ if(n) n.classList.toggle('on', n===node); });
+}
+function hideOv(){
+  [el.ovTitle, el.ovPause, el.ovCodex, el.ovSet, el.ovEnd].forEach(n=> n && n.classList.remove('on'));
+}
+
+/* ---------- 章节 ---------- */
+const CH = [
+  {tag:'CHAPTER Ⅰ', name:'冷启动', sub:'一台刚上电的机器。先让它跑起来。',
+   dur:70, gap:1.55, target:15, cap:1000, rt:0.30, irq:false, oom:false,
+   note:'把红色的先放上去。核凉，怎么放都不会炸。'},
+  {tag:'CHAPTER Ⅱ', name:'编译风暴', sub:'make -j16 把八个核全点着了。',
+   dur:92, gap:0.92, target:23, cap:780, rt:0.42, irq:false, oom:false,
+   note:'核会热。一个核吃到 90 度就开始降频——分开放。'},
+  {tag:'CHAPTER Ⅲ', name:'内存熔毁', sub:'页框漏了。中断在打你。OOM 已经在门口。',
+   dur:112, gap:0.78, target:31, cap:580, rt:0.50, irq:true, oom:true,
+   note:'内存满了会杀进程。杀谁，它替你决定——除非你先杀。'}
+];
+
+const KIND = {
+  sys:    {label:'ksoftirqd', color:'#9d8bff', need:1.15, mem:52,  dl:3.4,  base:20},
+  rt:     {label:'RT',        color:'#ff5b6e', need:3.30, mem:96,  dl:4.05, base:26},
+  normal: {label:'user',      color:'#4ef0b8', need:2.90, mem:150, dl:12.0, base:14},
+  low:    {label:'batch',     color:'#8fa0b0', need:3.90, mem:232, dl:19.0, base:8}
+};
+
+/* ---------- 全局状态 ---------- */
+const G = {
+  mode:'title', ch:0, t:0, upt:0, runT:0,
+  hull:3, miss:0, starve:0, done:0, score:0, kills:0, irqs:0,
+  memCap:1000, oomT:0,
+  jobs:[], cores:[], parts:[], log:[], nextId:1000,
+  drag:null, hover:-1, shakeT:0, flashT:0, boardT:0,
+  spawnT:0, irqT:0, chapterOver:0, frozen:0,
+  last:0, raf:0
+};
+const RUNS_KEY = LS.runs;
+
+function buildCores(){
+  const cw = 146, chh = 158, gx = 10, gy = 9, x0 = 30, y0 = 212;
+  G.cores = [];
+  for (let i=0;i<8;i++){
+    const col = i % 4, row = Math.floor(i/4);
+    G.cores.push({i, x:x0+col*(cw+gx), y:y0+row*(chh+gy), w:cw, h:chh,
+      job:null, q:[], heat:26, stall:0, pulse:0, flashT:0});
+  }
+}
+buildCores();
+
+/* ---------- 卡的生成 ---------- */
+const DECK_W = 132, DECK_H = 62;
+const DECK_X = 676, DECK_Y = 96, DECK_GX = 146, DECK_GY = 72;
+function deckSlot(k){
+  const col = k % 2, row = Math.floor(k/2);
+  return {x: DECK_X + col*DECK_GX, y: DECK_Y + row*DECK_GY};
+}
+function queueJobs(){
+  return G.jobs.filter(j=> j.state==='queue');
+}
+function spawnJob(){
+  const cfg = CH[G.ch];
+  const q = queueJobs();
+  if (q.length >= 10) { // 队列满：最旧的一张被丢
+    const old = q[0]; old.state='dead'; G.starve++;
+    log('队列溢出 · pid ' + old.pid + ' 被丢弃');
+    return;
+  }
+  let kind;
+  const r = Math.random();
+  if (r < cfg.rt*0.42) kind='rt';
+  else if (r < cfg.rt) kind='sys';
+  else if (r < cfg.rt + (1-cfg.rt)*0.55) kind='normal';
+  else kind='low';
+
+  const kd = KIND[kind];
+  const diffDL = CFG.diff==='hard'? 0.8 : 1;
+  const job = {
+    id: G.nextId++, pid: 3000 + Math.floor(Math.random()*5000),
+    kind, need: kd.need * rnd(0.92,1.10), mem: kd.mem,
+    dl: kd.dl * diffDL * rnd(0.95,1.06),
+    born: G.t, prog: 0, state:'queue', core:-1,
+    w: DECK_W, h: DECK_H, x:0, y:0, slotJump: true
+  };
+  G.jobs.push(job);
+  // 队列重新铺位
+  const list = queueJobs();
+  list.forEach((j,i)=>{ const s = deckSlot(i); j.tx = s.x; j.ty = s.y; });
+}
+function log(msg){
+  G.log.unshift({t:G.upt, msg, life:1});
+  if (G.log.length > 9) G.log.pop();
+}
+
+/* ---------- 分配 ---------- */
+function memUsed(){
+  let m = 0;
+  for (const c of G.cores){ if (c.job) m += c.job.mem; for (const j of c.q) m += j.mem; }
+  return m;
+}
+function assign(coreIdx, job){
+  if (!job || job.state !== 'queue') return false;
+  const c = G.cores[coreIdx];
+  if (!c || c.stall > 0){ toast('core' + coreIdx + ' 还没应答中断'); SFX.bad(); return false; }
+  if (memUsed() + job.mem > G.memCap){
+    toast('内存不够 · 先杀一个在跑的'); SFX.bad(); return false;
+  }
+  const list = queueJobs().filter(j=> j !== job);
+  if (c.job == null){ c.job = job; }
+  else {
+    if (c.q.length >= 2){ toast('core' + coreIdx + ' 的队列满了'); SFX.bad(); return false; }
+    c.q.push(job);
+  }
+  job.state = 'run'; job.core = coreIdx; job.prog = 0;
+  job.x = c.x + 8; job.y = c.y + 40;
+  list.forEach((j,i)=>{ const s = deckSlot(i); j.tx = s.x; j.ty = s.y; });
+  SFX.drop();
+  log('[sched] pid ' + job.pid + ' → core' + coreIdx);
+  return true;
+}
+function killJob(job, byOom){
+  if (!job) return;
+  const c = G.cores[job.core];
+  if (c){
+    if (c.job === job) c.job = null;
+    c.q = c.q.filter(j=> j !== job);
+  }
+  job.state = 'dead';
+  G.kills++;
+  G.parts.push(...burst(job.x + DECK_W/2, job.y + DECK_H/2, 14, byOom? '#ff5b6e':'#ffb347'));
+  G.shakeT = Math.max(G.shakeT, 0.35);
+  SFX.oom();
+  log((byOom? '[oom] victim ':'[sched] kill ') + 'pid ' + job.pid);
+  if (job.kind === 'rt'){ G.miss++; G.hull--; G.flashT = 0.4; }
+  else G.starve++;
+}
+function completeJob(c){
+  const job = c.job;
+  if (!job) return;
+  c.job = null;
+  job.state = 'done';
+  const remain = Math.max(0, job.dl - (G.t - job.born));
+  let pts = KIND[job.kind].base + Math.round(remain*2);
+  if (c.heat > 92) pts -= 2;
+  G.score += pts; G.done++;
+  G.parts.push(...burst(c.x + c.w/2, c.y + c.h/2, 18, KIND[job.kind].color));
+  c.heat = clamp(c.heat + 3.2, 20, 100);
+  SFX.ok();
+  log('[cpu] pid ' + job.pid + ' 完成 · +' + pts);
+  if (c.q.length){ c.job = c.q.shift(); c.job.core = c.i; c.job.prog = 0; }
+}
+
+/* ---------- 粒子 ---------- */
+function burst(x, y, n, color){
+  const out = [];
+  for (let i=0;i<n;i++){
+    const a = rnd(0, Math.PI*2), s = rnd(70, 260);
+    out.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life:rnd(0.34,0.78), max:0.78, color, r:rnd(1.4,3.4)});
+  }
+  return out;
+}
+function spawnParts(x, y, n, color){ G.parts.push(...burst(x,y,n,color)); }
+/* ---------- 更新 ---------- */
+function update(dt){
+  G.upt += dt;
+  if (G.mode !== 'run') return;
+  if (G.frozen > 0){ G.frozen -= dt; return; }
+
+  G.t += dt; G.runT += dt;
+
+  /* 铺卡 */
+  G.spawnT -= dt;
+  if (G.spawnT <= 0){
+    spawnJob();
+    G.spawnT = CH[G.ch].gap * rnd(0.88, 1.16);
+  }
+
+  /* 核 */
+  const cfg = CH[G.ch];
+  for (const c of G.cores){
+    if (c.stall > 0){
+      c.stall -= dt;
+      if (c.stall <= 0){ c.stall = 0; log('[irq] core' + c.i + ' 恢复'); }
+    }
+    const busy = !!c.job && c.stall <= 0;
+    if (busy){
+      c.heat = clamp(c.heat + 4.4*dt, 20, 100);
+      c.job.prog += dt / c.job.need * (c.heat > 92? 0.5 : c.heat > 78? 0.72 : 1);
+      if (c.job.prog >= 1){
+        completeJob(c);
+      }
+    } else {
+      c.heat = clamp(c.heat - 3.0*dt, 20, 100);
+    }
+    if (c.heat >= 99.4 && c.stall <= 0){
+      c.stall = 0.85; c.heat = 96;
+      log('[thermal] core' + c.i + ' 自我保护降频');
+      G.parts.push(...burst(c.x+c.w/2, c.y+8, 8, '#ffb347'));
+    }
+    /* 队列推进 */
+    if (c.job == null && c.q.length){
+      c.job = c.q.shift(); c.job.core = c.i; c.job.prog = 0;
+    }
+  }
+
+  /* 队列里的卡：来不及的是失误 */
+  for (const j of G.jobs){
+    if (j.state !== 'queue') continue;
+    if (G.t - j.born >= j.dl){
+      if (j.kind === 'rt'){
+        G.miss++; G.hull--; G.flashT = 0.42; G.shakeT = 0.32;
+        j.state = 'dead';
+        SFX.bad();
+        log('[rt] pid ' + j.pid + ' 错过截止时间');
+        spawnParts(j.x+j.w/2, j.y+j.h/2, 16, '#ff5b6e');
+        respace();
+        if (G.hull <= 0){ panic(); return; }
+      } else {
+        j.state = 'dead'; G.starve++;
+        log('[warn] pid ' + j.pid + ' 等太久，被回收');
+        respace();
+      }
+    }
+  }
+
+  /* OOM */
+  const mem = memUsed();
+  if (cfg.oom && mem > G.memCap*0.98){
+    G.oomT += dt;
+    if (G.oomT > 1.5){
+      G.oomT = 0;
+      let victim = null;
+      for (const c of G.cores){
+        if (c.job && c.job.kind !== 'rt' && (!victim || c.job.mem > victim.mem)) victim = c.job;
+      }
+      if (!victim){
+        for (const c of G.cores){ if (c.job && (!victim || c.job.mem > victim.mem)) victim = c.job; }
+      }
+      if (victim) killJob(victim, true);
+    }
+  } else {
+    G.oomT = Math.max(0, G.oomT - dt*0.8);
+  }
+
+  /* 中断风暴 */
+  if (cfg.irq){
+    G.irqT -= dt;
+    if (G.irqT <= 0){
+      G.irqT = rnd(2.6, 4.0);
+      const c = pick(G.cores);
+      if (c.stall <= 0){
+        c.stall = 1.15; G.irqs++;
+        SFX.irq();
+        log('[irq] core' + c.i + ' 被中断占住');
+      }
+    }
+  }
+
+  /* 粒子与卡位 */
+  for (const p of G.parts){
+    p.x += p.vx*dt; p.y += p.vy*dt;
+    p.vx *= 0.94; p.vy *= 0.94;
+    p.life -= dt;
+  }
+  G.parts = G.parts.filter(p=> p.life > 0);
+
+  for (const j of G.jobs){
+    if (j.tx != null && j.state === 'queue'){
+      j.x += (j.tx - j.x) * Math.min(1, dt*9);
+      j.y += (j.ty - j.y) * Math.min(1, dt*9);
+    }
+    if (j.state === 'run' && j.core >= 0){
+      const c = G.cores[j.core];
+      if (c) { j.x += (c.x + 8 - j.x)*Math.min(1,dt*12); j.y += (c.y + 46 - j.y)*Math.min(1,dt*12); }
+    }
+  }
+
+  G.shakeT = Math.max(0, G.shakeT - dt);
+  G.flashT = Math.max(0, G.flashT - dt);
+  if (G.boardT > 0) G.boardT -= dt;
+
+  /* HUD */
+  syncHud();
+
+  /* 章结束 */
+  if (G.t >= cfg.dur && G.chapterOver <= 0){
+    G.chapterOver = 0.01;
+    chapterEnd();
+  }
+}
+
+function respace(){
+  const q = queueJobs();
+  q.forEach((j,i)=>{ const s = deckSlot(i); j.tx = s.x; j.ty = s.y; });
+}
+
+function syncHud(){
+  const cfg = CH[G.ch];
+  el.vCh.textContent = G.mode==='title'? '—' : ((G.ch+1) + ' / 3 · ' + cfg.name);
+  el.vSys.textContent = G.hull + ' / 3';
+  el.vCore.textContent = G.cores.filter(c=> c.job).length + ' / 8';
+  el.vMem.textContent = Math.round(memUsed()/G.memCap*100) + '%';
+  el.vDone.textContent = G.done + ' / ' + cfg.target;
+  el.vMiss.textContent = G.miss;
+  el.vTime.textContent = fmt(Math.max(0, cfg.dur - G.t)) + 's';
+  el.cSys.className = 'chip ' + (G.hull>=3?'g':G.hull>=2?'w':'r');
+  el.cMem.className = 'chip ' + (memUsed()>G.memCap*0.9?'r':'v');
+}
+
+/* ---------- 输入 ---------- */
+function pos(e){
+  const r = cv.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*(W/r.width), y:(e.clientY-r.top)*(H/r.height)};
+}
+function coreAt(x,y){
+  for (const c of G.cores){ if (x>=c.x && x<=c.x+c.w && y>=c.y && y<=c.y+c.h) return c; }
+  return null;
+}
+function jobAt(x,y){
+  for (let i=G.jobs.length-1;i>=0;i--){
+    const j = G.jobs[i];
+    if (j.state !== 'queue' && j.state !== 'run') continue;
+    if (x>=j.x && x<=j.x+j.w && y>=j.y && y<=j.y+j.h) return j;
+  }
+  return null;
+}
+function urgentJob(){
+  const q = queueJobs();
+  if (!q.length) return null;
+  let best = q[0];
+  for (const j of q){
+    const a = (j.kind==='rt'? 0 : 1), b = (best.kind==='rt'? 0 : 1);
+    if (a < b || (a===b && (G.t-j.born)/j.dl > (G.t-best.born)/best.dl)) best = j;
+  }
+  return best;
+}
+
+cv.addEventListener('pointerdown', e=>{
+  if (G.mode !== 'run') return;
+  auInit();
+  const p = pos(e);
+  const c = coreAt(p.x, p.y);
+  if (c && c.stall > 0){
+    c.stall = 0; G.score += 2; SFX.grab();
+    log('[irq] core' + c.i + ' 应答完成');
+    spawnParts(c.x+c.w/2, c.y+c.h/2, 12, '#ffb347');
+    return;
+  }
+  /* 手动杀：第三章右下角的叉 */
+  if (CH[G.ch].oom){
+    for (const j of G.jobs){
+      if (j.state !== 'queue') continue;
+      if (p.x > j.x+j.w-24 && p.x < j.x+j.w-4 && p.y > j.y+j.h-22 && p.y < j.y+j.h-2){
+        killJob(j, false); G.score = Math.max(0, G.score-6);
+        toast('你亲手杀了 pid ' + j.pid + ' · -6');
+        return;
+      }
+    }
+  }
+  const j = jobAt(p.x, p.y);
+  if (j && j.state === 'queue'){
+    G.drag = {job:j, dx:p.x-j.x, dy:p.y-j.y};
+    G.jobs = G.jobs.filter(x=> x !== j); G.jobs.push(j);
+    SFX.grab();
+  }
+});
+cv.addEventListener('pointermove', e=>{
+  const p = pos(e);
+  G.hover = coreAt(p.x,p.y)? coreAt(p.x,p.y).i : -1;
+  if (G.drag){
+    G.drag.job.x = p.x - G.drag.dx;
+    G.drag.job.y = p.y - G.drag.dy;
+  }
+});
+window.addEventListener('pointerup', e=>{
+  if (!G.drag) return;
+  const p = pos(e);
+  const c = coreAt(p.x, p.y);
+  const j = G.drag.job;
+  G.drag = null;
+  if (c){ assign(c.i, j); }
+  else { const s = deckSlot(queueJobs().indexOf(j)); j.tx = s.x; j.ty = s.y; }
+});
+
+window.addEventListener('keydown', e=>{
+  if (e.key === 'Escape'){
+    if (G.mode === 'run') pause();
+    else if (G.mode === 'pause') resume();
+    else if (el.ovCodex.classList.contains('on')) showOv(G.mode==='end'? el.ovEnd : null);
+    else if (el.ovSet.classList.contains('on')) showOv(el.ovPause);
+    return;
+  }
+  if ((e.key === 'r' || e.key === 'R') && G.mode === 'end'){ startRun(); return; }
+  if (G.mode !== 'run') return;
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 8){
+    const j = urgentJob();
+    if (j) assign(n-1, j);
+  }
+});
+
+/* ---------- 渲染 ---------- */
+function drawBar(x,y,w,h,frac,color,bg){
+  ctx.fillStyle = bg || '#0a0f14';
+  rr(ctx,x,y,w,h,h/2); ctx.fill();
+  const ww = Math.max(0, Math.min(1,frac))*w;
+  if (ww > 0){
+    const g = ctx.createLinearGradient(x,0,x+w,0);
+    g.addColorStop(0, color); g.addColorStop(1, color+'aa');
+    ctx.fillStyle = g;
+    rr(ctx,x,y,ww,h,h/2); ctx.fill();
+  }
+}
+function heatColor(h){
+  if (h > 92) return '#ff5b6e';
+  if (h > 78) return '#ffb347';
+  return '#4ef0b8';
+}
+function render(){
+  const now = performance.now()/1000;
+  ctx.save();
+  if (G.shakeT > 0){
+    const k = G.shakeT * 12;
+    ctx.translate(rnd(-k,k), rnd(-k,k));
+  }
+
+  /* 背景 */
+  const bg = ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#080c11'); bg.addColorStop(0.55,'#060a0e'); bg.addColorStop(1,'#04070a');
+  ctx.fillStyle = bg; ctx.fillRect(-20,-20,W+40,H+40);
+
+  /* 细网格 */
+  ctx.strokeStyle = 'rgba(60,90,110,.09)'; ctx.lineWidth = 1;
+  for (let x=0;x<W;x+=32){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y=0;y<H;y+=32){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  /* 远处机架：一排指示灯在呼吸 */
+  for (let i=0;i<14;i++){
+    const bx = 18 + i*70;
+    ctx.fillStyle = 'rgba(13,22,29,.22)';
+    ctx.fillRect(bx, 62, 46, 146);
+    ctx.fillStyle = 'rgba(28,44,54,.35)';
+    ctx.fillRect(bx, 62, 46, 2);
+    for (let k=0;k<5;k++){
+      const on = Math.sin(now*1.6 + i*2.3 + k*1.9) > 0.35;
+      ctx.fillStyle = on ? (k%3===0? 'rgba(78,240,184,.30)':'rgba(255,179,71,.18)') : 'rgba(22,34,42,.35)';
+      ctx.fillRect(bx+9+k*7, 74+k*25, 3, 3);
+    }
+  }
+
+  /* 顶部：章节 + 进度 */
+  const cfg = CH[G.ch];
+  ctx.fillStyle = '#42505d';
+  ctx.font = '10px ui-monospace, Consolas, monospace';
+  ctx.fillText(cfg.tag, 30, 40);
+
+  const prog = clamp(G.t/cfg.dur, 0, 1);
+  drawBar(W-330, 34, 300, 6, prog, '#4ef0b8', '#0b1116');
+  ctx.fillStyle = '#6c7b88';
+  ctx.fillText(Math.round(prog*100) + '%  ' + Math.ceil(Math.max(0,cfg.dur-G.t)) + 's left', W-330, 30);
+
+  /* 总览仪表 */
+  const memPct = clamp(memUsed()/G.memCap, 0, 1);
+  ctx.fillStyle = '#2d3b47'; ctx.font = '9px ui-monospace, monospace';
+  ctx.fillText('UPTIME', 30, 92);
+  ctx.fillStyle = '#d6e4ee'; ctx.font = '700 30px ui-monospace, monospace';
+  ctx.fillText(fmt(G.upt), 30, 126);
+  ctx.fillStyle = '#3b4a57'; ctx.font = '9px ui-monospace, monospace';
+  ctx.fillText('SECONDS', 30, 142);
+
+  ctx.fillStyle = '#2d3b47';
+  ctx.fillText('MEMORY · ' + G.memCap + 'MB', 190, 92);
+  const segs = 20, sw = 13, sh = 9;
+  for (let i=0;i<segs;i++){
+    const on = (i+0.5)/segs < memPct;
+    ctx.fillStyle = on ? (memPct>0.92? '#ff5b6e' : memPct>0.75? '#ffb347' : '#4ef0b8') : '#0e161c';
+    ctx.fillRect(190 + i*(sw+2), 100, sw, sh);
+  }
+  ctx.fillStyle = '#55636f'; ctx.font = '9.5px ui-monospace, monospace';
+  ctx.fillText(Math.round(memPct*100) + '%  ·  ' + Math.round(memUsed()) + ' / ' + G.memCap + 'MB', 190, 126);
+
+  ctx.fillStyle = '#2d3b47';
+  ctx.fillText('IRQ / OOM PRESSURE', 486, 92);
+  ctx.fillStyle = G.oomT>0.6? '#ff5b6e' : '#ffb347';
+  ctx.font = '700 15px ui-monospace, monospace';
+  ctx.fillText(String(G.irqs).padStart(2,'0'), 486, 116);
+  drawBar(516, 108, 96, 6, clamp(G.oomT/1.5,0,1), G.oomT>0.6?'#ff5b6e':'#ffb347', '#0d1418');
+  ctx.fillStyle = '#3b4a57'; ctx.font = '9px ui-monospace, monospace';
+  ctx.fillText('OOM IN ' + Math.max(0, (1.5-G.oomT)).toFixed(1) + 's', 486, 132);
+
+  ctx.fillStyle = '#2d3b47';
+  ctx.font = '10px ui-monospace, monospace';
+  ctx.fillText('CPU CORES · 8   ·   ' + cfg.name + '   ·   TARGET ' + cfg.target + ' / CAP ' + cfg.cap + 'MB', 30, 202);
+
+  /* 核 */
+  for (const c of G.cores){
+    const hov = G.hover === c.i;
+    ctx.save();
+    ctx.fillStyle = '#0a1014';
+    rr(ctx, c.x, c.y, c.w, c.h, 12); ctx.fill();
+    if (hov){ glow(ctx, '#4ef0b8', 14); }
+    else if (c.job){ glow(ctx, KIND[c.job.kind].color, 8 + Math.sin(now*5.4 + c.i)*3); }
+    ctx.strokeStyle = hov? '#39a98d' : (c.job? KIND[c.job.kind].color+'80' : '#1b242d');
+    ctx.lineWidth = c.job? 1.4 : 1;
+    rr(ctx, c.x+.5, c.y+.5, c.w-1, c.h-1, 12); ctx.stroke();
+    noglow(ctx);
+
+    /* 核顶标 */
+    ctx.font = '11px ui-monospace, monospace';
+    ctx.fillStyle = c.job? '#c8d4df' : '#5d6b78';
+    ctx.fillText('core' + c.i, c.x+12, c.y+24);
+    const hc = heatColor(c.heat);
+    ctx.fillStyle = hc;
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillText(Math.round(c.heat) + '°', c.x+c.w-42, c.y+24);
+    drawBar(c.x+c.w-34, c.y+19, 22, 4, c.heat/100, hc, '#0a0f13');
+
+    /* 进程 */
+    if (c.job){
+      const j = c.job, kd = KIND[j.kind];
+      ctx.fillStyle = '#101821';
+      rr(ctx, c.x+8, c.y+32, c.w-16, c.h-84, 9); ctx.fill();
+      ctx.fillStyle = kd.color;
+      rr(ctx, c.x+8, c.y+32, 3.5, c.h-84, 2); ctx.fill();
+      ctx.fillStyle = '#8494a2';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText('pid ' + j.pid, c.x+18, c.y+50);
+      ctx.fillStyle = kd.color;
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText(kd.label, c.x+18, c.y+68);
+      /* 进度 */
+      drawBar(c.x+18, c.y+80, c.w-36, 7, j.prog, kd.color, '#0a1013');
+      /* 截止剩余 */
+      const left = Math.max(0, j.dl - (G.t - j.born));
+      ctx.fillStyle = (j.kind==='rt' && left < j.dl*0.4)? '#ff5b6e' : '#4a5a67';
+      ctx.font = '9.5px ui-monospace, monospace';
+      ctx.fillText(('DL ' + left.toFixed(1) + 's'), c.x+18, c.y+104);
+      ctx.fillStyle = Math.round(j.mem) > G.memCap*0.4? '#ffb347' : '#41505c';
+      ctx.fillText(Math.round(j.mem) + 'MB', c.x+c.w-52, c.y+104);
+    } else {
+      ctx.fillStyle = '#243039';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText('idle', c.x+12, c.y+56);
+      ctx.fillStyle = '#16202a';
+      ctx.font = '9px ui-monospace, monospace';
+      ctx.fillText('— — — — —', c.x+12, c.y+74);
+    }
+
+    /* 队列小格 */
+    for (let qi=0; qi<2; qi++){
+      const j = c.q[qi];
+      ctx.fillStyle = j? '#16222c' : '#0c1216';
+      rr(ctx, c.x+8+qi*62, c.y+c.h-26, 56, 18, 5); ctx.fill();
+      if (j){
+        ctx.fillStyle = KIND[j.kind].color;
+        ctx.font = '9px ui-monospace, monospace';
+        ctx.fillText(KIND[j.kind].label, c.x+13+qi*62, c.y+c.h-13);
+      }
+    }
+
+    /* 中断 */
+    if (c.stall > 0){
+      ctx.save();
+      ctx.globalAlpha = 0.5 + Math.sin(now*24)*0.4;
+      ctx.fillStyle = 'rgba(255,180,70,.10)';
+      rr(ctx, c.x, c.y, c.w, c.h, 12); ctx.fill();
+      ctx.fillStyle = '#ffb347';
+      ctx.font = '700 26px ui-monospace, monospace';
+      ctx.fillText('⚡', c.x+c.w/2-11, c.y+c.h/2+4);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /* 任务盘 */
+  ctx.fillStyle = '#0a1014';
+  rr(ctx, DECK_X-14, DECK_Y-34, 288, 476, 14); ctx.fill();
+  ctx.strokeStyle = '#1a232c'; ctx.lineWidth = 1;
+  rr(ctx, DECK_X-14, DECK_Y-34, 288, 476, 14); ctx.stroke();
+  ctx.fillStyle = '#8ea0b0';
+  ctx.font = '10px ui-monospace, monospace';
+  ctx.fillText('PENDING · ' + queueJobs().length, DECK_X-2, DECK_Y-16);
+  ctx.fillStyle = '#22303b';
+  ctx.font = '9.5px ui-monospace, monospace';
+  ctx.fillText('拖拽 → 核    1–8 → 最紧急', DECK_X-2, DECK_Y+430);
+  ctx.fillStyle = '#2a3843';
+  for (let i=0;i<10;i++){
+    const s = deckSlot(i);
+    ctx.setLineDash([4,5]);
+    ctx.strokeStyle = '#161f28';
+    rr(ctx, s.x, s.y, DECK_W, DECK_H, 10); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  /* 卡 */
+  const cards = G.jobs.filter(j=> j.state==='queue');
+  for (const j of cards){
+    const kd = KIND[j.kind];
+    const left = Math.max(0, j.dl - (G.t-j.born));
+    const urg = left < j.dl*0.3;
+    ctx.save();
+    if (G.drag && G.drag.job === j){ ctx.globalAlpha = .96; glow(ctx, kd.color, 22); }
+    ctx.fillStyle = '#0d151c';
+    rr(ctx, j.x, j.y, j.w, j.h, 10); ctx.fill();
+    ctx.strokeStyle = urg? '#ff5b6e' : '#1d2732';
+    ctx.lineWidth = urg? 1.6 : 1;
+    rr(ctx, j.x+.5, j.y+.5, j.w-1, j.h-1, 10); ctx.stroke();
+    noglow(ctx);
+
+    ctx.fillStyle = kd.color;
+    rr(ctx, j.x, j.y, 4, j.h, 3); ctx.fill();
+
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillStyle = '#7d8b99';
+    ctx.fillText('pid ' + j.pid, j.x+12, j.y+19);
+    ctx.fillStyle = kd.color;
+    ctx.font = '11px ui-monospace, monospace';
+    ctx.fillText(kd.label, j.x+12, j.y+35);
+    ctx.fillStyle = urg? '#ff5b6e' : '#55636f';
+    ctx.font = '9.5px ui-monospace, monospace';
+    ctx.fillText('DL ' + left.toFixed(1) + 's / ' + Math.round(j.mem) + 'M', j.x+12, j.y+51);
+
+    /* 手动杀：右下角的叉 */
+    if (G.mode==='run' && CH[G.ch].oom){
+      ctx.strokeStyle = 'rgba(255,120,130,.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(j.x+j.w-19, j.y+j.h-17); ctx.lineTo(j.x+j.w-9, j.y+j.h-7);
+      ctx.moveTo(j.x+j.w-9, j.y+j.h-17); ctx.lineTo(j.x+j.w-19, j.y+j.h-7);
+      ctx.stroke();
+    }
+
+    /* 截止环 */
+    const frac = left/j.dl;
+    ctx.beginPath();
+    ctx.arc(j.x+j.w-16, j.y+22, 8, -Math.PI/2, -Math.PI/2 + Math.PI*2*frac);
+    ctx.strokeStyle = urg? '#ff5b6e' : kd.color;
+    ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 粒子 */
+  for (const p of G.parts){
+    ctx.globalAlpha = clamp(p.life/p.max, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  /* 底部控制台 */
+  ctx.fillStyle = 'rgba(4,7,10,.93)';
+  ctx.fillRect(0, H-68, W, 68);
+  ctx.strokeStyle = '#131a22';
+  ctx.beginPath(); ctx.moveTo(0,H-68); ctx.lineTo(W,H-68); ctx.stroke();
+  ctx.font = '10px ui-monospace, monospace';
+  const lines = G.log.slice(0,4);
+  lines.forEach((l, i)=>{
+    ctx.globalAlpha = 1 - i*0.16;
+    ctx.fillStyle = l.msg.startsWith('[rt]')||l.msg.startsWith('[oom]')? '#ff7d8c'
+      : l.msg.startsWith('[irq]')? '#ffb347'
+      : l.msg.startsWith('[cpu]')? '#4ef0b8' : '#68788a';
+    ctx.fillText('[' + l.t.toFixed(2).padStart(6,' ') + ']  ' + l.msg, 26, H-48 + i*13);
+  });
+  ctx.globalAlpha = 1;
+
+  /* 章牌 */
+  if (G.boardT > 0 && G.mode==='run'){
+    const a = Math.min(1, G.boardT / 2.4);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(3,6,9,.93)';
+    ctx.fillRect(0,0,W,H);
+    const cfg2 = CH[G.ch];
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#4ef0b8';
+    ctx.font = '11px ui-monospace, monospace';
+    ctx.fillText(cfg2.tag, W/2, H/2 - 62);
+    ctx.fillStyle = '#e9f0f6';
+    ctx.font = '700 52px system-ui, "Microsoft YaHei", sans-serif';
+    ctx.fillText(cfg2.name, W/2, H/2 + 4);
+    ctx.fillStyle = '#9aa8b5';
+    ctx.font = '15px system-ui, "Microsoft YaHei", sans-serif';
+    ctx.fillText(cfg2.sub, W/2, H/2 + 42);
+    ctx.fillStyle = '#5d6b78';
+    ctx.font = '12px ui-monospace, monospace';
+    ctx.fillText(cfg2.note, W/2, H/2 + 76);
+    ctx.fillStyle = '#39434d';
+    ctx.fillText('信号已到 · 时钟开始', W/2, H/2 + 116);
+    ctx.textAlign = 'left';
+    ctx.globalAlpha = 1;
+  }
+
+  /* 失误闪白 */
+  if (G.flashT > 0){
+    ctx.fillStyle = 'rgba(255,70,90,' + (G.flashT*0.55) + ')';
+    ctx.fillRect(0,0,W,H);
+  }
+  ctx.restore();
+}
+
+/* ---------- 流程 ---------- */
+function rankOf(s){
+  if (s >= 4200) return {name:'GODLIKE', color:'#ffd479', line:'4200'};
+  if (s >= 3200) return {name:'INVINCIBLE', color:'#4ef0b8', line:'3200'};
+  if (s >= 2200) return {name:'SUPREME', color:'#9d8bff', line:'2200'};
+  if (s >= 1200) return {name:'SERVICEABLE', color:'#8fa0b0', line:'1200'};
+  return {name:'PANIC-ADJACENT', color:'#ff5b6e', line:'—'};
+}
+
+function resetChapter(ch){
+  G.ch = ch;
+  G.t = 0; G.chapterOver = 0;
+  G.jobs = []; G.parts = []; G.log = [];
+  G.hull = 3; G.oomT = 0; G.irqT = 3.2; G.spawnT = 0.85;
+  G.memCap = CH[ch].cap;
+  G.boardT = 3.1; G.frozen = 1.05;
+  G.drag = null; G.hover = -1;
+  buildCores();
+  G.mode = 'run';
+  hideOv();
+  auInit(); SFX.chap();
+  log('[boot] kernel 6.8 · 8 cores online');
+  log('[sched] ' + CH[ch].name + ' 开始');
+}
+function startRun(){
+  G.score = 0; G.done = 0; G.miss = 0; G.starve = 0; G.kills = 0; G.irqs = 0;
+  G.upt = 0; G.runT = 0;
+  AU.beat = 0;
+  resetChapter(0);
+}
+function nextChapter(){
+  if (G.ch >= CH.length-1) { finish(); return; }
+  resetChapter(G.ch+1);
+}
+
+function chapterEnd(){
+  const cfg = CH[G.ch];
+  const rate = Math.round(G.done / cfg.target * 100);
+  const chScore = Math.round(rate*2 + G.hull*8);
+  G.score += Math.max(0, chScore);
+  writeJSON(LS.save, {ch:G.ch, score:G.score, done:G.done, miss:G.miss, upt:Math.round(G.upt), at:Date.now()});
+  SFX.chap();
+  if (G.ch >= CH.length-1){ finish(); return; }
+  G.mode = 'clear';
+  el.endK.textContent = cfg.tag + ' CLEAR';
+  el.endTitle.innerHTML = cfg.name + ' <em>过了</em>';
+  el.endLead.textContent = '这一章完成的进程 ' + G.done + ' 个，错的截止 ' + G.miss
+    + ' 次。下一章的机器会更热、更挤。存档已经落盘，关掉页面也能从这里接着打。';
+  const r = rankOf(G.score);
+  el.endRank.textContent = r.name; el.endRank.style.color = r.color;
+  el.endRankLine.textContent = '评分线 4200 / 3200 / 2200 / 1200 · 当前 ' + Math.round(G.score);
+  el.endDone.textContent = G.done; el.endMiss.textContent = G.miss;
+  el.endUpt.textContent = Math.round(G.upt) + 's'; el.endScore.textContent = Math.round(G.score);
+  el.endRuns.innerHTML = '';
+  el.btnAgain.innerHTML = '进入 ' + CH[G.ch+1].tag + ' <small>SPACE</small>';
+  el.btnAgain.dataset.act = 'next';
+  showOv(el.ovEnd);
+  updateContinue();
+}
+
+function finish(){
+  G.mode = 'end';
+  const good = G.miss <= 4;
+  el.endK.textContent = good? 'ALL CHAPTERS CLEAR' : 'DEGRADED MODE';
+  el.endTitle.innerHTML = good? '三个波次都扛住了' : '机器还在跑，<em>只是降了级</em>';
+  el.endLead.textContent = good
+    ? '八核，三个波次，一次 OOM，一次中断风暴。你让这台机器一直有事做，也没让任何一个实时的截止时间空过去。'
+    : '你保住了机器，但代价是几个截止时间。内核不会因为这样就重启——它会降频、会缩容、会把没做完的事排在明天。';
+  const r = rankOf(G.score);
+  el.endRank.textContent = r.name; el.endRank.style.color = r.color;
+  el.endRankLine.textContent = '评分线 4200 / 3200 / 2200 / 1200 · 本局 ' + Math.round(G.score);
+  el.endDone.textContent = G.done; el.endMiss.textContent = G.miss;
+  el.endUpt.textContent = Math.round(G.upt) + 's'; el.endScore.textContent = Math.round(G.score);
+  el.btnAgain.innerHTML = '再来一局 <small>R</small>';
+  el.btnAgain.dataset.act = 'again';
+  renderRuns();
+  showOv(el.ovEnd);
+  pushRun();
+  clearSave();
+  ['cfs','ctx','rt','heat','inv','oom','irq','panic'].forEach(unlock);
+}
+function panic(){
+  G.mode = 'end';
+  G.shakeT = 0.8;
+  el.endK.textContent = 'KERNEL PANIC';
+  el.endTitle.innerHTML = '<em>Kernel Panic</em>';
+  el.endLead.textContent = '最后一次实时截止时间过去的时候，内核决定不再相信自己的状态。屏幕上剩下这一行字：'
+    + ' “not syncing: RT deadline missed”。机器没有重启键，你按下的每一个决策都还在里面。';
+  const r = rankOf(G.score);
+  el.endRank.textContent = r.name; el.endRank.style.color = r.color;
+  el.endRankLine.textContent = '评分线 1000 / 760 / 520 / 280 · 本局 ' + Math.round(G.score);
+  el.endDone.textContent = G.done; el.endMiss.textContent = G.miss;
+  el.endUpt.textContent = Math.round(G.upt) + 's'; el.endScore.textContent = Math.round(G.score);
+  el.btnAgain.innerHTML = '从头再来 <small>R</small>';
+  el.btnAgain.dataset.act = 'again';
+  renderRuns();
+  showOv(el.ovEnd);
+  pushRun();
+  clearSave();
+  unlock('panic');
+}
+
+/* ---------- 榜 / 存档 ---------- */
+function pushRun(){
+  if (DBG) return;
+  const run = {score:Math.round(G.score), done:G.done, miss:G.miss, upt:Math.round(G.upt),
+    ch:G.ch+1, at:Date.now(), diff:CFG.diff};
+  let runs = readJSON(LS.runs, []);
+  runs.push(run);
+  runs.sort((a,b)=> b.score-a.score);
+  writeJSON(LS.runs, runs.slice(0, 5));
+  const best = readJSON(LS.best, 0);
+  if (run.score > best) writeJSON(LS.best, run.score);
+}
+function renderRuns(){
+  const runs = readJSON(LS.runs, []).slice(0,5);
+  if (!runs.length){ el.endRuns.innerHTML = '<div><span>本机前五</span><span>还没有人打完</span></div>'; return; }
+  el.endRuns.innerHTML = runs.map((r,i)=>
+    '<div><span>' + (i+1) + '. ' + r.score + ' · ' + r.done + ' 件 · 漏 ' + r.miss + '</span><span>' + r.upt + 's · ' + (r.diff==='hard'?'硬核':'正常') + '</span></div>'
+  ).join('');
+}
+function clearSave(){
+  if (DBG) return;
+  try{ localStorage.removeItem(LS.save); }catch(e){}
+}
+function updateContinue(){
+  let s = null;
+  try{ s = JSON.parse(localStorage.getItem(LS.save)||'null'); }catch(e){}
+  if (s && s.ch < CH.length){
+    el.btnContinue.style.display = '';
+    el.contCh.textContent = CH[s.ch].tag + ' · ' + CH[s.ch].name;
+  } else {
+    el.btnContinue.style.display = 'none';
+  }
+  el.contCx.textContent = CODEX_ON.size + ' / ' + CODEX_ALL.length;
+}
+
+/* ---------- 菜单 ---------- */
+function pause(){
+  if (G.mode !== 'run') return;
+  G.mode = 'pause';
+  el.pauseLead.textContent = '第 ' + (G.ch+1) + ' 章 · ' + CH[G.ch].name + ' · 还有 '
+    + Math.ceil(CH[G.ch].dur - G.t) + ' 秒。核温 ' + Math.round(Math.max(...G.cores.map(c=>c.heat))) + '°。';
+  showOv(el.ovPause);
+}
+function resume(){
+  if (G.mode !== 'pause') return;
+  G.mode = 'run';
+  hideOv();
+}
+function goHome(){
+  G.mode = 'title';
+  hideOv();
+  showOv(el.ovTitle);
+  updateContinue();
+}
+function renderCodex(){
+  el.codexList.innerHTML = CODEX_ALL.map(c=>{
+    const on = CODEX_ON.has(c.id);
+    return '<div class="cx' + (on?' on':'') + '"><h5>' + (on? c.t : '？？？') + '</h5><p>'
+      + (on? c.d : '还没踩到。打完对应章节会自己亮。') + '</p></div>';
+  }).join('');
+}
+
+el.btnNew.onclick = ()=>{ auInit(); startRun(); };
+el.btnContinue.onclick = ()=>{
+  let s = null;
+  try{ s = JSON.parse(localStorage.getItem(LS.save)||'null'); }catch(e){}
+  G.score = s? s.score:0; G.done = s? s.done:0; G.miss = s? s.miss:0;
+  G.upt = s? s.upt:0; G.runT = 0; G.starve = 0; G.kills = 0; G.irqs = 0;
+  resetChapter(s? s.ch : 0);
+};
+el.btnCodex.onclick = ()=>{ renderCodex(); showOv(el.ovCodex); };
+el.btnEndCodex.onclick = ()=>{ renderCodex(); showOv(el.ovCodex); };
+el.btnSet.onclick = ()=> showOv(el.ovSet);
+el.btnPauseSet.onclick = ()=> showOv(el.ovSet);
+el.btnResume.onclick = resume;
+el.btnAbandon.onclick = ()=>{ clearSave(); goHome(); };
+el.btnCodexBack.onclick = ()=>{ if (G.mode==='end'||G.mode==='clear') showOv(el.ovEnd); else showOv(el.ovTitle); };
+el.btnSetBack.onclick = ()=>{ if (G.mode==='pause') showOv(el.ovPause); else showOv(el.ovTitle); };
+el.btnHome.onclick = goHome;
+el.btnAgain.onclick = ()=>{
+  if (el.btnAgain.dataset.act === 'next') nextChapter();
+  else if (G.mode === 'clear') nextChapter();
+  else startRun();
+};
+
+spaceContinuePrepare();
+
+/* 设置控件 */
+el.vol.value = CFG.vol; el.volV.textContent = CFG.vol;
+el.vol.oninput = ()=>{ CFG.vol = +el.vol.value; el.volV.textContent = CFG.vol; auVol(); saveCfg(); };
+function segBind(node, key, cast){
+  Array.from(node.querySelectorAll('button')).forEach(b=>{
+    b.onclick = ()=>{
+      Array.from(node.querySelectorAll('button')).forEach(x=> x.classList.toggle('on', x===b));
+      CFG[key] = cast? cast(b.dataset.v) : b.dataset.v;
+      saveCfg();
+      if (key === 'music') auMusicGate();
+      if (key === 'vol') auVol();
+    };
+  });
+  Array.from(node.querySelectorAll('button')).forEach(b=>{
+    b.classList.toggle('on', String(CFG[key]) === String(b.dataset.v));
+  });
+}
+segBind(el.segMusic, 'music', v=> +v);
+segBind(el.segDiff, 'diff', v=> v);
+segBind(el.segAid, 'aid', v=> +v);
+
+/* ---------- 空格 / 继续 ---------- */
+function spaceContinuePrepare(){}
+window.addEventListener('keydown', e=>{
+  if (e.code === 'Space' || e.key === ' '){
+    if (G.mode === 'clear') { e.preventDefault(); nextChapter(); }
+    else if (G.mode === 'title' && el.ovTitle.classList.contains('on')) { e.preventDefault(); auInit(); startRun(); }
+  }
+});
+
+/* ---------- 主循环 ---------- */
+function loop(ts){
+  const dt = Math.min(0.05, (ts - (G.last||ts))/1000);
+  G.last = ts;
+  update(dt);
+  render();
+  musicTick(G.upt);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- 探针（?dbg=1 用） ---------- */
+window.__probe = ()=>({
+  mode:G.mode, ch:G.ch, t:+G.t.toFixed(2), hull:G.hull, miss:G.miss,
+  done:G.done, score:Math.round(G.score), mem:Math.round(memUsed()), cap:G.memCap,
+  queue:queueJobs().length, busy:G.cores.filter(c=>c.job).length,
+  heat:G.cores.map(c=>Math.round(c.heat)), queueKinds:queueJobs().map(j=>j.kind),
+  oomT:+G.oomT.toFixed(2), irq:G.irqs, rate:rankOf(G.score).name, boardT:+G.boardT.toFixed(2), frozen:+G.frozen.toFixed(2), parts:G.parts.length
+});
+window.__assignAll = ()=>{
+  let n = 0;
+  for (let k=0;k<24;k++){
+    const j = urgentJob(); if (!j) break;
+    let best = null, bh = 999;
+    for (const c of G.cores){
+      if (c.stall > 0 || c.q.length >= 2) continue;
+      if (c.job == null && c.heat < bh){ best = c; bh = c.heat; }
+    }
+    if (!best){
+      for (const c of G.cores){ if (c.stall<=0 && (c.job==null || c.q.length<2) && c.heat<bh){ best=c; bh=c.heat; } }
+    }
+    if (!best) break;
+    if (assign(best.i, j)) n++;
+  }
+  return n;
+};
+window.__skip = (s)=>{ G.t += s; };
+window.__shot = function(){ var o=document.createElement('canvas'); o.width=W; o.height=H;
+  o.getContext('2d').drawImage(cv,0,0); return o.toDataURL('image/jpeg',0.62); };
+window.__errs = [];
+window.addEventListener('error', function(e){ window.__errs.push((e.message||'') + ' @' + e.lineno); });
+window.__forceEnd = function(){ chapterEnd(); };
+window.__jump = function(n){ resetChapter(n); };
+
+/* 兜底时钟：标签页切走时 rAF 会停摆，逻辑不能跟着停 */
+setInterval(function(){
+  var now = performance.now();
+  if (now - (G.last||0) > 90){
+    var dt = Math.min(0.20, (now - (G.last||now))/1000);
+    G.last = now;
+    update(dt); render();
+  }
+}, 80);
+
+/* 启动 */
+buildCores();
+updateContinue();
+renderCodex();
+showOv(el.ovTitle);
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
