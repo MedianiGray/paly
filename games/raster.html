@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>栅格化 RASTER · Pro Max</title>
+<style>
+  :root {
+    --bg: #07090c; --panel: #0d1218; --line: #1c2733; --ink: #dfe8f0; --dim: #7d8d9c;
+    --cyan: #34d6e0; --amber: #ffb02e; --red: #ff4d5e; --violet: #9b6bff; --green: #46e08a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #05070a; color: var(--ink);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 10px; }
+  #app { width: 1000px; max-width: 100%; }
+  #stage { position: relative; width: 1000px; height: 640px; max-width: 100%;
+    background: radial-gradient(120% 100% at 50% 0%, #0c141d 0%, #05080b 70%);
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.04); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .hud { position: absolute; inset: 0; pointer-events: none; padding: 12px 14px; }
+  .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .brand { font-size: 10px; letter-spacing: .22em; color: #5f7484; text-transform: uppercase; }
+  .big { font-family: "Consolas", monospace; font-size: 30px; line-height: 1.05;
+    font-weight: 700; color: #fff; letter-spacing: -.5px; }
+  .big em { font-style: normal; font-size: 10px; letter-spacing: .18em; color: #5f7484; display: block; margin-top: 3px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { font-size: 10px; letter-spacing: .1em; padding: 4px 8px; border-radius: 3px;
+    border: 1px solid #24323f; color: #9fb2c1; background: rgba(12,18,25,.8); }
+  .chip b { color: #dfe8f0; font-family: Consolas, monospace; }
+  #rushChip { border-color: #4a3a12; color: var(--amber); }
+  .meters { position: absolute; left: 14px; right: 14px; bottom: 74px; display: flex; gap: 10px; }
+  .m { flex: 1; background: rgba(9,13,18,.86); border: 1px solid #1b2530; border-radius: 5px; padding: 6px 8px; }
+  .m > span { display: block; font-size: 9px; letter-spacing: .14em; color: #62768a; margin-bottom: 4px; }
+  .bar { height: 5px; background: #131b24; border-radius: 3px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--cyan); transition: width .08s linear; }
+  #log { position: absolute; left: 14px; right: 14px; bottom: 8px; height: 60px; overflow: hidden;
+    font-family: Consolas, monospace; font-size: 10px; line-height: 1.5; color: #6f8598;
+    mask-image: linear-gradient(180deg, transparent, #000 22%); }
+  #log div { white-space: nowrap; }
+  .ov { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(4,7,10,.9); backdrop-filter: blur(3px); text-align: center; padding: 26px; z-index: 5; }
+  .ov.on { display: flex; }
+  .ov h1 { font-size: 34px; margin: 0 0 4px; letter-spacing: 2px; }
+  .ov h1 span { color: var(--cyan); }
+  .ov .sub { font-size: 11px; letter-spacing: .2em; color: #6f8496; margin-bottom: 18px; }
+  .ov p.tip { max-width: 620px; color: #93a6b6; font-size: 12.5px; line-height: 1.75; margin: 0 0 16px; }
+  .ov .btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .btn { font: inherit; font-size: 12px; letter-spacing: .1em; padding: 9px 16px; border-radius: 4px;
+    border: 1px solid #2a3a4a; color: #cfe0ea; background: #101923; cursor: pointer; }
+  .btn:hover { border-color: var(--cyan); color: #fff; }
+  .btn.pri { border-color: #1f5f68; background: #0e2a30; color: #a9f1f7; }
+  .board { margin-top: 12px; font-family: Consolas, monospace; font-size: 11px; color: #8ea2b2; text-align: left; min-width: 300px; }
+  .board div { display: flex; justify-content: space-between; gap: 20px; padding: 2px 0; border-bottom: 1px dashed #16202a; }
+  #codexGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 620px; margin-top: 6px; }
+  #codexGrid div { border: 1px solid #1b2530; border-radius: 4px; padding: 6px; font-size: 10.5px; color: #44556694; }
+  #codexGrid div.on { border-color: #2f5f68; color: #b9e7ee; background: #0b1a1e; }
+  #dbg { position: absolute; right: 12px; bottom: 78px; font-family: Consolas, monospace; font-size: 9.5px; color: #47596a; }
+</style>
+</head>
+<body>
+<div id="app">
+<div id="stage">
+  <canvas id="cv" width="1000" height="640"></canvas>
+
+  <div class="hud">
+    <div class="row">
+      <div>
+        <div class="brand">Chromium · Compositor · Pro Max</div>
+        <div class="big"><span id="cTiles">0</span><em>TILES RASTERED</em></div>
+      </div>
+      <div class="row" style="gap:8px;align-items:flex-start">
+        <div class="chips">
+          <div class="chip" id="cCh">CH · <b>Ⅰ</b></div>
+          <div class="chip" id="cGoal">DIRTY <b>0</b></div>
+          <div class="chip" id="cStut">STUTTER <b>0</b></div>
+          <div class="chip" id="rushChip">60 FPS</div>
+          <div class="chip" id="cTime">00:00</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="meters">
+    <div class="m"><span>FRAME BUDGET · 16.6 MS</span><div class="bar"><i id="bFrame"></i></div></div>
+    <div class="m"><span>DIRTY QUEUE</span><div class="bar"><i id="bDirty"></i></div></div>
+    <div class="m"><span>RASTER WORKERS</span><div class="bar"><i id="bWork"></i></div></div>
+    <div class="m"><span>GPU MEMORY</span><div class="bar"><i id="bMem"></i></div></div>
+  </div>
+
+  <div id="log"></div>
+  <div id="dbg"></div>
+
+  <div class="ov on" id="ovTitle">
+    <h1>栅格化 <span>RASTER</span></h1>
+    <div class="sub">CHROMIUM · TILE COMPOSITOR · PRO MAX</div>
+    <p class="tip">一块一千像素宽的屏，被切成 160 个瓦片。每个瓦片脏了，就得有人跑过去把它重新画一遍——画不完，这一帧就掉。<br>你是合成器：四个光栅线程归你调度，帧预算是 16.6 毫秒，一帧没刷干净就是一次掉帧，屏幕当场撕裂给你看。<br>三章：首屏、滚动、动画。最后看你是稳住 60 帧，还是让整页卡成一块死屏。</p>
+    <div class="btns">
+      <button class="btn pri" id="btnNew">开始新战役</button>
+      <button class="btn" id="btnCont">继续存档</button>
+      <button class="btn" id="btnCodex">图鉴</button>
+      <button class="btn" id="btnSet">设置</button>
+    </div>
+    <div class="board" id="titleBoard"></div>
+  </div>
+
+  <div class="ov" id="ovCodex">
+    <h1 style="font-size:24px">图鉴 · <span>十二种现象</span></h1>
+    <div class="board" id="codexBoard" style="margin-bottom:8px"></div>
+    <div id="codexGrid"></div>
+    <div class="btns" style="margin-top:16px"><button class="btn" id="btnCodexBack">返回</button></div>
+  </div>
+
+  <div class="ov" id="ovSet">
+    <h1 style="font-size:24px">设置</h1>
+    <div class="board">
+      <div><span>音量</span><b id="setVol">70</b></div>
+      <div><span>配乐</span><b id="setMusic">开</b></div>
+      <div><span>难度</span><b id="setMode">正常</b></div>
+      <div><span>瓦片坐标</span><b id="setHint">开</b></div>
+    </div>
+    <div class="btns" style="margin-top:16px">
+      <button class="btn" id="btnVol">音量 ±</button>
+      <button class="btn" id="btnMusic">配乐 开/关</button>
+      <button class="btn" id="btnMode">正常/硬核</button>
+      <button class="btn" id="btnHint">坐标 开/关</button>
+      <button class="btn pri" id="btnSetBack">返回</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovPause">
+    <h1 style="font-size:26px">暂停</h1>
+    <div class="sub" id="pauseInfo">FRAME HELD</div>
+    <div class="btns"><button class="btn pri" id="btnResume">继续</button><button class="btn" id="btnQuit">放弃本局</button></div>
+  </div>
+
+  <div class="ov" id="ovEnd">
+    <h1 id="endTitle" style="font-size:28px">章节结算</h1>
+    <div class="sub" id="endSub">CHAPTER CLEAR</div>
+    <div id="endStats" class="board"></div>
+    <div class="board" id="endBoard"></div>
+    <div class="btns" style="margin-top:16px">
+      <button class="btn pri" id="btnAgain">进入 CHAPTER Ⅱ</button>
+      <button class="btn" id="btnTitleBack">回到标题</button>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+var DBG = /[?&]dbg=1\b/.test(location.search);
+var CV = document.getElementById('cv'), ctx = CV.getContext('2d');
+var W = 1000, H = 640;
+
+var COLS = 16, ROWS = 8, TS = 56, OX = 52, OY = 62;
+var TOTAL = COLS * ROWS;
+
+var CHAPTERS = [
+  { key: 'Ⅰ', name: '首屏 FIRST PAINT', dur: 64,  rate: 2.2,  burst: 0,    workers: 4, limit: 45, gpu: 100, stall: false, bpm: 62 },
+  { key: 'Ⅱ', name: '滚动 SCROLL',      dur: 96,  rate: 4.2,  burst: 7.0,  workers: 4, limit: 75, gpu: 84,  stall: false, bpm: 84 },
+  { key: 'Ⅲ', name: '动画 ANIMATE',     dur: 116, rate: 4.0,  burst: 5.2,  workers: 3, limit: 85, gpu: 70,  stall: true,  bpm: 104 }
+];
+
+var CODEX_ALL = [
+  ['tear',     '撕裂',      '一帧没刷完，屏幕上下错位'],
+  ['jank',     '掉帧',      '累计五次掉帧'],
+  ['band',     '色带',      '同一个瓦片被反复重画三次'],
+  ['reflow',   '布局抖动',  '一整行同时变脏'],
+  ['layer',    '合成层爆炸','脏队列排到三十个'],
+  ['back',     '内存回压',  'GPU 内存过八成'],
+  ['starve',   '光栅饥饿',  '四个人全在忙，队列还有二十个'],
+  ['blocky',   '块状伪影',  '十二个瓦片同时欠着'],
+  ['blank',    '滚动白屏',  '连续三帧整片脏着'],
+  ['flicker',  '闪烁',      '光栅线程被抢占'],
+  ['over',     '过载',      '第三章掉帧'],
+  ['tint',     '偏色',      '撑过了动画这一章']
+];
+
+var G = {
+  mode: 'title', ch: 0, t: 0, tiles: 0, score: 0, stutter: 0, stutRun: 0,
+  dirty: [], grid: new Int8Array(TOTAL), repaint: new Int8Array(TOTAL),
+  workers: [], mem: 0, memMax: 100, boardT: 0, frozen: false, over: false,
+  particles: [], shakeAmt: 0, flash: 0, stallT: 0, nextDirty: 0, nextBurst: 0,
+  codex: {}, codexQueue: [], log: [], t0: 0, stutFrame: 0, hint: true
+};
+
+var SAVE_KEY = 'paly.raster.save', CODEX_KEY = 'paly.raster.codex', RUNS_KEY = 'paly.raster.runs', SET_KEY = 'paly.raster.set';
+var settings = { vol: 0.7, music: true, hard: false, hint: true };
+
+/* ---------------- audio ---------------- */
+var AC = null, master = null, musicOn = false, musicTimer = null, musicStep = 0;
+function audio() {
+  if (AC) return AC;
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = settings.vol; master.connect(AC.destination); } catch (e) { AC = null; }
+  return AC;
+}
+function tone(freq, dur, type, gain) {
+  var a = audio(); if (!a || !settings.music) return;
+  try {
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, a.currentTime);
+    g.gain.linearRampToValueAtTime(gain == null ? 0.08 : gain, a.currentTime + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
+    o.connect(g); g.connect(master); o.start(); o.stop(a.currentTime + dur + 0.02);
+  } catch (e) {}
+}
+function musicStart(ch) {
+  musicStop();
+  if (!settings.music) return;
+  var bpm = CHAPTERS[ch].bpm, iv = 1000 / (bpm / 60) / 2;
+  musicStep = 0;
+  musicTimer = setInterval(function () {
+    if (G.mode !== 'play' || G.frozen) return;
+    var s = musicStep++;
+    var scale = [174, 196, 220, 261, 293, 349, 392];
+    var n = scale[(s * 3 + ch) % scale.length];
+    if (s % 4 === 0) tone(n, 0.42, 'triangle', 0.05);
+    if (s % 4 === 2) tone(n * 1.5, 0.3, 'sine', 0.035);
+    if (ch === 2 && s % 8 === 5) tone(96, 0.5, 'square', 0.04);
+  }, iv);
+  musicOn = true;
+}
+function musicStop() { if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } musicOn = false; }
+
+/* ---------------- storage ---------------- */
+function store(k, v, isJson) {
+  try { localStorage.setItem(k, isJson ? JSON.stringify(v) : String(v)); } catch (e) {}
+}
+function read(k, dflt, isJson) {
+  try { var s = localStorage.getItem(k); return s == null ? dflt : (isJson ? JSON.parse(s) : s); } catch (e) { return dflt; }
+}
+function loadSettings() {
+  var s = read(SET_KEY, null, true);
+  if (s) { settings.vol = s.vol != null ? s.vol : 0.7; settings.music = s.music !== false; settings.hard = !!s.hard; settings.hint = s.hint !== false; }
+}
+function saveSettings() { store(SET_KEY, settings, true); }
+function loadCodex() {
+  var arr = read(CODEX_KEY, [], true);
+  if (Array.isArray(arr)) arr.forEach(function (id) { G.codex[id] = 1; });
+}
+function saveCodex() { store(CODEX_KEY, Object.keys(G.codex), true); }
+function loadRuns() { var r = read(RUNS_KEY, [], true); return Array.isArray(r) ? r : []; }
+function pushRun(run) {
+  var r = loadRuns(); r.push(run);
+  r.sort(function (a, b) { return b.score - a.score; });
+  var top = r.slice(0, 5);
+  store(RUNS_KEY, top, true);
+  return top;
+}
+function loadSave() { return read(SAVE_KEY, null, true); }
+
+/* ---------------- rank ---------------- */
+var RANKS = [
+  [900, 'GODLIKE'], [700, 'INVINCIBLE'], [450, 'SUPREME'], [250, 'SERVICEABLE'], [0, 'LAGGY']
+];
+function rankOf(score) {
+  for (var i = 0; i < RANKS.length; i++) if (score >= RANKS[i][0]) return RANKS[i][1];
+  return 'LAGGY';
+}
+
+/* ---------------- codex ---------------- */
+function unlock(id) {
+  if (G.codex[id]) return;
+  G.codex[id] = 1;
+  saveCodex();
+  for (var i = 0; i < CODEX_ALL.length; i++) if (CODEX_ALL[i][0] === id) G.codexQueue.push(CODEX_ALL[i][1]);
+  tone(660, 0.22, 'triangle', 0.06);
+  logLine('[codex] 解锁 · ' + (CODEX_ALL.filter(function (c) { return c[0] === id; })[0] || ['', id])[1], '#9b6bff');
+}
+
+/* ---------------- log & particles ---------------- */
+function logLine(txt, color) {
+  G.log.push({ t: txt, c: color || '#5f7484', at: performance.now() });
+  if (G.log.length > 40) G.log.shift();
+}
+function spawnParts(x, y, n, color) {
+  for (var i = 0; i < n; i++) {
+    var a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 190;
+    G.particles.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 420 + Math.random() * 300, c: color || '#34d6e0' });
+  }
+  if (G.particles.length > 260) G.particles.splice(0, G.particles.length - 260);
+}
+function shake(amount) { G.shakeAmt = Math.min(14, G.shakeAmt + amount); }
+
+/* ---------------- grid helpers ---------------- */
+function ti(c, r) { return r * COLS + c; }
+function tileCenter(i) { var c = i % COLS, r = (i - c) / COLS; return { x: OX + c * TS + TS / 2, y: OY + r * TS + TS / 2 }; }
+function makeDirty(i) {
+  if (G.grid[i] === 1) return false;
+  G.grid[i] = 1; G.dirty.push(i);
+  if (G.overdue) { G.overdue[i] = 0; G.assigned[i] = 0; G.dirtyAt[i] = 0; }
+  return true;
+}
+
+/* ---------------- workers ---------------- */
+function newWorker(idx) {
+  return { i: idx, x: OX + 20 + idx * 40, y: OY + ROWS * TS + 22, tx: null, ty: null, phase: 'idle', job: -1, tt: 0, cool: Math.random() * 400, stalled: 0, q: [] };
+}
+
+/* ---------------- DOM ---------------- */
+var el = {
+  cTiles: document.getElementById('cTiles'), cCh: document.getElementById('cCh'),
+  cGoal: document.getElementById('cGoal'), cStut: document.getElementById('cStut'),
+  cTime: document.getElementById('cTime'), rush: document.getElementById('rushChip'),
+  bFrame: document.getElementById('bFrame'), bDirty: document.getElementById('bDirty'),
+  bWork: document.getElementById('bWork'), bMem: document.getElementById('bMem'),
+  log: document.getElementById('log'), dbg: document.getElementById('dbg')
+};
+var ovTitle = document.getElementById('ovTitle'), ovCodex = document.getElementById('ovCodex'),
+    ovSet = document.getElementById('ovSet'), ovPause = document.getElementById('ovPause'), ovEnd = document.getElementById('ovEnd');
+
+/* ---------------- chapter control ---------------- */
+function startChapter(n) {
+  G.ch = Math.max(0, Math.min(2, n));
+  var C = CHAPTERS[G.ch];
+  G.t = 0; G.tiles = 0; G.score = 0; G.stutter = 0; G.stutRun = 0;
+  G.dirty = []; G.grid = new Int8Array(TOTAL); G.repaint = new Int8Array(TOTAL);
+  G.dirtyAt = new Float32Array(TOTAL);
+  G.mem = 55; G.memMax = C.gpu;
+  G.workers = []; for (var i = 0; i < C.workers; i++) G.workers.push(newWorker(i));
+  G.overdue = new Int8Array(TOTAL);
+  G.assigned = new Int8Array(TOTAL);
+  G.nextDirty = G.t + 1000 / C.rate;
+  G.nextBurst = G.t + (C.burst > 0 ? C.burst * 1000 : 1e9);
+  G.stallT = 4000; G.over = false;
+  G.boardT = 3000; G.frozen = true; G.particles = []; G.shakeAmt = 0; G.flash = 0;
+  G.log = []; G.combo = 0;
+  G.mode = 'play';
+  ovTitle.classList.remove('on'); ovEnd.classList.remove('on'); ovPause.classList.remove('on');
+  logLine('[compositor] chapter ' + G.ch + ' "' + C.name + '" · ' + C.dur + 's · ' + C.workers + ' workers', '#34d6e0');
+  musicStart(G.ch);
+}
+
+function chapterEnd(clear) {
+  if (G.mode !== 'play') return;
+  G.mode = 'end'; G.frozen = false; musicStop();
+  var rank = rankOf(G.score * (G.ch === 0 ? 1.25 : G.ch === 1 ? 0.85 : 0.75));
+  var head, sub;
+  if (!clear) { head = '整页卡成一块死屏'; sub = 'HUNG · 掉帧超限 · ' + rank; }
+  else if (G.stutter === 0) { head = '一帧没掉'; sub = 'CLEAR · 60 FPS · ' + rank; }
+  else if (G.stutter <= 10) { head = '机器还在跑，只是掉了几帧'; sub = 'CLEAR · 稳定 · ' + rank; }
+  else { head = '撑过去了，屏幕还在抖'; sub = 'CLEAR · 勉强 · ' + rank; }
+
+  var C = CHAPTERS[G.ch];
+  var stats = [
+    ['刷净瓦片', G.tiles], ['得分', G.score], ['掉帧', G.stutter],
+    ['评级', rank], ['章节', C.key + ' ' + C.name]
+  ];
+  document.getElementById('endTitle').textContent = head;
+  document.getElementById('endSub').textContent = sub;
+  document.getElementById('endStats').innerHTML = stats.map(function (s) {
+    return '<div><span>' + s[0] + '</span><b>' + s[1] + '</b></div>';
+  }).join('');
+
+  if (clear) store(SAVE_KEY, { ch: G.ch + 1, score: G.score, tiles: G.tiles }, true);
+  else { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+
+  var top = pushRun({ score: G.score, tiles: G.tiles, ch: G.ch, st: G.stutter, at: Date.now() });
+  document.getElementById('endBoard').innerHTML = top.length
+    ? '<div style="letter-spacing:.2em;color:#5f7484;margin-bottom:4px">本机前五</div>' + top.map(function (r, i) {
+        return '<div><span>' + (i + 1) + '. ' + rankOf(r.score) + ' · CH' + (r.ch + 1) + '</span><b>' + r.score + '</b></div>';
+      }).join('')
+    : '';
+
+  var btn = document.getElementById('btnAgain');
+  if (clear && G.ch < 2) btn.textContent = '进入 CHAPTER ' + CHAPTERS[G.ch + 1].key;
+  else if (clear) btn.textContent = '再来一局';
+  else btn.textContent = '重打这一章';
+  G.endClear = clear;
+  if (clear && G.ch === 2) unlock('tint');
+  ovEnd.classList.add('on');
+}
+
+/* ---------------- play ---------------- */
+function dispatch(i) {
+  if (G.grid[i] !== 1) return;
+  var best = null, bd = 1e9;
+  for (var k = 0; k < G.workers.length; k++) {
+    var w = G.workers[k];
+    if (w.stalled > 0 || w.q.length >= 4) continue;
+    var d = Math.abs(w.x - tileCenter(i).x) + Math.abs(w.y - tileCenter(i).y);
+    if (d < bd) { bd = d; best = w; }
+  }
+  if (!best) { if (G.dirty.length > 18) unlock('starve'); return; }
+  best.q.push(i);
+  if (G.assigned) G.assigned[i] = 1;
+  if (best.phase === 'idle') {
+    var c0 = tileCenter(i);
+    best.job = best.q.shift(); best.tx = c0.x; best.ty = c0.y; best.phase = 'move';
+  }
+}
+
+function update(dt) {
+  if (G.mode !== 'play') { tickParticles(dt); return; }
+  if (G.frozen) {
+    G.boardT -= dt;
+    if (G.boardT <= 0) { G.frozen = false; logLine('[frame] budget 16.6ms · go'); }
+    tickParticles(dt);
+    return;
+  }
+  var C = CHAPTERS[G.ch];
+  G.t += dt;
+
+  var guard = 0;
+  while (G.t >= G.nextDirty && guard++ < 3) {
+    var pick = (Math.random() * TOTAL) | 0;
+    makeDirty(pick);
+    G.nextDirty = G.t + 1000 / (C.rate * (settings.hard ? 1.2 : 1));
+  }
+  if (C.burst > 0 && G.t >= G.nextBurst) {
+    if (G.ch === 1) {
+      var row = (Math.random() * ROWS) | 0;
+      for (var c1 = 0; c1 < COLS; c1++) makeDirty(ti(c1, row));
+      logLine('[scroll] row ' + row + ' dirty · 16 tiles', '#ffb02e');
+      unlock('reflow');
+    } else {
+      var bc = (Math.random() * (COLS - 2)) | 0, br = (Math.random() * (ROWS - 2)) | 0;
+      for (var dr = 0; dr < 3; dr++) for (var dc = 0; dc < 3; dc++) makeDirty(ti(bc + dc, br + dr));
+      logLine('[anim] 3x3 rect dirty at ' + bc + ',' + br, '#9b6bff');
+    }
+    G.nextBurst = G.t + C.burst * 1000;
+  }
+
+  for (var k = 0; k < G.workers.length; k++) {
+    var w = G.workers[k];
+    if (w.stalled > 0) { w.stalled -= dt; if (w.stalled <= 0) { w.stalled = 0; logLine('[gpu] worker ' + w.i + ' back', '#46e08a'); } continue; }
+    if (w.phase === 'idle' && w.q.length) {
+      while (w.q.length) {
+        var njob = w.q.shift();
+        if (G.grid[njob] === 1) { var c2 = tileCenter(njob); w.job = njob; w.tx = c2.x; w.ty = c2.y; w.phase = 'move'; break; }
+      }
+      if (w.phase === 'idle') continue;
+    }
+    if (w.phase === 'move') {
+  var sp = 1500 * (G.mem / Math.max(1, G.memMax) > 0.8 ? 0.78 : 1) * (settings.hard ? 0.94 : 1);
+      var dx = w.tx - w.x, dy = w.ty - w.y, dist = Math.sqrt(dx * dx + dy * dy);
+      var step = sp * dt / 1000;
+      if (dist <= step) { w.x = w.tx; w.y = w.ty; w.phase = 'draw'; w.tt = 0; }
+      else { w.x += dx / dist * step; w.y += dy / dist * step; }
+    } else if (w.phase === 'draw') {
+      w.tt += dt;
+      var need = 110 * (settings.hard ? 1.06 : 1);
+      if (w.tt >= need) {
+        var job = w.job;
+        w.phase = 'idle'; w.job = -1; w.tt = 0;
+        if (job >= 0 && G.grid[job] === 1) {
+          G.grid[job] = 0;
+          var di = G.dirty.indexOf(job);
+          if (di >= 0) G.dirty.splice(di, 1);
+          G.tiles++; G.score += 9; G.mem = Math.min(G.memMax, G.mem + 3);
+          G.combo++;
+          if (G.combo % 25 === 0) G.score += 15;
+          G.repaint[job]++;
+          if (G.repaint[job] >= 3) unlock('band');
+          spawnParts(w.x, w.y, 4, '#34d6e0');
+          if (G.tiles % 50 === 0) tone(520, 0.12, 'sine', 0.05);
+        }
+      }
+    }
+  }
+
+  if (C.stall) {
+    G.stallT -= dt;
+    if (G.stallT <= 0) {
+      var alive = G.workers.filter(function (x) { return x.stalled <= 0; });
+      if (alive.length > 1) {
+        var victim = alive[(Math.random() * alive.length) | 0];
+        victim.stalled = 1300;
+        unlock('flicker'); logLine('[gpu] worker ' + victim.i + ' preempted 1.3s', '#ff4d5e');
+        tone(120, 0.5, 'square', 0.05); shake(2);
+      }
+      G.stallT = 5000 + Math.random() * 2200;
+    }
+  }
+
+  G.mem = Math.max(0, G.mem - 6 * dt / 1000);
+  if (G.mem / G.memMax > 0.8) unlock('back');
+
+  var stale = 0;
+  for (var j = 0; j < G.dirty.length; j++) {
+    var idx = G.dirty[j];
+    G.dirtyAt[idx] += dt;
+    if (G.dirtyAt[idx] > 2400 && !G.assigned[idx] && !G.overdue[idx]) { G.overdue[idx] = 1; stale++; }
+  }
+  if (stale > 0) {
+    G.stutter += stale; G.stutRun++;
+    G.flash = 1; shake(2 + Math.min(6, stale));
+    unlock('tear');
+    if (G.stutter >= 5) unlock('jank');
+    if (G.dirty.length > 30) unlock('layer');
+    if (G.dirty.length > 12) unlock('blocky');
+    if (G.ch === 1 && G.stutRun >= 3) unlock('blank');
+    if (G.ch === 2) unlock('over');
+    G.mem = Math.max(0, G.mem - 2);
+  } else { G.stutRun = 0; }
+
+  if (G.stutter > C.limit) { logLine('[panic] stutter limit exceeded · HUNG', '#ff4d5e'); chapterEnd(false); return; }
+  if (G.t / 1000 >= C.dur) { logLine('[clear] chapter survived', '#46e08a'); chapterEnd(true); return; }
+
+  tickParticles(dt);
+  if (G.shakeAmt > 0) G.shakeAmt *= 0.86;
+  if (G.flash > 0) G.flash -= dt / 260;
+}
+
+function tickParticles(dt) {
+  for (var i = G.particles.length - 1; i >= 0; i--) {
+    var p = G.particles[i];
+    p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000;
+    p.vx *= 0.97; p.vy *= 0.97; p.life -= dt;
+    if (p.life <= 0) G.particles.splice(i, 1);
+  }
+}
+
+/* ---------------- render ---------------- */
+function draw(now) {
+  var C = CHAPTERS[G.ch];
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+  var sh = G.shakeAmt;
+  if (sh > 0.4) ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+
+  ctx.fillStyle = '#070d13';
+  ctx.fillRect(OX - 6, OY - 6, COLS * TS + 12, ROWS * TS + 12);
+  ctx.strokeStyle = '#16222e'; ctx.lineWidth = 1;
+  ctx.strokeRect(OX - 6.5, OY - 6.5, COLS * TS + 12, ROWS * TS + 12);
+
+  var tnow = performance.now();
+  for (var r = 0; r < ROWS; r++) {
+    for (var c = 0; c < COLS; c++) {
+      var i = ti(c, r), x = OX + c * TS, y = OY + r * TS;
+      if (G.grid[i] === 1) {
+        var heat = Math.min(1, (G.dirtyAt[i] || 0) / 600);
+        ctx.fillStyle = 'rgba(' + Math.round(60 + heat * 150) + ',' + Math.round(26 + heat * 12) + ',' + Math.round(34 + heat * 8) + ',0.92)';
+        ctx.fillRect(x + 1, y + 1, TS - 2, TS - 2);
+        ctx.strokeStyle = 'rgba(255,77,94,' + (0.35 + heat * 0.6) + ')';
+        ctx.lineWidth = 1; ctx.beginPath();
+        for (var l = 0; l < 3; l++) { ctx.moveTo(x + 8 + l * 16, y + TS - 6); ctx.lineTo(x + 16 + l * 16, y + 6); }
+        ctx.stroke();
+        if (G.hint) { ctx.fillStyle = 'rgba(255,190,200,.72)'; ctx.font = '9px Consolas'; ctx.fillText(c + ',' + r, x + 5, y + 13); }
+      } else {
+        var seed = i * 7 + 3;
+        ctx.fillStyle = 'rgba(13,22,31,1)';
+        ctx.fillRect(x + 1, y + 1, TS - 2, TS - 2);
+        ctx.fillStyle = 'hsl(' + (196 + (seed % 39)) + ',34%,' + (17 + (seed % 7)) + '%)';
+        ctx.fillRect(x + 5, y + 8, TS - 10, 9);
+        var w2 = Math.round((TS - 10) * (0.28 + (seed % 5) / 9));
+        var w3 = Math.round((TS - 10) * (0.2 + (seed % 4) / 11));
+        ctx.fillStyle = 'hsl(' + (24 + (seed % 29)) + ',46%,' + (24 + (seed % 8)) + '%)';
+        ctx.fillRect(x + 5, y + 22, Math.max(8, w2), 5);
+        ctx.fillStyle = 'hsl(' + (172 + (seed % 51)) + ',40%,' + (20 + (seed % 6)) + '%)';
+        ctx.fillRect(x + 5, y + 34, Math.max(6, w3), 4);
+        if (G.repaint[i]) {
+          ctx.fillStyle = 'rgba(52,214,224,0.10)';
+          ctx.fillRect(x + 1, y + 1, TS - 2, TS - 2);
+        }
+        ctx.fillStyle = 'rgba(46,70,88,' + (0.18 + 0.1 * Math.sin(tnow / 900 + (i % 7))) + ')';
+        ctx.fillRect(x + 1, y + 1, TS - 2, 2);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,.045)';
+      ctx.strokeRect(x + 0.5, y + 0.5, TS - 1, TS - 1);
+    }
+  }
+
+  for (var k = 0; k < G.workers.length; k++) {
+    var w = G.workers[k];
+    var col = w.stalled > 0 ? '#ff4d5e' : (w.phase === 'idle' ? '#34d6e0' : (w.phase === 'draw' ? '#ffb02e' : '#9b6bff'));
+    ctx.beginPath(); ctx.arc(w.x, w.y, 9, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(8,14,20,.92)'; ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+    if (w.phase === 'draw') {
+      ctx.beginPath(); ctx.arc(w.x, w.y, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, w.tt / 132));
+      ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+    if (w.phase === 'move' && w.tx != null) {
+      ctx.beginPath(); ctx.moveTo(w.x, w.y); ctx.lineTo(w.tx, w.ty);
+      ctx.strokeStyle = 'rgba(155,107,255,.32)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.fillStyle = col; ctx.font = '9px Consolas'; ctx.fillText(String(w.i + 1), w.x - 3, w.y + 3);
+  }
+
+  for (var p = 0; p < G.particles.length; p++) {
+    var pp = G.particles[p];
+    ctx.globalAlpha = Math.max(0, pp.life / 700);
+    ctx.fillStyle = pp.c;
+    ctx.fillRect(pp.x - 1.5, pp.y - 1.5, 3, 3);
+  }
+  ctx.globalAlpha = 1;
+
+  if (G.flash > 0) { ctx.fillStyle = 'rgba(255,77,94,' + (G.flash * 0.16) + ')'; ctx.fillRect(0, 0, W, H); }
+
+  if (G.frozen && G.mode === 'play') {
+    ctx.fillStyle = 'rgba(4,7,10,.84)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#dfe8f0'; ctx.font = '700 40px Consolas';
+    ctx.fillText('CHAPTER ' + C.key, W / 2, H / 2 - 14);
+    ctx.fillStyle = '#34d6e0'; ctx.font = '13px Consolas';
+    ctx.fillText(C.name + ' · ' + C.dur + 's · ' + C.workers + ' WORKERS', W / 2, H / 2 + 18);
+    ctx.fillStyle = '#5f7484'; ctx.font = '11px Consolas';
+    ctx.fillText('点脏瓦片，派人去刷 · 帧预算 16.6ms', W / 2, H / 2 + 42);
+    ctx.textAlign = 'left';
+  }
+  ctx.restore();
+}
+
+/* ---------------- HUD ---------------- */
+var hudTick = 0;
+function syncHud() {
+  var C = CHAPTERS[G.ch];
+  hudTick++;
+  if (hudTick % 4 === 0) {
+    el.cTiles.textContent = G.tiles;
+    el.cCh.innerHTML = 'CH · <b>' + C.key + '</b>';
+    el.cGoal.innerHTML = 'DIRTY <b>' + G.dirty.length + '</b>';
+    el.cStut.innerHTML = 'STUTTER <b>' + G.stutter + '/' + C.limit + '</b>';
+    el.cTime.textContent = '00:' + String(Math.max(0, Math.floor(G.t / 1000))).padStart(2, '0');
+    var busy = G.workers.filter(function (w) { return w.phase !== 'idle'; }).length;
+    el.bFrame.style.width = Math.min(100, (G.dirty.length / 20) * 100) + '%';
+    el.bFrame.style.background = G.dirty.length > 6 ? '#ff4d5e' : '#34d6e0';
+    el.bDirty.style.width = Math.min(100, G.dirty.length / TOTAL * 300) + '%';
+    el.bWork.style.width = (busy / G.workers.length * 100) + '%';
+    el.bMem.style.width = Math.min(100, G.mem / G.memMax * 100) + '%';
+    el.bMem.style.background = G.mem / G.memMax > 0.8 ? '#ffb02e' : '#46e08a';
+    el.rush.textContent = G.stutter === 0 ? '60 FPS' : (G.stutter <= 8 ? 'FRAME DROP' : 'TRAILING');
+    el.rush.style.borderColor = G.stutter === 0 ? '#1f5f68' : '#5a2a30';
+    el.rush.style.color = G.stutter === 0 ? '#46e08a' : '#ff4d5e';
+  }
+  el.log.innerHTML = G.log.slice(-4).map(function (l) {
+    return '<div style="color:' + l.c + '">' + l.t + '</div>';
+  }).join('');
+  if (DBG) el.dbg.textContent = 'dirty ' + G.dirty.length + ' · st ' + G.stutter + ' · mem ' + G.mem.toFixed(0) + '/' + G.memMax + ' · frozen ' + (G.frozen ? 1 : 0);
+}
+
+/* ---------------- loop ---------------- */
+var last = performance.now();
+function frame(now) {
+  var dt = Math.min(0.2, (now - last) / 1000); last = now;
+  if (G.mode === 'play') update(dt * 1000); else tickParticles(dt * 1000);
+  draw(now); syncHud();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+setInterval(function () {
+  var now = performance.now(), dt = Math.min(0.2, (now - last) / 1000);
+  if (dt > 0.09) {
+    last = now;
+    if (G.mode === 'play') update(dt * 1000); else tickParticles(dt * 1000);
+    draw(now); syncHud();
+  }
+}, 80);
+
+/* ---------------- input ---------------- */
+function toTile(ev) {
+  var rect = CV.getBoundingClientRect();
+  var px = (ev.clientX - rect.left) * (W / rect.width);
+  var py = (ev.clientY - rect.top) * (H / rect.height);
+  var c = Math.floor((px - OX) / TS), r = Math.floor((py - OY) / TS);
+  if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return -1;
+  return ti(c, r);
+}
+var painting = false, lastTileHit = -1;
+CV.addEventListener('pointerdown', function (ev) {
+  audio(); if (G.mode !== 'play' || G.frozen) return;
+  painting = true; var i = toTile(ev);
+  if (i >= 0) { dispatch(i); lastTileHit = i; }
+});
+CV.addEventListener('pointermove', function (ev) {
+  if (!painting || G.mode !== 'play' || G.frozen) return;
+  var i = toTile(ev);
+  if (i >= 0 && i !== lastTileHit) { dispatch(i); lastTileHit = i; }
+});
+CV.addEventListener('pointerup', function () { painting = false; lastTileHit = -1; });
+CV.addEventListener('pointercancel', function () { painting = false; lastTileHit = -1; });
+window.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') {
+    if (G.mode === 'play' && !G.frozen) { ovPause.classList.add('on'); G.mode = 'pause'; }
+    else if (G.mode === 'pause') { ovPause.classList.remove('on'); G.mode = 'play'; }
+  }
+  if (ev.code === 'Space' && G.mode === 'title') startChapter(0);
+});
+
+/* ---------------- panels ---------------- */
+function renderTitleBoard() {
+  var runs = loadRuns(), s = loadSave();
+  var html = '';
+  if (s) html += '<div><span>继续存档 · CH' + (Number(s.ch) + 1) + '</span><b>' + (s.score || 0) + '</b></div>';
+  if (runs.length) {
+    html += '<div style="letter-spacing:.2em;color:#5f7484;margin-top:8px">本机前五</div>';
+    runs.forEach(function (r, i) { html += '<div><span>' + (i + 1) + '. ' + rankOf(r.score) + ' · CH' + (r.ch + 1) + '</span><b>' + r.score + '</b></div>'; });
+  } else html += '<div><span>还没有一局记录</span><b>—</b></div>';
+  var got = Object.keys(G.codex).length;
+  html += '<div><span>图鉴</span><b>' + got + ' / 12</b></div>';
+  document.getElementById('titleBoard').innerHTML = html;
+}
+function renderCodex() {
+  var got = Object.keys(G.codex).length;
+  document.getElementById('codexBoard').innerHTML = '<div><span>已解锁</span><b>' + got + ' / 12</b></div>';
+  document.getElementById('codexGrid').innerHTML = CODEX_ALL.map(function (c) {
+    return G.codex[c[0]] ? '<div class="on"><b>' + c[1] + '</b><br>' + c[2] + '</div>' : '<div><b>？？</b><br>还没见着</div>';
+  }).join('');
+}
+function renderSet() {
+  document.getElementById('setVol').textContent = Math.round(settings.vol * 100);
+  document.getElementById('setMusic').textContent = settings.music ? '开' : '关';
+  document.getElementById('setMode').textContent = settings.hard ? '硬核' : '正常';
+  document.getElementById('setHint').textContent = settings.hint ? '开' : '关';
+  G.hint = settings.hint;
+}
+
+document.getElementById('btnNew').addEventListener('click', function () {
+  audio(); startChapter(0);
+});
+document.getElementById('btnCont').addEventListener('click', function () {
+  audio();
+  var s = loadSave();
+  startChapter(s && s.ch != null ? Number(s.ch) : 0);
+});
+document.getElementById('btnCodex').addEventListener('click', function () { renderCodex(); ovCodex.classList.add('on'); });
+document.getElementById('btnCodexBack').addEventListener('click', function () { ovCodex.classList.remove('on'); });
+document.getElementById('btnSet').addEventListener('click', function () { renderSet(); ovSet.classList.add('on'); });
+document.getElementById('btnSetBack').addEventListener('click', function () { saveSettings(); ovSet.classList.remove('on'); renderTitleBoard(); });
+document.getElementById('btnVol').addEventListener('click', function () {
+  settings.vol = settings.vol >= 0.95 ? 0.15 : Math.min(1, settings.vol + 0.2);
+  if (master) master.gain.value = settings.vol; renderSet(); tone(440, 0.14, 'sine', 0.06);
+});
+document.getElementById('btnMusic').addEventListener('click', function () {
+  settings.music = !settings.music; renderSet();
+  if (settings.music) { audio(); if (G.mode === 'play' && !G.frozen) musicStart(G.ch); } else musicStop();
+});
+document.getElementById('btnMode').addEventListener('click', function () { settings.hard = !settings.hard; renderSet(); });
+document.getElementById('btnHint').addEventListener('click', function () { settings.hint = !settings.hint; renderSet(); });
+
+document.getElementById('btnResume').addEventListener('click', function () {
+  ovPause.classList.remove('on'); G.mode = 'play';
+});
+document.getElementById('btnQuit').addEventListener('click', function () {
+  ovPause.classList.remove('on'); G.mode = 'title'; musicStop(); ovTitle.classList.add('on'); renderTitleBoard();
+});
+document.getElementById('btnAgain').addEventListener('click', function () {
+  audio();
+  if (G.endClear && G.ch < 2) startChapter(G.ch + 1);
+  else if (G.endClear) startChapter(0);
+  else startChapter(G.ch);
+});
+document.getElementById('btnTitleBack').addEventListener('click', function () {
+  ovEnd.classList.remove('on'); ovTitle.classList.add('on'); G.mode = 'title';
+  musicStop(); renderTitleBoard();
+});
+
+/* ---------------- boot ---------------- */
+loadSettings(); loadCodex();
+G.hint = settings.hint;
+if (master) master.gain.value = settings.vol;
+renderTitleBoard();
+G.mode = 'title';
+
+/* ---------------- debug hooks ---------------- */
+window.__errs = [];
+window.onerror = function (m) { try { window.__errs.push(String(m)); } catch (e) {} };
+window.__probe = function () {
+  return {
+    mode: G.mode, ch: G.ch, t: G.t, tiles: G.tiles, score: G.score,
+    stutter: G.stutter, dirty: G.dirty.length, mem: G.mem, memMax: G.memMax,
+    boardT: G.boardT, frozen: G.frozen, parts: G.particles.length,
+    busy: G.workers.filter(function (w) { return w.phase !== 'idle'; }).length,
+    workers: G.workers.map(function (w) { return [w.phase, w.stalled]; }),
+    errs: window.__errs.length
+  };
+};
+window.__assignAll = function () {
+  var n = 0;
+  for (var i = 0; i < G.dirty.length && n < 40; i++) { dispatch(G.dirty[i]); n++; }
+  return n;
+};
+window.__skip = function (s) { G.frozen = false; G.boardT = 0; G.t += s * 1000; return G.t; };
+window.__jump = function (n) { startChapter(n); G.frozen = false; G.boardT = 0; return G.ch; };
+window.__forceEnd = function (c) { chapterEnd(c !== false); return G.mode; };
+window.__shot = function () { try { return CV.toDataURL('image/jpeg', 0.62); } catch (e) { return 'ERR ' + e.message; } };
+window.__bot = null;
+
+</script>
+</body>
+</html>
