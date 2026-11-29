@@ -45,6 +45,9 @@
   .chip.warn b{color:var(--accent-2)}
   .chip.bad{border-color:#4a2027;color:var(--bad)}
   .chip.bad b{color:var(--bad)}
+  .chip.hot{border-color:rgba(255,179,71,.65);color:var(--accent-2);background:#1d1710;animation:hotPulse .9s ease-in-out infinite alternate}
+  .chip.hot b{color:var(--accent-2)}
+  @keyframes hotPulse{from{box-shadow:0 0 0 0 rgba(255,179,71,0)}to{box-shadow:0 0 12px 0 rgba(255,179,71,.35)}}
   .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
   .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
 
@@ -136,13 +139,14 @@
   </header>
 
   <h1>投屏延迟 <em>· scrcpy</em></h1>
-  <p class="goal"><b>目标</b>你是投屏客户端，每来一帧要决定 <b>收</b> 还是 <b>丢</b>。规则三句：① 正常态下，当前延迟加这一帧的耗时超过 <b>100ms</b>，就只能丢；② 一旦开始丢，后面的增量帧（P 帧）要连续丢到关键帧为止——丢一半停手，画面照样花；③ 关键帧（I 帧）永远收，收下就重新同步、延迟清零。判断错一次记一次失误，每帧 1.5 秒不决定也算错，失误满六次结束。</p>
+  <p class="goal"><b>目标</b>你是投屏客户端，每来一帧要决定 <b>收</b> 还是 <b>丢</b>。规则三句：① 正常态下，当前延迟加这一帧的耗时超过 <b>100ms</b>，就只能丢；② 一旦开始丢，后面的增量帧（P 帧）要连续丢到关键帧为止——丢一半停手，画面照样花；③ 关键帧（I 帧）永远收，收下就重新同步、延迟清零。判断错一次记一次失误，每帧 1.5 秒不决定也算错，失误满六次结束。最后 <b>十五秒收紧</b>：每帧 1.5 秒压到 1.1 秒。</p>
 
   <div class="bar">
     <span class="chip ok">得分<b id="hScore">0</b></span>
     <span class="chip">收下<b id="hTake">0</b>帧</span>
     <span class="chip">丢掉<b id="hDrop">0</b>帧</span>
     <span class="chip bad">失误<b id="hMiss">0</b></span>
+    <span class="chip" id="rushChip">每帧<b id="hWin">1.5</b>秒</span>
   </div>
   <div class="timebar"><i id="timeFill"></i></div>
 
@@ -203,6 +207,8 @@
   var BUDGET = 100;
   var WINDOW = 1500;
   var START_LAT = 40;
+  /* 尾段收紧：最后十五秒每帧的判定窗压到七成，1.5 秒变 1.05 秒 */
+  var RUSH_AT = 15000, RUSH_WIN = 0.7, rushOn = false;
 
   var BEST_KEY = 'paly.scrcpy.best';
   var RUNS_KEY = 'paly.scrcpy.runs';
@@ -223,6 +229,7 @@
       ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
   var hScore = document.getElementById('hScore'), hTake = document.getElementById('hTake'),
       hDrop = document.getElementById('hDrop'), hMiss = document.getElementById('hMiss');
+  var rushChip = document.getElementById('rushChip'), hWin = document.getElementById('hWin'), tickTimer = null;
   var runsEl = document.getElementById('runs'), soundBtn = document.getElementById('soundBtn');
 
   var state = 'idle';
@@ -358,6 +365,16 @@
     if (n >= 100) return 'STRONG';
     if (n >= 70) return 'SOLID';
     return 'WARMUP';
+  }
+  /* 差一点：结束屏直接写"距下一档还差几分" */
+  function gapLine(n) {
+    var t = [['GODLIKE', 160], ['INVINCIBLE', 130], ['STRONG', 100], ['SOLID', 70]];
+    for (var i = 0; i < t.length; i++) if (n < t[i][1]) return '距 ' + t[i][0] + ' 还差 ' + (t[i][1] - n) + ' 分';
+    return '已经站在最高档';
+  }
+  function winNow() {
+    if (state !== 'running') return WINDOW;
+    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(WINDOW * RUSH_WIN) : WINDOW;
   }
 
   /* ---------- 帧生成 ---------- */
@@ -495,20 +512,40 @@
   });
 
   /* ---------- 循环 ---------- */
+  function enterRush() {
+    rushOn = true;
+    rushChip.className = 'chip hot';
+    hWin.textContent = (winNow() / 1000).toFixed(1);
+    tone(760, 0.16, 'square', 0.07);
+    setTimeout(function () { tone(980, 0.14, 'square', 0.05); }, 160);
+  }
+
   function loop(ts) {
     if (state !== 'running') return;
     var el = ts - t0;
     var p = Math.min(1, el / DURATION);
     timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
     if (el >= DURATION) { endGame(true); return; }
-    var left = 1 - (ts - tq) / WINDOW;
+    if (!rushOn && el > DURATION - RUSH_AT) enterRush();
+    var left = 1 - (ts - tq) / winNow();
     if (left <= 0) timeUp();
     raf = requestAnimationFrame(loop);
+  }
+
+  /* 兜底：切走标签页时 rAF 会被停掉，半秒一跳的定时器把时间到判掉 */
+  function guardTick() {
+    if (state !== 'running') return;
+    var el = performance.now() - t0;
+    timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
+    if (!rushOn && el > DURATION - RUSH_AT) enterRush();
+    if (el >= DURATION) endGame(true);
   }
 
   function startGame() {
     state = 'running';
     lat = START_LAT; skipping = false;
+    rushOn = false;
+    rushChip.className = 'chip'; hWin.textContent = '1.5';
     score = 0; taken = 0; dropped = 0; miss = 0; streak = 0; bestStreak = 0; q = 0; lock = false;
     hScore.textContent = '0'; hTake.textContent = '0'; hDrop.textContent = '0'; hMiss.textContent = '0';
     overlay.classList.add('hide');
@@ -519,12 +556,15 @@
     sfxStart();
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = setInterval(guardTick, 500);
   }
 
   function endGame(timeUpFlag) {
     if (state !== 'running') return;
     state = 'over';
     lock = true;
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     var rank = rankOf(score);
     var isBest = saveBest();
@@ -535,7 +575,7 @@
     ovNums.textContent = '得分 ' + score + ' 分 · 收 ' + taken + ' 帧 · 丢 ' + dropped + ' 帧 · 失误 ' + miss + ' · 最长连对 ' + bestStreak;
     ovK.textContent = timeUpFlag ? 'SCRCPY · 60 秒到' : 'SCRCPY · 失误满六次';
     ovH.textContent = timeUpFlag ? '时间到' : '画面跟不上了';
-    ovP.textContent = '评级看总分：160 分是分界线。判断对一次 +2，每连对五次再加 +3。';
+    ovP.innerHTML = '评级看总分：160 分是分界线。判断对一次 +2，每连对五次再加 +3；最后十五秒每帧从 1.5 秒压到 1.1 秒。<b style="color:#ffb347">' + gapLine(score) + '</b>。';
     startBtn.textContent = '再来一局';
     overlay.classList.remove('hide');
     sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
@@ -558,6 +598,7 @@
         type: fr ? fr.type : '', enc: fr ? fr.enc : 0, net: fr ? fr.net : 0, dec: fr ? fr.dec : 0,
         cost: fr ? fr.cost : 0, expect: fr ? fr.expect : '',
         score: score, taken: taken, dropped: dropped, miss: miss, streak: streak, q: q,
+        win: winNow(),
         elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
       };
     };
