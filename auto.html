@@ -59,7 +59,8 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
 跑通的定义不是“没报错”：脚本必须真的把这一局打完，结束屏上出现评级、本机榜里多出一条记录，才算这一项的行为证据入库。<br>
 脚本做的事只有一件——读屏上看得见的东西（格子、编号、时间戳、探针公开的只读字段），然后点那个人会点的按钮。它不改任何内部状态，不跳过动画，不调结束函数。<br>
 局限写在明处：脚本的手是机器速度，所以拿到的评级不代表人能做到。这些项证明的是“打完一屏，评级和本机榜真的会动”，不是“人也能拿到这个评级”。单跑一项约一分钟，全部跑约六分钟（三路并发）。<br>
-还有一处验收工具自己的坑，也写在明处：三路并发时，离屏 iframe 的 <code>requestAnimationFrame</code> 会被浏览器降频，游戏里的 60 秒比真实时间走得慢，于是工具会在 ttl 到点时误判“超时”。现在的做法是<b>只给一次 25 秒宽限</b>，用掉宽限的那一项会在读数末尾写“用掉一次 25 秒宽限”；宽限用掉后仍然没跑完，才判 FAIL。单跑同样一页从不超时（本地与线上都验过）。
+还有一处验收工具自己的坑，也写在明处：三路并发时，离屏 iframe 的 <code>requestAnimationFrame</code> 会被浏览器降频，游戏里的 60 秒比真实时间走得慢，于是工具会在 ttl 到点时误判“超时”。现在的做法是<b>只给一次 40 秒宽限</b>，用掉宽限的那一项会在读数末尾写“用掉一次 40 秒宽限”；宽限用掉后仍然没跑完，才判 FAIL。单跑同样一页从不超时（本地与线上都验过）。<br>
+起点还加了一道看门狗：点“开始”之后每 4 秒读一次探针，只要还停在 <code>idle</code> 就再点一次，最多三次。并发时那一下点击可能正好落在页面初始化之前，点了等于没点，整局会停在起点——这不是页面坏了，是工具的手伸早了。这一条是线上二十项全跑时踩出来的：十九项里夹着的两条同时卡在起点，单跑却一次就过。
 </div>
 
 <p class="foot">跑局用的 iframe 与游戏页同源，读写的是同一份 localStorage。探针只在 <code>?dbg=1</code> 下存在，且只读——它给的是画在屏幕上那些值，不是内部变量。</p>
@@ -479,12 +480,22 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
       var deadline = t.ttl;
       io.onload = function () {
         try { before = runs(io.contentWindow, t.key); } catch (e) {}
-        setTimeout(function () {
-          if (t.dbg) {
-            try { var sb = io.contentWindow.document.getElementById('startBtn'); if (sb) sb.click(); } catch (e) {}
-          }
-          setTimeout(function () { try { t.drive(io.contentWindow); } catch (e) {} }, 240);
-        }, 180);
+        var w0 = io.contentWindow;
+        var clicks = 0;
+        function clickStart() {
+          try { var sb = w0.document.getElementById('startBtn'); if (sb && sb.click) { sb.click(); clicks++; } } catch (e) {}
+        }
+        // 起点看门狗：并发时脚本的点击可能落在页面初始化之前，点了等于没点，整局停在 idle。
+        // 所以每 4 秒读一次探针，只要还在 idle 就再点一次，最多三次；一旦 running 就不再打扰。
+        var dog = setInterval(function () {
+          if (finished) { clearInterval(dog); return; }
+          var st = null;
+          try { st = w0.__probe ? w0.__probe().state : null; } catch (e) { st = null; }
+          if (st === 'running' || st === 'over') { clearInterval(dog); return; }
+          if (clicks < 3) clickStart();
+        }, 4000);
+        setTimeout(clickStart, 180);
+        setTimeout(function () { try { t.drive(w0); } catch (e) {} }, 240);
       };
       document.body.appendChild(io);
 
@@ -497,7 +508,7 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
           finished = true;
           var ev = '';
           try { ev = t.ev ? t.ev(w) : evOf(w, t.key); } catch (e) { ev = '读数失败'; }
-          if (grace) ev += ' · 用掉一次 25 秒宽限';
+          if (grace) ev += ' · 用掉一次 40 秒宽限';
           document.getElementById('e-' + t.key).textContent = ev;
           var after = 0;
           try { after = runs(w, t.key); } catch (e) {}
@@ -521,8 +532,8 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
           // 这不是页面没跑完，是验收工具自己读早了。所以只给一次宽限，并要求下一轮报告里写明。
           if (!grace) {
             grace = true;
-            deadline = t.ttl + 25000;
-            try { document.getElementById('e-' + t.key).textContent = '宽限 25 秒（并发降频，rAF 被节流）…'; } catch (e) {}
+            deadline = t.ttl + 40000;
+            try { document.getElementById('e-' + t.key).textContent = '宽限 40 秒（并发降频，rAF 被节流）…'; } catch (e) {}
             setTimeout(poll, 220);
             return;
           }
