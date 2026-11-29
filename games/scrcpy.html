@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>投屏延迟 · Pro Max</title>
+<meta name="description" content="投屏的因果：跟不上就丢帧保延迟，但一旦开始丢，就得丢到下一个关键帧才能重新同步。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:690px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.ok{border-color:#24524c;color:var(--accent)}
+  .chip.ok b{color:var(--accent)}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .chip.bad{border-color:#4a2027;color:var(--bad)}
+  .chip.bad b{color:var(--bad)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px 16px 18px;overflow:hidden}
+  .lat-k{display:flex;align-items:baseline;gap:8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:var(--dim)}
+  .lat-n{font-family:var(--mono);font-size:26px;color:var(--ink);letter-spacing:.02em}
+  .lat-n.hot{color:var(--bad)}
+  .lat-u{font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .latbar{position:relative;height:10px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:9px 0 14px}
+  .latbar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#35e0c8,#ffb347 70%,#ff5f6d);transition:width .18s linear}
+  .latbar s{position:absolute;top:-3px;bottom:-3px;left:0;width:2px;background:#ffb347;opacity:.85}
+
+  .mode{font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;color:var(--dim);margin:0 0 12px}
+  .mode b{color:var(--accent)}
+  .mode.skip b{color:var(--bad)}
+
+  .frame{border:1px solid var(--line);border-radius:12px;background:var(--panel-2);padding:14px 15px}
+  .ftype{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:13px;letter-spacing:.1em;color:var(--dim)}
+  .ftype .pill{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:14px;font-weight:700;
+    background:#0f1c1a;color:var(--accent);border:1px solid #24524c}
+  .ftype .pill.i{background:#1a1510;color:var(--accent-2);border-color:#4a3a1d}
+  .segs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 10px}
+  .seg{border:1px solid #1e2630;border-radius:9px;padding:8px 10px;background:#0e1317}
+  .seg span{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:#5f6c78}
+  .seg b{display:flex;align-items:baseline;gap:3px;white-space:nowrap;font-family:var(--mono);font-size:17px;line-height:1.1;color:var(--ink)}
+  .seg b em{font-style:normal;font-size:10.5px;color:var(--dim)}
+  .cost{font-family:var(--mono);font-size:12.5px;color:var(--dim)}
+  .cost b{color:var(--accent-2);font-size:15px}
+
+  .acts{display:grid;grid-template-columns:1.15fr .85fr;gap:10px;margin:14px 0 0}
+  .act{appearance:none;font-family:inherit;font-size:14px;line-height:1.45;text-align:left;cursor:pointer;
+    border-radius:11px;padding:13px 14px;color:var(--ink);
+    border:1px solid #2b3742;background:var(--panel-2);transition:border-color .12s,background .12s,color .12s}
+  .act:hover{border-color:#3f5561;background:#19202a}
+  .act small{display:block;font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:6px}
+  .act.good{border-color:var(--accent);color:var(--accent);background:#0f1c1a}
+  .act.good small{color:var(--accent)}
+  .act.bad{border-color:var(--bad);color:var(--bad);background:#1b1214}
+  .act.bad small{color:var(--bad)}
+
+  .tip{min-height:20px;margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--bad);opacity:0;transition:opacity .18s}
+  .tip.show{opacity:1}
+  .tip.ok{color:var(--accent)}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.86);
+    backdrop-filter:blur(3px);z-index:3;text-align:center;padding:18px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:470px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.7}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim);margin:0}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+
+  @media (max-width:520px){ .acts{grid-template-columns:1fr} .segs{grid-template-columns:repeat(3,1fr)} .seg b{font-size:15px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>投屏延迟 <em>· scrcpy</em></h1>
+  <p class="goal"><b>目标</b>你是投屏客户端，每来一帧要决定 <b>收</b> 还是 <b>丢</b>。规则三句：① 正常态下，当前延迟加这一帧的耗时超过 <b>100ms</b>，就只能丢；② 一旦开始丢，后面的增量帧（P 帧）要连续丢到关键帧为止——丢一半停手，画面照样花；③ 关键帧（I 帧）永远收，收下就重新同步、延迟清零。判断错一次记一次失误，每帧 1.5 秒不决定也算错，失误满六次结束。</p>
+
+  <div class="bar">
+    <span class="chip ok">得分<b id="hScore">0</b></span>
+    <span class="chip">收下<b id="hTake">0</b>帧</span>
+    <span class="chip">丢掉<b id="hDrop">0</b>帧</span>
+    <span class="chip bad">失误<b id="hMiss">0</b></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage" id="stage">
+    <div class="lat-k">当前延迟 <span class="lat-n" id="latNum">40</span><span class="lat-u">ms ／ 预算 100ms</span></div>
+    <div class="latbar"><i id="latFill"></i><s style="left:100%"></s></div>
+    <p class="mode" id="mode">模式 · <b>正常</b>：算一下再决定</p>
+
+    <div class="frame">
+      <div class="ftype"><span class="pill" id="fPill">P</span><span id="fLabel">增量帧 P · 依赖前一帧</span></div>
+      <div class="segs">
+        <div class="seg"><span>编码</span><b><span id="sEnc">12</span><em>ms</em></b></div>
+        <div class="seg"><span>传输</span><b><span id="sNet">30</span><em>ms</em></b></div>
+        <div class="seg"><span>解码</span><b><span id="sDec">9</span><em>ms</em></b></div>
+      </div>
+      <div class="cost">这一帧合计 <b id="fCost">51</b> <span style="font-size:12px">ms</span></div>
+    </div>
+
+    <div class="acts">
+      <button class="act" id="takeBtn" type="button">收下这一帧<small id="takeSub">延迟会变 91ms</small></button>
+      <button class="act" id="dropBtn" type="button">丢掉这一帧<small id="dropSub">延迟保持 40ms</small></button>
+    </div>
+    <p class="tip" id="tip"></p>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">SCRCPY · IDLE</p>
+        <h2 class="ov-h" id="ovH">收，还是丢</h2>
+        <p class="ov-p" id="ovP">每一帧都标着编码、传输、解码各花多少毫秒，加起来的那个数才是你这一帧要付的延迟。当前延迟加上它会超过 100ms，就丢；没超就收。关键帧例外：永远收，收下延迟清零。一旦开始丢，后面要连续丢到关键帧为止。六十秒。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 得分</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：投屏能低延迟，靠的不是"传得快"，是<b>舍得丢</b>——积压的帧占着延迟，丢掉它们，画面才追得上手。但丢帧有代价：P 帧依赖前一帧，丢一张，后面几张就花，所以只能连着丢到下一个关键帧，再重新同步。一条取舍，两个后果，都摆在屏幕上。</p>
+    <p><b>为什么这么玩</b>：第一版我做成"点掉最旧的那帧"，跟页框置换那一关几乎一样——那是我在重复自己。第二版做成"纯算术"：只算超没超，没有代价，算快就行。第三版才定成"算 + 状态"：正常态算加法，丢帧态看类型（见 I 才收），所以每一次决定都取决于"你现在处在哪个态"，而不是只看这一帧的耗时。</p>
+    <p><b>搬到别的题目</b>：凡是"跟不上就得牺牲点什么"的场景都能照抄：直播推流的丢帧、堵车时的路线重排、仓库爆仓时的拒收、客服排队满时的挂起、内存吃紧时的降级渲染。<b>要点是：把那句取舍写成屏幕上两个可数的量（当前值 + 这一次的价 vs 上限），再给"已经决定牺牲"一个必须走完的状态。</b></p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 6;
+  var BUDGET = 100;
+  var WINDOW = 1500;
+  var START_LAT = 40;
+
+  var BEST_KEY = 'paly.scrcpy.best';
+  var RUNS_KEY = 'paly.scrcpy.runs';
+  var SOUND_KEY = 'paly.scrcpy.sound';
+
+  var stage = document.getElementById('stage');
+  var latNum = document.getElementById('latNum'), latFill = document.getElementById('latFill');
+  var modeEl = document.getElementById('mode');
+  var fPill = document.getElementById('fPill'), fLabel = document.getElementById('fLabel');
+  var sEnc = document.getElementById('sEnc'), sNet = document.getElementById('sNet'), sDec = document.getElementById('sDec');
+  var fCost = document.getElementById('fCost');
+  var takeBtn = document.getElementById('takeBtn'), dropBtn = document.getElementById('dropBtn');
+  var takeSub = document.getElementById('takeSub'), dropSub = document.getElementById('dropSub');
+  var tip = document.getElementById('tip');
+  var timeFill = document.getElementById('timeFill');
+  var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
+      ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hTake = document.getElementById('hTake'),
+      hDrop = document.getElementById('hDrop'), hMiss = document.getElementById('hMiss');
+  var runsEl = document.getElementById('runs'), soundBtn = document.getElementById('soundBtn');
+
+  var state = 'idle';
+  var lat = START_LAT, skipping = false;
+  var fr = null;                 // 当前帧 {type, enc, net, dec, cost, expect}
+  var score = 0, taken = 0, dropped = 0, miss = 0, streak = 0, bestStreak = 0;
+  var lock = false;
+  var t0 = 0, tq = 0, raf = 0, best = 0, q = 0;
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxTake() { tone(700, 0.06, 'triangle', 0.05, 0, 900); }
+  function sfxDrop() { tone(300, 0.07, 'square', 0.05, 0, 220); }
+  function sfxKey() { tone(980, 0.1, 'triangle', 0.06, 0, 1250); tone(1320, 0.11, 'sine', 0.05, 0.09); }
+  function sfxFail() { tone(210, 0.16, 'sawtooth', 0.08, 0, 120); }
+  function sfxStart() { tone(520, 0.09, 'triangle', 0.05); tone(800, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(900, 0.13, 'sine', 0.08); tone(1200, 0.16, 'sine', 0.07, 0.11); tone(1520, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(270, 0.3, 'sawtooth', 0.08); tone(160, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 统一反馈 ---------- */
+  var __fxHost = null;
+  function fxLayer() {
+    if (!__fxHost) {
+      __fxHost = document.createElement('div');
+      __fxHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden';
+      document.body.appendChild(__fxHost);
+      var st = document.createElement('style');
+      st.textContent = '@keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}.fxShake{animation:fxShake .42s ease-in-out}';
+      document.head.appendChild(st);
+    }
+    return __fxHost;
+  }
+  function spawnparts(x, y, color, count) {
+    var host = fxLayer(), n = count || 10;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i');
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
+      var dist = 22 + Math.random() * 44;
+      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s linear';
+      host.appendChild(p);
+      (function (el, dx, dy) {
+        requestAnimationFrame(function () {
+          el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
+          el.style.opacity = '0';
+        });
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
+      })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
+    }
+  }
+  function shakeScreen() {
+    document.body.classList.remove('fxShake');
+    void document.body.offsetWidth;
+    document.body.classList.add('fxShake');
+    setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
+  }
+  function countdown(then) {
+    var cd = document.createElement('div');
+    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
+    document.body.appendChild(cd);
+    var n = 3;
+    cd.textContent = '3';
+    tone(620, 0.09, 'triangle', 0.05);
+    var iv = setInterval(function () {
+      n -= 1;
+      if (n > 0) {
+        cd.textContent = String(n);
+        tone(620, 0.09, 'triangle', 0.05);
+      } else {
+        clearInterval(iv);
+        cd.textContent = 'GO';
+        tone(920, 0.14, 'triangle', 0.06);
+        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
+      }
+    }, 480);
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 分</span>' +
+        '<span>收 ' + (r.k || 0) + ' · 丢 ' + (r.x || 0) + ' · 失 ' + (r.m || 0) + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 160) return 'GODLIKE';
+    if (n >= 130) return 'INVINCIBLE';
+    if (n >= 100) return 'STRONG';
+    if (n >= 70) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 帧生成 ---------- */
+  function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+
+  function makeFrame() {
+    var isI = Math.random() < 0.13 || (skipping && Math.random() < 0.42);
+    var enc = isI ? rnd(18, 44) : rnd(6, 24);
+    var net = rnd(11, 56);
+    var dec = isI ? rnd(6, 16) : rnd(3, 11);
+    var cost = enc + net + dec;
+    var expect;
+    if (isI) expect = 'take';
+    else if (skipping) expect = 'drop';
+    else expect = (lat + cost > BUDGET) ? 'drop' : 'take';
+    return { type: isI ? 'I' : 'P', enc: enc, net: net, dec: dec, cost: cost, expect: expect };
+  }
+
+  function paint() {
+    latNum.textContent = String(Math.round(lat));
+    latNum.className = 'lat-n' + (lat > BUDGET ? ' hot' : '');
+    latFill.style.width = Math.max(0, Math.min(100, lat)) + '%';
+    if (skipping) {
+      modeEl.className = 'mode skip';
+      modeEl.innerHTML = '模式 · <b>丢帧中</b>：P 帧继续丢，等到关键帧才重新同步';
+    } else {
+      modeEl.className = 'mode';
+      modeEl.innerHTML = '模式 · <b>正常</b>：算一下再决定';
+    }
+  }
+
+  function showFrame() {
+    fr = makeFrame();
+    fPill.textContent = fr.type;
+    fPill.className = 'pill' + (fr.type === 'I' ? ' i' : '');
+    fLabel.textContent = fr.type === 'I' ? '关键帧 I · 可独立解码' : '增量帧 P · 依赖前一帧';
+    sEnc.textContent = String(fr.enc);
+    sNet.textContent = String(fr.net);
+    sDec.textContent = String(fr.dec);
+    fCost.textContent = String(fr.cost);
+    takeSub.textContent = fr.type === 'I' ? '收下 → 延迟清零，重新同步' : '延迟会变 ' + Math.round(lat + fr.cost) + 'ms';
+    dropSub.textContent = fr.type === 'I' ? '丢掉 → 画面停在上一帧' : '延迟保持 ' + Math.round(Math.max(0, lat - 10)) + 'ms';
+    paint();
+    tq = performance.now();
+    q += 1;
+  }
+
+  /* ---------- 判定 ---------- */
+  function flash(btn, cls) {
+    btn.classList.add(cls);
+    setTimeout(function () { btn.classList.remove(cls); }, 240);
+  }
+
+  function decide(kind) {
+    if (state !== 'running' || lock || !fr) return;
+    lock = true;
+    var right = (kind === fr.expect);
+    var b = kind === 'take' ? takeBtn : dropBtn;
+    if (right) {
+      score += 2;
+      streak += 1; if (streak > bestStreak) bestStreak = streak;
+      if (streak % 5 === 0) { score += 3; }
+      hScore.textContent = String(score);
+      if (kind === 'take') { taken += 1; hTake.textContent = String(taken); }
+      else { dropped += 1; hDrop.textContent = String(dropped); }
+      // 状态推进（正确的代价也照实结算）
+      if (fr.type === 'I') { lat = 0; skipping = false; sfxKey(); }
+      else if (kind === 'take') { lat = Math.max(0, lat + fr.cost - 22); sfxTake(); }
+      else { skipping = true; lat = Math.max(0, lat - 10); sfxDrop(); }
+      flash(b, 'good');
+      var r = b.getBoundingClientRect();
+      spawnparts(r.left + r.width / 2, r.top + 14, '#35e0c8', 10);
+      tip.className = 'tip ok show';
+      tip.textContent = fr.type === 'I'
+        ? '关键帧收下，延迟清零，回到正常态。'
+        : (kind === 'take' ? '没超预算，收下是对的。' : '超预算了，开始丢帧：要丢到下一个关键帧。');
+    } else {
+      miss += 1; streak = 0;
+      hMiss.textContent = String(miss);
+      sfxFail(); shakeScreen();
+      flash(b, 'bad');
+      var r2 = b.getBoundingClientRect();
+      spawnparts(r2.left + r2.width / 2, r2.top + 14, '#ff5f6d', 12);
+      tip.className = 'tip show';
+      if (fr.type === 'I') {
+        tip.textContent = '这一帧是关键帧：丢它就等于把画面按在上一帧，永远等不到重新同步。';
+      } else if (fr.expect === 'take') {
+        tip.textContent = '当前 ' + Math.round(lat) + 'ms 加这一帧 ' + fr.cost + 'ms ＝ ' + Math.round(lat + fr.cost) + 'ms，没超 100，它该被收下。';
+      } else if (skipping) {
+        tip.textContent = '已经在丢帧态，P 帧要连续丢，丢一半停手画面照样花。';
+      } else {
+        tip.textContent = '当前 ' + Math.round(lat) + 'ms 加这一帧 ' + fr.cost + 'ms ＝ ' + Math.round(lat + fr.cost) + 'ms，超了 100，只能丢。';
+      }
+      if (miss >= MAX_MISS) {
+        setTimeout(function () { endGame(false); }, 420);
+        return;
+      }
+    }
+    setTimeout(function () {
+      if (state !== 'running') return;
+      lock = false;
+      tip.className = 'tip';
+      tip.textContent = '';
+      showFrame();
+    }, 300);
+  }
+
+  function timeUp() {
+    if (lock || state !== 'running') return;
+    lock = true;
+    miss += 1; streak = 0;
+    hMiss.textContent = String(miss);
+    sfxFail(); shakeScreen();
+    skipping = true;
+    lat = Math.max(0, lat - 10);
+    tip.className = 'tip show';
+    tip.textContent = '超时没决定：这一帧按丢弃处理，进入丢帧态。';
+    setTimeout(function () {
+      if (state !== 'running') return;
+      lock = false;
+      tip.className = 'tip'; tip.textContent = '';
+      if (miss >= MAX_MISS) { endGame(false); return; }
+      showFrame();
+    }, 320);
+  }
+
+  takeBtn.addEventListener('click', function () { decide('take'); });
+  dropBtn.addEventListener('click', function () { decide('drop'); });
+  document.addEventListener('keydown', function (e) {
+    if (state === 'running' && !lock) {
+      if (e.key === 'j' || e.key === 'J' || e.key === 'ArrowLeft') decide('take');
+      if (e.key === 'k' || e.key === 'K' || e.key === 'ArrowRight') decide('drop');
+    }
+    if ((e.key === 'r' || e.key === 'R') && state === 'over') countdown(startGame);
+  });
+
+  /* ---------- 循环 ---------- */
+  function loop(ts) {
+    if (state !== 'running') return;
+    var el = ts - t0;
+    var p = Math.min(1, el / DURATION);
+    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
+    if (el >= DURATION) { endGame(true); return; }
+    var left = 1 - (ts - tq) / WINDOW;
+    if (left <= 0) timeUp();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running';
+    lat = START_LAT; skipping = false;
+    score = 0; taken = 0; dropped = 0; miss = 0; streak = 0; bestStreak = 0; q = 0; lock = false;
+    hScore.textContent = '0'; hTake.textContent = '0'; hDrop.textContent = '0'; hMiss.textContent = '0';
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    tip.className = 'tip'; tip.textContent = '';
+    showFrame();
+    t0 = performance.now();
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUpFlag) {
+    if (state !== 'running') return;
+    state = 'over';
+    lock = true;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(score);
+    var isBest = saveBest();
+    var run = { d: score, k: taken, x: dropped, m: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '得分 ' + score + ' 分 · 收 ' + taken + ' 帧 · 丢 ' + dropped + ' 帧 · 失误 ' + miss + ' · 最长连对 ' + bestStreak;
+    ovK.textContent = timeUpFlag ? 'SCRCPY · 60 秒到' : 'SCRCPY · 失误满六次';
+    ovH.textContent = timeUpFlag ? '时间到' : '画面跟不上了';
+    ovP.textContent = '评级看总分：160 分是分界线。判断对一次 +2，每连对五次再加 +3。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  startBtn.addEventListener('click', function () { countdown(startGame); });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(700, 0.1, 'triangle', 0.06);
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns());
+  paint();
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, lat: Math.round(lat), budget: BUDGET, skipping: skipping,
+        type: fr ? fr.type : '', enc: fr ? fr.enc : 0, net: fr ? fr.net : 0, dec: fr ? fr.dec : 0,
+        cost: fr ? fr.cost : 0, expect: fr ? fr.expect : '',
+        score: score, taken: taken, dropped: dropped, miss: miss, streak: streak, q: q,
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+    window.__answer = function () {
+      if (state !== 'running' || !fr) return 'x';
+      if (fr.expect === 'take') takeBtn.click(); else dropBtn.click();
+      return fr.expect;
+    };
+  }
+})();
+</script>
+</body>
+</html>
