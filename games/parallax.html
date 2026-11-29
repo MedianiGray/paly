@@ -47,6 +47,10 @@
   .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
 
   .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a0d10}
+  .stage.hot{border-color:rgba(255,179,71,.5);box-shadow:inset 0 0 60px rgba(255,179,71,.07)}
+  .chip.hot{border-color:rgba(255,179,71,.65);color:var(--accent-2);background:#1d1710;animation:hotPulse .9s ease-in-out infinite alternate}
+  .chip.hot b{color:var(--accent-2)}
+  @keyframes hotPulse{from{box-shadow:0 0 0 0 rgba(255,179,71,0)}to{box-shadow:0 0 12px 0 rgba(255,179,71,.35)}}
   canvas{display:block;width:100%;height:auto;touch-action:manipulation}
   .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-family:var(--mono);
     font-size:11px;letter-spacing:.12em;color:#4d5a66;pointer-events:none}
@@ -96,13 +100,14 @@
   </header>
 
   <h1>视差准线 <em>· parallax</em></h1>
-  <p class="goal"><b>目标</b>三层风景以不同速度横走：远层慢、近层快，这就是视差。目标点会出现在其中一条轨道上，从左边或右边穿过准线。你要在它压住准线的那一刻打点——完美的落点只差几个像素。六十秒里拿到多少分就是成绩，打空八次结束。</p>
+  <p class="goal"><b>目标</b>三层风景以不同速度横走：远层慢、近层快，这就是视差。目标点会出现在其中一条轨道上，从左边或右边穿过准线。你要在它压住准线的那一刻打点——完美的落点只差几个像素。六十秒里拿到多少分就是成绩，打空八次结束。最后 <b>十五秒收紧</b>：目标提速到 1.25 倍、出生更密。</p>
 
   <div class="bar">
     <span class="chip ok">得分<b id="hScore">0</b></span>
     <span class="chip">完美<b id="hPerfect">0</b></span>
     <span class="chip warn">打空<b id="hMiss">0</b></span>
     <span class="chip">连中<b id="hStreak">0</b></span>
+    <span class="chip" id="rushChip">提速<b id="hWin">1.00</b>×</span>
   </div>
   <div class="timebar"><i id="timeFill"></i></div>
 
@@ -143,6 +148,8 @@
 
   var DURATION = 60000;
   var MAX_MISS = 8;
+  /* 尾段收紧：最后十五秒目标提速 1.25 倍、出生间隔缩到六成 */
+  var RUSH_AT = 15000, RUSH_SPEED = 1.25, RUSH_SPAWN = 0.6, rushOn = false;
 
   var BEST_KEY = 'paly.parallax.best';
   var RUNS_KEY = 'paly.parallax.runs';
@@ -156,6 +163,8 @@
   var hScore = document.getElementById('hScore'), hPerfect = document.getElementById('hPerfect'),
       hMiss = document.getElementById('hMiss'), hStreak = document.getElementById('hStreak');
   var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
+  var rushChip = document.getElementById('rushChip'), hWin = document.getElementById('hWin'), tickTimer = null;
+  var stageEl = document.querySelector('.stage');
   var soundBtn = document.getElementById('soundBtn');
 
   var W = 720, H = 380;
@@ -314,6 +323,12 @@
     if (n >= 22) return 'SOLID';
     return 'WARMUP';
   }
+  /* 差一点：结束屏直接写"距下一档还差几分" */
+  function gapLine(n) {
+    var t = [['GODLIKE', 54], ['INVINCIBLE', 44], ['STRONG', 34], ['SOLID', 22]];
+    for (var i = 0; i < t.length; i++) if (n < t[i][1]) return '距 ' + t[i][0] + ' 还差 ' + (t[i][1] - n) + ' 分';
+    return '已经站在最高档';
+  }
 
   /* ---------- 生成目标 ---------- */
   function spawn() {
@@ -448,11 +463,22 @@
     }
   }
 
+  function enterRush() {
+    rushOn = true;
+    rushChip.className = 'chip hot';
+    hWin.textContent = RUSH_SPEED.toFixed(2);
+    stageEl.classList.add('hot');
+    tone(760, 0.16, 'square', 0.07);
+    setTimeout(function () { tone(980, 0.14, 'square', 0.05); }, 160);
+  }
+
   function loop(ts) {
     if (state !== 'running') return;
     if (!last) last = ts;
     var dt = Math.min(50, ts - last) / 1000;
     last = ts;
+    if (!rushOn && ts - t0 > DURATION - RUSH_AT) enterRush();
+    var spd = rushOn ? RUSH_SPEED : 1;
 
     // 条纹按层速滚动
     for (var l = 0; l < LANES.length; l++) bands[l] += LANES[l].speed * dt;
@@ -461,7 +487,7 @@
     for (var i = 0; i < targets.length; i++) {
       var tg = targets[i];
       if (!tg.alive) continue;
-      tg.x += tg.dir * tg.speed * dt;
+      tg.x += tg.dir * tg.speed * dt * spd;
       if ((tg.dir > 0 && tg.x > W + 40) || (tg.dir < 0 && tg.x < -40)) {
         // 走出屏幕就算自己错过，不打点也算一次失手
         if (!tg.passed) {
@@ -479,7 +505,7 @@
     // 出生
     if (ts > spawnAt) {
       spawn();
-      spawnAt = ts + 850 + Math.random() * 560;
+      spawnAt = ts + (850 + Math.random() * 560) * (rushOn ? RUSH_SPAWN : 1);
     }
 
     var el = ts - t0;
@@ -496,6 +522,8 @@
     state = 'running';
     targets = [];
     bands = [0, 0, 0];
+    rushOn = false;
+    rushChip.className = 'chip'; hWin.textContent = '1.00'; stageEl.classList.remove('hot');
     score = 0; perfect = 0; miss = 0; streak = 0;
     hScore.textContent = '0'; hPerfect.textContent = '0'; hMiss.textContent = '0'; hStreak.textContent = '0';
     overlay.classList.add('hide');
@@ -504,12 +532,24 @@
     sfxStart();
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = setInterval(guardTick, 500);
+  }
+
+  /* 兜底：切走标签页时 rAF 会被停掉，半秒一跳的定时器把时间到判掉 */
+  function guardTick() {
+    if (state !== 'running') return;
+    var el = performance.now() - t0;
+    timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
+    if (!rushOn && el > DURATION - RUSH_AT) enterRush();
+    if (el >= DURATION) endGame(true);
   }
 
   function endGame(timeUp) {
     if (state !== 'running') return;
     state = 'over';
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
     var rank = rankOf(score);
     var isBest = saveBest();
     var run = { d: score, p: perfect, m: miss, id: 'r' + Date.now() };
@@ -519,7 +559,7 @@
     ovNums.textContent = '得分 ' + score + ' 分 · 完美 ' + perfect + ' 次 · 打空 ' + miss + ' 次';
     ovK.textContent = timeUp ? 'PARALLAX · 60 秒到' : 'PARALLAX · 打空八次';
     ovH.textContent = timeUp ? '时间到，准线停在半路' : '空手太多次了';
-    ovP.textContent = '评级看总分：54 分是分界线。完美一次 3 分，压中一次 1 分。';
+    ovP.innerHTML = '评级看总分：54 分是分界线。完美一次 3 分，压中一次 1 分；最后十五秒目标提速到 1.25 倍、出生更密。<b style="color:#ffb347">' + gapLine(score) + '</b>。';
     startBtn.textContent = '再来一局';
     overlay.classList.remove('hide');
     draw();
@@ -567,6 +607,7 @@
         n: targets.length,
         near: near === null ? null : { lane: targets[near].lane, off: Math.round(nd), dir: targets[near].dir },
         lineX: Math.round(lineX),
+        rush: rushOn ? RUSH_SPEED : 1,
         elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
       };
     };
