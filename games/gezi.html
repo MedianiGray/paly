@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>边下边播 · Pro Max</title>
+<meta name="description" content="边下边播的因果：缓冲要贴着播放头，薄了卡住，厚了白下。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:700px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.ok{border-color:#24524c;color:var(--accent)}
+  .chip.ok b{color:var(--accent)}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .chip.bad{border-color:#4a2027;color:var(--bad)}
+  .chip.bad b{color:var(--bad)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px 16px 18px;overflow:hidden}
+  .head-line{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .ph-k{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:var(--dim)}
+  .ph-n{font-family:var(--mono);font-size:26px;letter-spacing:.02em}
+  .ph-u{font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .file{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:#5f6c78;margin-left:auto}
+
+  .pieces{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:14px 0 12px}
+  .pc{min-width:0;appearance:none;font-family:var(--mono);cursor:pointer;position:relative;
+    border:1px solid #232c36;border-radius:9px;background:#0e1317;color:#5f6c78;
+    padding:9px 2px 7px;text-align:center;transition:border-color .1s,background .1s,color .1s}
+  .pc i{display:block;font-style:normal;font-size:11px;letter-spacing:.06em;opacity:.8}
+  .pc s{display:block;text-decoration:none;font-size:15px;line-height:1.25}
+  .pc.win{border-color:#2b4a46;background:#0f1a19;color:#7fd6c9}
+  .pc.on{border-color:var(--accent);background:#133a34;color:#eafffb}
+  .pc.on s{color:var(--accent)}
+  .pc.bad{border-color:#4a2027;background:#1b1214;color:#a3737c}
+  .pc.bad s{color:var(--bad)}
+  .pc.cur{border-color:var(--accent-2);background:#1a1510;color:var(--accent-2)}
+  .pc.cur s{color:var(--accent-2)}
+  .pc:disabled{cursor:default}
+
+  .quota{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;color:var(--dim)}
+  .ln{width:14px;height:6px;border-radius:3px;background:#232c36;display:inline-block}
+  .ln.open{background:var(--accent)}
+  .quota b{color:var(--ink)}
+
+  .tip{min-height:20px;margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--bad);opacity:0;transition:opacity .18s}
+  .tip.show{opacity:1}
+  .tip.ok{color:var(--accent)}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.86);
+    backdrop-filter:blur(3px);z-index:3;text-align:center;padding:18px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:470px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.7}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim);margin:0}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+
+  @media (max-width:560px){ .pc s{font-size:11px} .pc{padding:6px 0 4px} .pc i{font-size:9px} .ph-n{font-size:22px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>边下边播 <em>· gezi</em></h1>
+  <p class="goal"><b>目标</b>你是下载器的调度，一边下一边播。规则三句：① 播放头每 1.8 秒往前走两片，走到一片还没下完的地方就卡住，记一次失误；② 每一拍只有 <b>两条连接</b>，最多补两片，补要补离播放头最近的；③ 窗口只有四片——离播放头超过四片的位置，补了也白补，算一次失误。失误满六次结束，六十秒计分。</p>
+
+  <div class="bar">
+    <span class="chip ok">得分<b id="hScore">0</b></span>
+    <span class="chip">补上<b id="hDone">0</b>片</span>
+    <span class="chip warn">白下<b id="hWaste">0</b>片</span>
+    <span class="chip bad">失误<b id="hMiss">0</b></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage" id="stage">
+    <div class="head-line">
+      <span class="ph-k">播放头</span>
+      <span class="ph-n" id="phNum">1</span>
+      <span class="ph-u" id="phRange">／ 窗口 1–5</span>
+      <span class="file" id="fileNo">文件 #1</span>
+    </div>
+
+    <div class="pieces" id="pieces"></div>
+
+    <div class="quota">
+      <span class="ln" id="ln0"></span><span class="ln" id="ln1"></span>
+      <span>这一拍还能补 <b id="quotaNum">2</b> 片</span>
+    </div>
+
+    <p class="tip" id="tip"></p>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">GEZI · IDLE</p>
+        <h2 class="ov-h" id="ovH">缓冲该多厚</h2>
+        <p class="ov-p" id="ovP">十六个片，播放头从第一片开始往前走。它走到哪一片没下完，就卡在那儿看不了。但你只有两条连接，每一拍只够补两片——所以补的先后顺序就是全部学问：贴着播放头补，它就走得顺；补到远处，那几片在窗口外，下了也白下。六十秒。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 得分</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：边下边播能成立，靠的不是"下得多快"，是<b>缓冲贴着播放头</b>——缓冲太薄，播放头追上来就卡；缓冲太厚，多下的那几片还在窗口外，等播放头走到时早被扔掉了，等于白下。所以每一拍真正要回答的只有一句：<b>现在这两个连接，先补哪两片。</b></p>
+    <p><b>为什么这么玩</b>：第一版我做成"把最靠前的缺口补上"，可判，但没有取舍——缺口永远只有一个，点它就行，一分钟之后只剩手速。第二版放开成"随便点、点中就加分"，反而更糟：点远处也得分，玩家干脆乱点。第三版加上两条约束才立住：连接只有两条（补多了补不了）、窗口只有四片（补远了白补），于是"先补哪两片"变成了唯一解。</p>
+    <p><b>搬到别的题目</b>：凡是"供给追着消费跑、又多又少都出事"的场景都能照抄：直播的缓冲、外卖的骑手调度、仓库的到货节奏、打印机的排队、考试前的复习顺序。<b>要点是：给消费端一个自动前进的指针，给供给端一个硬上限，再把"超出范围就是白干"写清楚。</b></p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 6;
+  var PIECES = 16;
+  var WIN = 4;             // 窗口：播放头往后四片
+  var STEP = 2;            // 播放头一拍前进两片
+  var TICK = 1800;         // 每一拍 1.8 秒
+  var QUOTA = 2;           // 每一拍两条连接
+
+  var BEST_KEY = 'paly.gezi.best';
+  var RUNS_KEY = 'paly.gezi.runs';
+  var SOUND_KEY = 'paly.gezi.sound';
+
+  var piecesEl = document.getElementById('pieces');
+  var phNum = document.getElementById('phNum'), phRange = document.getElementById('phRange');
+  var fileNo = document.getElementById('fileNo');
+  var quotaNum = document.getElementById('quotaNum'), ln0 = document.getElementById('ln0'), ln1 = document.getElementById('ln1');
+  var tip = document.getElementById('tip');
+  var timeFill = document.getElementById('timeFill');
+  var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
+      ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hDone = document.getElementById('hDone'),
+      hWaste = document.getElementById('hWaste'), hMiss = document.getElementById('hMiss');
+  var runsEl = document.getElementById('runs'), soundBtn = document.getElementById('soundBtn');
+
+  var state = 'idle';
+  var p = 0;                  // 播放头下标
+  var done = [];              // 0 缺 / 1 已下 / 2 白下
+  var fileIdx = 1;
+  var score = 0, got = 0, waste = 0, miss = 0, quota = QUOTA;
+  var streak = 0, bestStreak = 0, filesDone = 0;
+  var lock = false;
+  var t0 = 0, nextTick = 0, raf = 0, best = 0, q = 0;
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxHit() { tone(760, 0.055, 'triangle', 0.045, 0, 980); }
+  function sfxWaste() { tone(340, 0.08, 'square', 0.05, 0, 200); }
+  function sfxStall() { tone(200, 0.13, 'sawtooth', 0.06, 0, 130); }
+  function sfxFile() { tone(880, 0.1, 'sine', 0.06); tone(1180, 0.12, 'sine', 0.05, 0.09); tone(1480, 0.14, 'sine', 0.045, 0.19); }
+  function sfxStart() { tone(520, 0.09, 'triangle', 0.05); tone(800, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(900, 0.13, 'sine', 0.08); tone(1200, 0.16, 'sine', 0.07, 0.11); tone(1520, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(270, 0.3, 'sawtooth', 0.08); tone(160, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 统一反馈 ---------- */
+  var __fxHost = null;
+  function fxLayer() {
+    if (!__fxHost) {
+      __fxHost = document.createElement('div');
+      __fxHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden';
+      document.body.appendChild(__fxHost);
+      var st = document.createElement('style');
+      st.textContent = '@keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}.fxShake{animation:fxShake .42s ease-in-out}';
+      document.head.appendChild(st);
+    }
+    return __fxHost;
+  }
+  function spawnparts(x, y, color, count) {
+    var host = fxLayer(), n = count || 10;
+    for (var i = 0; i < n; i++) {
+      var el = document.createElement('i');
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
+      var dist = 22 + Math.random() * 44;
+      el.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s linear';
+      host.appendChild(el);
+      (function (node, dx, dy) {
+        requestAnimationFrame(function () {
+          node.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
+          node.style.opacity = '0';
+        });
+        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 700);
+      })(el, Math.cos(ang) * dist, Math.sin(ang) * dist);
+    }
+  }
+  function shakeScreen() {
+    document.body.classList.remove('fxShake');
+    void document.body.offsetWidth;
+    document.body.classList.add('fxShake');
+    setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
+  }
+  function countdown(then) {
+    var cd = document.createElement('div');
+    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
+    document.body.appendChild(cd);
+    var n = 3;
+    cd.textContent = '3';
+    tone(620, 0.09, 'triangle', 0.05);
+    var iv = setInterval(function () {
+      n -= 1;
+      if (n > 0) {
+        cd.textContent = String(n);
+        tone(620, 0.09, 'triangle', 0.05);
+      } else {
+        clearInterval(iv);
+        cd.textContent = 'GO';
+        tone(920, 0.14, 'triangle', 0.06);
+        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
+      }
+    }, 480);
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 分</span>' +
+        '<span>补 ' + (r.k || 0) + ' · 白 ' + (r.x || 0) + ' · 失 ' + (r.m || 0) + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 130) return 'GODLIKE';
+    if (n >= 105) return 'INVINCIBLE';
+    if (n >= 80) return 'STRONG';
+    if (n >= 55) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 棋盘 ---------- */
+  function buildPieces() {
+    var h = '';
+    for (var i = 0; i < PIECES; i++) {
+      h += '<button class="pc" type="button" data-i="' + i + '"><i>#' + (i + 1) + '</i><s>·</s></button>';
+    }
+    piecesEl.innerHTML = h;
+    for (var j = 0; j < PIECES; j++) {
+      piecesEl.children[j].addEventListener('click', function () {
+        pick(parseInt(this.getAttribute('data-i'), 10), this);
+      });
+    }
+  }
+
+  function paint() {
+    phNum.textContent = String(p + 1);
+    phRange.textContent = '／ 窗口 ' + (p + 1) + '–' + (Math.min(PIECES, p + WIN + 1)) + ' · 共 8 片';
+    fileNo.textContent = '文件 #' + fileIdx;
+    quotaNum.textContent = String(quota);
+    var open = quota > 0;
+    ln0.className = 'ln' + (open ? ' open' : '');
+    ln1.className = 'ln' + (quota > 1 ? ' open' : '');
+    for (var i = 0; i < PIECES; i++) {
+      var b = piecesEl.children[i], st = done[i], d = i - p;
+      var glyph = '·';
+      if (st === 1) glyph = '✓';
+      else if (st === 2) glyph = '×';
+      b.querySelector('s').textContent = glyph;
+      var cls = 'pc';
+      if (st === 1) cls += ' on';
+      else if (st === 2) cls += ' bad';
+      else if (d >= 0 && d <= WIN) cls += ' win';
+      if (i === p) cls += ' cur';
+      b.className = cls;
+      b.disabled = (state !== 'running');
+    }
+  }
+
+  function expectNow() {
+    var out = [], i;
+    for (i = 0; i <= WIN; i++) {
+      var idx = p + i;
+      if (idx >= PIECES) break;
+      if (done[idx] === 0) out.push(idx);
+      if (out.length >= quota) break;
+    }
+    return out;
+  }
+
+  /* ---------- 判定 ---------- */
+  function pick(i, btn) {
+    if (state !== 'running' || lock) return;
+    var d = i - p;
+    if (quota <= 0) {
+      tip.className = 'tip show';
+      tip.textContent = '这一拍的两条连接都用完了，等播放头前进再补。';
+      return;
+    }
+    if (done[i] === 1) {
+      tip.className = 'tip show';
+      tip.textContent = '第 ' + (i + 1) + ' 片已经下完了，重复下载是浪费一条连接。';
+      quota -= 1; miss += 1; streak = 0;
+      hMiss.textContent = String(miss);
+      sfxWaste(); shakeScreen();
+      paint();
+      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 420); }
+      return;
+    }
+    if (d < 0 || d > WIN) {
+      // 窗口外：白下
+      done[i] = 2; waste += 1; quota -= 1; miss += 1; streak = 0;
+      hWaste.textContent = String(waste); hMiss.textContent = String(miss);
+      sfxWaste(); shakeScreen();
+      var r = btn.getBoundingClientRect();
+      spawnparts(r.left + r.width / 2, r.top + r.height / 2, '#ff5f6d', 12);
+      tip.className = 'tip show';
+      tip.textContent = d > WIN
+        ? '第 ' + (i + 1) + ' 片离播放头 ' + d + ' 片，超出窗口四片——下到它也留不住，等播放头走到这里早被扔了。'
+        : '第 ' + (i + 1) + ' 片在播放头后面，已经过去了。';
+      paint();
+      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 420); }
+      return;
+    }
+    // 窗口内，补上
+    done[i] = 1; got += 1; score += 2; quota -= 1; streak += 1;
+    if (streak > bestStreak) bestStreak = streak;
+    hScore.textContent = String(score); hDone.textContent = String(got);
+    sfxHit();
+    var r2 = btn.getBoundingClientRect();
+    spawnparts(r2.left + r2.width / 2, r2.top + r2.height / 2, '#35e0c8', 9);
+    tip.className = 'tip ok show';
+    tip.textContent = '第 ' + (i + 1) + ' 片补上，离播放头 ' + d + ' 片——这一片刚好在它要走到的地方。';
+    paint();
+    if (quota === 0 && expectNow().length === 0) { score += 1; hScore.textContent = String(score); }
+  }
+
+  function tick() {
+    if (state !== 'running') return;
+    quota = QUOTA;
+    var adv = 0, stall = -1, s, nx;
+    for (s = 1; s <= STEP; s++) {
+      nx = p + s;
+      if (nx >= PIECES) break;
+      if (done[nx] !== 1) { stall = nx; break; }
+      adv = s;
+    }
+    if (stall >= 0) {
+      p = p + adv;
+      miss += 1; streak = 0;
+      hMiss.textContent = String(miss);
+      sfxStall(); shakeScreen();
+      tip.className = 'tip show';
+      tip.textContent = '播放头走到第 ' + (stall + 1) + ' 片，它还没下完——卡住了。';
+      paint();
+      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 420); }
+      return;
+    }
+    p = p + adv;
+    if (p + 1 >= PIECES) { finishFile(); return; }
+    paint();
+  }
+
+  function finishFile() {
+    // 整份文件齐了，翻页
+    var all = true, i;
+    for (i = 0; i < PIECES; i++) { if (done[i] !== 1) { all = false; break; } }
+    if (all) {
+      filesDone += 1; score += 5;
+      hScore.textContent = String(score);
+      sfxFile();
+      spawnparts(window.innerWidth / 2, 240, '#ffb347', 16);
+      tip.className = 'tip ok show';
+      tip.textContent = '十六片齐了，文件拼起来了——下一个文件，播放头回到第一片。';
+    } else {
+      // 有缺口但播放头到了末尾：把还没补的按顺序补掉，算卡一次
+      var gap = 0;
+      for (i = 0; i < PIECES; i++) { if (done[i] !== 1) gap += 1; }
+      if (gap) { miss += 1; streak = 0; hMiss.textContent = String(miss); sfxStall(); shakeScreen(); }
+    }
+    if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 420); return; }
+    fileIdx += 1;
+    p = 0; done = [];
+    for (i = 0; i < PIECES; i++) done.push(i === 0 ? 1 : 0);
+    quota = QUOTA;
+    paint();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (state === 'running' && !lock) {
+      var n = parseInt(e.key, 10);
+      if (n >= 1 && n <= 8) {
+        var b = piecesEl.children[n - 1];
+        if (b) pick(n - 1, b);
+      }
+    }
+    if ((e.key === 'r' || e.key === 'R') && state === 'over') countdown(startGame);
+  });
+
+  /* ---------- 循环 ---------- */
+  function loop(ts) {
+    if (state !== 'running') return;
+    var el = ts - t0;
+    var prog = Math.min(1, el / DURATION);
+    timeFill.style.width = ((1 - prog) * 100).toFixed(2) + '%';
+    if (el >= DURATION) { endGame(true); return; }
+    if (ts >= nextTick) { nextTick = ts + TICK; tick(); }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running';
+    p = 0; done = [];
+    for (var i = 0; i < PIECES; i++) done.push(i === 0 ? 1 : 0);
+    fileIdx = 1;
+    score = 0; got = 0; waste = 0; miss = 0; quota = QUOTA;
+    streak = 0; bestStreak = 0; filesDone = 0; q = 0; lock = false;
+    hScore.textContent = '0'; hDone.textContent = '0'; hWaste.textContent = '0'; hMiss.textContent = '0';
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    tip.className = 'tip'; tip.textContent = '';
+    paint();
+    t0 = performance.now();
+    nextTick = t0 + TICK;
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUpFlag) {
+    if (state !== 'running') return;
+    state = 'over';
+    lock = true;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(score);
+    var isBest = saveBest();
+    var run = { d: score, k: got, x: waste, m: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '得分 ' + score + ' 分 · 补 ' + got + ' 片 · 白下 ' + waste + ' 片 · 失误 ' + miss + ' · 拼完 ' + filesDone + ' 个文件';
+    ovK.textContent = timeUpFlag ? 'GEZI · 60 秒到' : 'GEZI · 失误满六次';
+    ovH.textContent = timeUpFlag ? '时间到' : '播放头卡死了';
+    ovP.textContent = '评级看总分：130 分是分界线。补中一片 +2，每拼完一个文件 +5。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+    paint();
+  }
+
+  startBtn.addEventListener('click', function () { countdown(startGame); });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(700, 0.1, 'triangle', 0.06);
+  });
+
+  buildPieces();
+  loadBest(); renderSound(); renderRuns(readRuns());
+  for (var z = 0; z < PIECES; z++) done.push(0);
+  paint();
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, p: p, win: WIN, quota: quota,
+        done: done.slice(0), expect: expectNow(),
+        score: score, got: got, waste: waste, miss: miss,
+        streak: streak, files: filesDone, q: q,
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+    window.__answer = function () {
+      if (state !== 'running') return 'x';
+      var ex = expectNow();
+      if (!ex.length) return 'wait';
+      for (var i = 0; i < ex.length; i++) {
+        var b = piecesEl.children[ex[i]];
+        if (b) b.click();
+      }
+      return ex.join(',');
+    };
+  }
+})();
+</script>
+</body>
+</html>
