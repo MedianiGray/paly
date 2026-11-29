@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>静默失败 · Pro Max</title>
+<meta name="description" content="命令行的因果：它不报错，不等于它做对了。每条命令里只有一处会让它悄悄做错。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:780px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:710px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.ok{border-color:#24524c;color:var(--accent)}
+  .chip.ok b{color:var(--accent)}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .chip.bad{border-color:#4a2027;color:var(--bad)}
+  .chip.bad b{color:var(--bad)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px 16px 18px;overflow:hidden}
+  .qk{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:#5f6c78;margin:0 0 6px}
+  .qg{font-size:15px;line-height:1.6;margin:0 0 12px;min-height:24px}
+  .env{display:flex;flex-direction:column;gap:5px;margin:0 0 14px}
+  .env p{margin:0;font-family:var(--mono);font-size:11.5px;line-height:1.5;color:var(--dim)}
+  .env p b{color:var(--accent-2);font-weight:600;margin-right:6px;letter-spacing:.1em}
+
+  .cmd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:13px 13px;border:1px solid #232c36;
+    border-radius:11px;background:#0e1317;min-height:56px}
+  .tk{appearance:none;cursor:pointer;font-family:var(--mono);font-size:13.5px;line-height:1.3;
+    color:#dbe6ef;background:#151d24;border:1px solid #26313b;border-radius:7px;padding:5px 8px;
+    transition:border-color .1s,background .1s,color .1s;white-space:pre}
+  .tk:hover{border-color:#3f5561;background:#1b242c}
+  .tk.hit{border-color:var(--accent);color:var(--accent);background:#0f1c1a}
+  .tk.miss{border-color:var(--bad);color:var(--bad);background:#1b1214}
+  .tk.show{border-color:var(--accent-2);color:var(--accent-2);background:#1a1510}
+  .tk:disabled{cursor:default}
+
+  .tip{min-height:38px;margin:11px 0 0;font-size:12.8px;line-height:1.65;color:var(--bad);opacity:0;transition:opacity .18s}
+  .tip.show{opacity:1}
+  .tip.ok{color:var(--accent)}
+  .tip small{display:block;font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:4px}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.86);
+    backdrop-filter:blur(3px);z-index:3;text-align:center;padding:18px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:480px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.7}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim);margin:0}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+
+  @media (max-width:560px){ .tk{font-size:12px;padding:4px 6px} .qg{font-size:14px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>静默失败 <em>· cli</em></h1>
+  <p class="goal"><b>目标</b>你不看界面，只看命令和屏幕上那两条环境事实。规则三句：① 每条命令里只有 <b>一处</b>会让它悄悄做错——不报错、不提示、跑完看起来还行；② 点出那一处就算过，点错记一次失误、这题作废；③ 每题 4.5 秒，超时也算失误，失误满六次结束，六十秒计分。</p>
+
+  <div class="bar">
+    <span class="chip ok">得分<b id="hScore">0</b></span>
+    <span class="chip">答对<b id="hHit">0</b>题</span>
+    <span class="chip warn">连对<b id="hStreak">0</b></span>
+    <span class="chip bad">失误<b id="hMiss">0</b></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage" id="stage">
+    <p class="qk" id="qk">第 1 题 · 目标</p>
+    <p class="qg" id="qg">把 a.png 导出成 2048 宽的 a.webp</p>
+    <div class="env" id="env"></div>
+    <div class="cmd" id="cmd"></div>
+    <p class="tip" id="tip"></p>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">CLI · IDLE</p>
+        <h2 class="ov-h" id="ovH">它不报错，不等于它做对了</h2>
+        <p class="ov-p" id="ovP">命令行最大的好处是不用看界面，最大的坑也在这里：一条命令跑完什么都没说，你以为成了。多数失败不是报错，是<b>静默做错</b>——该覆盖的没覆盖、该排除的没排除、该拦住的范围没拦住。每题给你一条命令和两条环境事实，点出唯一那一处。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 得分</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：CLI-Anything 那类工具做的事，是把软件封成一条命令、把结果封成 JSON——省掉截图和点按钮。可代价也在这儿：<b>没有界面，就没有“看起来不对”这个信号</b>。所以真正要练的不是背参数，是看见"它跑完了但结果不对"的那一处：覆盖没拦、范围没限、错误被吞、平台不一样。</p>
+    <p><b>为什么这么玩</b>：第一版我做成"四选一：这条命令对不对"，两分钟就发现它是常识问答——谁背得多谁赢。第二版改成"改错"，可一条命令能有好几种改法，判据散了。第三版才定成<b>指着一处</b>：每题只设一个致命点，其余 token 都能自证清白，屏幕上给两条环境事实，唯一解由此推出。</p>
+    <p><b>搬到别的题目</b>：凡是"结果没人检查、错了也不出声"的场景都能照抄：接口返回 200 但字段缺、报表算完但口径错、部署成功但配置没生效、考试填完但答题卡错位。<b>要点是：把正确性压到一个能被指认的位置上，再用环境事实把它锁成唯一解。</b></p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 6;
+  var WINDOW = 4500;      // 每题 4.5 秒
+  var GAP = 700;          // 答完到下一题
+
+  var BEST_KEY = 'paly.cli.best';
+  var RUNS_KEY = 'paly.cli.runs';
+  var SOUND_KEY = 'paly.cli.sound';
+
+  /* ---------- 题库：每条只有一个坑 ---------- */
+  var Q = [
+    {
+      g: '把 a.png 压成 2048 宽的 a.webp',
+      e: ['工作目录 /home/mi/裁切', 'os/ 里已经有上一次导出的 a.webp'],
+      t: ['ffmpeg', '-i', 'a.png', '-vf', 'scale=2048:-1', '-c:v', 'libwebp', 'a.webp'],
+      b: 7,
+      why: '没带 -y。目标文件已存在时它会停下来等一句确认——脚本里没人回答，就是卡死在那儿，日志一片安静。',
+      fix: 'ffmpeg -y -i ... a.webp（或干脆换个输出名）'
+    },
+    {
+      g: '只提交 src/app.js 这一个改动',
+      e: ['当前分支 main', '工作区里还有 .env 和三个调试文件没清'],
+      t: ['git', 'add', '.', '&&', 'git', 'commit', '-m', 'fix'],
+      b: 2,
+      why: 'add . 把整个工作区都装进暂存区，.env 也跟着进去了——提交照样成功，没有任何提示。',
+      fix: 'git add src/app.js'
+    },
+    {
+      g: '备份 项目/ 目录，但不要把 node_modules 带上',
+      e: ['项目/node_modules 有 4 万个文件', '磁盘只剩 1.2G'],
+      t: ['tar', 'czf', 'bak.tgz', '项目'],
+      b: 3,
+      why: '没写 --exclude。它照做，备份成功，只是体积从 30MB 变成 6GB，磁盘当场见底。',
+      fix: 'tar czf bak.tgz --exclude=node_modules 项目'
+    },
+    {
+      g: '把 src 目录里的内容同步进 dest（不要出现 dest/src）',
+      e: ['dest 目录已存在', '要的是 dest/ 下直接出现文件'],
+      t: ['rsync', '-a', 'src', 'dest/'],
+      b: 2,
+      why: '源路径少了结尾的斜杠。rsync 于是把 src 整个目录搬进去，结果成了 dest/src/——同步"成功"，结构全错。',
+      fix: 'rsync -a src/ dest/'
+    },
+    {
+      g: '把 v.zip 拉到本地，并想知道 404 的时候为什么失败',
+      e: ['这个链接偶尔 404', '之后要靠日志排查'],
+      t: ['curl', '-L', '-s', '-o', 'v.zip', 'https://example.com/v.zip'],
+      b: 2,
+      why: '-s 把 curl 自己的错误输出也一起吞了。404 时它不吭声，只留下一个空文件——你只会看到"下载完成了"。',
+      fix: '去掉 -s，或改成 -sS（保留错误）'
+    },
+    {
+      g: '跑一遍构建，失败时希望立刻停下',
+      e: ['构建命令偶尔返回非零', '后面还有一步要把产物上传'],
+      t: ['npm', 'run', 'build', '||', 'true', '&&', 'sh', 'deploy.sh'],
+      b: 4,
+      why: '|| true 把失败当成功。构建挂了，deploy.sh 照样执行并上传了一份旧产物——全程无报错。',
+      fix: 'npm run build && sh deploy.sh'
+    },
+    {
+      g: '找出 test/ 下所有 .log 并删掉',
+      e: ['test/ 里有 12 个 .log', '其中 3 个是定位线上问题要留的证据'],
+      t: ['find', 'test', '-name', '*.log', '-delete'],
+      b: 4,
+      why: '-delete 不问、不列、不备份。三个证据文件同时消失，命令返回 0，什么都没说。',
+      fix: '先 -print 看清单，确认后再删'
+    },
+    {
+      g: '把 report.json 换成这次的新结果，但别动上一次的归档',
+      e: ['report.json 已存在', 'archive/report-1128.json 是上一次的'],
+      t: ['tool', 'report', '--json', '>', 'report.json'],
+      b: 3,
+      why: '> 是清空重写。archive 里那份没被碰，但 report.json 的旧内容已不可恢复——而且如果 tool 中途失败，你得到的是一个空文件。',
+      fix: '先写 report.tmp，成功后再 mv 覆盖'
+    },
+    {
+      g: '在 macOS 上把 config.ini 里的 old 换成 new',
+      e: ['系统是 macOS（BSD sed）', '文件里只有一处 old'],
+      t: ['sed', '-i', 's/old/new/', 'config.ini'],
+      b: 1,
+      why: 'BSD 的 sed 要求 -i 后面跟一个空字符串参数。这里 -i 把 s/old/new/ 当成了备份后缀，于是原地替换没发生，反而多出一个奇怪的文件——命令不报错。',
+      fix: "sed -i '' 's/old/new/' config.ini"
+    },
+    {
+      g: '拿 pandas 读出来的表转成 csv 存好',
+      e: ['gen.py 会把表自己写成 out.csv', 'gen.py 里还有若干 print 打进度'],
+      t: ['python', 'gen.py', '>', 'out.csv'],
+      b: 2,
+      why: '> 把标准输出接到 out.csv，而 gen.py 的 print 进度全进了这个文件，把它覆盖成几行日志——真正写好的 CSV 反而被冲掉。',
+      fix: 'python gen.py（让它自己写文件），或换个重定向目标'
+    },
+    {
+      g: '批量删掉目录里所有 .tmp 临时文件',
+      e: ['目录里有 a.tmp、b.tmp、c.tmp', '还有一份 备份 final.tmp.bak'],
+      t: ['rm', '-rf', '*.tmp'],
+      b: 2,
+      why: '通配符由 shell 展开，目录为空或没有匹配时它会把字面量直接交给 rm；配上 -rf 就更不会提醒你——删错范围也一声不吭。',
+      fix: '先 ls *.tmp 看清楚，再删；别带 -rf'
+    },
+    {
+      g: '把 12 个文件名（含空格）批量改名成小写',
+      e: ['文件名形如 "My Photo 1.PNG"', '共 12 个'],
+      t: ['ls', '*.PNG', '|', 'xargs', 'rename', 'to-lower'],
+      b: 4,
+      why: 'xargs 按空白切分。带空格的文件名被拆成好几段，rename 收到的是碎片——它照样跑完，只有几个文件改了，其余原样。',
+      fix: 'find . -name "*.PNG" -print0 | xargs -0 ...'
+    },
+    {
+      g: '让这个软件输出机器可读的结果',
+      e: ['这台机器上的 tool 是 1.2，只支持表格输出', '2.0 起才有 --json'],
+      t: ['tool', 'list', '--json'],
+      b: 2,
+      why: '1.2 版没有 --json 这个开关，它把未知参数直接忽略掉，照常打印表格。你的解析脚本于是拿到一堆表格文本，返回 0。',
+      fix: '升级到 2.0，或用 tool list | 自己解析表格'
+    },
+    {
+      g: '确认改动真的进了版本库，而不是只在本机',
+      e: ['远端是 origin/main', 'CI 只在 push 之后才跑'],
+      t: ['git', 'commit', '-am', 'done'],
+      b: 1,
+      why: 'commit 只写本地库。本地 git log 一片绿，远端与 CI 那边一无所知——而且它不会提醒你"还没推"。',
+      fix: 'git commit -am done && git push'
+    },
+    {
+      g: '把 4G 的 dumps/ 传到远端，断线要能续上',
+      e: ['网络不稳定，传一半常断', '目标是 rsync 服务端'],
+      t: ['scp', '-r', 'dumps/', 'host:/data/'],
+      b: 0,
+      why: 'scp 不支持续传。断一次就从 0 开始，而且它不会告诉你已经白传了多少——你只会看到进度条重来。',
+      fix: 'rsync -avP dumps/ host:/data/'
+    },
+    {
+      g: '让 8080 端口上的旧进程彻底让位，再启动新的',
+      e: ['旧进程可能还占着 8080', '新进程启动失败时会直接退出'],
+      t: ['pkill', '-f', 'server', ';', './server', '&'],
+      b: 3,
+      why: '用分号连接：pkill 没杀到进程时返回非零，分号照样往下走。新进程撞上端口占用直接退出，而 & 把它丢到后台，屏幕上什么都没有。',
+      fix: 'pkill -f server && ./server'
+    },
+    {
+      g: '把 in.txt 转成 UTF-8 的 out.txt',
+      e: ['in.txt 是 GBK 与 UTF-8 混着的', '下游要整份读进内存解析'],
+      t: ['iconv', '-f', 'GBK', '-t', 'UTF-8', 'in.txt', '>', 'out.txt'],
+      b: 2,
+      why: '-f 写死成 GBK，遇到文件里的 UTF-8 段就解错。它一边报错一边已经把前半截写进 out.txt 了——你只看到"转换完成"，实际拿到半截乱码。',
+      fix: '先探测真实编码（file --mime-encoding），再分片转'
+    },
+    {
+      g: '在远端服务器上把代码更新一下',
+      e: ['远端 git pull 需要输入账号', '当前这条命令不走交互终端'],
+      t: ['ssh', 'host', '"cd /srv && git pull"'],
+      b: 0,
+      why: 'git pull 要凭据，可 ssh 这条远程命令没有 tty，它连问都不问就停在那里等——看起来就是"卡住了"，而你的部署脚本以为它还在跑。',
+      fix: '先配好免密/凭据，或改用已认证的部署方式'
+    }
+  ];
+
+  var qk = document.getElementById('qk'), qg = document.getElementById('qg');
+  var envEl = document.getElementById('env'), cmdEl = document.getElementById('cmd');
+  var tip = document.getElementById('tip');
+  var timeFill = document.getElementById('timeFill');
+  var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
+      ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hHit = document.getElementById('hHit'),
+      hStreak = document.getElementById('hStreak'), hMiss = document.getElementById('hMiss');
+  var runsEl = document.getElementById('runs'), soundBtn = document.getElementById('soundBtn');
+
+  var state = 'idle';
+  var cur = null, pool = [];
+  var score = 0, hit = 0, miss = 0, streak = 0, bestStreak = 0;
+  var lock = false, answered = 0;
+  var t0 = 0, tq = 0, raf = 0, best = 0, qno = 0;
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxHit() { tone(760, 0.055, 'triangle', 0.045, 0, 1000); }
+  function sfxBad() { tone(320, 0.09, 'square', 0.05, 0, 180); }
+  function sfxStart() { tone(520, 0.09, 'triangle', 0.05); tone(800, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(900, 0.13, 'sine', 0.08); tone(1200, 0.16, 'sine', 0.07, 0.11); tone(1520, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(270, 0.3, 'sawtooth', 0.08); tone(160, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 统一反馈 ---------- */
+  var __fxHost = null;
+  function fxLayer() {
+    if (!__fxHost) {
+      __fxHost = document.createElement('div');
+      __fxHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden';
+      document.body.appendChild(__fxHost);
+      var st = document.createElement('style');
+      st.textContent = '@keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}.fxShake{animation:fxShake .42s ease-in-out}';
+      document.head.appendChild(st);
+    }
+    return __fxHost;
+  }
+  function spawnparts(x, y, color, count) {
+    var host = fxLayer(), n = count || 10;
+    for (var i = 0; i < n; i++) {
+      var el = document.createElement('i');
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
+      var dist = 22 + Math.random() * 44;
+      el.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s linear';
+      host.appendChild(el);
+      (function (node, dx, dy) {
+        requestAnimationFrame(function () {
+          node.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
+          node.style.opacity = '0';
+        });
+        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 700);
+      })(el, Math.cos(ang) * dist, Math.sin(ang) * dist);
+    }
+  }
+  function shakeScreen() {
+    document.body.classList.remove('fxShake');
+    void document.body.offsetWidth;
+    document.body.classList.add('fxShake');
+    setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
+  }
+  function countdown(then) {
+    var cd = document.createElement('div');
+    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
+    document.body.appendChild(cd);
+    var n = 3;
+    cd.textContent = '3';
+    tone(620, 0.09, 'triangle', 0.05);
+    var iv = setInterval(function () {
+      n -= 1;
+      if (n > 0) {
+        cd.textContent = String(n);
+        tone(620, 0.09, 'triangle', 0.05);
+      } else {
+        clearInterval(iv);
+        cd.textContent = 'GO';
+        tone(920, 0.14, 'triangle', 0.06);
+        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
+      }
+    }, 480);
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 分</span>' +
+        '<span>对 ' + (r.k || 0) + ' · 错 ' + (r.x || 0) + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 62) return 'GODLIKE';
+    if (n >= 50) return 'INVINCIBLE';
+    if (n >= 38) return 'STRONG';
+    if (n >= 25) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 出题 ---------- */
+  function shuffle(a) {
+    var arr = a.slice(), i, j, tmp;
+    for (i = arr.length - 1; i > 0; i--) {
+      j = Math.floor(Math.random() * (i + 1));
+      tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  function nextQ() {
+    if (!pool.length) pool = shuffle(Q);
+    cur = pool.shift();
+    qno += 1;
+    qk.textContent = '第 ' + qno + ' 题 · 目标';
+    qg.textContent = cur.g;
+    envEl.innerHTML = '';
+    for (var i = 0; i < cur.e.length; i++) {
+      var p = document.createElement('p');
+      p.innerHTML = '<b>环境</b>' + cur.e[i];
+      envEl.appendChild(p);
+    }
+    cmdEl.innerHTML = '';
+    for (var k = 0; k < cur.t.length; k++) {
+      var b = document.createElement('button');
+      b.className = 'tk';
+      b.type = 'button';
+      b.textContent = cur.t[k];
+      b.setAttribute('data-i', String(k));
+      b.addEventListener('click', function () { tap(parseInt(this.getAttribute('data-i'), 10), this); });
+      cmdEl.appendChild(b);
+    }
+    tip.className = 'tip'; tip.textContent = '';
+    tq = performance.now();
+    lock = false;
+  }
+
+  function reveal(rightIdx) {
+    var nodes = cmdEl.children;
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].disabled = true;
+      if (i === rightIdx) nodes[i].classList.add('show');
+    }
+  }
+
+  function advance() {
+    setTimeout(function () {
+      if (state !== 'running') return;
+      tip.className = 'tip'; tip.textContent = '';
+      nextQ();
+    }, GAP);
+  }
+
+  function tap(i, btn) {
+    if (state !== 'running' || lock || !cur) return;
+    lock = true;
+    answered += 1;
+    if (i === cur.b) {
+      score += 3; hit += 1; streak += 1;
+      if (streak > bestStreak) bestStreak = streak;
+      if (streak % 5 === 0) score += 2;
+      hScore.textContent = String(score); hHit.textContent = String(hit); hStreak.textContent = String(streak);
+      btn.classList.add('hit');
+      sfxHit();
+      var r = btn.getBoundingClientRect();
+      spawnparts(r.left + r.width / 2, r.top + 8, '#35e0c8', 10);
+      tip.className = 'tip ok show';
+      tip.innerHTML = '就是这一处。' + cur.why + '<small>这样改：' + cur.fix + '</small>';
+      reveal(cur.b);
+    } else {
+      miss += 1; streak = 0;
+      hMiss.textContent = String(miss); hStreak.textContent = '0';
+      btn.classList.add('miss');
+      sfxBad(); shakeScreen();
+      var r2 = btn.getBoundingClientRect();
+      spawnparts(r2.left + r2.width / 2, r2.top + 8, '#ff5f6d', 12);
+      tip.className = 'tip show';
+      tip.innerHTML = '这一处本身没问题。真正会让它悄悄做错的是<b style="color:#ffb347">「' + cur.t[cur.b] + '」</b>——' + cur.why + '<small>这样改：' + cur.fix + '</small>';
+      reveal(cur.b);
+    }
+    if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 520); return; }
+    advance();
+  }
+
+  function timeUp() {
+    if (lock || state !== 'running') return;
+    lock = true;
+    miss += 1; streak = 0;
+    hMiss.textContent = String(miss); hStreak.textContent = '0';
+    sfxBad(); shakeScreen();
+    tip.className = 'tip show';
+    tip.innerHTML = '超时。这一处「' + cur.t[cur.b] + '」才会让它悄悄做错——' + cur.why + '<small>这样改：' + cur.fix + '</small>';
+    reveal(cur.b);
+    if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 520); return; }
+    advance();
+  }
+
+  /* ---------- 循环 ---------- */
+  function loop(ts) {
+    if (state !== 'running') return;
+    var el = ts - t0;
+    var prog = Math.min(1, el / DURATION);
+    timeFill.style.width = ((1 - prog) * 100).toFixed(2) + '%';
+    if (el >= DURATION) { endGame(true); return; }
+    if (!lock && tq && (ts - tq) > WINDOW) timeUp();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running';
+    score = 0; hit = 0; miss = 0; streak = 0; bestStreak = 0; qno = 0; answered = 0;
+    pool = shuffle(Q);
+    lock = false;
+    hScore.textContent = '0'; hHit.textContent = '0'; hStreak.textContent = '0'; hMiss.textContent = '0';
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    nextQ();
+    t0 = performance.now();
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUpFlag) {
+    if (state !== 'running') return;
+    state = 'over';
+    lock = true;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(score);
+    var isBest = saveBest();
+    var run = { d: score, k: hit, x: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '得分 ' + score + ' 分 · 答对 ' + hit + ' 题 · 失误 ' + miss + ' · 最长连对 ' + bestStreak + ' · 出题 ' + qno;
+    ovK.textContent = timeUpFlag ? 'CLI · 60 秒到' : 'CLI · 失误满六次';
+    ovH.textContent = timeUpFlag ? '时间到' : '六次都指错了';
+    ovP.textContent = '评级看总分：62 分是分界线。指对一处 +3，每连对五题再加 +2。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+    var nodes = cmdEl.children;
+    for (var i = 0; i < nodes.length; i++) nodes[i].disabled = true;
+  }
+
+  startBtn.addEventListener('click', function () { countdown(startGame); });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(700, 0.1, 'triangle', 0.06);
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns());
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, cur: cur ? cur.g : '', expect: cur ? cur.b : -1,
+        cmd: cur ? cur.t.join(' ') : '', score: score, hit: hit, miss: miss,
+        streak: streak, q: qno, lock: lock,
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+    window.__answer = function () {
+      if (state !== 'running' || !cur || lock) return 'x';
+      var b = cmdEl.children[cur.b];
+      if (b) b.click();
+      return cur.b;
+    };
+  }
+})();
+</script>
+</body>
+</html>
