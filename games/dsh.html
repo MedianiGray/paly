@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>接管时刻 · Pro Max</title>
+<meta name="description" content="电脑操控的因果：后台不抢鼠标，但有些东西只有真前台才拿得到。抢得越少，越能一直干活。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:700px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.ok{border-color:#24524c;color:var(--accent)}
+  .chip.ok b{color:var(--accent)}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .chip.bad{border-color:#4a2027;color:var(--bad)}
+  .chip.bad b{color:var(--bad)}
+  .quotas{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}
+  .qdot{width:9px;height:9px;border-radius:3px;background:#22303a;border:1px solid #2c3b46}
+  .qdot.on{background:var(--accent-2);border-color:#6b5228}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;overflow:hidden}
+  .qk{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:#5f6c78;margin:0 0 6px}
+  .qg{font-size:19px;line-height:1.55;margin:0 0 12px;min-height:52px;letter-spacing:-.2px}
+  .env{margin:0 0 16px}
+  .env p{margin:0;font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--dim)}
+  .env p b{color:var(--accent-2);font-weight:600;margin-right:6px;letter-spacing:.1em}
+
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .act{appearance:none;cursor:pointer;text-align:left;border:1px solid #26313b;border-radius:12px;
+    background:#151d24;color:#dbe6ef;padding:13px 14px;font-family:inherit;transition:border-color .12s,background .12s}
+  .act:hover{border-color:#3f5561;background:#1b242c}
+  .act .t{display:block;font-size:15px;font-weight:600;margin-bottom:3px}
+  .act .s{display:block;font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.45}
+  .act.hit{border-color:var(--accent);background:#0f1c1a}
+  .act.hit .t{color:var(--accent)}
+  .act.miss{border-color:var(--bad);background:#1b1214}
+  .act.miss .t{color:var(--bad)}
+  .act.show{border-color:var(--accent-2);background:#1a1510}
+  .act.show .t{color:var(--accent-2)}
+  .act:disabled{cursor:default}
+
+  .tip{min-height:40px;margin:12px 0 0;font-size:13px;line-height:1.65;color:var(--bad);opacity:0;transition:opacity .18s}
+  .tip.show{opacity:1}
+  .tip.ok{color:var(--accent)}
+  .tip small{display:block;font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:5px}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.86);
+    backdrop-filter:blur(3px);z-index:3;text-align:center;padding:18px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:470px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.7}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim);margin:0}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+
+  @media (max-width:520px){ .qg{font-size:16.5px} .act{padding:11px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>接管时刻 <em>· dsh</em></h1>
+  <p class="goal"><b>目标</b>你是一只在别人电脑上干活的助手。规则三句：① 每件事只有两种出口——<b>后台办</b>（不碰鼠标键盘）或<b>接管前台</b>（抢一次鼠标）；② 只有那些必须真动手的事才值得接管，抢错一次既记失误又白扣一格——配额五格封顶，每连对两件回一格，抢空了就只能干等；③ 每题 3 秒，失误满六次结束，六十秒计分。</p>
+
+  <div class="bar">
+    <span class="chip ok">得分<b id="hScore">0</b></span>
+    <span class="chip">答对<b id="hHit">0</b></span>
+    <span class="chip warn">连对<b id="hStreak">0</b></span>
+    <span class="chip bad">失误<b id="hMiss">0</b></span>
+    <span class="chip warn">接管配额<span class="quotas" id="quotas"></span></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage" id="stage">
+    <p class="qk" id="qk">第 1 件 · 任务</p>
+    <p class="qg" id="qg">读一下记事本里第三行的报价</p>
+    <div class="env" id="env"></div>
+    <div class="acts">
+      <button class="act" id="btnBg" type="button">
+        <span class="t">后台办</span>
+        <span class="s">读窗口文本 / 列表 / 剪贴板，不碰鼠标</span>
+      </button>
+      <button class="act" id="btnFg" type="button">
+        <span class="t">接管前台</span>
+        <span class="s">抢鼠标键盘，扣一格配额</span>
+      </button>
+    </div>
+    <p class="tip" id="tip"></p>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">DSH · IDLE</p>
+        <h2 class="ov-h" id="ovH">后台能做的，就别伸手</h2>
+        <p class="ov-p" id="ovP">电脑操控工具的好处是能后台干活：不抢鼠标、不抢焦点，人还能同时用这台机器。代价是——<b>有些东西后台真的拿不到</b>：像素、指针位置、真实按钮的点击、输入框里的字。每件事给一句话和一条环境事实，判断它属于哪一类。抢得越少，你越能一直干下去。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 得分</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：DeepSeek Harness 那类电脑操控插件，卖点是「后台运行不抢占鼠标，需要时才前台接管」。这句话里藏着一个真取舍：<b>不抢鼠标是为了让人能继续用机器，但像素、指针、真实点击这些东西后台拿不到</b>。于是“要不要接管”不是偏好，是有唯一答案的判断。</p>
+    <p><b>为什么这么玩</b>：第一版做成“后台 / 前台”二选一，跑两分钟就发现它只是一道常识题，选对了什么代价都没有。第二版加上<b>配额</b>——接管扣一格、每连对两件回一格，于是“本来能后台却抢了”变成真的亏；必须接管却没了配额，只能干等，也记失误。判据才从“知道”变成“舍得”。第三版又把必须接管的题压到十成里四成半：如果该抢的占多数，配额永远不够，谁都被饿死——那就不是取舍，是做题。</p>
+    <p><b>搬到别的题目</b>：凡是“稀缺资源 + 该不该动用”的场景都能照抄：客服的加急权限、运维的变更窗口、老师的点名批评、会议里的打断权。<b>要点：给资源设上限，让“用错”比“不用”更贵，判断才会长在你身上。</b></p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 6;
+  var WINDOW = 3000;
+  var GAP = 620;
+  var Q_START = 3, Q_MAX = 5, Q_EVERY = 2;
+
+  var BEST_KEY = 'paly.dsh.best';
+  var RUNS_KEY = 'paly.dsh.runs';
+  var SOUND_KEY = 'paly.dsh.sound';
+
+  /* ---------- 题库：每件只有一种出口 ---------- */
+  var Q = [
+    { g: '读一下记事本里第三行的报价', e: ['记事本窗口开着，没被最小化', '只要文字，不要画面'],
+      a: 'bg', why: '文本类控件的内容可以走系统辅助接口直接读出来，一个字符都不需要碰鼠标。', alt: '抢前台去截图再识别，纯属多付一次代价。' },
+    { g: '点开开始菜单里的「设置」', e: ['开始菜单现在是关着的', '要的是真的把设置窗口打开'],
+      a: 'fg', why: '打开一个真实窗口必须发出真实的指针/焦点事件，后台模拟落在菜单外面。', alt: '想绕开就只能改注册表启动，那已经不是这件事了。' },
+    { g: '确认屏幕右下角现在有没有橙色提醒', e: ['提醒是任务栏上的小色块', '没有对应的文字或进程'],
+      a: 'fg', why: '颜色只存在于画面里。要判断颜色，就得真拿到那一帧像素。', alt: '读窗口列表看不出来，那里没有“橙色”这个字段。' },
+    { g: '列出当前所有窗口的标题', e: ['机器上开着十几个窗口', '只要标题，不要截图'],
+      a: 'bg', why: '窗口列表和标题是系统一直维护的数据，读它不需要动鼠标。', alt: '逐个抢前台截图，代价大几十倍，结果一样。' },
+    { g: '往网页的账号输入框里填一串号码', e: ['输入框在已开着的浏览器里', '填完要点「下一步」'],
+      a: 'fg', why: '键盘输入要落在真实焦点上，焦点不给，字就飘到别处。', alt: '改网页源码提交表单越界了，那是在改别人的页面。' },
+    { g: '读浏览器地址栏现在显示的网址', e: ['地址栏是普通输入框', '只要那串文字'],
+      a: 'bg', why: '地址栏本身就是一个可读文本控件，值直接读得到。', alt: '不用截图，也不用抢焦点。' },
+    { g: '把弹出的报错框截图发给同事看', e: ['对方要看的是样式和图标', '不是错误码文字'],
+      a: 'fg', why: '要“看起来什么样”，就必须拿真实画面。', alt: '只读文字会丢掉图标和排版，同事看不出是哪个框。' },
+    { g: '把桌面上的 a.txt 拖到右边的文件夹里', e: ['两个都在同一个屏幕上', '要的是移动这个结果'],
+      a: 'fg', why: '拖拽是一条完整指针轨迹，起点、经过、落点都要真实事件。', alt: '用命令行移动也行，但那不是“拖”，这里要的是拖。' },
+    { g: '算出每个窗口占用多少内存', e: ['只按进程统计', '不需要看到窗口内容'],
+      a: 'bg', why: '内存是进程的属性，按进程查表就有，跟画面上有什么无关。', alt: '抢前台逐个看，看到的还只是数字，不如直接查表。' },
+    { g: '判断这个按钮现在是可点的还是灰的', e: ['按钮没有文字变化', '只有颜色和透明度在变'],
+      a: 'fg', why: '“灰了”是画出来的，不是字段。判定要靠画面。', alt: '读控件状态只能拿到“启用/禁用”，而这里说的是看起来灰。' },
+    { g: '把刚复制的那段文字再粘到别处', e: ['剪贴板里已经有内容', '目标位置已经点好'],
+      a: 'bg', why: '剪贴板是独立的数据通道，读写它不需要抢焦点。', alt: '抢一次前台只为了 Ctrl+V，比你省下的还贵。' },
+    { g: '在表格里选中 A1 到 C10 并求和', e: ['表格窗口开着', '要的是选中再算，不是直接读全表'],
+      a: 'fg', why: '“选中一块区域”是键盘/指针动作，求和跟着选区走。', alt: '直接读全表算总和，省了动作也省了这件事本身。' },
+    { g: '查一下现在最前面那个窗口是哪个程序', e: ['只要进程名', '不需要画面'],
+      a: 'bg', why: '前台窗口的进程句柄一查就有，跟像素无关。', alt: '不用截图认图标，那是绕远路。' },
+    { g: '在已经开着的浏览器里新开一个标签页', e: ['浏览器在前台但没被占用', '要的是这个浏览器新开，不是另起一个'],
+      a: 'fg', why: '新开标签要落在真实窗口上；另起一个进程就不算“这个浏览器”了。', alt: '命令行另开一个实例，用户看到的会是两个浏览器。' },
+    { g: '读一下剪贴板里现在是什么', e: ['可能是一段文字也可能是一张图', '只要告诉我是什么'],
+      a: 'bg', why: '剪贴板有格式和内容的查询接口，读它不打断任何人。', alt: '抢前台按 Ctrl+V 粘到记事本，纯属多余。' },
+    { g: '把这个窗口拖到第二块显示器上', e: ['两块屏都在用', '要的是窗口真的过去'],
+      a: 'fg', why: '窗口位置要靠真实拖拽或系统调用改；拖拽是这套工具里最“前台”的动作。', alt: '伪造坐标改窗口位置，很多程序会自己弹回来。' },
+    { g: '读一下这个窗口现在是最大化还是还原状态', e: ['窗口开着，有最大化按钮', '只要这个状态值'],
+      a: 'bg', why: '窗口的显示状态是系统记着的属性，取它不用碰鼠标。', alt: '看标题栏右上的按钮图标也行，但那要像素；属性就够了。' },
+    { g: '把剪贴板清空', e: ['里面现在有一段草稿', '只要求清掉，不要读出内容'],
+      a: 'bg', why: '清空剪贴板是一次数据通道操作，不抢焦点也不动指针。', alt: '抢前台按 Ctrl+X 去覆盖，会把草稿粘到别的窗口里。' },
+    { g: '把鼠标指针移到屏幕中间', e: ['当前指针在右下角', '要的是指针真的过去'],
+      a: 'fg', why: '指针位置只能由真实移动事件改变，这是最直接的接管。', alt: '没有任何后台接口能替它走这一步。' },
+    { g: '读某个窗口标题栏上的那行字', e: ['窗口开着', '只要标题文字'],
+      a: 'bg', why: '标题栏是可读属性，取它不碰鼠标。', alt: '不必截图。' },
+    { g: '确认任务栏图标上有没有未读红点', e: ['红点很小，没有文字说明', '只有画面能看出来'],
+      a: 'fg', why: '一个小红点是纯视觉标记，系统里没有“未读数”这个字段给你读。', alt: '读通知列表有时能拿到条数，但拿不到“图标上有没有点”。' }
+  ];
+
+  var qk = document.getElementById('qk'), qg = document.getElementById('qg'), envEl = document.getElementById('env');
+  var btnBg = document.getElementById('btnBg'), btnFg = document.getElementById('btnFg');
+  var tip = document.getElementById('tip'), timeFill = document.getElementById('timeFill');
+  var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
+      ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hHit = document.getElementById('hHit'),
+      hStreak = document.getElementById('hStreak'), hMiss = document.getElementById('hMiss'), quotasEl = document.getElementById('quotas');
+  var runsEl = document.getElementById('runs'), soundBtn = document.getElementById('soundBtn');
+
+  var state = 'idle';
+   var cur = null, pool = [];
+  var score = 0, hit = 0, miss = 0, streak = 0, bestStreak = 0, quota = Q_START;
+  var lock = false, qno = 0, waited = 0;
+  var t0 = 0, tq = 0, raf = 0, best = 0;
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxHit() { tone(720, 0.05, 'triangle', 0.045, 0, 980); }
+  function sfxBad() { tone(300, 0.09, 'square', 0.05, 0, 170); }
+  function sfxStart() { tone(520, 0.09, 'triangle', 0.05); tone(800, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(900, 0.13, 'sine', 0.08); tone(1200, 0.16, 'sine', 0.07, 0.11); tone(1520, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(270, 0.3, 'sawtooth', 0.08); tone(160, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 统一反馈 ---------- */
+  var __fxHost = null;
+  function fxLayer() {
+    if (!__fxHost) {
+      __fxHost = document.createElement('div');
+      __fxHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden';
+      document.body.appendChild(__fxHost);
+      var st = document.createElement('style');
+      st.textContent = '@keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}.fxShake{animation:fxShake .42s ease-in-out}';
+      document.head.appendChild(st);
+    }
+    return __fxHost;
+  }
+  function spawnparts(x, y, color, count) {
+    var host = fxLayer(), n = count || 10;
+    for (var i = 0; i < n; i++) {
+      var el = document.createElement('i');
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
+      var dist = 22 + Math.random() * 46;
+      el.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s linear';
+      host.appendChild(el);
+      (function (node, dx, dy) {
+        requestAnimationFrame(function () {
+          node.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
+          node.style.opacity = '0';
+        });
+        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 700);
+      })(el, Math.cos(ang) * dist, Math.sin(ang) * dist);
+    }
+  }
+  function shakeScreen() {
+    document.body.classList.remove('fxShake');
+    void document.body.offsetWidth;
+    document.body.classList.add('fxShake');
+    setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
+  }
+  function countdown(then) {
+    var cd = document.createElement('div');
+    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
+    document.body.appendChild(cd);
+    var n = 3;
+    cd.textContent = '3';
+    tone(620, 0.09, 'triangle', 0.05);
+    var iv = setInterval(function () {
+      n -= 1;
+      if (n > 0) { cd.textContent = String(n); tone(620, 0.09, 'triangle', 0.05); }
+      else {
+        clearInterval(iv);
+        cd.textContent = 'GO';
+        tone(920, 0.14, 'triangle', 0.06);
+        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
+      }
+    }, 480);
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(score)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 分</span>' +
+        '<span>对 ' + (r.k || 0) + ' · 错 ' + (r.x || 0) + ' · 等 ' + (r.w || 0) + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function renderQuota() {
+    var h = '';
+    for (var i = 0; i < Q_MAX; i++) h += '<i class="qdot' + (i < quota ? ' on' : '') + '"></i>';
+    quotasEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 62) return 'GODLIKE';
+    if (n >= 50) return 'INVINCIBLE';
+    if (n >= 38) return 'STRONG';
+    if (n >= 24) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 出题 ---------- */
+  function shuffle(a) {
+    var arr = a.slice(), i, j, tmp;
+    for (i = arr.length - 1; i > 0; i--) {
+      j = Math.floor(Math.random() * (i + 1));
+      tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  function paint() {
+    hScore.textContent = String(score); hHit.textContent = String(hit);
+    hStreak.textContent = String(streak); hMiss.textContent = String(miss);
+    renderQuota();
+  }
+
+  function nextQ() {
+    if (!pool.length) pool = shuffle(Q);
+    cur = pool.shift();
+    qno += 1;
+    qk.textContent = '第 ' + qno + ' 件 · 任务';
+    qg.textContent = cur.g;
+    envEl.innerHTML = '';
+    for (var i = 0; i < cur.e.length; i++) {
+      var p = document.createElement('p');
+      p.innerHTML = '<b>环境</b>' + cur.e[i];
+      envEl.appendChild(p);
+    }
+    tip.className = 'tip'; tip.textContent = '';
+    btnBg.className = 'act'; btnFg.className = 'act';
+    btnBg.disabled = false; btnFg.disabled = false;
+    btnBg.querySelector('.s').textContent = '读窗口文本 / 列表 / 剪贴板，不碰鼠标';
+    btnFg.querySelector('.s').textContent = quota > 0 ? '抢鼠标键盘，扣一格配额（剩 ' + quota + '）' : '配额空了，抢不动';
+    tq = performance.now();
+    lock = false;
+  }
+
+  function reveal() {
+    var right = cur.a === 'bg' ? btnBg : btnFg;
+    right.classList.add('show');
+    btnBg.disabled = true; btnFg.disabled = true;
+  }
+
+  function advance() {
+    setTimeout(function () {
+      if (state !== 'running') return;
+      tip.className = 'tip'; tip.textContent = '';
+      nextQ();
+    }, GAP);
+  }
+
+  function settle(kind, btn, byTime) {
+    if (state !== 'running' || lock || !cur) return;
+    lock = true;
+    var right = cur.a;
+    var pad = byTime ? '超时。' : '';
+    if (kind === right) {
+      score += 3; hit += 1; streak += 1;
+      if (streak > bestStreak) bestStreak = streak;
+      if (streak % 5 === 0) score += 2;
+      if (hit % Q_EVERY === 0 && quota < Q_MAX) quota += 1;
+      if (kind === 'fg') quota = Math.max(0, quota - 1);
+      paint();
+      btn.classList.add('hit');
+      sfxHit();
+      var r = btn.getBoundingClientRect();
+      spawnparts(r.left + r.width * 0.7, r.top + 10, '#35e0c8', 10);
+      tip.className = 'tip ok show';
+      tip.innerHTML = (kind === 'fg' ? '该抢。' : '省对了。') + cur.why + '<small>另一条路：' + cur.alt + '</small>';
+    } else {
+      miss += 1; streak = 0;
+      if (kind === 'fg') quota = Math.max(0, quota - 1);
+      paint();
+      btn.classList.add('miss');
+      sfxBad(); shakeScreen();
+      var r2 = btn.getBoundingClientRect();
+      spawnparts(r2.left + r2.width * 0.7, r2.top + 10, '#ff5f6d', 12);
+      tip.className = 'tip show';
+      tip.innerHTML = pad + '这件该走<b style="color:#ffb347">' + (right === 'fg' ? '接管前台' : '后台办') + '</b>——' + cur.why + '<small>另一条路：' + cur.alt + '</small>';
+    }
+    reveal();
+    if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 520); return; }
+    advance();
+  }
+
+  function onBg() { settle('bg', btnBg, false); }
+  function onFg() {
+    if (state !== 'running' || lock || !cur) return;
+    if (quota <= 0 && cur.a === 'fg') {
+      // 配额空了，这件必须接管的活只能等，等也算一次代价
+      lock = true;
+      miss += 1; streak = 0; waited += 1;
+      paint();
+      btnFg.classList.add('miss');
+      sfxBad(); shakeScreen();
+      var r = btnFg.getBoundingClientRect();
+      spawnparts(r.left + r.width * 0.7, r.top + 10, '#ff5f6d', 12);
+      tip.className = 'tip show';
+      tip.innerHTML = '配额空了，这件只能排队等——没抢就等于没干。' + cur.why + '<small>另一条路：' + cur.alt + '</small>';
+      reveal();
+      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 520); return; }
+      advance();
+      return;
+    }
+    settle('fg', btnFg, false);
+  }
+
+  function timeUp() {
+    if (lock || state !== 'running') return;
+    lock = true;
+    miss += 1; streak = 0;
+    paint();
+    sfxBad(); shakeScreen();
+    tip.className = 'tip show';
+    tip.innerHTML = '超时。这件该走<b style="color:#ffb347">' + (cur.a === 'fg' ? '接管前台' : '后台办') + '</b>——' + cur.why + '<small>另一条路：' + cur.alt + '</small>';
+    reveal();
+    if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 520); return; }
+    advance();
+  }
+
+  /* ---------- 循环 ---------- */
+  function loop(ts) {
+    if (state !== 'running') return;
+    var el = ts - t0;
+    timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
+    if (el >= DURATION) { endGame(true); return; }
+    if (!lock && tq && (ts - tq) > WINDOW) timeUp();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running';
+    score = 0; hit = 0; miss = 0; streak = 0; bestStreak = 0; qno = 0; waited = 0;
+    quota = Q_START;
+    pool = shuffle(Q);
+    lock = false;
+    paint();
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    nextQ();
+    t0 = performance.now();
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(byTime) {
+    if (state !== 'running') return;
+    state = 'over';
+    lock = true;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(score);
+    var isBest = saveBest();
+    var run = { d: score, k: hit, x: miss, w: waited, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '得分 ' + score + ' 分 · 答对 ' + hit + ' 件 · 失误 ' + miss + ' · 干等 ' + waited + ' · 最长连对 ' + bestStreak;
+    ovK.textContent = byTime ? 'DSH · 60 秒到' : 'DSH · 失误满六次';
+    ovH.textContent = byTime ? '时间到' : '六次都判错了';
+    ovP.textContent = '评级看总分：62 分是分界线。判对一件 +3，每连对五件再加 +2；每连对两件回一格配额，上限五格。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+    btnBg.disabled = true; btnFg.disabled = true;
+  }
+
+  btnBg.addEventListener('click', onBg);
+  btnFg.addEventListener('click', onFg);
+  startBtn.addEventListener('click', function () { countdown(startGame); });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(700, 0.1, 'triangle', 0.06);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (state !== 'running') return;
+    if (e.key === '1' || e.key === 'ArrowLeft') { e.preventDefault(); onBg(); }
+    if (e.key === '2' || e.key === 'ArrowRight') { e.preventDefault(); onFg(); }
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns()); renderQuota();
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, q: qno, g: cur ? cur.g : '', expect: cur ? cur.a : '',
+        quota: quota, score: score, hit: hit, miss: miss, streak: streak,
+        waited: waited, lock: lock,
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+    window.__answer = function () {
+      if (state !== 'running' || !cur || lock) return 'x';
+      if (cur.a === 'fg') btnFg.click(); else btnBg.click();
+      return cur.a;
+    };
+  }
+})();
+</script>
+</body>
+</html>
