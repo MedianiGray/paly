@@ -124,7 +124,7 @@
   </header>
 
   <h1>接管时刻 <em>· dsh</em></h1>
-  <p class="goal"><b>目标</b>你是一只在别人电脑上干活的助手。规则三句：① 每件事只有两种出口——<b>后台办</b>（不碰鼠标键盘）或<b>接管前台</b>（抢一次鼠标）；② 只有那些必须真动手的事才值得接管，抢错一次既记失误又白扣一格——配额五格封顶，每连对两件回一格，抢空了就只能干等；③ 每题 3 秒，失误满六次结束，六十秒计分。</p>
+  <p class="goal"><b>目标</b>你是一只在别人电脑上干活的助手。规则三句：① 每件事只有两种出口——<b>后台办</b>（不碰鼠标键盘）或<b>接管前台</b>（抢一次鼠标）；② 只有那些必须真动手的事才值得接管，抢错一次既记失误又白扣一格——配额五格封顶，每连对两件回一格，抢空了就只能干等；③ 每题 3 秒，失误满六次结束，六十秒计分。最后 <b>十五秒收紧</b>：每题 3 秒压到 1.9 秒，间隙也一起缩短。
 
   <div class="bar">
     <span class="chip ok">得分<b id="hScore">0</b></span>
@@ -132,6 +132,7 @@
     <span class="chip warn">连对<b id="hStreak">0</b></span>
     <span class="chip bad">失误<b id="hMiss">0</b></span>
     <span class="chip warn">接管配额<span class="quotas" id="quotas"></span></span>
+    <span class="chip" id="rushChip">每题<b id="hWin">3.0</b>秒</span>
   </div>
   <div class="timebar"><i id="timeFill"></i></div>
 
@@ -187,6 +188,8 @@
   var WINDOW = 3000;
   var GAP = 620;
   var Q_START = 3, Q_MAX = 5, Q_EVERY = 2;
+  /* 尾段收紧：最后十五秒窗口压到 62%、间隙压到 60%，把一局的心跳在后半段提起来 */
+  var RUSH_AT = 15000, RUSH_WIN = 0.62, RUSH_GAP = 0.6, rushOn = false;
 
   var BEST_KEY = 'paly.dsh.best';
   var RUNS_KEY = 'paly.dsh.runs';
@@ -241,6 +244,8 @@
   var qk = document.getElementById('qk'), qg = document.getElementById('qg'), envEl = document.getElementById('env');
   var btnBg = document.getElementById('btnBg'), btnFg = document.getElementById('btnFg');
   var tip = document.getElementById('tip'), timeFill = document.getElementById('timeFill');
+  var rushChip = document.getElementById('rushChip'), hWin = document.getElementById('hWin'), stage = document.getElementById('stage');
+  var tickTimer = null;
   var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
   var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
       ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
@@ -382,6 +387,20 @@
     if (n >= 24) return 'SOLID';
     return 'WARMUP';
   }
+  /* 差一点：结束屏直接把"距下一档还差几分"写出来，替代抖小那套近失钩子 */
+  function gapLine(n) {
+    var t = [['GODLIKE', 62], ['INVINCIBLE', 50], ['STRONG', 38], ['SOLID', 24]];
+    for (var i = 0; i < t.length; i++) if (n < t[i][1]) return '距 ' + t[i][0] + ' 还差 ' + (t[i][1] - n) + ' 分';
+    return '已经站在最高档';
+  }
+  function winNow() {
+    if (state !== 'running') return WINDOW;
+    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(WINDOW * RUSH_WIN) : WINDOW;
+  }
+  function gapNow() {
+    if (state !== 'running') return GAP;
+    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(GAP * RUSH_GAP) : GAP;
+  }
 
   /* ---------- 出题 ---------- */
   function shuffle(a) {
@@ -431,7 +450,7 @@
       if (state !== 'running') return;
       tip.className = 'tip'; tip.textContent = '';
       nextQ();
-    }, GAP);
+    }, gapNow());
   }
 
   function settle(kind, btn, byTime) {
@@ -504,13 +523,33 @@
   }
 
   /* ---------- 循环 ---------- */
+  /* 进尾段：窗、间隙、视觉、提示音一起收紧 */
+  function enterRush() {
+    rushOn = true;
+    rushChip.className = 'chip hot';
+    hWin.textContent = (winNow() / 1000).toFixed(1);
+    stage.classList.add('hot');
+    tone(760, 0.16, 'square', 0.07);
+    setTimeout(function () { tone(980, 0.14, 'square', 0.05); }, 160);
+  }
+
   function loop(ts) {
     if (state !== 'running') return;
     var el = ts - t0;
     timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
     if (el >= DURATION) { endGame(true); return; }
-    if (!lock && tq && (ts - tq) > WINDOW) timeUp();
+    if (!rushOn && el > DURATION - RUSH_AT) enterRush();
+    if (!lock && tq && (ts - tq) > winNow()) timeUp();
     raf = requestAnimationFrame(loop);
+  }
+
+  /* 兜底：切走标签页时 rAF 会被浏览器停掉，靠这个半秒一跳的定时器把时间到判掉，回来不会停在半局 */
+  function guardTick() {
+    if (state !== 'running') return;
+    var el = performance.now() - t0;
+    timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
+    if (!rushOn && el > DURATION - RUSH_AT) enterRush();
+    if (el >= DURATION) endGame(true);
   }
 
   function startGame() {
@@ -519,6 +558,8 @@
     quota = Q_START;
     pool = shuffle(Q);
     lock = false;
+    rushOn = false;
+    rushChip.className = 'chip'; hWin.textContent = '3.0'; stage.classList.remove('hot');
     paint();
     overlay.classList.add('hide');
     ovRank.textContent = ''; ovNums.textContent = '';
@@ -527,11 +568,14 @@
     sfxStart();
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = setInterval(guardTick, 500);
   }
 
   function endGame(byTime) {
     if (state !== 'running') return;
     state = 'over';
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
     lock = true;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     var rank = rankOf(score);
@@ -543,7 +587,7 @@
     ovNums.textContent = '得分 ' + score + ' 分 · 答对 ' + hit + ' 件 · 失误 ' + miss + ' · 干等 ' + waited + ' · 最长连对 ' + bestStreak;
     ovK.textContent = byTime ? 'DSH · 60 秒到' : 'DSH · 失误满六次';
     ovH.textContent = byTime ? '时间到' : '六次都判错了';
-    ovP.textContent = '评级看总分：62 分是分界线。判对一件 +3，每连对五件再加 +2；每连对两件回一格配额，上限五格。';
+    ovP.innerHTML = '评级看总分：62 分是分界线。判对一件 +3，每连对五件再加 +2；每连对两件回一格配额，上限五格；最后十五秒收紧到 1.9 秒一件。<b style="color:#ffb347">' + gapLine(score) + '</b>。';
     startBtn.textContent = '再来一局';
     overlay.classList.remove('hide');
     sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
@@ -572,6 +616,7 @@
         state: state, q: qno, g: cur ? cur.g : '', expect: cur ? cur.a : '',
         quota: quota, score: score, hit: hit, miss: miss, streak: streak,
         waited: waited, lock: lock,
+        win: winNow(), gap: gapNow(),
         elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
       };
     };
