@@ -100,7 +100,7 @@ h1{font-size:clamp(24px,4vw,34px); margin:0 0 8px; letter-spacing:-.01em}
 
   <div class="sum">
     <div class="kpi" id="k1"><span>压测通过</span><b>—</b></div>
-    <div class="kpi" id="k2"><span>页面</span><b>9</b></div>
+    <div class="kpi" id="k2"><span>页面</span><b>21</b></div>
     <div class="kpi" id="k3"><span>报错总数</span><b>—</b></div>
   </div>
 
@@ -118,8 +118,8 @@ h1{font-size:clamp(24px,4vw,34px); margin:0 0 8px; letter-spacing:-.01em}
     <h2>这页判不了的三条</h2>
     <p><b>P1 &middot; 真切标签页</b>：这里用 <code>defineProperty</code> 伪造 <code>hidden</code> 再派 <code>visibilitychange</code>，是模拟。真把标签切走、浏览器节流 rAF，只有人手能做。模拟过不代表真机过。</p>
     <p><b>P2 &middot; 长时间泡</b>：这里只压 5 秒一波。挂十分钟、累积十几个定时器之后会不会漂，这页测不出。</p>
-    <p><b>P3 &middot; 多标签同时开</b>：九个页面各开一个标签、同机互抢 CPU，会不会掉帧，需要人开。</p>
-    <p style="color:#6f7d8a">这页的定位是：把"无敌"从一句形容词，压成 45 个能跑出读数的判定点。</p>
+    <p><b>P3 &middot; 多标签同时开</b>：二十一个页面各开一个标签、同机互抢 CPU，会不会掉帧，需要人开。</p>
+    <p style="color:#6f7d8a">这页的定位是：把"无敌"从一句形容词，压成 105 个能跑出读数的判定点。</p>
   </div>
 </div>
 
@@ -134,7 +134,19 @@ h1{font-size:clamp(24px,4vw,34px); margin:0 0 8px; letter-spacing:-.01em}
     {n:'躲避',     p:'games/dodge.html'},
     {n:'扫雷',     p:'games/minesweeper.html'},
     {n:'打字冲刺', p:'games/typing.html'},
-    {n:'井字棋',   p:'games/tictactoe.html'}
+    {n:'井字棋',   p:'games/tictactoe.html'},
+    {n:'页框置换', p:'games/lru.html',      start:true},
+    {n:'缓存倒计时', p:'games/redis.html',   start:true},
+    {n:'连接分派', p:'games/nginx.html',    start:true},
+    {n:'提交链',   p:'games/git.html',      start:true},
+    {n:'B 树插位', p:'games/btree.html',    start:true},
+    {n:'版本可见', p:'games/pg.html',       start:true},
+    {n:'帧序',     p:'games/frames.html',   start:true},
+    {n:'密钥配对', p:'games/ssl.html',      start:true},
+    {n:'字节码栈', p:'games/bytecode.html', start:true},
+    {n:'hjkl 追格', p:'games/vim.html',     start:true},
+    {n:'视差准线', p:'games/parallax.html', start:true},
+    {n:'手势连线', p:'games/gesture.html',  start:true}
   ];
   var STEPS=['spam','resize','hide','storage','input'];
   var CN={spam:'连点 100 次', resize:'缩放抖动 40 次', hide:'切走 1.5 秒再回来',
@@ -279,8 +291,18 @@ h1{font-size:clamp(24px,4vw,34px); margin:0 0 8px; letter-spacing:-.01em}
       }catch(e){}
     }
     await sleep(900);
+    if(hits===0){
+      // 这一段页面自己没碰存档（多数新关卡只在结束那一瞬写榜）。
+      // 不能因此算“没测到”：主动试写一次，确认拦截真的生效，再点几下确认页面还活着。
+      try{ w.localStorage.setItem('paly.stress.probe','1'); }catch(e){}
+      for(var j=0;j<8;j++){ try{ if(btns.length) btns[j%btns.length].click(); }catch(e){} }
+      await sleep(500);
+      var alive2 = !d.body || ((d.body.innerText||'').length>40);
+      proto.setItem=os; proto.getItem=og;
+      if(hits===0) return { ok:true, skip:true, note:'注入没生效（未判定）' };
+      return { ok:!!alive2, note:'页面这一波没自己写榜；主动试写被拒 '+hits+' 次，页面仍活' };
+    }
     proto.setItem=os; proto.getItem=og;
-    if(hits===0) return { ok:true, skip:true, note:'这一段没触碰存档，无从判定' };
     return { ok:true, note:'存储抛错 '+hits+' 次，页面仍活' };
   };
 
@@ -326,6 +348,10 @@ h1{font-size:clamp(24px,4vw,34px); margin:0 0 8px; letter-spacing:-.01em}
         continue;
       }
       var okAll=true, warnAll=false;
+      if(pg.start){
+        try{ var sb=io.d.getElementById('startBtn'); if(sb) sb.click(); }catch(e){}
+        await sleep(2300);   // 等 3-2-1 走完，压的是运行态
+      }
       for(var s=0;s<STEPS.length;s++){
         var step=STEPS[s], baseErr=io.errs.length, r={ok:true};
         try{ r=await timeout(FN[step](io), 7000, CN[step]); }
