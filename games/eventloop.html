@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>事件循环 LOOP · Pro Max</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23080c0f'/><circle cx='16' cy='16' r='9' fill='none' stroke='%238bd46a' stroke-width='2.4'/><circle cx='16' cy='7' r='2.4' fill='%238bd46a'/></svg>">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#06090b; color:#dbe4ea; font:13px/1.5 Consolas,"Courier New",monospace;
+         display:flex; align-items:center; justify-content:center; min-height:100vh; }
+  #stage { position:relative; width:1000px; height:640px; max-width:100vw; }
+  #cv { display:block; width:100%; height:100%; background:#070b0e; border:1px solid #151f26; }
+  .hud { position:absolute; top:0; left:0; right:0; height:62px; display:flex; align-items:center; gap:12px; padding:0 18px; pointer-events:none; }
+  .chip { border:1px solid #1f2b33; background:#0b1116; padding:4px 9px; font-size:11px; color:#8b9dab; letter-spacing:.08em; white-space:nowrap; }
+  .chip b { color:#8bd46a; font-weight:600; }
+  .big { position:absolute; left:22px; top:48px; font-size:32px; line-height:1; color:#8bd46a; font-weight:700; pointer-events:none; }
+  .biglabel { position:absolute; left:24px; top:88px; font-size:10px; color:#5b6f7d; letter-spacing:.22em; pointer-events:none; }
+  .bars { position:absolute; left:18px; right:18px; bottom:96px; display:flex; gap:14px; }
+  .bar { flex:1; }
+  .bar .t { font-size:9.5px; color:#5b6f7d; letter-spacing:.14em; margin-bottom:5px; }
+  .bar .tr { height:5px; background:#111a20; border:1px solid #1a262e; }
+  .bar .fi { height:100%; width:0; background:#8bd46a; }
+  #log { position:absolute; left:20px; right:20px; bottom:10px; height:62px; font-size:10.5px; line-height:1.6; color:#6d8290; overflow:hidden; }
+  .ov { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(3,6,8,.94); }
+  .ov.on { display:flex; }
+  .panel { width:660px; max-height:600px; overflow:auto; border:1px solid #212d35; background:#0a1014; padding:32px 38px; }
+  h1 { font-size:38px; letter-spacing:.02em; font-weight:700; color:#e8eff5; margin-bottom:6px; }
+  h1 span { color:#8bd46a; }
+  .sub { font-size:11px; letter-spacing:.26em; color:#5b6f7d; margin-bottom:20px; }
+  .desc { font-size:12.5px; color:#9bb0bd; line-height:1.9; margin-bottom:18px; }
+  .desc em { color:#8bd46a; font-style:normal; }
+  .keys2 { font-size:11px; color:#7d92a2; margin-bottom:18px; line-height:1.9; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; }
+  button { font-family:inherit; font-size:12px; padding:10px 18px; border:1px solid #283a44; background:#0d151b; color:#c9d6e0; cursor:pointer; letter-spacing:.06em; }
+  button:hover { border-color:#8bd46a; color:#8bd46a; }
+  button.pri { background:#132305; border-color:#8bd46a; color:#8bd46a; }
+  .board { margin-top:18px; font-size:11.5px; color:#7d92a2; }
+  .board div { display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed #16212a; }
+  .board b { color:#c9d6e0; }
+  #codexGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; font-size:10.5px; color:#4d5f6d; }
+  #codexGrid div { border:1px solid #1a262e; padding:8px; min-height:54px; }
+  #codexGrid div.on { border-color:#8bd46a; color:#d6e2ea; }
+  #codexGrid b { color:#8bd46a; font-size:11px; }
+  #codexBoard, #titleBoard, #endStats, #endBoard { margin-top:14px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1000" height="640"></canvas>
+
+  <div class="hud">
+    <div class="chip" id="hCh">CH · <b>Ⅰ</b></div>
+    <div class="chip" id="hRound">ROUND <b>1</b></div>
+    <div class="chip" id="hPlaced">SORTED <b>0</b></div>
+    <div class="chip" id="hMiss">WRONG <b>0</b></div>
+    <div class="chip" id="hCombo">STREAK <b>0</b></div>
+    <div class="chip" id="hTime">00:00</div>
+    <div class="chip" id="pace">IDLE</div>
+  </div>
+
+  <div class="big" id="bigN">0</div>
+  <div class="biglabel">CALLBACKS IN RIGHT PHASE</div>
+
+  <div class="bars">
+    <div class="bar"><div class="t">ROUND CLEAR</div><div class="tr"><div class="fi" id="bRound"></div></div></div>
+    <div class="bar"><div class="t">PHASE ACCURACY</div><div class="tr"><div class="fi" id="bAcc"></div></div></div>
+    <div class="bar"><div class="t">STREAK</div><div class="tr"><div class="fi" id="bStreak"></div></div></div>
+    <div class="bar"><div class="t">LOOP TURN</div><div class="tr"><div class="fi" id="bTurn"></div></div></div>
+  </div>
+
+  <div id="log"></div>
+
+  <div class="ov on" id="ovTitle">
+    <div class="panel">
+      <h1>事件循环 <span>LOOP</span></h1>
+      <div class="sub">NODE.JS · JAVASCRIPT · SIX PHASES ONE THREAD</div>
+      <div class="desc">
+        单线程，没有抢占，没有并行。所有回调只有一个去处——排队。<br>
+        六个阶段按固定次序转：<em>nextTick → 微任务 → timers → pending/poll → check → close</em>，转完一圈才算一轮。<br>
+        你手上这堆回调，每一个都知道自己该去哪一栏。放错，它不会报错，它只是<em>在错的时刻跑了</em>——那种 bug 最难查。
+      </div>
+      <div class="keys2">点一个回调 → 点一个阶段 &nbsp;·&nbsp; 数字键 1–6 直接投到该阶段 &nbsp;·&nbsp; Esc 暂停</div>
+      <div class="btns">
+        <button class="pri" id="btnNew">开始排回调</button>
+        <button id="btnCont">继续上一次</button>
+        <button id="btnCodex">图鉴</button>
+        <button id="btnSet">设置</button>
+      </div>
+      <div class="board" id="titleBoard"></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovCodex">
+    <div class="panel">
+      <h1 style="font-size:26px">图鉴 <span>CODEX</span></h1>
+      <div class="sub">踩到才亮 · 12 格</div>
+      <div class="board" id="codexBoard"></div>
+      <div id="codexGrid"></div>
+      <div class="btns" style="margin-top:22px"><button id="btnCodexBack">退回</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovSet">
+    <div class="panel">
+      <h1 style="font-size:26px">设置 <span>SETTINGS</span></h1>
+      <div class="sub">改完立刻生效</div>
+      <div class="btns">
+        <button id="btnVol">音量 <b id="setVol">70</b></button>
+        <button id="btnMusic">配乐 <b id="setMusic">开</b></button>
+        <button id="btnMode">难度 <b id="setMode">正常</b></button>
+        <button id="btnHint">阶段说明 <b id="setHint">开</b></button>
+      </div>
+      <div class="desc" style="margin-top:20px">难度切到硬核：每轮多两个回调、池子打乱得更狠、错误扣分翻倍。阶段说明关掉，就只剩六个空栏。</div>
+      <div class="btns"><button id="btnSetBack">退回</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovPause">
+    <div class="panel">
+      <h1 style="font-size:26px">循环挂起 <span>PAUSED</span></h1>
+      <div class="sub">时钟真的停了</div>
+      <div class="btns" style="margin-top:20px">
+        <button class="pri" id="btnResume">继续排</button>
+        <button id="btnQuit">回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovEnd">
+    <div class="panel">
+      <h1 style="font-size:26px" id="endTitle">章节结算</h1>
+      <div class="sub" id="endSub">RESULT</div>
+      <div class="board" id="endStats"></div>
+      <div class="board" id="endBoard"></div>
+      <div class="btns" style="margin-top:22px">
+        <button class="pri" id="btnAgain">再来</button>
+        <button id="btnTitleBack">回标题</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var CV = document.getElementById('cv');
+var ctx = CV.getContext('2d');
+var W = 1000, H = 640;
+
+var DBG = /dbg=1/.test(location.search);
+
+/* ---------------- constants ---------------- */
+var CHAPTERS = [
+  { key:'Ⅰ', name:'一轮六个阶段 ONE TURN',    dur:90,  rounds:6, n:4, limit:12, turn:2.6, bpm:72 },
+  { key:'Ⅱ', name:'微任务插队 MICRO FIRST',   dur:100, rounds:6, n:6, limit:16, turn:2.2, bpm:92 },
+  { key:'Ⅲ', name:'边界回调 BOUNDARY',        dur:110, rounds:7, n:8, limit:20, turn:1.8, bpm:112 }
+];
+
+var PHASES = [
+  { name:'NEXT TICK',      desc:'process.nextTick · 本轮最先，插在一切之前' },
+  { name:'MICROTASKS',     desc:'Promise.then · queueMicrotask · await 之后' },
+  { name:'TIMERS',         desc:'setTimeout / setInterval 到期' },
+  { name:'PENDING & POLL', desc:'I/O 回调 · readFile · socket data' },
+  { name:'CHECK',          desc:'setImmediate · 只在 poll 之后' },
+  { name:'CLOSE',          desc:'close 事件 · 句柄关闭之后' }
+];
+
+var BLOCKS = [
+  { label:'nextTick',      k:0, w:1 },
+  { label:'Promise.then',  k:1, w:3 },
+  { label:'queueMicro',    k:1, w:1 },
+  { label:'await 之后',     k:1, w:2 },
+  { label:'then 链',       k:1, w:1 },
+  { label:'setTimeout 0',  k:2, w:3 },
+  { label:'setTimeout 5',  k:2, w:2 },
+  { label:'setInterval',   k:2, w:1 },
+  { label:'readFile cb',   k:3, w:2 },
+  { label:'socket data',   k:3, w:2 },
+  { label:'DNS 回调',       k:3, w:1 },
+  { label:'cursor.next',   k:3, w:1 },
+  { label:'setImmediate',  k:4, w:3 },
+  { label:'check 阶段',     k:4, w:1 },
+  { label:'close cb',      k:5, w:2 },
+  { label:'end event',     k:5, w:1 }
+];
+
+var RANKS = [[1500, 'GODLIKE'], [1250, 'INVINCIBLE'], [950, 'SUPREME'], [600, 'SERVICEABLE'], [0, 'BLOCKED']];
+
+var SAVE_KEY = 'paly.eventloop.save', CODEX_KEY = 'paly.eventloop.codex',
+    RUNS_KEY = 'paly.eventloop.runs', SET_KEY = 'paly.eventloop.set';
+
+var CODEX_ALL = [
+  ['next',   '抢占的 nextTick', '把 nextTick 排到最前，它就真的一步都不让'],
+  ['micro',  '微任务先跑',     '定时器到期了，但微任务先清空'],
+  ['timer',  '定时器'],        ['poll',  'poll 期'],
+  ['check',  'setImmediate'],  ['close','句柄关闭'],
+  ['wrong',  '放错栏',         '它不会报错，只在错的时刻跑了'],
+  ['streak', '连对'],          ['speed','手快'],
+  ['clean',  '零放错'],        ['deep', '第三章边界'], ['fall', '漏太多'],
+];
+
+var G = {
+  mode:'title', ch:0, t:0, score:0, placed:0, miss:0, streak:0, bestStreak:0,
+  pool:[], slots:[[],[],[],[],[],[]], sel:-1, round:0, roundDone:0,
+  particles:[], log:[], shakeAmt:0, flash:0, turn:0, turnT:0,
+  boardT:0, frozenStart:true, endClear:false, codex:{}, hint:true
+};
+
+var settings = { vol:0.7, music:true, hard:false, hint:true };
+
+/* ---------------- storage ---------------- */
+function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function read(k,d){ try{ var r=localStorage.getItem(k); return r?JSON.parse(r):d; }catch(e){ return d; } }
+function loadSave(){ return read(SAVE_KEY,null); }
+function loadCodex(){ G.codex = read(CODEX_KEY,{}); }
+function saveCodex(){ store(CODEX_KEY,G.codex); }
+function loadRuns(){ return read(RUNS_KEY,[]); }
+function pushRun(r){ var a=loadRuns(); a.push(r); a.sort(function(x,y){return y.score-x.score;}); a=a.slice(0, 5); store(RUNS_KEY,a); return a; }
+function loadSettings(){ var s=read(SET_KEY,null); if(s){ for(var k in s) if(settings[k]!==undefined) settings[k]=s[k]; } }
+function saveSettings(){ store(SET_KEY,settings); }
+
+function unlock(k){
+  if (G.codex[k]) return;
+  G.codex[k]=1; saveCodex();
+  logLine('[codex] 解锁 · '+k, '#8bd46a');
+}
+
+/* ---------------- audio ---------------- */
+var AC=null, master=null, musicOn=false, musicTimer=null, musicGain=null;
+function audio(){
+  if (AC) return;
+  try { AC = new (window.AudioContext||window.webkitAudioContext)(); master = AC.createGain(); master.gain.value=settings.vol; master.connect(AC.destination); } catch(e){ AC=null; }
+}
+function tone(f,d,t,g){
+  if(!AC||!master) return;
+  try { var o=AC.createOscillator(), gg=AC.createGain(); o.type=t||'sine'; o.frequency.value=f;
+    gg.gain.setValueAtTime(g||0.06, AC.currentTime); gg.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+d);
+    o.connect(gg); gg.connect(master); o.start(); o.stop(AC.currentTime+d+0.02); } catch(e){}
+}
+function musicStart(ch){
+  if(!settings.music||!AC) return;
+  musicStop();
+  var bpm=CHAPTERS[ch].bpm, beat=60000/bpm, n=0;
+  musicOn=true; musicGain=AC.createGain(); musicGain.gain.value=0.16; musicGain.connect(master);
+  musicTimer=setInterval(function(){
+    if(!musicOn) return;
+    try { var o=AC.createOscillator(), gg=AC.createGain(); o.type='triangle'; o.frequency.value=110+(n%4)*6;
+      gg.gain.setValueAtTime(0.05, AC.currentTime); gg.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+beat/700);
+      o.connect(gg); gg.connect(musicGain); o.start(); o.stop(AC.currentTime+beat/700+0.03);
+      if(n%8===0) tone(560+(n%3)*40,0.22,'sine',0.05); } catch(e){}
+    n++;
+  },beat);
+}
+function musicStop(){
+  musicOn=false;
+  if(musicTimer){ clearInterval(musicTimer); musicTimer=null; }
+  if(musicGain){ try{ musicGain.disconnect(); }catch(e){} musicGain=null; }
+}
+
+/* ---------------- fx ---------------- */
+function logLine(t,c){ G.log.push({t:t,c:c||'#6d8290'}); if(G.log.length>12) G.log.shift(); }
+function shake(a){ G.shakeAmt=Math.max(G.shakeAmt,a); }
+function spawnParts(x,y,n,c){
+  for(var i=0;i<n;i++) G.particles.push({x:x,y:y,vx:(Math.random()-0.5)*200,vy:(Math.random()-0.5)*200,life:360+Math.random()*260,c:c||'#8bd46a'});
+}
+
+/* ---------------- rounds ---------------- */
+function pickBlocks(n){
+  var pool=[];
+  for(var i=0;i<BLOCKS.length;i++) pool.push(i);
+  for(var t2=0;t2<40;t2++){
+    var a=Math.floor(Math.random()*pool.length), b=Math.floor(Math.random()*pool.length);
+    var tmp=pool[a]; pool[a]=pool[b]; pool[b]=tmp;
+  }
+  var picked=[], usedKind={};
+  var extra = settings.hard ? 2 : 0;
+  var want = n + extra;
+  for(var j=0;j<pool.length && picked.length<want;j++){
+    var bi=pool[j], blk=BLOCKS[bi];
+    if (usedKind[blk.k] >= 2) continue;
+    usedKind[blk.k] = (usedKind[blk.k]||0)+1;
+    picked.push({ id:G.round * 100 + j, label:blk.label, k:blk.k, seq:picked.length+1 });
+  }
+  return picked;
+}
+
+function newRound(){
+  G.round++;
+  G.pool = pickBlocks(CHAPTERS[G.ch].n);
+  G.slots = [[],[],[],[],[],[]];
+  G.sel = -1;
+  G.roundDone = 0;
+  G.turn = 0;
+  G.gapT = 760;
+  logLine('[round ' + G.round + '] ' + G.pool.length + ' callbacks queued · 按阶段排队', '#8bd46a');
+}
+
+function placeTo(slotIdx){
+  if (G.mode!=='play' || G.frozenStart || G.gapT>0 || !G.pool.length) return;
+  if (G.sel < 0) G.sel = 0;
+  var b = G.pool[G.sel];
+  if (!b) return;
+  if (G.slots[slotIdx].length >= 3) return;
+
+  if (b.k === slotIdx) {
+    G.slots[slotIdx].push({ label:b.label, seq:b.seq, k:b.k });
+    G.pool.splice(G.sel,1);
+    G.sel = G.pool.length ? 0 : -1;
+    G.placed++; G.roundDone++;
+    G.streak++;
+    if (G.streak > G.bestStreak) G.bestStreak = G.streak;
+    var C0 = CHAPTERS[G.ch];
+    var bv = Math.round(600 / (C0.rounds * C0.n));
+    G.score += bv + (G.streak >= 3 ? Math.round(bv*0.6) : 0);
+    unlock('timer'); unlock('poll');
+    if (slotIdx===0) unlock('next');
+    if (slotIdx===1) unlock('micro');
+    if (slotIdx===4) unlock('check');
+    if (slotIdx===5) unlock('close');
+    if (G.streak>=4) unlock('streak');
+    var sx = 380 + (G.slots[slotIdx].length-1)*140 + 65;
+    var sy = 140 + slotIdx*64 + 22;
+    spawnParts(sx, sy, 8, '#8bd46a');
+    tone(620 + slotIdx*30, 0.12, 'triangle', 0.06);
+    logLine('[queue] ' + b.label + ' → ' + PHASES[slotIdx].name, '#8bd46a');
+  } else {
+    G.miss++; G.streak = 0;
+    var pv = Math.round(600 / (CHAPTERS[G.ch].rounds * CHAPTERS[G.ch].n));
+    G.score = Math.max(0, G.score - pv*2 - (settings.hard ? 12 : 0));
+    unlock('wrong');
+    shake(4); G.flash = 1;
+    logLine('[wrong] ' + b.label + ' 不在 ' + PHASES[slotIdx].name + '，它排在别处', '#ff4d68');
+    tone(160, 0.2, 'sawtooth', 0.07);
+  }
+
+  if (G.miss > CHAPTERS[G.ch].limit) { logLine('[loop] 错位太多 · 这一章作废', '#ff4d68'); chapterEnd(false); return; }
+  if (!G.pool.length) {
+    var C = CHAPTERS[G.ch];
+    G.score += 30;
+    logLine('[round] 一轮清空 · ' + PHASES.map(function(p){return p.name;}).join(' → '), '#8bd46a');
+    if (G.round >= C.rounds) { G.score += Math.round(Math.max(0, C.dur - G.t/1000) / C.dur * 600); chapterEnd(true); return; }
+    newRound();
+  }
+}
+
+/* ---------------- chapter ---------------- */
+function startChapter(n){
+  G.ch = Math.max(0,Math.min(2,n));
+  G.t=0; G.score=0; G.placed=0; G.miss=0; G.streak=0; G.bestStreak=0;
+  G.round=0; G.slots=[[],[],[],[],[],[]]; G.sel=-1; G.pool=[];
+  G.particles=[]; G.log=[]; G.shakeAmt=0; G.flash=0;
+  G.boardT=2600; G.frozenStart=true; G.turn=0; G.turnT=0;
+  G.mode='play';
+  ovTitle.classList.remove('on'); ovEnd.classList.remove('on'); ovPause.classList.remove('on');
+  logLine('[loop] ' + CHAPTERS[G.ch].key + ' ' + CHAPTERS[G.ch].name, '#8bd46a');
+  newRound();
+  musicStart(G.ch);
+}
+
+function chapterEnd(clear){
+  if (G.mode!=='play') return;
+  G.mode='end'; musicStop();
+  var rank = rankOf(G.score);
+  if (G.miss>0 && rank==='GODLIKE') rank='INVINCIBLE';
+  var head, sub;
+  if (clear && G.miss===0) { head='一个都没放错'; sub='CLEAN · '+G.placed+' SORTED · '+rank; unlock('clean'); }
+  else if (clear) { head='整圈转完了'; sub='TURNED · '+G.placed+' SORTED / '+G.miss+' WRONG · '+rank; }
+  else if (G.miss > CHAPTERS[G.ch].limit) { head='错位太多，循环乱了'; sub='BLOCKED · '+G.miss+' WRONG · '+rank; unlock('fall'); }
+  else { head='时间到了，还有一轮没排'; sub='TIMEOUT · ROUND '+G.round+' · '+rank; }
+
+  document.getElementById('endTitle').textContent = head;
+  document.getElementById('endSub').textContent = sub;
+  document.getElementById('endStats').innerHTML = [
+    ['排进正确阶段', G.placed], ['放错', G.miss],
+    ['准确率', (G.placed/(G.placed+G.miss||1)*100).toFixed(1)+'%'],
+    ['最高连对', 'x'+G.bestStreak],
+    ['完成轮次', G.round + ' / ' + CHAPTERS[G.ch].rounds],
+    ['得分', G.score], ['评级', rank]
+  ].map(function(s){ return '<div><span>'+s[0]+'</span><b>'+s[1]+'</b></div>'; }).join('');
+
+  if (clear) { if (!DBG) store(SAVE_KEY, { ch:G.ch+1, score:G.score }); }
+  else { try{ if (!DBG) localStorage.removeItem(SAVE_KEY); }catch(e){} }
+
+  var top = DBG ? loadRuns() : pushRun({ score:G.score, placed:G.placed, miss:G.miss, ch:G.ch, at:Date.now() });
+  document.getElementById('endBoard').innerHTML = top.length
+    ? '<div style="letter-spacing:.2em;color:#5b6d7b;margin-bottom:4px">本机前五</div>' + top.map(function(r,i){
+        return '<div><span>'+(i+1)+'. '+rankOf(r.score)+' · CH'+(r.ch+1)+'</span><b>'+r.score+'</b></div>';
+      }).join('') : '';
+
+  var btn = document.getElementById('btnAgain');
+  if (clear && G.ch<2) btn.textContent = '进入 CHAPTER ' + CHAPTERS[G.ch+1].key;
+  else btn.textContent = clear ? '再排一遍' : '重排这一章';
+
+  G.endClear = clear;
+  if (clear && G.ch===2) unlock('deep');
+  if (G.placed >= 20) unlock('speed');
+  ovEnd.classList.add('on');
+}
+
+/* ---------------- ranks ---------------- */
+function rankOf(score){
+  for(var i=0;i<RANKS.length;i++) if(score>=RANKS[i][0]) return RANKS[i][1];
+  return 'BLOCKED';
+}
+
+/* ---------------- panels ---------------- */
+function renderTitleBoard(){
+  var runs=loadRuns(), s=loadSave();
+  var html='';
+  if (s) { var cn=Math.min(3,Number(s.ch)+1); html += '<div><span>继续上一次 · CH'+cn+'</span><b>'+(s.score||0)+'</b></div>'; }
+  if (runs.length) {
+    html += '<div style="letter-spacing:.2em;color:#5b6d7b;margin-top:8px">本机前五</div>';
+    runs.forEach(function(r,i){ html += '<div><span>'+(i+1)+'. '+rankOf(r.score)+' · CH'+(r.ch+1)+'</span><b>'+r.score+'</b></div>'; });
+  } else html += '<div><span>还没有一局记录</span><b>—</b></div>';
+  html += '<div><span>图鉴</span><b>'+Object.keys(G.codex).length+' / 12</b></div>';
+  document.getElementById('titleBoard').innerHTML = html;
+}
+function renderCodex(){
+  document.getElementById('codexBoard').innerHTML = '<div><span>已解锁</span><b>'+Object.keys(G.codex).length+' / 12</b></div>';
+  document.getElementById('codexGrid').innerHTML = CODEX_ALL.map(function(c){
+    return G.codex[c[0]] ? '<div class="on"><b>'+c[1]+'</b><br>'+c[2]+'</div>' : '<div><b>？？</b><br>还没见着</div>';
+  }).join('');
+}
+function renderSet(){
+  document.getElementById('setVol').textContent = Math.round(settings.vol*100);
+  document.getElementById('setMusic').textContent = settings.music?'开':'关';
+  document.getElementById('setMode').textContent = settings.hard?'硬核':'正常';
+  document.getElementById('setHint').textContent = settings.hint?'开':'关';
+  G.hint = settings.hint;
+}
+
+var ovTitle=document.getElementById('ovTitle'), ovCodex=document.getElementById('ovCodex'),
+    ovSet=document.getElementById('ovSet'), ovPause=document.getElementById('ovPause'), ovEnd=document.getElementById('ovEnd');
+
+/* ---------------- layout consts ---------------- */
+var PH_Y0 = 112, PH_H = 56, SLOT_X = 380, SLOT_W = 130, SLOT_GAP = 10, SLOT_H = 40;
+var POOL_Y = 452, POOL_W = 108, POOL_H = 34, POOL_GAP = 8;
+
+var el = {
+  hCh:document.getElementById('hCh'), hRound:document.getElementById('hRound'),
+  hPlaced:document.getElementById('hPlaced'), hMiss:document.getElementById('hMiss'),
+  hCombo:document.getElementById('hCombo'), hTime:document.getElementById('hTime'),
+  pace:document.getElementById('pace'), bigN:document.getElementById('bigN'),
+  bRound:document.getElementById('bRound'), bAcc:document.getElementById('bAcc'),
+  bStreak:document.getElementById('bStreak'), bTurn:document.getElementById('bTurn'),
+  log:document.getElementById('log')
+};
+
+/* ---------------- update ---------------- */
+function tickP(dt){
+  for(var i=G.particles.length-1;i>=0;i--){
+    var p=G.particles[i];
+    p.x += p.vx*dt/1000; p.y += p.vy*dt/1000;
+    p.vx*=0.965; p.vy*=0.965; p.life-=dt;
+    if(p.life<=0) G.particles.splice(i,1);
+  }
+}
+
+function update(dt){
+  if (G.mode!=='play') { tickP(dt); return; }
+  if (G.frozenStart){
+    G.boardT -= dt;
+    if (G.boardT<=0){ G.frozenStart=false; logLine('[loop] go · 每个回调只该进一栏', '#8bd46a'); }
+    tickP(dt); return;
+  }
+  G.t += dt;
+  if (G.gapT>0) G.gapT -= dt;
+  G.turnT += dt;
+  if (G.turnT > (CHAPTERS[G.ch].turn*1000)/1.2) { G.turnT = 0; G.turn++; }
+  if (G.t/1000 >= CHAPTERS[G.ch].dur) { chapterEnd(false); return; }
+  tickP(dt);
+  if (G.shakeAmt>0) G.shakeAmt*=0.88;
+  if (G.flash>0) G.flash -= dt/240;
+}
+
+/* ---------------- draw ---------------- */
+function poolRect(i, n){
+  var total = n*POOL_W + (n-1)*POOL_GAP;
+  var x0 = (W - total)/2;
+  return { x:x0 + i*(POOL_W+POOL_GAP), y:POOL_Y, w:POOL_W, h:POOL_H };
+}
+
+function draw(now){
+  var C = CHAPTERS[Math.max(0,G.ch)];
+  ctx.save();
+  ctx.clearRect(0,0,W,H);
+  if (G.shakeAmt>0.4) ctx.translate((Math.random()-0.5)*G.shakeAmt,(Math.random()-0.5)*G.shakeAmt);
+
+  ctx.fillStyle = 'rgba(9,14,18,.45)';
+  ctx.fillRect(18, 96, 964, 344);
+  ctx.strokeStyle = '#131c23'; ctx.lineWidth = 1;
+  ctx.strokeRect(18.5, 96.5, 963, 343);
+
+  var turnPos = Math.min(5.999, (G.turnT / ((C.turn*1000)/1.2)) * 6);
+
+  for (var i=0;i<6;i++){
+    var y = PH_Y0 + i*PH_H;
+    var cur = Math.floor(turnPos) === i;
+    if (cur && G.mode==='play' && !G.frozenStart){
+      ctx.fillStyle = 'rgba(139,212,106,.06)';
+      ctx.fillRect(22, y-10, 956, PH_H-4);
+    }
+    ctx.textAlign='left';
+    ctx.font = '10px Consolas';
+    ctx.fillStyle = cur ? '#8bd46a' : '#5b6f7d';
+    ctx.fillText((i+1)+'  '+PHASES[i].name, 40, y+10);
+    if (G.hint){
+      ctx.font = '8.5px Consolas';
+      ctx.fillStyle = 'rgba(110,132,146,.62)';
+      ctx.fillText(PHASES[i].desc, 40, y+26);
+    }
+
+    for (var j=0;j<3;j++){
+      var sx = SLOT_X + j*(SLOT_W+SLOT_GAP);
+      ctx.fillStyle = 'rgba(11,17,22,.9)';
+      ctx.strokeStyle = '#1a262e';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.rect(sx, y-8, SLOT_W, SLOT_H); ctx.fill(); ctx.stroke();
+      var got = G.slots[i][j];
+      if (got){
+        ctx.fillStyle = 'rgba(139,212,106,.16)';
+        ctx.strokeStyle = '#8bd46a';
+        ctx.beginPath(); ctx.rect(sx, y-8, SLOT_W, SLOT_H); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#d6f2c6'; ctx.font = '9.5px Consolas';
+        ctx.fillText(got.label, sx+7, y+10);
+      }
+    }
+  }
+
+  var n = G.pool.length;
+  if (n){
+    ctx.textAlign='left';
+    ctx.font = '9px Consolas';
+    ctx.fillStyle = '#4a5f6d';
+    ctx.fillText('QUEUE · ' + n + ' LEFT', (W - (n*POOL_W+(n-1)*POOL_GAP))/2, POOL_Y-12);
+
+    for (var k2=0;k2<n;k2++){
+      var b = G.pool[k2];
+      var rt = poolRect(k2, n);
+      var isSel = k2 === Math.max(0,G.sel);
+      ctx.fillStyle = isSel ? 'rgba(139,212,106,.18)' : 'rgba(13,19,24,.92)';
+      ctx.strokeStyle = isSel ? '#8bd46a' : '#24333d';
+      ctx.lineWidth = isSel ? 1.8 : 1;
+      ctx.beginPath(); ctx.rect(rt.x, rt.y, rt.w, rt.h); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = isSel ? '#e4f7d8' : '#93a7b4';
+      ctx.font = '10px Consolas';
+      ctx.fillText(b.label, rt.x+8, rt.y+22);
+      ctx.fillStyle = '#3f5563';
+      ctx.font = '8px Consolas';
+      ctx.fillText('#' + String(b.seq).padStart(2,'0'), rt.x+rt.w-22, rt.y+22);
+    }
+  } else if (G.mode==='play'){
+    ctx.textAlign='center';
+    ctx.fillStyle = '#8bd46a'; ctx.font = '11px Consolas';
+    ctx.fillText('这一轮排空了 · 下一轮马上来', W/2, POOL_Y+22);
+    ctx.textAlign='left';
+  }
+
+  for (var p2=0;p2<G.particles.length;p2++){
+    var pp = G.particles[p2];
+    ctx.globalAlpha = Math.max(0, pp.life/620);
+    ctx.fillStyle = pp.c;
+    ctx.fillRect(pp.x-1.5, pp.y-1.5, 3, 3);
+  }
+  ctx.globalAlpha = 1;
+
+  if (G.flash>0){ ctx.fillStyle='rgba(255,77,104,'+(G.flash*0.13)+')'; ctx.fillRect(0,0,W,H); }
+
+  if (G.gapT>0 && G.mode==='play' && !G.frozenStart){
+    var ga = Math.min(0.16, G.gapT/760*0.16);
+    ctx.globalAlpha = ga;
+    ctx.textAlign='center';
+    ctx.fillStyle='#8bd46a'; ctx.font='700 52px Consolas';
+    ctx.fillText('ROUND ' + G.round + ' / ' + C.rounds, W/2, 300);
+    ctx.textAlign='left';
+    ctx.globalAlpha = 1;
+  }
+
+  if (G.frozenStart && G.mode==='play'){
+    ctx.fillStyle='rgba(3,6,8,.9)'; ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';
+    ctx.fillStyle='#e8eff5'; ctx.font='700 34px Consolas';
+    ctx.fillText('CHAPTER '+C.key, W/2, H/2-40);
+    ctx.fillStyle='#8bd46a'; ctx.font='12px Consolas';
+    ctx.fillText(C.name + ' · ' + C.rounds + ' ROUNDS · ' + C.n + ' CALLBACKS EACH', W/2, H/2-8);
+    ctx.fillStyle='#93a7b4'; ctx.font='12.5px Consolas';
+    ctx.fillText('顺序：nextTick → microtask → timers → poll → check → close', W/2, H/2+22);
+    ctx.fillStyle='#5b6f7d'; ctx.font='11px Consolas';
+    ctx.fillText('放错它不会报错，只在错的时刻跑了', W/2, H/2+50);
+    ctx.textAlign='left';
+  }
+
+  ctx.restore();
+}
+
+/* ---------------- hud ---------------- */
+var hudTick = 0;
+function syncHud(){
+  var C = CHAPTERS[Math.max(0,G.ch)];
+  el.hCh.innerHTML = 'CH · <b>'+C.key+'</b>';
+  el.hRound.innerHTML = 'ROUND <b>'+Math.max(1,G.round)+' / '+C.rounds+'</b>';
+  el.hPlaced.innerHTML = 'SORTED <b>'+G.placed+'</b>';
+  el.hMiss.innerHTML = 'WRONG <b>'+G.miss+'</b>';
+  el.hCombo.innerHTML = 'STREAK <b>x'+G.streak+'</b>';
+  el.hTime.textContent = '00:'+String(Math.max(0,Math.floor(G.t/1000))).padStart(2,'0');
+  el.pace.textContent = G.frozenStart?'IDLE':(G.miss>0?'MISALIGNED':(G.streak>3?'IN PHASE':'RUNNING'));
+  el.pace.style.color = G.miss>0?'#ff4d68':(G.streak>3?'#8bd46a':'#8b9dab');
+  el.bigN.textContent = G.placed;
+
+  el.bRound.style.width = (C.n ? Math.min(100, ((C.n - G.pool.length)/C.n)*100) : 0) + '%';
+  var tot = G.placed + G.miss;
+  el.bAcc.style.width = tot ? (G.placed/tot*100)+'%' : '0%';
+  el.bStreak.style.width = Math.min(100, G.streak/8*100) + '%';
+  el.bTurn.style.width = Math.min(100, (G.turnT/((C.turn*1000)/1.2))*100) + '%';
+
+  el.log.innerHTML = G.log.slice(-4).map(function(l){ return '<div style="color:'+l.c+'">'+l.t+'</div>'; }).join('');
+}
+
+/* ---------------- loop ---------------- */
+var last = performance.now();
+function tick(now){
+  var dt = (now-last)/1000;
+  if (dt < 0.004) return;
+  last = now;
+  dt = Math.min(0.2, dt);
+  if (G.mode==='play') update(dt*1000); else tickP(dt*1000);
+  draw(now); syncHud();
+}
+function frame(now){ tick(now); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+setInterval(function(){ tick(performance.now()); }, 60);
+
+/* ---------------- input ---------------- */
+function pickAt(ev){
+  var rect = CV.getBoundingClientRect();
+  var px = (ev.clientX-rect.left)*(W/rect.width);
+  var py = (ev.clientY-rect.top)*(H/rect.height);
+
+  var n = G.pool.length;
+  for (var i=0;i<n;i++){
+    var rt = poolRect(i,n);
+    if (px>=rt.x && px<=rt.x+rt.w && py>=rt.y && py<=rt.y+rt.h) return { t:'pool', i:i };
+  }
+  for (var s=0;s<6;s++){
+    var sy = PH_Y0 + s*PH_H;
+    for (var j=0;j<3;j++){
+      var sx = SLOT_X + j*(SLOT_W+SLOT_GAP);
+      if (px>=sx && px<=sx+SLOT_W && py>=sy-8 && py<=sy-8+SLOT_H) return { t:'slot', i:s };
+    }
+  }
+  return null;
+}
+CV.addEventListener('pointerdown', function(ev){
+  audio();
+  if (G.mode!=='play' || G.frozenStart) return;
+  var hit = pickAt(ev);
+  if (!hit) return;
+  if (hit.t==='pool') { G.sel = hit.i; tone(360,0.06,'sine',0.03); }
+  else placeTo(hit.i);
+});
+
+window.addEventListener('keydown', function(ev){
+  if (ev.key==='Escape'){
+    if (G.mode==='play' && !G.frozenStart){ ovPause.classList.add('on'); G.mode='pause'; }
+    else if (G.mode==='pause'){ ovPause.classList.remove('on'); G.mode='play'; }
+    return;
+  }
+  if (G.mode!=='play' || G.frozenStart) return;
+  if (/^[1-6]$/.test(ev.key)){ placeTo(Number(ev.key)-1); ev.preventDefault(); return; }
+  if (ev.key==='ArrowRight'){ if (G.pool.length) G.sel = Math.min(G.pool.length-1, Math.max(0,G.sel)+1); ev.preventDefault(); }
+  else if (ev.key==='ArrowLeft'){ if (G.pool.length) G.sel = Math.max(0, Math.max(0,G.sel)-1); ev.preventDefault(); }
+});
+
+
+/* ---------------- ui ---------------- */
+document.getElementById('btnNew').addEventListener('click', function(){ audio(); startChapter(0); });
+document.getElementById('btnCont').addEventListener('click', function(){ audio(); var s=loadSave(); startChapter(s&&s.ch!=null?Number(s.ch):0); });
+document.getElementById('btnCodex').addEventListener('click', function(){ renderCodex(); ovCodex.classList.add('on'); });
+document.getElementById('btnCodexBack').addEventListener('click', function(){ ovCodex.classList.remove('on'); });
+document.getElementById('btnSet').addEventListener('click', function(){ renderSet(); ovSet.classList.add('on'); });
+document.getElementById('btnSetBack').addEventListener('click', function(){ saveSettings(); ovSet.classList.remove('on'); renderTitleBoard(); });
+document.getElementById('btnVol').addEventListener('click', function(){
+  settings.vol = settings.vol>=0.95?0.15:Math.min(1,settings.vol+0.2);
+  if (master) master.gain.value = settings.vol;
+  renderSet(); tone(440,0.14,'sine',0.06);
+});
+document.getElementById('btnMusic').addEventListener('click', function(){
+  settings.music = !settings.music; renderSet();
+  if (settings.music){ audio(); if(G.mode==='play'&&!G.frozenStart) musicStart(G.ch); } else musicStop();
+});
+document.getElementById('btnMode').addEventListener('click', function(){ settings.hard=!settings.hard; renderSet(); });
+document.getElementById('btnHint').addEventListener('click', function(){ settings.hint=!settings.hint; renderSet(); });
+document.getElementById('btnResume').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='play'; });
+document.getElementById('btnQuit').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='title'; musicStop(); ovTitle.classList.add('on'); renderTitleBoard(); });
+document.getElementById('btnAgain').addEventListener('click', function(){
+  audio();
+  if (G.endClear && G.ch<2) startChapter(G.ch+1);
+  else if (G.endClear) startChapter(0);
+  else startChapter(G.ch);
+});
+document.getElementById('btnTitleBack').addEventListener('click', function(){
+  ovEnd.classList.remove('on'); ovTitle.classList.add('on'); G.mode='title'; musicStop(); renderTitleBoard();
+});
+
+/* ---------------- boot ---------------- */
+loadSettings(); loadCodex();
+G.hint = settings.hint;
+renderTitleBoard();
+G.mode='title';
+G.pool = pickBlocks(4);
+G.slots = [[],[],[],[],[],[]];
+
+/* ---------------- probes ---------------- */
+window.__errs = [];
+window.onerror = function(m){ try{ window.__errs.push(String(m)); }catch(e){} };
+window.__probe = function(){
+  return {
+    mode:G.mode, ch:G.ch, t:Math.round(G.t), score:G.score, placed:G.placed, miss:G.miss,
+    streak:G.streak, round:G.round, pool:G.pool.length, sel:G.sel,
+    slots:G.slots.map(function(s){ return s.length; }),
+    labels:G.pool.map(function(b){ return b.label; }),
+    kinds:G.pool.map(function(b){ return b.k; }),
+    parts:G.particles.length, errs:window.__errs.length
+  };
+};
+window.__maxKind = function(){ return 6; };
+window.__solve = function(){
+  var guard=0;
+  while (G.pool.length && guard++<400) {
+    var b = G.pool[0];
+    if (!b) break;
+    G.gapT = 0;
+    G.sel = 0;
+    placeTo(b.k);
+  }
+  return { placed:G.placed, miss:G.miss, round:G.round, mode:G.mode };
+};
+window.__place = function(slotIdx){ G.gapT = 0; G.sel = 0; placeTo(slotIdx); return { placed:G.placed, miss:G.miss }; };
+window.__skip = function(s){ G.frozenStart=false; G.boardT=0; G.t += s*1000; return Math.round(G.t); };
+window.__jump = function(n){ startChapter(n); G.frozenStart=false; G.boardT=0; return G.ch; };
+window.__forceEnd = function(c){ chapterEnd(c!==false); return G.mode; };
+window.__shot = function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(e){ return 'ERR '+e.message; } };
+})();
+</script>
+</body>
+</html>
