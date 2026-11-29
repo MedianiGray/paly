@@ -77,7 +77,7 @@
   .tip.ok{color:var(--accent)}
   .tip small{display:block;font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:5px}
 
-  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.86);
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.96);
     backdrop-filter:blur(3px);z-index:3;text-align:center;padding:18px}
   .overlay.hide{display:none}
   .ov-in{max-width:470px}
@@ -103,7 +103,45 @@
   .craft p b{color:var(--ink);font-weight:500}
   .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
 
-  @media (max-width:520px){ .qg{font-size:16.5px} .act{padding:11px} }
+  /* 手台：把“后台/前台”这层抽象摆成看得见的三只手，鼠标是被抢的那个东西 */
+  .hands{position:relative;height:104px;margin:0 0 14px;border:1px dashed #1d262e;border-radius:12px;
+    background:radial-gradient(140px 70px at 50% 62%,rgba(53,224,200,.07),transparent 70%)}
+  .mouse{position:absolute;left:50%;top:60%;width:36px;height:48px;margin:-24px 0 0 -18px;
+    border:1px solid #2b3a45;border-radius:18px 18px 13px 13px;background:#141b21;
+    transition:transform .2s cubic-bezier(.2,.8,.3,1),border-color .2s,opacity .2s}
+  .mouse::after{content:'';position:absolute;left:50%;top:7px;width:2px;height:12px;background:#33424d;transform:translateX(-50%)}
+  .mouse.grab{border-color:var(--accent);transform:scale(1.22)}
+  .mouse.stolen{transform:translate(96px,44px) rotate(30deg);border-color:var(--bad);opacity:.62}
+  .hand{position:absolute;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
+    font-family:var(--mono);font-size:13px;letter-spacing:.06em;border:1px solid #26313b;
+    background:#121820;color:#5f6c78;opacity:.5;
+    transition:opacity .16s,transform .18s cubic-bezier(.2,.8,.3,1),color .16s,border-color .16s}
+  .hand[data-h="bg"]{left:6%;top:12%}
+  .hand[data-h="fg"]{right:6%;top:12%}
+  .hand[data-h="steal"]{left:50%;bottom:-12px;transform:translateX(-50%);animation:stealIdle 3.2s ease-in-out infinite}
+  @keyframes stealIdle{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-3px)}}
+  .hand[data-h="bg"].press{border-color:var(--accent);color:var(--accent);opacity:1;transform:scale(.84)}
+  .hand[data-h="fg"].press{border-color:var(--accent-2);color:var(--accent-2);opacity:1;transform:scale(.84)}
+  .hand[data-h="steal"].grab{border-color:var(--bad);color:var(--bad);opacity:1;animation:stealPulse .7s infinite alternate}
+  .hand[data-h="steal"].shove{transform:translate(-50%,18px) rotate(14deg) scale(.9);opacity:.22}
+  @keyframes stealPulse{from{box-shadow:0 0 0 0 rgba(255,95,109,0)}to{box-shadow:0 0 16px 2px rgba(255,95,109,.45)}}
+  .float{position:absolute;transform:translate(-50%,0);font-family:var(--mono);font-size:15px;
+    letter-spacing:.1em;pointer-events:none;animation:floatUp .9s ease-out forwards}
+  @keyframes floatUp{from{opacity:1;transform:translate(-50%,0) scale(.92)}to{opacity:0;transform:translate(-50%,-44px) scale(1.16)}}
+  @keyframes scorePop{0%{transform:scale(1)}38%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .chip.ok.pop{animation:scorePop .22s ease-out}
+
+  .hands.demo{height:86px;margin:10px 0 12px;border-style:solid;border-color:#1e2830;opacity:1;
+    background:radial-gradient(160px 76px at 50% 64%,rgba(53,224,200,.13),transparent 72%)}
+  .hands.demo .hand{opacity:.92;background:#161e26;border-color:#33424d;color:#9fb0bd}
+  .hands.demo .hand[data-h="bg"]{color:var(--accent);border-color:#24524c}
+  .hands.demo .hand[data-h="fg"]{color:var(--accent-2);border-color:#4a3a1d}
+  .hands.demo .hand[data-h="steal"]{color:var(--bad);border-color:#4a2027;animation:demoSteal 2.4s ease-in-out infinite}
+  .hands.demo .mouse{width:42px;height:56px;margin:-28px 0 0 -21px;background:#22303a;border-color:#587486;
+    box-shadow:0 0 26px rgba(53,224,200,.24)}
+  .hands.demo .mouse::after{background:#6f8b9c;height:14px}
+  @keyframes demoSteal{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-5px)}}
+  @media (max-width:520px){ .qg{font-size:16.5px} .act{padding:11px} .hands{height:92px} .hand{width:46px;height:46px} .hands.demo{height:78px} }
 </style>
 </head>
 <body>
@@ -124,7 +162,7 @@
   </header>
 
   <h1>接管时刻 <em>· dsh</em></h1>
-  <p class="goal"><b>目标</b>你是一只在别人电脑上干活的助手。规则三句：① 每件事只有两种出口——<b>后台办</b>（不碰鼠标键盘）或<b>接管前台</b>（抢一次鼠标）；② 只有那些必须真动手的事才值得接管，抢错一次既记失误又白扣一格——配额五格封顶，每连对两件回一格，抢空了就只能干等；③ 每题 3 秒，失误满六次结束，六十秒计分。最后 <b>十五秒收紧</b>：每题 3 秒压到 1.9 秒，间隙也一起缩短。
+  <p class="goal"><b>目标</b>三只手抢一只鼠标。<b>不碰鼠标</b>能办掉的别伸手，只有<b>真得伸手</b>的才抢——抢错赔一格配额，配额空了只能干等。每题 3 秒，失误六次结束，六十秒计分。最后<b>十五秒收紧</b>：每题压到 1.9 秒，间隙一起缩短。</p>
 
   <div class="bar">
     <span class="chip ok">得分<b id="hScore">0</b></span>
@@ -137,17 +175,23 @@
   <div class="timebar"><i id="timeFill"></i></div>
 
   <div class="stage" id="stage">
+    <div class="hands" id="hands">
+      <div class="hand" data-h="bg" id="handBg">后</div>
+      <div class="hand" data-h="fg" id="handFg">前</div>
+      <div class="mouse" id="mouse"></div>
+      <div class="hand" data-h="steal" id="handSteal">偷</div>
+    </div>
     <p class="qk" id="qk">第 1 件 · 任务</p>
     <p class="qg" id="qg">读一下记事本里第三行的报价</p>
     <div class="env" id="env"></div>
     <div class="acts">
       <button class="act" id="btnBg" type="button">
-        <span class="t">后台办</span>
-        <span class="s">读窗口文本 / 列表 / 剪贴板，不碰鼠标</span>
+        <span class="t">不伸手</span>
+        <span class="s">后台办：读窗口文本 / 列表 / 剪贴板</span>
       </button>
       <button class="act" id="btnFg" type="button">
-        <span class="t">接管前台</span>
-        <span class="s">抢鼠标键盘，扣一格配额</span>
+        <span class="t">伸手抢一次</span>
+        <span class="s">接管前台，扣一格配额</span>
       </button>
     </div>
     <p class="tip" id="tip"></p>
@@ -155,11 +199,18 @@
     <div class="overlay" id="overlay">
       <div class="ov-in">
         <p class="ov-k" id="ovK">DSH · IDLE</p>
-        <h2 class="ov-h" id="ovH">后台能做的，就别伸手</h2>
-        <p class="ov-p" id="ovP">电脑操控工具的好处是能后台干活：不抢鼠标、不抢焦点，人还能同时用这台机器。代价是——<b>有些东西后台真的拿不到</b>：像素、指针位置、真实按钮的点击、输入框里的字。每件事给一句话和一条环境事实，判断它属于哪一类。抢得越少，你越能一直干下去。</p>
+        <h2 class="ov-h" id="ovH">三只手，一只鼠标，六十秒</h2>
+        <div class="hands demo" id="handsDemo" aria-hidden="true">
+          <div class="hand" data-h="bg">后</div>
+          <div class="hand" data-h="fg">前</div>
+          <div class="mouse"></div>
+          <div class="hand" data-h="steal">偷</div>
+        </div>
+        <p class="ov-p" id="ovP">左边那只手不碰鼠标也能读字；右边那只手一伸出去，前台就没得用了。中间那只<i>偷</i>是人家自己的手。<b>能后台办掉的别伸手</b>，伸错了要赔配额。</p>
         <div class="ov-rank" id="ovRank"></div>
         <div class="ov-nums" id="ovNums"></div>
-        <button class="btn" id="startBtn" type="button">开始</button>
+        <button class="btn" id="startBtn" type="button">开始（60 秒）</button>
+        <p style="margin:10px 0 0;font-family:var(--mono);font-size:11px;color:#5f6c78">按 1 不伸手 · 按 2 伸手 · 空格开下一局</p>
       </div>
     </div>
   </div>
@@ -326,23 +377,54 @@
     document.body.classList.add('fxShake');
     setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
   }
+  /* ---------- 手台：看得见的三只手 ---------- */
+  var mouseEl = document.getElementById('mouse'), handBg = document.getElementById('handBg'),
+      handFg = document.getElementById('handFg'), handSteal = document.getElementById('handSteal'),
+      handsEl = document.getElementById('hands');
+  function resetHands() {
+    mouseEl.className = 'mouse';
+    handBg.className = 'hand'; handFg.className = 'hand'; handSteal.className = 'hand';
+  }
+  function floatWord(text, color) {
+    var el = document.createElement('div');
+    el.className = 'float';
+    el.textContent = text;
+    el.style.color = color || '#35e0c8';
+    el.style.left = '50%';
+    el.style.top = '26px';
+    handsEl.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 950);
+  }
+  function flashScore() {
+    var el = hScore.parentNode;
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+  }
+  function handsGrab(which) {
+    /* which: 'bg' 不伸手办掉了 / 'fg' 真抢到 / 'miss' 被抢走 */
+    if (which === 'miss') {
+      mouseEl.classList.add('stolen');
+      handSteal.className = 'hand grab';
+      floatWord('被抢走了', '#ff5f6d');
+    } else if (which === 'fg') {
+      mouseEl.classList.add('grab');
+      handFg.className = 'hand press';
+      handSteal.className = 'hand shove';
+      floatWord('啪！抢到', '#ffb347');
+    } else {
+      mouseEl.classList.add('grab');
+      handBg.className = 'hand press';
+      floatWord('省下一格', '#35e0c8');
+    }
+  }
   function countdown(then) {
     var cd = document.createElement('div');
-    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
+    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:52px;letter-spacing:.1em';
     document.body.appendChild(cd);
-    var n = 3;
-    cd.textContent = '3';
-    tone(620, 0.09, 'triangle', 0.05);
-    var iv = setInterval(function () {
-      n -= 1;
-      if (n > 0) { cd.textContent = String(n); tone(620, 0.09, 'triangle', 0.05); }
-      else {
-        clearInterval(iv);
-        cd.textContent = 'GO';
-        tone(920, 0.14, 'triangle', 0.06);
-        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
-      }
-    }, 480);
+    cd.textContent = '开';
+    tone(920, 0.12, 'triangle', 0.06);
+    setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 360);
   }
 
   /* ---------- 存档 ---------- */
@@ -431,10 +513,11 @@
       envEl.appendChild(p);
     }
     tip.className = 'tip'; tip.textContent = '';
+    resetHands();
     btnBg.className = 'act'; btnFg.className = 'act';
     btnBg.disabled = false; btnFg.disabled = false;
-    btnBg.querySelector('.s').textContent = '读窗口文本 / 列表 / 剪贴板，不碰鼠标';
-    btnFg.querySelector('.s').textContent = quota > 0 ? '抢鼠标键盘，扣一格配额（剩 ' + quota + '）' : '配额空了，抢不动';
+    btnBg.querySelector('.s').textContent = '后台办：读窗口文本 / 列表 / 剪贴板';
+    btnFg.querySelector('.s').textContent = quota > 0 ? '接管前台，扣一格（剩 ' + quota + '）' : '配额空了，抢不动';
     tq = performance.now();
     lock = false;
   }
@@ -445,12 +528,12 @@
     btnBg.disabled = true; btnFg.disabled = true;
   }
 
-  function advance() {
+  function advance(extra) {
     setTimeout(function () {
       if (state !== 'running') return;
       tip.className = 'tip'; tip.textContent = '';
       nextQ();
-    }, gapNow());
+    }, gapNow() + (extra || 0));
   }
 
   function settle(kind, btn, byTime) {
@@ -467,24 +550,27 @@
       paint();
       btn.classList.add('hit');
       sfxHit();
+      flashScore();
+      handsGrab(kind === 'fg' ? 'fg' : 'bg');
       var r = btn.getBoundingClientRect();
       spawnparts(r.left + r.width * 0.7, r.top + 10, '#35e0c8', 10);
       tip.className = 'tip ok show';
-      tip.innerHTML = (kind === 'fg' ? '该抢。' : '省对了。') + cur.why + '<small>另一条路：' + cur.alt + '</small>';
+      tip.innerHTML = (kind === 'fg' ? '啪！抢到了。' : '省下一格。') + cur.why + '<small>另一条路：' + cur.alt + '</small>';
     } else {
       miss += 1; streak = 0;
       if (kind === 'fg') quota = Math.max(0, quota - 1);
       paint();
       btn.classList.add('miss');
       sfxBad(); shakeScreen();
+      handsGrab('miss');
       var r2 = btn.getBoundingClientRect();
       spawnparts(r2.left + r2.width * 0.7, r2.top + 10, '#ff5f6d', 12);
       tip.className = 'tip show';
-      tip.innerHTML = pad + '这件该走<b style="color:#ffb347">' + (right === 'fg' ? '接管前台' : '后台办') + '</b>——' + cur.why + '<small>另一条路：' + cur.alt + '</small>';
+      tip.innerHTML = pad + '这件该走<b style="color:#ffb347">' + (right === 'fg' ? '伸手抢' : '不伸手') + '</b>——' + cur.why + '<small>另一条路：' + cur.alt + '</small>';
     }
     reveal();
     if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 520); return; }
-    advance();
+    advance(kind === right ? 0 : 320);
   }
 
   function onBg() { settle('bg', btnBg, false); }
@@ -497,6 +583,7 @@
       paint();
       btnFg.classList.add('miss');
       sfxBad(); shakeScreen();
+      handsGrab('miss');
       var r = btnFg.getBoundingClientRect();
       spawnparts(r.left + r.width * 0.7, r.top + 10, '#ff5f6d', 12);
       tip.className = 'tip show';
@@ -515,8 +602,9 @@
     miss += 1; streak = 0;
     paint();
     sfxBad(); shakeScreen();
+    handsGrab('miss');
     tip.className = 'tip show';
-    tip.innerHTML = '超时。这件该走<b style="color:#ffb347">' + (cur.a === 'fg' ? '接管前台' : '后台办') + '</b>——' + cur.why + '<small>另一条路：' + cur.alt + '</small>';
+    tip.innerHTML = '超时。这件该走<b style="color:#ffb347">' + (cur.a === 'fg' ? '伸手抢' : '不伸手') + '</b>——' + cur.why + '<small>另一条路：' + cur.alt + '</small>';
     reveal();
     if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 520); return; }
     advance();
@@ -579,16 +667,20 @@
     lock = true;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     var rank = rankOf(score);
-    var isBest = saveBest();
+    var dbgOn = /[?&]dbg=1/.test(location.search);
+    var isBest = dbgOn ? false : saveBest();
     var run = { d: score, k: hit, x: miss, w: waited, id: 'r' + Date.now() };
-    var list = pushRun(run);
-    renderRuns(list, run.id);
+    var list = dbgOn ? readRuns() : pushRun(run);
+    renderRuns(list, dbgOn ? null : run.id);
     ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
     ovNums.textContent = '得分 ' + score + ' 分 · 答对 ' + hit + ' 件 · 失误 ' + miss + ' · 干等 ' + waited + ' · 最长连对 ' + bestStreak;
-    ovK.textContent = byTime ? 'DSH · 60 秒到' : 'DSH · 失误满六次';
-    ovH.textContent = byTime ? '时间到' : '六次都判错了';
-    ovP.innerHTML = '评级看总分：62 分是分界线。判对一件 +3，每连对五件再加 +2；每连对两件回一格配额，上限五格；最后十五秒收紧到 1.9 秒一件。<b style="color:#ffb347">' + gapLine(score) + '</b>。';
-    startBtn.textContent = '再来一局';
+    ovK.textContent = 'DSH · 这一局结束了';
+    ovH.textContent = byTime
+      ? (score >= 50 ? '手一直没抖' : (score >= 24 ? '时间到，手还停在半空' : '六十秒，手一直在抖'))
+      : '第六次，鼠标被抢走了';
+    ovP.innerHTML = '你干掉了 ' + hit + ' 件，被抢走 ' + miss + ' 次。' + '<b style="color:#ffb347">' + gapLine(score) + '</b>。' +
+      '<br>评级看总分：62 分是分界线。判对一件 +3，每连对五件再加 +2；每连对两件回一格配额，上限五格；最后十五秒收紧到 1.9 秒一件。';
+    startBtn.textContent = '再来一局（空格）';
     overlay.classList.remove('hide');
     sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
     btnBg.disabled = true; btnFg.disabled = true;
@@ -603,6 +695,7 @@
     if (soundOn) tone(700, 0.1, 'triangle', 0.06);
   });
   document.addEventListener('keydown', function (e) {
+    if (e.key === ' ' && state === 'over') { e.preventDefault(); countdown(startGame); return; }
     if (state !== 'running') return;
     if (e.key === '1' || e.key === 'ArrowLeft') { e.preventDefault(); onBg(); }
     if (e.key === '2' || e.key === 'ArrowRight') { e.preventDefault(); onFg(); }
