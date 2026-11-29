@@ -118,8 +118,8 @@ h1{font-size:clamp(24px,4vw,34px); margin:0 0 8px; letter-spacing:-.01em}
     <h2>这页判不了的三条</h2>
     <p><b>P1 &middot; 真切标签页</b>：这里用 <code>defineProperty</code> 伪造 <code>hidden</code> 再派 <code>visibilitychange</code>，是模拟。真把标签切走、浏览器节流 rAF，只有人手能做。模拟过不代表真机过。</p>
     <p><b>P2 &middot; 长时间泡</b>：这里只压 5 秒一波。挂十分钟、累积十几个定时器之后会不会漂，这页测不出。</p>
-    <p><b>P3 &middot; 多标签同时开</b>：二十九个页面各开一个标签、同机互抢 CPU，会不会掉帧，需要人开。</p>
-    <p style="color:#6f7d8a">这页的定位是：把"无敌"从一句形容词，压成 145 个能跑出读数的判定点。</p>
+    <p><b>P3 &middot; 多标签同时开</b>：三十个页面各开一个标签、同机互抢 CPU，会不会掉帧，需要人开。</p>
+    <p style="color:#6f7d8a">这页的定位是：把"无敌"从一句形容词，压成 150 个能跑出读数的判定点。</p>
   </div>
 </div>
 
@@ -154,7 +154,8 @@ h1{font-size:clamp(24px,4vw,34px); margin:0 0 8px; letter-spacing:-.01em}
     {n:'接管时刻', p:'games/dsh.html',      start:true},
     {n:'延迟接球', p:'games/delay.html',    start:true},
     {n:'深空拖船', p:'games/orbit.html',    start:true},
-    {n:'调度者',   p:'games/sched.html',    start:true}
+    {n:'调度者',   p:'games/sched.html',    start:true},
+    {n:'栅格化',   p:'games/raster.html',   start:true}
   ];
   var STEPS=['spam','resize','hide','storage','input'];
   var CN={spam:'连点 100 次', resize:'缩放抖动 40 次', hide:'切走 1.5 秒再回来',
