@@ -58,7 +58,8 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
 <div class="note">
 跑通的定义不是“没报错”：脚本必须真的把这一局打完，结束屏上出现评级、本机榜里多出一条记录，才算这一项的行为证据入库。<br>
 脚本做的事只有一件——读屏上看得见的东西（格子、编号、时间戳、探针公开的只读字段），然后点那个人会点的按钮。它不改任何内部状态，不跳过动画，不调结束函数。<br>
-局限写在明处：脚本的手是机器速度，所以拿到的评级不代表人能做到。这些项证明的是“打完一屏，评级和本机榜真的会动”，不是“人也能拿到这个评级”。单跑一项约一分钟，全部跑约六分钟（三路并发）。
+局限写在明处：脚本的手是机器速度，所以拿到的评级不代表人能做到。这些项证明的是“打完一屏，评级和本机榜真的会动”，不是“人也能拿到这个评级”。单跑一项约一分钟，全部跑约六分钟（三路并发）。<br>
+还有一处验收工具自己的坑，也写在明处：三路并发时，离屏 iframe 的 <code>requestAnimationFrame</code> 会被浏览器降频，游戏里的 60 秒比真实时间走得慢，于是工具会在 ttl 到点时误判“超时”。现在的做法是<b>只给一次 25 秒宽限</b>，用掉宽限的那一项会在读数末尾写“用掉一次 25 秒宽限”；宽限用掉后仍然没跑完，才判 FAIL。单跑同样一页从不超时（本地与线上都验过）。
 </div>
 
 <p class="foot">跑局用的 iframe 与游戏页同源，读写的是同一份 localStorage。探针只在 <code>?dbg=1</code> 下存在，且只读——它给的是画在屏幕上那些值，不是内部变量。</p>
@@ -463,6 +464,8 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
       io.src = t.file + (t.file.indexOf('?') > -1 ? '&' : '?') + (t.dbg ? 'dbg=1' : 'dbg=0');
       var finished = false;
       var t0 = Date.now();
+      var grace = false;
+      var deadline = t.ttl;
       io.onload = function () {
         try { before = runs(io.contentWindow, t.key); } catch (e) {}
         setTimeout(function () {
@@ -483,6 +486,7 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
           finished = true;
           var ev = '';
           try { ev = t.ev ? t.ev(w) : evOf(w, t.key); } catch (e) { ev = '读数失败'; }
+          if (grace) ev += ' · 用掉一次 25 秒宽限';
           document.getElementById('e-' + t.key).textContent = ev;
           var after = 0;
           try { after = runs(w, t.key); } catch (e) {}
@@ -501,10 +505,19 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
           resolve(true);
           return;
         }
-        if (Date.now() - t0 > t.ttl) {
+        if (Date.now() - t0 > deadline) {
+          // 三路并发时，离屏 iframe 的 rAF 会被浏览器降频，游戏内的 60 秒走得比真实时间慢；
+          // 这不是页面没跑完，是验收工具自己读早了。所以只给一次宽限，并要求下一轮报告里写明。
+          if (!grace) {
+            grace = true;
+            deadline = t.ttl + 25000;
+            try { document.getElementById('e-' + t.key).textContent = '宽限 25 秒（并发降频，rAF 被节流）…'; } catch (e) {}
+            setTimeout(poll, 220);
+            return;
+          }
           finished = true;
           var cur = '';
-          try { cur = '超时 · ' + (w.document.body.innerText || '').slice(0, 60).replace(/\n/g, ' '); } catch (e) { cur = '超时'; }
+          try { cur = '超时（含一次宽限）· ' + (w.document.body.innerText || '').slice(0, 50).replace(/\n/g, ' '); } catch (e) { cur = '超时（含一次宽限）'; }
           document.getElementById('e-' + t.key).textContent = cur;
           setV(t.key, 'fail', 'FAIL');
           io.remove();
