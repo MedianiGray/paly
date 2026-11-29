@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>倒排索引 INVERTED · Pro Max</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23080c0f'/><path d='M6 22h20M8 16h16M11 10h10' stroke='%23ffb400' stroke-width='3' stroke-linecap='round'/></svg>">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#070a0c; color:#dbe4ea; font:13px/1.5 Consolas,"Courier New",monospace;
+         display:flex; align-items:center; justify-content:center; min-height:100vh; }
+  #stage { position:relative; width:1000px; height:640px; max-width:100vw; }
+  #cv { display:block; width:100%; height:100%; background:#080c0f; border:1px solid #16202a; }
+  .hud { position:absolute; top:0; left:0; right:0; height:62px; display:flex; align-items:center; gap:12px; padding:0 18px; pointer-events:none; }
+  .chip { border:1px solid #22303b; background:#0c1216; padding:4px 9px; font-size:11px; color:#8fa2b0; letter-spacing:.08em; white-space:nowrap; }
+  .chip b { color:#ffb400; font-weight:600; }
+  .big { position:absolute; left:22px; top:56px; font-size:34px; line-height:1; color:#ffb400; font-weight:700; pointer-events:none; }
+  .biglabel { position:absolute; left:24px; top:98px; font-size:10px; color:#5c7080; letter-spacing:.22em; pointer-events:none; }
+  .bars { position:absolute; left:18px; right:18px; bottom:98px; display:flex; gap:14px; }
+  .bar { flex:1; }
+  .bar .t { font-size:9.5px; color:#5c7080; letter-spacing:.14em; margin-bottom:5px; }
+  .bar .tr { height:5px; background:#121a20; border:1px solid #1b2833; }
+  .bar .fi { height:100%; width:0; background:#ffb400; }
+  #log { position:absolute; left:20px; right:20px; bottom:24px; height:68px; font-size:10.5px; line-height:1.65; color:#6f8595; overflow:hidden; }
+  .ov { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(4,7,9,.94); }
+  .ov.on { display:flex; }
+  .panel { width:660px; max-height:600px; overflow:auto; border:1px solid #23303b; background:#0a1014; padding:32px 38px; }
+  h1 { font-size:38px; letter-spacing:.02em; font-weight:700; color:#e8eff5; margin-bottom:6px; }
+  h1 span { color:#ffb400; }
+  .sub { font-size:11px; letter-spacing:.26em; color:#5c7080; margin-bottom:20px; }
+  .desc { font-size:12.5px; color:#9db0be; line-height:1.9; margin-bottom:18px; }
+  .desc em { color:#ffb400; font-style:normal; }
+  .keys2 { font-size:11px; color:#7d92a2; margin-bottom:18px; line-height:1.9; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; }
+  button { font-family:inherit; font-size:12px; padding:10px 18px; border:1px solid #2a3b48; background:#0d151b; color:#c9d6e0; cursor:pointer; letter-spacing:.06em; }
+  button:hover { border-color:#ffb400; color:#ffb400; }
+  button.pri { background:#2a1e05; border-color:#ffb400; color:#ffb400; }
+  .board { margin-top:18px; font-size:11.5px; color:#7d92a2; }
+  .board div { display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed #17222b; }
+  .board b { color:#c9d6e0; }
+  #codexGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; font-size:10.5px; color:#4d5f6d; }
+  #codexGrid div { border:1px solid #1b2833; padding:8px; min-height:54px; }
+  #codexGrid div.on { border-color:#ffb400; color:#d6e2ea; }
+  #codexGrid b { color:#ffb400; font-size:11px; }
+  #codexBoard, #titleBoard, #endStats, #endBoard { margin-top:14px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1000" height="640"></canvas>
+
+  <div class="hud">
+    <div class="chip" id="hCh">CH · <b>Ⅰ</b></div>
+    <div class="chip" id="hRecall">RECALL <b>0</b></div>
+    <div class="chip" id="hMiss">MISS <b>0</b></div>
+    <div class="chip" id="hCombo">COMBO <b>0</b></div>
+    <div class="chip" id="hTime">00:00</div>
+    <div class="chip" id="pace">IDLE</div>
+  </div>
+
+  <div class="big" id="bigN">0</div>
+  <div class="biglabel">DOCUMENTS MATCHED</div>
+
+  <div class="bars">
+    <div class="bar"><div class="t">QUERY TERMS</div><div class="tr"><div class="fi" id="bTerms"></div></div></div>
+    <div class="bar"><div class="t">SCAN PROGRESS</div><div class="tr"><div class="fi" id="bProg"></div></div></div>
+    <div class="bar"><div class="t">RECALL RATE</div><div class="tr"><div class="fi" id="bAcc"></div></div></div>
+    <div class="bar"><div class="t">SEGMENT MERGE</div><div class="tr"><div class="fi" id="bSeg"></div></div></div>
+  </div>
+
+  <div id="log"></div>
+
+  <div class="ov on" id="ovTitle">
+    <div class="panel">
+      <h1>倒排索引 <span>INVERTED</span></h1>
+      <div class="sub">ELASTICSEARCH · JAVA · LUCENE CONJUNCTION</div>
+      <div class="desc">
+        查询里每个词，都拖着一条链，链上是一串文档号。<br>
+        只有当所有链同时指到同一个号，才算一篇文档真的命中——<em>不是猜，是它们真的对上了</em>。<br>
+        你唯一能做的动作是<em>推进</em>，而且每次只能推最靠后的那条。推早一条，那个号就被跨过去了，找不回来。
+      </div>
+      <div class="keys2">
+        ↑ ↓ 切链 &nbsp;·&nbsp; 空格 推进 &nbsp;·&nbsp; 点某一行＝聚焦并推进 &nbsp;·&nbsp; Esc 暂停
+      </div>
+      <div class="btns">
+        <button class="pri" id="btnNew">开始新查询</button>
+        <button id="btnCont">继续上一次</button>
+        <button id="btnCodex">图鉴</button>
+        <button id="btnSet">设置</button>
+      </div>
+      <div class="board" id="titleBoard"></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovCodex">
+    <div class="panel">
+      <h1 style="font-size:26px">图鉴 <span>CODEX</span></h1>
+      <div class="sub">踩到才亮 · 12 格</div>
+      <div class="board" id="codexBoard"></div>
+      <div id="codexGrid"></div>
+      <div class="btns" style="margin-top:22px"><button id="btnCodexBack">退回</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovSet">
+    <div class="panel">
+      <h1 style="font-size:26px">设置 <span>SETTINGS</span></h1>
+      <div class="sub">改完立刻生效</div>
+      <div class="btns">
+        <button id="btnVol">音量 <b id="setVol">70</b></button>
+        <button id="btnMusic">配乐 <b id="setMusic">开</b></button>
+        <button id="btnMode">难度 <b id="setMode">正常</b></button>
+        <button id="btnHint">最小高亮 <b id="setHint">开</b></button>
+      </div>
+      <div class="desc" style="margin-top:20px">难度切到硬核：链更密、私有号更多、第三章冻结更勤。最小高亮关掉，就得自己看哪个号最小。</div>
+      <div class="btns"><button id="btnSetBack">退回</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovPause">
+    <div class="panel">
+      <h1 style="font-size:26px">查询挂起 <span>PAUSED</span></h1>
+      <div class="sub">时钟真的停了</div>
+      <div class="btns" style="margin-top:20px">
+        <button class="pri" id="btnResume">继续查</button>
+        <button id="btnQuit">回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovEnd">
+    <div class="panel">
+      <h1 style="font-size:26px" id="endTitle">章节结算</h1>
+      <div class="sub" id="endSub">RESULT</div>
+      <div class="board" id="endStats"></div>
+      <div class="board" id="endBoard"></div>
+      <div class="btns" style="margin-top:22px">
+        <button class="pri" id="btnAgain">再来</button>
+        <button id="btnTitleBack">回标题</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var CV = document.getElementById('cv');
+var ctx = CV.getContext('2d');
+var W = 1000, H = 640;
+
+var DBG = /dbg=1/.test(location.search);
+
+/* ---------------- constants ---------------- */
+var CHAPTERS = [
+  { key:'Ⅰ', name:'两词查询 TWO TERMS',    dur:60, terms:2, target:26, girth:3, freeze:0,  bpm:70, limit:14 },
+  { key:'Ⅱ', name:'三词语句 PHRASE',       dur:80, terms:3, target:34, girth:4, freeze:0,  bpm:88, limit:18 },
+  { key:'Ⅲ', name:'五词布尔 BOOL × FIVE',  dur:100, terms:5, target:42, girth:5, freeze:1, bpm:108, limit:24 }
+];
+
+var TERMS = ['news', 'rust', 'index', 'merge', 'query', 'cache', 'score', 'field'];
+
+var RANKS = [[1450, 'GODLIKE'], [1150, 'INVINCIBLE'], [850, 'SUPREME'], [500, 'SERVICEABLE'], [0, 'SLOW']];
+
+var SAVE_KEY = 'paly.invert.save', CODEX_KEY = 'paly.invert.codex',
+    RUNS_KEY = 'paly.invert.runs', SET_KEY = 'paly.invert.set';
+
+var CODEX_ALL = [
+  ['hit',      '对上',     '所有链同时指到同一个号'],
+  ['combo',    '连击',     '连续两次以上命中'],
+  ['miss',     '漏召',     '推早了，把交集跨过去'],
+  ['frozen',   '段冻结',   '合并期间这条链推不动'],
+  ['merge',    '段合并',   '三个段在写同一份倒排'],
+  ['skip',     '跳表',     '一次跨过一整段私有号'],
+  ['exhaust',  '链到底',   '某条链已经走到最后一个号'],
+  ['dense',    '密链',     '私有号挤得几乎找不到缝'],
+  ['sparse',   '疏链',     '一整段没有公共号'],
+  ['timeout',  '查询超时', '时间到了还没扫完'],
+  ['clean',    '零漏召',   '一章一个交集都没漏'],
+  ['deep',     '深查',     '第五章的布尔查询'],
+];
+
+var G = {
+  mode: 'title', ch: 0, t: 0, score: 0, recall: 0, miss: 0,
+  chains: [], common: [], commonT: 0, hits: 0, combo: 0, bestCombo: 0,
+  focus: 0, frozen: -1, freezeT: 0, freezeNext: 0,
+  particles: [], log: [], shakeAmt: 0, flash: 0,
+  boardT: 0, frozenStart: true, seg: [0, 0, 0], segT: 0, endClear: false,
+  codex: {}, hint: true
+};
+
+var settings = { vol: 0.7, music: true, hard: false, hint: true };
+
+/* ---------------- storage ---------------- */
+function store(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+}
+function read(k, d) {
+  try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (e) { return d; }
+}
+function loadSave() { return read(SAVE_KEY, null); }
+function loadCodex() { G.codex = read(CODEX_KEY, {}); }
+function saveCodex() { store(CODEX_KEY, G.codex); }
+function loadRuns() { return read(RUNS_KEY, []); }
+function pushRun(r) {
+  var a = loadRuns(); a.push(r);
+  a.sort(function (x, y) { return y.score - x.score; });
+  a = a.slice(0, 5);
+  store(RUNS_KEY, a);
+  return a;
+}
+function loadSettings() {
+  var s = read(SET_KEY, null);
+  if (s) { for (var k in s) if (settings[k] !== undefined) settings[k] = s[k]; }
+}
+function saveSettings() { store(SET_KEY, settings); }
+
+function unlock(k) {
+  if (G.codex[k]) return;
+  G.codex[k] = 1; saveCodex();
+  logLine('[codex] 解锁 · ' + k, '#00bfb3');
+}
+
+/* ---------------- audio ---------------- */
+var AC = null, master = null, musicOn = false, musicTimer = null, musicGain = null;
+function audio() {
+  if (AC) return;
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = settings.vol; master.connect(AC.destination);
+  } catch (e) { AC = null; }
+}
+function tone(freq, dur, type, gain) {
+  if (!AC || !master) return;
+  try {
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain || 0.06, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + dur);
+    o.connect(g); g.connect(master);
+    o.start(); o.stop(AC.currentTime + dur + 0.02);
+  } catch (e) {}
+}
+function musicStart(ch) {
+  if (!settings.music || !AC) return;
+  musicStop();
+  var bpm = CHAPTERS[ch].bpm, beat = 60000 / bpm, n = 0;
+  musicOn = true;
+  musicGain = AC.createGain(); musicGain.gain.value = 0.16; musicGain.connect(master);
+  musicTimer = setInterval(function () {
+    if (!musicOn) return;
+    try {
+      var base = 110 + (n % 4) * 6;
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'triangle'; o.frequency.value = base;
+      g.gain.setValueAtTime(0.05, AC.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + beat / 700);
+      o.connect(g); g.connect(musicGain);
+      o.start(); o.stop(AC.currentTime + beat / 700 + 0.03);
+      if (n % 8 === 0) tone(520 + (n % 3) * 40, 0.22, 'sine', 0.05);
+    } catch (e) {}
+    n++;
+  }, beat);
+}
+function musicStop() {
+  musicOn = false;
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  if (musicGain) { try { musicGain.disconnect(); } catch (e) {} musicGain = null; }
+}
+
+/* ---------------- log / fx ---------------- */
+function logLine(t, c) {
+  G.log.push({ t: t, c: c || '#6f8595' });
+  if (G.log.length > 12) G.log.shift();
+}
+function shake(a) { G.shakeAmt = Math.max(G.shakeAmt, a); }
+function spawnParts(x, y, n, c) {
+  for (var i = 0; i < n; i++) {
+    G.particles.push({
+      x: x, y: y,
+      vx: (Math.random() - 0.5) * 220, vy: (Math.random() - 0.5) * 220,
+      life: 380 + Math.random() * 260, c: c || '#ffb400'
+    });
+  }
+}
+
+/* ---------------- data ---------------- */
+function buildQuery(ch) {
+  var C = CHAPTERS[ch];
+  var girth = settings.hard ? C.girth + 1 : C.girth;
+  var target = C.target;
+
+  var common = [];
+  var t = 420;
+  for (var k = 0; k < target; k++) { t += 26 + Math.floor(Math.random() * (settings.hard ? 70 : 96)); common.push(t); }
+
+  var chains = [];
+  for (var i = 0; i < C.terms; i++) {
+    var ids = [];
+    common.forEach(function (c) {
+      var g = 1 + Math.floor(Math.random() * girth);
+      for (var j = 0; j < g; j++) ids.push(c - 2 - Math.floor(Math.random() * 26));
+      ids.push(c);
+    });
+    var last = ids.length ? ids[ids.length - 1] : 0;
+    for (var m = 0; m < 4; m++) ids.push(last + 4 + Math.floor(Math.random() * 30));
+
+    ids.sort(function (a, b) { return a - b; });
+    var u = [];
+    for (var q = 0; q < ids.length; q++) if (q === 0 || ids[q] !== ids[q - 1]) u.push(ids[q]);
+
+    chains.push({
+      term: TERMS[(i + ch * 2) % TERMS.length],
+      ids: u, pos: 0, frozen: 0, hits: 0
+    });
+  }
+  return { common: common, chains: chains, target: target };
+}
+
+/* ---------------- ranks ---------------- */
+function rankOf(score) {
+  for (var i = 0; i < RANKS.length; i++) if (score >= RANKS[i][0]) return RANKS[i][1];
+  return 'SLOW';
+}
+
+/* ---------------- chapter ---------------- */
+function startChapter(n) {
+  G.ch = Math.max(0, Math.min(2, n));
+  var q = buildQuery(G.ch);
+  G.chains = q.chains;
+  G.common = q.common;
+  G.commonT = q.target;
+  G.t = 0; G.score = 0; G.recall = 0; G.miss = 0; G.hits = 0;
+  G.combo = 0; G.bestCombo = 0;
+  G.focus = 0; G.frozen = -1; G.freezeT = 0;
+  G.freezeNext = CHAPTERS[G.ch].freeze ? 6000 : 1e9;
+  G.particles = []; G.log = []; G.shakeAmt = 0; G.flash = 0;
+  G.boardT = 2600; G.frozenStart = true;
+  G.seg = [0, 0, 0]; G.segT = 0;
+  G.mode = 'play';
+  ovTitle.classList.remove('on'); ovEnd.classList.remove('on'); ovPause.classList.remove('on');
+  logLine('[query] ' + CHAPTERS[G.ch].key + ' ' + CHAPTERS[G.ch].name, '#ffb400');
+  logLine('[query] ' + G.chains.map(function (c) { return c.term; }).join(' AND ') + ' · ' + G.chains.length + ' posting lists', '#6f8595');
+  musicStart(G.ch);
+}
+
+function allEqual() {
+  var v = G.chains[0].ids[G.chains[0].pos];
+  for (var i = 1; i < G.chains.length; i++) {
+    var t = G.chains[i];
+    if (t.pos >= t.ids.length) return false;
+    if (t.ids[t.pos] !== v) return false;
+  }
+  var f = G.chains[0];
+  return f.pos < f.ids.length;
+}
+
+function exhausted() {
+  for (var i = 0; i < G.chains.length; i++) if (G.chains[i].pos >= G.chains[i].ids.length - 1) return true;
+  return false;
+}
+
+function minIndex() {
+  var mi = 0, mv = Infinity;
+  for (var i = 0; i < G.chains.length; i++) {
+    var c = G.chains[i];
+    if (c.pos >= c.ids.length) continue;
+    var v = c.ids[c.pos];
+    if (v < mv) { mv = v; mi = i; }
+  }
+  return mi;
+}
+
+function resolve() {
+  var guard = 0;
+  while (guard++ < 60) {
+    if (exhausted()) return;
+    if (allEqual()) {
+      var id = G.chains[0].ids[G.chains[0].pos];
+      G.hits++; G.recall++; G.combo++;
+      if (G.combo > G.bestCombo) G.bestCombo = G.combo;
+      G.score += 12 + Math.min(18, (G.combo - 1) * 3);
+      unlock('hit');
+      if (G.combo >= 2) unlock('combo');
+      G.flash = 0.6;
+      spawnParts(120 + 40, 200 + G.chains[0].pos % 5 * 60, 9, '#00bfb3');
+      tone(720 + Math.min(4, G.combo) * 30, 0.16, 'triangle', 0.07);
+      logLine('[hit] doc ' + (id * 1000 + 7) + ' · combo x' + G.combo, '#00bfb3');
+      for (var i = 0; i < G.chains.length; i++) {
+        var c = G.chains[i];
+        if (c.pos < c.ids.length - 1) c.pos++;
+        c.hits++;
+      }
+      continue;
+    }
+    break;
+  }
+}
+
+function advance(idx, byPlayer) {
+  if (G.mode !== 'play' || G.frozenStart) return false;
+  var c = G.chains[idx];
+  if (!c) return false;
+  if (c.frozen > 0) { unlock('frozen'); logLine('[merge] ' + c.term + ' 这一个段还在合并，推不动', '#ff7a45'); return false; }
+  if (c.pos >= c.ids.length - 1) return false;
+
+  var mi = minIndex();
+  c.pos++;
+
+  if (byPlayer && idx !== mi) {
+    G.miss++; G.combo = 0;
+    G.score = Math.max(0, G.score - 10);
+    unlock('miss');
+    shake(3); G.flash = 1;
+    logLine('[miss] 推了 ' + c.term + '，最小那条是 ' + G.chains[mi].term + ' · 交集被跨过去了', '#ff4d68');
+    tone(180, 0.18, 'sawtooth', 0.07);
+  } else {
+    tone(420, 0.06, 'sine', 0.035);
+    if (G.chains[mi].ids[c.pos] !== undefined && c.ids[c.pos] - c.ids[c.pos - 1] > 40) unlock('skip');
+  }
+
+  resolve();
+
+  if (G.miss > CHAPTERS[G.ch].limit) {
+    logLine('[query] 漏召超限 · 这条查询作废', '#ff4d68');
+    chapterEnd(false);
+    return true;
+  }
+  if (exhausted()) {
+    G.score += Math.round(Math.max(0, CHAPTERS[G.ch].dur - G.t / 1000) * 3);
+    chapterEnd(true);
+    return true;
+  }
+  return true;
+}
+
+function chapterEnd(clear) {
+  if (G.mode !== 'play') return;
+  G.mode = 'end';
+  musicStop();
+
+  var rank = rankOf(G.score);
+  var head, sub;
+  var acc = G.recall + G.miss > 0 ? G.recall / (G.recall + G.miss) : 0;
+
+  if (clear && G.miss === 0) { head = '一个交集都没漏'; sub = 'CLEAN · ' + G.recall + ' HITS · ' + rank; unlock('clean'); }
+  else if (clear) { head = '链走到底了'; sub = 'SCANNED · ' + G.recall + ' HITS / ' + G.miss + ' MISS · ' + rank; }
+  else if (G.miss > CHAPTERS[G.ch].limit) { head = '这条查询漏太多'; sub = 'ABANDONED · ' + G.miss + ' MISS · ' + rank; }
+  else { head = '时间到了，链还没扫完'; sub = 'TIMEOUT · ' + G.recall + ' HITS · ' + rank; unlock('timeout'); }
+
+  document.getElementById('endTitle').textContent = head;
+  document.getElementById('endSub').textContent = sub;
+  document.getElementById('endStats').innerHTML = [
+    ['命中文档', G.recall],
+    ['本章目标', G.commonT],
+    ['漏召', G.miss],
+    ['召回准确率', (acc * 100).toFixed(1) + '%'],
+    ['最高连击', 'x' + G.bestCombo],
+    ['得分', G.score],
+    ['评级', rank]
+  ].map(function (s) { return '<div><span>' + s[0] + '</span><b>' + s[1] + '</b></div>'; }).join('');
+
+  if (clear) store(SAVE_KEY, { ch: G.ch + 1, score: G.score });
+  else { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+
+  var top = pushRun({ score: G.score, hit: G.recall, miss: G.miss, ch: G.ch, at: Date.now() });
+  document.getElementById('endBoard').innerHTML = top.length
+    ? '<div style="letter-spacing:.2em;color:#5b6d7b;margin-bottom:4px">本机前五</div>' + top.map(function (r, i) {
+        return '<div><span>' + (i + 1) + '. ' + rankOf(r.score) + ' · CH' + (r.ch + 1) + '</span><b>' + r.score + '</b></div>';
+      }).join('')
+    : '';
+
+  var btn = document.getElementById('btnAgain');
+  if (clear && G.ch < 2) btn.textContent = '进入 CHAPTER ' + CHAPTERS[G.ch + 1].key;
+  else btn.textContent = clear ? '再来一条查询' : '重查这一章';
+
+  G.endClear = clear;
+  if (clear && G.ch === 2) unlock('deep');
+  if (G.miss === 0) unlock('clean');
+  ovEnd.classList.add('on');
+}
+
+/* ---------------- panels ---------------- */
+function renderTitleBoard() {
+  var runs = loadRuns(), s = loadSave();
+  var html = '';
+  if (s) {
+    var cn = Math.min(3, Number(s.ch) + 1);
+    html += '<div><span>继续上一次 · CH' + cn + '</span><b>' + (s.score || 0) + '</b></div>';
+  }
+  if (runs.length) {
+    html += '<div style="letter-spacing:.2em;color:#5b6d7b;margin-top:8px">本机前五</div>';
+    runs.forEach(function (r, i) {
+      html += '<div><span>' + (i + 1) + '. ' + rankOf(r.score) + ' · CH' + (r.ch + 1) + '</span><b>' + r.score + '</b></div>';
+    });
+  } else html += '<div><span>还没有一局记录</span><b>—</b></div>';
+  html += '<div><span>图鉴</span><b>' + Object.keys(G.codex).length + ' / 12</b></div>';
+  document.getElementById('titleBoard').innerHTML = html;
+}
+function renderCodex() {
+  document.getElementById('codexBoard').innerHTML =
+    '<div><span>已解锁</span><b>' + Object.keys(G.codex).length + ' / 12</b></div>';
+  document.getElementById('codexGrid').innerHTML = CODEX_ALL.map(function (c) {
+    return G.codex[c[0]]
+      ? '<div class="on"><b>' + c[1] + '</b><br>' + c[2] + '</div>'
+      : '<div><b>？？</b><br>还没见着</div>';
+  }).join('');
+}
+function renderSet() {
+  document.getElementById('setVol').textContent = Math.round(settings.vol * 100);
+  document.getElementById('setMusic').textContent = settings.music ? '开' : '关';
+  document.getElementById('setMode').textContent = settings.hard ? '硬核' : '正常';
+  document.getElementById('setHint').textContent = settings.hint ? '开' : '关';
+  G.hint = settings.hint;
+}
+
+/* ---------------- overlay refs ---------------- */
+var ovTitle = document.getElementById('ovTitle'), ovCodex = document.getElementById('ovCodex'),
+    ovSet = document.getElementById('ovSet'), ovPause = document.getElementById('ovPause'), ovEnd = document.getElementById('ovEnd');
+
+/* ---------------- dom refs ---------------- */
+var el = {
+  hCh: document.getElementById('hCh'), hRecall: document.getElementById('hRecall'),
+  hMiss: document.getElementById('hMiss'), hCombo: document.getElementById('hCombo'),
+  hTime: document.getElementById('hTime'), pace: document.getElementById('pace'),
+  bigN: document.getElementById('bigN'),
+  bTerms: document.getElementById('bTerms'), bProg: document.getElementById('bProg'),
+  bAcc: document.getElementById('bAcc'), bSeg: document.getElementById('bSeg'),
+  log: document.getElementById('log')
+};
+
+function focusData() { return G.chains.length > 0; }
+
+/* ---------------- update ---------------- */
+function tickP(dt) {
+  for (var i = G.particles.length - 1; i >= 0; i--) {
+    var p = G.particles[i];
+    p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000;
+    p.vx *= 0.965; p.vy *= 0.965; p.life -= dt;
+    if (p.life <= 0) G.particles.splice(i, 1);
+  }
+}
+
+function update(dt) {
+  if (G.mode !== 'play') { tickP(dt); return; }
+
+  if (G.frozenStart) {
+    G.boardT -= dt;
+    if (G.boardT <= 0) {
+      G.frozenStart = false;
+      logLine('[query] go · 只看最小的那条', '#ffb400');
+    }
+    tickP(dt);
+    return;
+  }
+
+  G.t += dt;
+
+  if (G.freezeNext < 1e8) {
+    G.freezeNext -= dt;
+    if (G.freezeNext <= 0) {
+      if (G.frozen >= 0) G.chains[G.frozen].frozen = 0;
+      var fi = Math.floor(Math.random() * G.chains.length);
+      G.chains[fi].frozen = 1400;
+      G.frozen = fi;
+      G.freezeNext = 6200 + Math.random() * 2400;
+      unlock('frozen'); unlock('merge');
+      G.seg[(Math.random() * 3) | 0] = 1;
+      G.segT = 0;
+      shake(2);
+      logLine('[merge] ' + G.chains[fi].term + ' 段合并 · 这条链 1.4s 推不动', '#ff7a45');
+      tone(220, 0.2, 'square', 0.05);
+    }
+  }
+
+  for (var i = 0; i < G.chains.length; i++) {
+    var c = G.chains[i];
+    if (c.frozen > 0) c.frozen = Math.max(0, c.frozen - dt);
+  }
+
+  G.segT += dt;
+  if (G.segT > 900) { G.segT = 0; G.seg = [0, 0, 0]; }
+
+  if (G.t / 1000 >= CHAPTERS[G.ch].dur) { chapterEnd(false); return; }
+
+  tickP(dt);
+  if (G.shakeAmt > 0) G.shakeAmt *= 0.88;
+  if (G.flash > 0) G.flash -= dt / 240;
+}
+
+/* ---------------- draw ---------------- */
+var ROW_Y0 = 118, ROW_H = 70, BLK_W = 64, BLK_GAP = 10, X0 = 136, VIS = 9;
+
+function draw(now) {
+  var C = CHAPTERS[Math.max(0, G.ch)];
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+  if (G.shakeAmt > 0.4) ctx.translate((Math.random() - 0.5) * G.shakeAmt, (Math.random() - 0.5) * G.shakeAmt);
+
+  ctx.fillStyle = 'rgba(9,14,18,.5)';
+  ctx.fillRect(18, 104, 770, 372);
+  ctx.strokeStyle = '#141d25'; ctx.lineWidth = 1;
+  ctx.strokeRect(18.5, 104.5, 769, 371);
+
+  ctx.fillStyle = 'rgba(9,14,18,.5)';
+  ctx.fillRect(802, 104, 176, 372);
+  ctx.strokeStyle = '#141d25'; ctx.strokeRect(802.5, 104.5, 175, 371);
+  ctx.fillStyle = '#5c7080'; ctx.font = '10px Consolas';
+  ctx.fillText('SEGMENTS', 816, 124);
+
+  var mi = minIndex();
+  var hintOn = G.hint;
+
+  for (var r = 0; r < G.chains.length; r++) {
+    var c = G.chains[r];
+    var y = ROW_Y0 + r * ROW_H;
+    var isFocus = r === G.focus;
+    var isMin = r === mi;
+
+    if (hintOn && isMin && G.mode === 'play' && !G.frozenStart) {
+      ctx.fillStyle = 'rgba(255,180,0,.07)';
+      ctx.fillRect(20, y - 12, 764, ROW_H - 8);
+      ctx.fillStyle = '#ffb400';
+      ctx.fillRect(20, y - 12, 2, ROW_H - 8);
+    }
+    if (isFocus) {
+      ctx.fillStyle = '#ffb400';
+      ctx.beginPath();
+      ctx.moveTo(112, y + 14); ctx.lineTo(120, y + 20); ctx.lineTo(112, y + 26);
+      ctx.closePath(); ctx.fill();
+    }
+
+    ctx.textAlign = 'right';
+    ctx.font = (isMin && hintOn ? '700 ' : '') + '11px Consolas';
+    ctx.fillStyle = isMin && hintOn ? '#ffb400' : (isFocus ? '#c9d6e0' : '#7d92a2');
+    ctx.fillText(c.term, 106, y + 22);
+    ctx.textAlign = 'left';
+
+    if (c.frozen > 0) {
+      ctx.fillStyle = '#ff7a45'; ctx.font = '8.5px Consolas';
+      ctx.fillText('MERGING', 68, y + 38);
+    }
+
+    var start = Math.max(0, Math.min(c.pos - 3, Math.max(0, c.ids.length - VIS)));
+    for (var j = 0; j < VIS; j++) {
+      var ix = start + j;
+      if (ix >= c.ids.length) break;
+      var v = c.ids[ix];
+      var bx = X0 + j * (BLK_W + BLK_GAP);
+      var cur = ix === c.pos;
+      var txt = String(v).slice(-3);
+
+      if (cur) {
+        ctx.fillStyle = c.frozen > 0 ? 'rgba(255,122,69,.18)' : 'rgba(255,180,0,.2)';
+        ctx.strokeStyle = c.frozen > 0 ? '#ff7a45' : '#ffb400';
+        ctx.lineWidth = 1.6;
+      } else {
+        ctx.fillStyle = 'rgba(13,20,24,.9)';
+        ctx.strokeStyle = ix < c.pos ? '#16212a' : '#1d2a34';
+        ctx.lineWidth = 1;
+      }
+      ctx.beginPath();
+      ctx.rect(bx, y, BLK_W, 34); ctx.fill(); ctx.stroke();
+
+      ctx.font = '10px Consolas';
+      ctx.fillStyle = cur ? (c.frozen > 0 ? '#ff7a45' : '#ffb400') : (ix < c.pos ? '#39485a' : '#7d92a2');
+      ctx.fillText(txt, bx + 6, y + 22);
+      if (cur) {
+        ctx.fillStyle = cur && c.frozen > 0 ? '#ff7a45' : '#ffb400';
+        ctx.fillRect(bx + BLK_W - 3, y + 3, 2, 28);
+      }
+    }
+
+    if (c.pos >= c.ids.length - 1) {
+      ctx.fillStyle = '#5c7080'; ctx.font = '9px Consolas';
+      ctx.fillText('END OF LIST', X0, y + 30);
+    }
+  }
+
+  for (var s = 0; s < 3; s++) {
+    var sy = 144 + s * 100;
+    var active = G.seg[s] > 0;
+    ctx.fillStyle = active ? 'rgba(255,122,69,.12)' : 'rgba(12,18,22,.9)';
+    ctx.strokeStyle = active ? '#ff7a45' : '#1d2a34';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.rect(816, sy, 148, 68); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = active ? '#ff7a45' : '#5c7080'; ctx.font = '10px Consolas';
+    ctx.fillText('_' + s, 826, sy + 18);
+    ctx.fillStyle = '#39485a'; ctx.font = '8.5px Consolas';
+    ctx.fillText(active ? 'merge in flight' : 'idle', 826, sy + 34);
+    var frac = active ? Math.min(1, G.segT / 900) : 0;
+    ctx.fillStyle = '#162029';
+    ctx.fillRect(826, sy + 46, 128, 4);
+    if (active) { ctx.fillStyle = '#ff7a45'; ctx.fillRect(826, sy + 46, 128 * frac, 4); }
+  }
+
+  ctx.fillStyle = '#5c7080'; ctx.font = '9.5px Consolas';
+  ctx.fillText('HITS × ' + G.recall + '   MISS × ' + G.miss + '   COMBO × ' + G.combo, 816, 452);
+
+  for (var p2 = 0; p2 < G.particles.length; p2++) {
+    var pp = G.particles[p2];
+    ctx.globalAlpha = Math.max(0, pp.life / 640);
+    ctx.fillStyle = pp.c;
+    ctx.fillRect(pp.x - 1.5, pp.y - 1.5, 3, 3);
+  }
+  ctx.globalAlpha = 1;
+
+  if (G.flash > 0) {
+    ctx.fillStyle = 'rgba(255,77,104,' + (G.flash * 0.13) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  if (G.frozenStart && G.mode === 'play') {
+    ctx.fillStyle = 'rgba(4,7,9,.9)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e8eff5'; ctx.font = '700 36px Consolas';
+    ctx.fillText('CHAPTER ' + C.key, W / 2, H / 2 - 30);
+    ctx.fillStyle = '#ffb400'; ctx.font = '12px Consolas';
+    ctx.fillText(C.name + ' · ' + G.chains.length + ' POSTING LISTS', W / 2, H / 2 + 2);
+    ctx.fillStyle = '#7d92a2'; ctx.font = '12.5px Consolas';
+    ctx.fillText('查询：' + G.chains.map(function (c) { return c.term; }).join('  AND  '), W / 2, H / 2 + 30);
+    ctx.fillStyle = '#5c7080'; ctx.font = '11px Consolas';
+    ctx.fillText('每次只推最短的那条；推错一条，交集就被跨过去', W / 2, H / 2 + 58);
+    ctx.textAlign = 'left';
+  }
+
+  ctx.restore();
+}
+
+/* ---------------- hud ---------------- */
+var hudTick = 0;
+function syncHud() {
+  var C = CHAPTERS[Math.max(0, G.ch)];
+  hudTick++;
+  if (hudTick % 3 !== 0) {
+    el.log.innerHTML = G.log.slice(-4).map(function (l) {
+      return '<div style="color:' + l.c + '">' + l.t + '</div>';
+    }).join('');
+    return;
+  }
+
+  el.hCh.innerHTML = 'CH · <b>' + C.key + '</b>';
+  el.hRecall.innerHTML = 'RECALL <b>' + G.recall + '</b>';
+  el.hMiss.innerHTML = 'MISS <b>' + G.miss + '</b>';
+  el.hCombo.innerHTML = 'COMBO <b>x' + G.combo + '</b>';
+  el.hTime.textContent = '00:' + String(Math.max(0, Math.floor(G.t / 1000))).padStart(2, '0');
+  el.pace.textContent = G.frozenStart ? 'IDLE' : (G.miss > 0 ? 'LEAKING' : (G.combo > 2 ? 'ON FIRE' : 'SCANNING'));
+  el.pace.style.color = G.miss > 0 ? '#ff4d68' : (G.combo > 2 ? '#00bfb3' : '#8fa2b0');
+  el.bigN.textContent = G.recall;
+
+  var f = G.chains[Math.min(G.focus, G.chains.length - 1)];
+  el.bTerms.style.width = (Math.min(1, G.recall / Math.max(1, G.commonT)) * 100) + '%';
+  el.bProg.style.width = f && f.ids.length ? Math.min(100, f.pos / f.ids.length * 100) + '%' : '0%';
+  var tot = G.recall + G.miss;
+  el.bAcc.style.width = tot ? (G.recall / tot * 100) + '%' : '0%';
+  el.bSeg.style.width = (G.seg.some(function (v) { return v > 0; }) ? Math.min(100, G.segT / 900 * 100) : 0) + '%';
+
+  el.log.innerHTML = G.log.slice(-4).map(function (l) {
+    return '<div style="color:' + l.c + '">' + l.t + '</div>';
+  }).join('');
+}
+
+/* ---------------- loop ---------------- */
+var last = performance.now();
+function tick(now) {
+  var dt = (now - last) / 1000;
+  if (dt < 0.004) return;
+  last = now;
+  dt = Math.min(0.2, dt);
+  if (G.mode === 'play') update(dt * 1000); else tickP(dt * 1000);
+  draw(now); syncHud();
+}
+function frame(now) { tick(now); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+setInterval(function () { tick(performance.now()); }, 60);
+
+/* ---------------- input ---------------- */
+function rowHit(ev) {
+  var rect = CV.getBoundingClientRect();
+  var py = (ev.clientY - rect.top) * (H / rect.height);
+  var i = Math.floor((py - ROW_Y0 + 12) / ROW_H);
+  if (i < 0 || i >= G.chains.length) return -1;
+  return i;
+}
+CV.addEventListener('pointerdown', function (ev) {
+  audio();
+  if (G.mode !== 'play' || G.frozenStart) return;
+  var i = rowHit(ev);
+  if (i < 0) return;
+  G.focus = i;
+  advance(i, true);
+});
+window.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') {
+    if (G.mode === 'play' && !G.frozenStart) { ovPause.classList.add('on'); G.mode = 'pause'; }
+    else if (G.mode === 'pause') { ovPause.classList.remove('on'); G.mode = 'play'; }
+    return;
+  }
+  if (G.mode !== 'play' || G.frozenStart) return;
+  if (ev.key === 'ArrowUp') { G.focus = Math.max(0, G.focus - 1); ev.preventDefault(); }
+  else if (ev.key === 'ArrowDown') { G.focus = Math.min(G.chains.length - 1, G.focus + 1); ev.preventDefault(); }
+  else if (ev.key === ' ' || ev.code === 'Space') { advance(G.focus, true); ev.preventDefault(); }
+});
+
+
+/* ---------------- UI ---------------- */
+document.getElementById('btnNew').addEventListener('click', function () { audio(); startChapter(0); });
+document.getElementById('btnCont').addEventListener('click', function () {
+  audio(); var s = loadSave(); startChapter(s && s.ch != null ? Number(s.ch) : 0);
+});
+document.getElementById('btnCodex').addEventListener('click', function () { renderCodex(); ovCodex.classList.add('on'); });
+document.getElementById('btnCodexBack').addEventListener('click', function () { ovCodex.classList.remove('on'); });
+document.getElementById('btnSet').addEventListener('click', function () { renderSet(); ovSet.classList.add('on'); });
+document.getElementById('btnSetBack').addEventListener('click', function () { saveSettings(); ovSet.classList.remove('on'); renderTitleBoard(); });
+document.getElementById('btnVol').addEventListener('click', function () {
+  settings.vol = settings.vol >= 0.95 ? 0.15 : Math.min(1, settings.vol + 0.2);
+  if (master) master.gain.value = settings.vol;
+  renderSet(); tone(440, 0.14, 'sine', 0.06);
+});
+document.getElementById('btnMusic').addEventListener('click', function () {
+  settings.music = !settings.music; renderSet();
+  if (settings.music) { audio(); if (G.mode === 'play' && !G.frozenStart) musicStart(G.ch); } else musicStop();
+});
+document.getElementById('btnMode').addEventListener('click', function () { settings.hard = !settings.hard; renderSet(); });
+document.getElementById('btnHint').addEventListener('click', function () { settings.hint = !settings.hint; renderSet(); });
+document.getElementById('btnResume').addEventListener('click', function () { ovPause.classList.remove('on'); G.mode = 'play'; });
+document.getElementById('btnQuit').addEventListener('click', function () {
+  ovPause.classList.remove('on'); G.mode = 'title'; musicStop(); ovTitle.classList.add('on'); renderTitleBoard();
+});
+document.getElementById('btnAgain').addEventListener('click', function () {
+  audio();
+  if (G.endClear && G.ch < 2) startChapter(G.ch + 1);
+  else if (G.endClear) startChapter(0);
+  else startChapter(G.ch);
+});
+document.getElementById('btnTitleBack').addEventListener('click', function () {
+  ovEnd.classList.remove('on'); ovTitle.classList.add('on'); G.mode = 'title'; musicStop(); renderTitleBoard();
+});
+
+/* ---------------- boot ---------------- */
+loadSettings(); loadCodex();
+G.hint = settings.hint;
+renderTitleBoard();
+G.mode = 'title';
+G.chains = buildQuery(0).chains;
+
+/* ---------------- probes ---------------- */
+window.__errs = [];
+window.onerror = function (m) { try { window.__errs.push(String(m)); } catch (e) {} };
+window.__probe = function () {
+  return {
+    mode: G.mode, ch: G.ch, t: Math.round(G.t), score: G.score,
+    hits: G.recall, miss: G.miss, combo: G.combo, focus: G.focus,
+    terms: G.chains.length,
+    pos: G.chains.map(function (c) { return c.pos; }),
+    ids: G.chains.map(function (c) { return c.ids[c.pos]; }),
+    lens: G.chains.map(function (c) { return c.ids.length; }),
+    minI: minIndex(), frozen: G.frozen, parts: G.particles.length,
+    errs: window.__errs.length
+  };
+};
+window.__minI = minIndex;
+window.__push = function (i) { return advance(i == null ? minIndex() : i, true); };
+window.__bot = function (n) {
+  var steps = n == null ? 200 : n, done = 0;
+  for (var k = 0; k < steps; k++) {
+    if (G.mode !== 'play') break;
+    if (!focusData()) break;
+    if (!advance(minIndex(), true)) break;
+    done++;
+  }
+};
+window.__skip = function (s) { G.frozenStart = false; G.boardT = 0; G.t += s * 1000; return Math.round(G.t); };
+window.__jump = function (n) { startChapter(n); G.frozenStart = false; G.boardT = 0; return G.ch; };
+window.__forceEnd = function (c) { chapterEnd(c !== false); return G.mode; };
+window.__defrost = function () { G.chains.forEach(function (c) { c.frozen = 0; }); G.frozen = -1; G.freezeNext = 1e9; return true; };
+window.__shot = function () { try { return CV.toDataURL('image/jpeg', 0.62); } catch (e) { return 'ERR ' + e.message; } };
+})();
+</script>
+</body>
+</html>
