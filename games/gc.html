@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>垃圾回收 COLLECTOR · Pro Max</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23080c0f'/><rect x='7' y='9' width='8' height='8' fill='%2359c8ff'/><rect x='17' y='9' width='8' height='8' fill='%23ff6b4a'/><rect x='7' y='19' width='8' height='8' fill='%2359c8ff'/><rect x='17' y='19' width='8' height='8' fill='%23243440'/></svg>">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#06090b; color:#dbe4ea; font:13px/1.5 Consolas,"Courier New",monospace;
+         display:flex; align-items:center; justify-content:center; min-height:100vh; }
+  #stage { position:relative; width:1000px; height:640px; max-width:100vw; }
+  #cv { display:block; width:100%; height:100%; background:#070b0e; border:1px solid #151f26; }
+  .hud { position:absolute; top:0; left:0; right:0; height:58px; display:flex; align-items:center; gap:10px; padding:0 16px; pointer-events:none; }
+  .chip { border:1px solid #1f2b33; background:#0b1116; padding:4px 9px; font-size:11px; color:#8b9dab; letter-spacing:.08em; white-space:nowrap; }
+  .chip b { color:#59c8ff; font-weight:600; }
+  .big { position:absolute; left:20px; top:56px; font-size:30px; line-height:1; color:#59c8ff; font-weight:700; pointer-events:none; }
+  .biglabel { position:absolute; left:22px; top:92px; font-size:9.5px; color:#5b6f7d; letter-spacing:.2em; pointer-events:none; }
+  .bars { position:absolute; left:18px; right:18px; bottom:96px; display:flex; gap:12px; }
+  .bar { flex:1; }
+  .bar .t { font-size:9.5px; color:#5b6f7d; letter-spacing:.12em; margin-bottom:5px; }
+  .bar .tr { height:5px; background:#111a20; border:1px solid #1a262e; }
+  .bar .fi { height:100%; width:0; background:#59c8ff; }
+  #log { position:absolute; left:20px; right:20px; bottom:10px; height:62px; font-size:10.5px; line-height:1.6; color:#6d8290; overflow:hidden; }
+  .ov { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(3,6,8,.94); }
+  .ov.on { display:flex; }
+  .panel { width:670px; max-height:600px; overflow:auto; border:1px solid #212d35; background:#0a1014; padding:32px 38px; }
+  h1 { font-size:38px; letter-spacing:.02em; font-weight:700; color:#e8eff5; margin-bottom:6px; }
+  h1 span { color:#59c8ff; }
+  .sub { font-size:11px; letter-spacing:.26em; color:#5b6f7d; margin-bottom:20px; }
+  .desc { font-size:12.5px; color:#9bb0bd; line-height:1.9; margin-bottom:18px; }
+  .desc em { color:#59c8ff; font-style:normal; }
+  .keys2 { font-size:11px; color:#7d92a2; margin-bottom:18px; line-height:1.9; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; }
+  button { font-family:inherit; font-size:12px; padding:10px 18px; border:1px solid #283a44; background:#0d151b; color:#c9d6e0; cursor:pointer; letter-spacing:.06em; }
+  button:hover { border-color:#59c8ff; color:#59c8ff; }
+  button.pri { background:#08222e; border-color:#59c8ff; color:#59c8ff; }
+  .board { margin-top:18px; font-size:11.5px; color:#7d92a2; }
+  .board div { display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed #16212a; }
+  .board b { color:#c9d6e0; }
+  #codexGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; font-size:10.5px; color:#4d5f6d; }
+  #codexGrid div { border:1px solid #1a262e; padding:8px; min-height:54px; }
+  #codexGrid div.on { border-color:#59c8ff; color:#d6e2ea; }
+  #codexGrid b { color:#59c8ff; font-size:11px; }
+  #codexBoard, #titleBoard, #endStats, #endBoard { margin-top:14px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1000" height="640"></canvas>
+
+  <div class="hud">
+    <div class="chip" id="hCh">CH · <b>Ⅰ</b></div>
+    <div class="chip" id="hHeap">HEAP <b>0%</b></div>
+    <div class="chip" id="hPooled">POOLED <b>0</b></div>
+    <div class="chip" id="hRed">LIVE <b>0</b></div>
+    <div class="chip" id="hGc">GC <b>0</b></div>
+    <div class="chip" id="hFr">FRAME <b>16.6</b>ms</div>
+    <div class="chip" id="hTime">00:00</div>
+    <div class="chip" id="pace">IDLE</div>
+  </div>
+
+  <div class="big" id="bigN">0</div>
+
+  <div class="bars">
+    <div class="bar"><div class="t">HEAP WATERLINE</div><div class="tr"><div class="fi" id="bHeap"></div></div></div>
+    <div class="bar"><div class="t">PAUSE BUDGET</div><div class="tr"><div class="fi" id="bGc"></div></div></div>
+    <div class="bar"><div class="t">POOL HIT</div><div class="tr"><div class="fi" id="bHit"></div></div></div>
+    <div class="bar"><div class="t">CHAPTER</div><div class="tr"><div class="fi" id="bCh"></div></div></div>
+  </div>
+
+  <div id="log"></div>
+
+  <div class="ov on" id="ovTitle">
+    <div class="panel">
+      <h1>垃圾回收 <span>COLLECTOR</span></h1>
+      <div class="sub">UNITY · C# · GC ALLOC · MONO BOEHM</div>
+      <div class="desc">
+        Unity 里最贵的一行代码不是 <em>new</em>，是"每帧都 new"。临时对象攒够一批，<em>GC 会在某一帧突然停下来</em>把它们全扫一遍——那一帧你没有 16 毫秒，你有 60、100、160 毫秒，画面当场卡住。<br>
+        这页给你两把工具：<em>对象池</em>和<em>手动清理</em>。池化的对象不进堆，代价是你得一个个点；不池化的只能等清扫，而清扫的停顿跟堆里活着的东西成正比。<br>
+        堆会满，帧会卡死。两条死路，你只能选一条走得慢一点的。
+      </div>
+      <div class="keys2">点蓝色对象＝回池（零分配）&nbsp;·&nbsp; 点红色＝白费一次 &nbsp;·&nbsp; 空格＝触发 GC（按堆量收停顿）&nbsp;·&nbsp; Esc 暂停</div>
+      <div class="btns">
+        <button class="pri" id="btnNew">开始分配</button>
+        <button id="btnCont">继续上一次</button>
+        <button id="btnCodex">图鉴</button>
+        <button id="btnSet">设置</button>
+      </div>
+      <div class="board" id="titleBoard"></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovCodex">
+    <div class="panel">
+      <h1 style="font-size:26px">图鉴 <span>CODEX</span></h1>
+      <div class="sub">踩到才亮 · 12 格</div>
+      <div class="board" id="codexBoard"></div>
+      <div id="codexGrid"></div>
+      <div class="btns" style="margin-top:22px"><button id="btnCodexBack">退回</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovSet">
+    <div class="panel">
+      <h1 style="font-size:26px">设置 <span>SETTINGS</span></h1>
+      <div class="sub">改完立刻生效</div>
+      <div class="btns">
+        <button id="btnVol">音量 <b id="setVol">70</b></button>
+        <button id="btnMusic">配乐 <b id="setMusic">开</b></button>
+        <button id="btnMode">难度 <b id="setMode">正常</b></button>
+        <button id="btnTag">堆格标签 <b id="setTag">开</b></button>
+      </div>
+      <div class="desc" style="margin-top:20px">难度切到硬核：生成更快、红色占比更高、GC 停顿按红量加价。堆格标签关掉，就只剩颜色。</div>
+      <div class="btns"><button id="btnSetBack">退回</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovPause">
+    <div class="panel">
+      <h1 style="font-size:26px">主线程挂起 <span>PAUSED</span></h1>
+      <div class="sub">时钟真的停了</div>
+      <div class="btns" style="margin-top:20px">
+        <button class="pri" id="btnResume">继续分配</button>
+        <button id="btnQuit">回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovEnd">
+    <div class="panel">
+      <h1 style="font-size:26px" id="endTitle">章节结算</h1>
+      <div class="sub" id="endSub">RESULT</div>
+      <div class="board" id="endStats"></div>
+      <div class="board" id="endBoard"></div>
+      <div class="btns" style="margin-top:22px">
+        <button class="pri" id="btnAgain">再来</button>
+        <button id="btnTitleBack">回标题</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var CV = document.getElementById('cv');
+var ctx = CV.getContext('2d');
+var W = 1000, H = 640;
+
+var DBG = /dbg=1/.test(location.search);
+
+/* ---------------- constants ---------------- */
+var CHAPTERS = [
+  { key:'Ⅰ', name:'分配起步 ALLOC',  dur:90,  spawn:900, leakP:0.26, limit:8,  bpm:74,  tag:'正常' },
+  { key:'Ⅱ', name:'波峰 SPIKE',     dur:100, spawn:700, leakP:0.42, limit:10, bpm:94,  tag:'波峰' },
+  { key:'Ⅲ', name:'泄漏 LEAK',      dur:110, spawn:560, leakP:0.62, limit:12, bpm:114, tag:'泄漏' }
+];
+
+var COLS = 10, ROWS = 6, CELLS = COLS*ROWS;
+
+var RANKS = [[1300, 'GODLIKE'], [1080, 'INVINCIBLE'], [820, 'SUPREME'], [480, 'SERVICEABLE'], [0, 'FRAGMENTED']];
+
+var SAVE_KEY = 'paly.gc.save', CODEX_KEY = 'paly.gc.codex',
+    RUNS_KEY = 'paly.gc.runs', SET_KEY = 'paly.gc.set';
+
+var CODEX_ALL = [
+  ['pool',   '对象池',       '点蓝的，它不进堆'],
+  ['leak',   '临时字符串',   '点红的，白费一次'],
+  ['gc',     '一次清扫',     '60ms 起步，红越多停越久'],
+  ['oom',    '堆满',         'OutOfMemory，主线程被埋'],
+  ['stut',   '卡死的一帧',   '16ms 变 160ms'],
+  ['streak', '连续池化',     '手不停'],
+  ['clean',  '一次没白点',   ],
+  ['bore',   '早清',         '堆还薄就按了'],
+  ['late',   '晚清',         '堆快满了才按'],
+  ['deep',   '第三章'],
+  ['hold',   '扛住'],
+  ['budget', '停顿预算',     '一章只给这么多次']
+];
+
+var G = {
+  mode:'title', ch:0, t:0, score:0, pooled:0, red:0, gcCount:0,
+  heap:[], cells:[], spawnT:0, freeze:0, freezeMax:0,
+  frames:[], particles:[], log:[], shakeAmt:0, flash:0,
+  boardT:0, frozenStart:true, endClear:false, codex:{}, tag:true, frameMs:16.6
+};
+
+var settings = { vol:0.7, music:true, hard:false, tag:true };
+
+/* ---------------- storage ---------------- */
+function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function read(k,d){ try{ var r=localStorage.getItem(k); return r?JSON.parse(r):d; }catch(e){ return d; } }
+function loadSave(){ return read(SAVE_KEY,null); }
+function loadCodex(){ G.codex = read(CODEX_KEY,{}); }
+function saveCodex(){ store(CODEX_KEY,G.codex); }
+function loadRuns(){ return read(RUNS_KEY,[]); }
+function pushRun(r){ var a=loadRuns(); a.push(r); a.sort(function(x,y){return y.score-x.score;}); a=a.slice(0, 5); store(RUNS_KEY,a); return a; }
+function loadSettings(){ var s=read(SET_KEY,null); if(s){ for(var k in s) if(settings[k]!==undefined) settings[k]=s[k]; } }
+function saveSettings(){ store(SET_KEY,settings); }
+
+function unlock(k){
+  if (G.codex[k]) return;
+  G.codex[k]=1; saveCodex();
+  logLine('[codex] 解锁 · '+k, '#59c8ff');
+}
+
+/* ---------------- audio ---------------- */
+var AC=null, master=null, musicOn=false, musicTimer=null, musicGain=null;
+function audio(){
+  if (AC) return;
+  try { AC = new (window.AudioContext||window.webkitAudioContext)(); master = AC.createGain(); master.gain.value=settings.vol; master.connect(AC.destination); } catch(e){ AC=null; }
+}
+function tone(f,d,t,g){
+  if(!AC||!master) return;
+  try { var o=AC.createOscillator(), gg=AC.createGain(); o.type=t||'sine'; o.frequency.value=f;
+    gg.gain.setValueAtTime(g||0.06, AC.currentTime); gg.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+d);
+    o.connect(gg); gg.connect(master); o.start(); o.stop(AC.currentTime+d+0.02); } catch(e){}
+}
+function musicStart(ch){
+  if(!settings.music||!AC) return;
+  musicStop();
+  var bpm=CHAPTERS[ch].bpm, beat=60000/bpm, n=0;
+  musicOn=true; musicGain=AC.createGain(); musicGain.gain.value=0.15; musicGain.connect(master);
+  musicTimer=setInterval(function(){
+    if(!musicOn) return;
+    try { var o=AC.createOscillator(), gg=AC.createGain(); o.type='triangle'; o.frequency.value=98+(n%4)*8;
+      gg.gain.setValueAtTime(0.05, AC.currentTime); gg.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+beat/700);
+      o.connect(gg); gg.connect(musicGain); o.start(); o.stop(AC.currentTime+beat/700+0.03);
+      if(n%8===0) tone(500+(n%3)*50,0.2,'sine',0.05); } catch(e){}
+    n++;
+  },beat);
+}
+function musicStop(){
+  musicOn=false;
+  if(musicTimer){ clearInterval(musicTimer); musicTimer=null; }
+  if(musicGain){ try{ musicGain.disconnect(); }catch(e){} musicGain=null; }
+}
+
+/* ---------------- fx ---------------- */
+function logLine(t,c){ G.log.push({t:t,c:c||'#6d8290'}); if(G.log.length>12) G.log.shift(); }
+function shake(a){ G.shakeAmt=Math.max(G.shakeAmt,a); }
+function spawnParts(x,y,n,c){
+  for(var i=0;i<n;i++) G.particles.push({x:x,y:y,vx:(Math.random()-0.5)*220,vy:(Math.random()-0.5)*220,life:340+Math.random()*240,c:c||'#59c8ff'});
+}
+
+/* ---------------- heap ---------------- */
+function cellsFree(){ var n=0; for(var i=0;i<CELLS;i++) if(!G.cells[i]) n++; return n; }
+function occupied(){ return CELLS - cellsFree(); }
+
+function addObj(){
+  var C = CHAPTERS[G.ch];
+  var i;
+  for (i=0;i<CELLS;i++) if (!G.cells[i]) break;
+  if (i>=CELLS){
+    logLine('[oom] 堆满了 · 新对象放不下', '#ff5a4a');
+    chapterEnd(false, 'oom');
+    return;
+  }
+  var leakP = C.leakP + (settings.hard?0.1:0);
+  var type = (Math.random() < leakP) ? 1 : 0;
+  G.cells[i] = { type:type, age:0, born:G.t };
+  if (type===1) G.red++;
+}
+
+/* ---------------- chapters ---------------- */
+function startChapter(n){
+  G.ch = Math.max(0,Math.min(2,n));
+  G.t=0; G.score=0; G.pooled=0; G.red=0; G.gcCount=0;
+  G.cells=new Array(CELLS); for(var i=0;i<CELLS;i++) G.cells[i]=null;
+  G.spawnT=300; G.freeze=0; G.freezeMax=0;
+  G.frames=[]; G.particles=[]; G.log=[]; G.shakeAmt=0; G.flash=0;
+  G.boardT=2600; G.frozenStart=true; G.boardUntil = performance.now() + 2600;
+  G.mode='play';
+  document.getElementById('ovTitle').classList.remove('on');
+  document.getElementById('ovEnd').classList.remove('on');
+  document.getElementById('ovPause').classList.remove('on');
+  logLine('[gc] ' + CHAPTERS[G.ch].key + ' ' + CHAPTERS[G.ch].name, '#59c8ff');
+  logLine('[gc] 分配速率 ' + CHAPTERS[G.ch].spawn + 'ms/个 · 红占比 ' + Math.round(CHAPTERS[G.ch].leakP*100) + '%', '#7d92a2');
+  musicStart(G.ch);
+}
+
+function gcPause(){
+  var red = G.red;
+  var ms = 58 + red * (settings.hard ? 9 : 6);
+  return Math.min(400, Math.round(ms));
+}
+
+function doGC(){
+  if (G.mode!=='play' || G.frozenStart || G.freeze>0) return;
+  var C = CHAPTERS[G.ch];
+  var ms = gcPause();
+  if (G.gcCount >= C.limit){
+    logLine('[gc] 停顿预算用完了 · 再按就要卡死', '#ff5a4a');
+    shake(5); G.flash=1;
+    tone(140,0.2,'sawtooth',0.07);
+    return;
+  }
+  var cleared = 0;
+  for (var i=0;i<CELLS;i++){ if (G.cells[i] && G.cells[i].type===1){ G.cells[i]=null; cleared++; } }
+  G.red = 0;
+  G.gcCount++;
+  G.freeze = ms; G.freezeMax = ms;
+  G.score += cleared*4 - 10;
+  if (G.score<0) G.score=0;
+  unlock('gc');
+  if (G.gcCount===1) unlock('budget');
+  shake(6); G.flash=1;
+  spawnParts(W/2, 380, 22, '#ff5a4a');
+  tone(90, 0.5, 'sawtooth', 0.09);
+  logLine('[gc] 清扫 ' + cleared + ' 个 · 主线程停 ' + ms + 'ms', '#ff8a6a');
+  if (G.gcCount >= C.limit) logLine('[gc] 停顿预算见底，后面只能靠池子', '#ff5a4a');
+  if (ms >= 260){
+    logLine('[stutter] 这一帧卡到 ' + ms + 'ms，玩家看见的是死机', '#ff5a4a');
+    chapterEnd(false, 'stutter');
+  }
+}
+
+function chapterEnd(clear, why){
+  if (G.mode!=='play') return;
+  G.mode='end'; musicStop();
+  var rank = rankOf(G.score);
+  var head, sub;
+  if (clear && G.pooled>0 && G.gcCount===0) { head='一次清扫都没用上'; sub='ZERO SWEEP · '+G.pooled+' POOLED · '+rank; unlock('clean'); }
+  else if (clear) { head='这一章扛住了'; sub='HELD · '+G.pooled+' POOLED / '+G.gcCount+' GC · '+rank; unlock('hold'); }
+  else if (why==='oom') { head='堆满，主线程被埋'; sub='OUT OF MEMORY · '+G.pooled+' POOLED · '+rank; unlock('oom'); }
+  else if (why==='stutter') { head='一帧卡到看不见'; sub='STUTTER · '+G.gcCount+' GC · '+rank; unlock('stut'); }
+  else { head='时间到了，堆还没压住'; sub='TIMEOUT · '+G.pooled+' POOLED · '+rank; }
+
+  document.getElementById('endTitle').textContent = head;
+  document.getElementById('endSub').textContent = sub;
+  document.getElementById('endStats').innerHTML = [
+    ['零分配回收', G.pooled], ['触发 GC', G.gcCount + ' / ' + CHAPTERS[G.ch].limit],
+    ['堆水位', Math.round(occupied()/CELLS*100)+'%'],
+    ['最长一次停顿', Math.round(G.freezeMax)+'ms'],
+    ['得分', G.score], ['评级', rank]
+  ].map(function(s){ return '<div><span>'+s[0]+'</span><b>'+s[1]+'</b></div>'; }).join('');
+
+  if (clear) { if (!DBG) store(SAVE_KEY, { ch:G.ch+1, score:G.score }); }
+  else { try{ if (!DBG) localStorage.removeItem(SAVE_KEY); }catch(e){} }
+
+  var top = DBG ? loadRuns() : pushRun({ score:G.score, pooled:G.pooled, gc:G.gcCount, ch:G.ch, at:Date.now() });
+  document.getElementById('endBoard').innerHTML = top.length
+    ? '<div style="letter-spacing:.2em;color:#5b6d7b;margin-bottom:4px">本机前五</div>' + top.map(function(r,i){
+        return '<div><span>'+(i+1)+'. '+rankOf(r.score)+' · CH'+(r.ch+1)+'</span><b>'+r.score+'</b></div>';
+      }).join('') : '';
+
+  var btn = document.getElementById('btnAgain');
+  if (clear && G.ch<2) btn.textContent = '进入 CHAPTER ' + CHAPTERS[G.ch+1].key;
+  else btn.textContent = clear ? '再跑一遍' : '重跑这一章';
+
+  G.endClear = clear;
+  if (clear && G.ch===2) unlock('deep');
+  if (G.gcCount>0 && occupied()/CELLS < 0.35) unlock('bore');
+  if (G.gcCount>0 && occupied()/CELLS > 0.8) unlock('late');
+  if (G.pooled>=18) unlock('streak');
+  document.getElementById('ovEnd').classList.add('on');
+}
+
+/* ---------------- ranks ---------------- */
+function rankOf(score){
+  for(var i=0;i<RANKS.length;i++) if(score>=RANKS[i][0]) return RANKS[i][1];
+  return 'FRAGMENTED';
+}
+
+/* ---------------- panels ---------------- */
+var ovTitle=document.getElementById('ovTitle'), ovCodex=document.getElementById('ovCodex'),
+    ovSet=document.getElementById('ovSet'), ovPause=document.getElementById('ovPause'), ovEnd=document.getElementById('ovEnd');
+
+function renderTitleBoard(){
+  var runs=loadRuns(), s=loadSave(), html='';
+  if (s) { var cn=Math.min(3,Number(s.ch)+1); html += '<div><span>继续上一次 · CH'+cn+'</span><b>'+(s.score||0)+'</b></div>'; }
+  if (runs.length) {
+    html += '<div style="letter-spacing:.2em;color:#5b6d7b;margin-top:8px">本机前五</div>';
+    runs.forEach(function(r,i){ html += '<div><span>'+(i+1)+'. '+rankOf(r.score)+' · CH'+(r.ch+1)+'</span><b>'+r.score+'</b></div>'; });
+  } else html += '<div><span>还没有一局记录</span><b>—</b></div>';
+  html += '<div><span>图鉴</span><b>'+Object.keys(G.codex).length+' / 12</b></div>';
+  document.getElementById('titleBoard').innerHTML = html;
+}
+function renderCodex(){
+  document.getElementById('codexBoard').innerHTML = '<div><span>已解锁</span><b>'+Object.keys(G.codex).length+' / 12</b></div>';
+  document.getElementById('codexGrid').innerHTML = CODEX_ALL.map(function(c){
+    return G.codex[c[0]] ? '<div class="on"><b>'+c[1]+'</b><br>'+c[2]+'</div>' : '<div><b>？？</b><br>还没见着</div>';
+  }).join('');
+}
+function renderSet(){
+  document.getElementById('setVol').textContent = Math.round(settings.vol*100);
+  document.getElementById('setMusic').textContent = settings.music?'开':'关';
+  document.getElementById('setMode').textContent = settings.hard?'硬核':'正常';
+  document.getElementById('setTag').textContent = settings.tag?'开':'关';
+  G.tag = settings.tag;
+}
+
+/* ---------------- layout ---------------- */
+var FX_X = 120, FX_W = 700, FX_BASE = 148, FX_H = 42;
+var GX = 120, GY = 172, CW = 58, CHh = 48;
+var BTN = { x:726, y:392, w:194, h:46 };
+
+var el = {
+  hCh:document.getElementById('hCh'), hHeap:document.getElementById('hHeap'),
+  hPooled:document.getElementById('hPooled'), hRed:document.getElementById('hRed'),
+  hGc:document.getElementById('hGc'), hFr:document.getElementById('hFr'),
+  hTime:document.getElementById('hTime'), pace:document.getElementById('pace'),
+  bigN:document.getElementById('bigN'), bHeap:document.getElementById('bHeap'),
+  bGc:document.getElementById('bGc'), bHit:document.getElementById('bHit'),
+  bCh:document.getElementById('bCh'), log:document.getElementById('log')
+};
+
+/* ---------------- tap ---------------- */
+function tapCell(i){
+  if (G.mode!=='play' || G.frozenStart) return;
+  if (G.freeze>0) return;
+  var c = G.cells[i];
+  if (!c) return;
+  var gx = GX + (i%COLS)*CW + CW/2, gy = GY + Math.floor(i/COLS)*CHh + CHh/2;
+
+  if (c.type===0){
+    G.cells[i]=null; G.pooled++; G.score += 8;
+    unlock('pool');
+    spawnParts(gx, gy, 7, '#59c8ff');
+    tone(680, 0.07, 'triangle', 0.05);
+    logLine('[pool] 回池 · 零分配 +8', '#59c8ff');
+    if (G.pooled>=18) unlock('streak');
+  } else {
+    G.score = Math.max(0, G.score-3);
+    shake(2.5);
+    spawnParts(gx, gy, 4, '#ff5a4a');
+    tone(180, 0.1, 'sawtooth', 0.05);
+    unlock('leak');
+    logLine('[miss] 这是临时对象，点它没用 · 只能等清扫', '#ff8a6a');
+  }
+}
+
+/* ---------------- update ---------------- */
+function tickP(dt){
+  for(var i=G.particles.length-1;i>=0;i--){
+    var p=G.particles[i];
+    p.x += p.vx*dt/1000; p.y += p.vy*dt/1000;
+    p.vx*=0.96; p.vy*=0.96; p.life-=dt;
+    if(p.life<=0) G.particles.splice(i,1);
+  }
+}
+
+var sampleT = 0;
+function update(dt){
+  if (G.mode!=='play'){ tickP(dt); return; }
+  if (G.frozenStart){
+    G.boardT -= dt;
+    if (G.boardT<=0){ G.frozenStart=false; logLine('[gc] go · 蓝的进池，红的等清扫', '#59c8ff'); }
+    tickP(dt); return;
+  }
+  var C = CHAPTERS[G.ch];
+  G.t += dt;
+  if (G.t/1000 >= C.dur){
+    var spare = 1 - occupied()/CELLS;
+    G.score += Math.round(Math.max(0, spare) * 260);
+    chapterEnd(true, 'survive'); return;
+  }
+
+  sampleT += dt;
+  if (sampleT >= 100){
+    sampleT = 0;
+    G.frames.push(G.freeze>0 ? Math.max(16.6, G.freeze) : 16.6);
+    if (G.frames.length>120) G.frames.shift();
+  }
+
+  if (G.freeze>0){
+    G.freeze -= dt;
+    if (G.freeze<0) G.freeze=0;
+  } else {
+    G.spawnT -= dt;
+    if (G.spawnT<=0){ G.spawnT = C.spawn; addObj(); if (G.mode!=='play') return; }
+  }
+
+  for (var k=0;k<CELLS;k++) if (G.cells[k]) G.cells[k].age += dt;
+  tickP(dt);
+  if (G.shakeAmt>0) G.shakeAmt*=0.87;
+  if (G.flash>0) G.flash -= dt/220;
+}
+
+/* ---------------- draw ---------------- */
+function cellRect(i){
+  return { x:GX + (i%COLS)*CW, y:GY + Math.floor(i/COLS)*CHh, w:CW, h:CHh };
+}
+
+function draw(now){
+  var C = CHAPTERS[Math.max(0,G.ch)];
+  ctx.save();
+  ctx.clearRect(0,0,W,H);
+  if (G.shakeAmt>0.4) ctx.translate((Math.random()-0.5)*G.shakeAmt,(Math.random()-0.5)*G.shakeAmt);
+
+  /* frame line */
+  ctx.textAlign='left'; ctx.font='9px Consolas'; ctx.fillStyle='#4a5f6d';
+  ctx.fillText('FRAME TIME · 最近 12 秒', FX_X, 100);
+  ctx.strokeStyle='#1a262e'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(FX_X, FX_BASE+0.5); ctx.lineTo(FX_X+FX_W, FX_BASE+0.5); ctx.stroke();
+  ctx.setLineDash([3,3]); ctx.strokeStyle='#2c4250';
+  ctx.beginPath(); ctx.moveTo(FX_X, FX_BASE-FX_H+0.5); ctx.lineTo(FX_X+FX_W, FX_BASE-FX_H+0.5); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#2c4250'; ctx.font='8px Consolas';
+  ctx.fillText('16.6ms 预算线', FX_X+FX_W-118, FX_BASE-FX_H-3);
+
+  var bw = FX_W/120;
+  for (var f=0; f<G.frames.length; f++){
+    var v = G.frames[f];
+    var hh = Math.min(FX_H+18, (v/16.6)*FX_H);
+    var xx = FX_X + f*bw;
+    ctx.fillStyle = v>26 ? (v>90 ? '#ff5a4a' : '#ffb347') : 'rgba(89,200,255,.55)';
+    ctx.fillRect(xx, FX_BASE-hh, Math.max(1.4, bw-1), hh);
+  }
+
+  /* heap grid */
+  ctx.strokeStyle='#16212a'; ctx.lineWidth=1;
+  for (var i2=0;i2<CELLS;i2++){
+    var r0 = cellRect(i2);
+    var c2 = G.cells[i2];
+    ctx.fillStyle = c2 ? (c2.type===0 ? 'rgba(89,200,255,.16)' : 'rgba(255,90,74,.16)') : 'rgba(10,16,20,.5)';
+    ctx.strokeStyle = c2 ? (c2.type===0 ? '#2c7ea8' : '#8a3a2c') : '#16212a';
+    ctx.beginPath(); ctx.rect(r0.x+2, r0.y+2, r0.w-4, r0.h-4); ctx.fill(); ctx.stroke();
+    if (c2 && G.tag){
+      ctx.fillStyle = c2.type===0 ? '#7fd8ff' : '#ff8a6a';
+      ctx.font='8.5px Consolas';
+      ctx.fillText(c2.type===0 ? 'POOL' : 'GC', r0.x+8, r0.y+r0.h/2+3);
+    }
+  }
+
+  ctx.font='8px Consolas'; ctx.fillStyle='#3d5563';
+  ctx.fillText('HEAP · ' + COLS + ' × ' + ROWS + ' = ' + CELLS + ' 格 · 满一格就是一次分配', GX, GY-8);
+
+  /* right panel */
+  var occ = occupied(), pct = Math.round(occ/CELLS*100);
+  ctx.fillStyle='rgba(9,14,18,.7)';
+  ctx.strokeStyle='#1a262e';
+  ctx.beginPath(); ctx.rect(716, 164, 214, 292); ctx.fill(); ctx.stroke();
+
+  ctx.textAlign='left';
+  var rows = [
+    ['HEAP', pct + '%'],
+    ['POOLED', String(G.pooled)],
+    ['LIVE (红)', String(G.red)],
+    ['GC 已用', G.gcCount + ' / ' + C.limit],
+    ['本次停顿', gcPause() + 'ms']
+  ];
+  for (var r1=0;r1<rows.length;r1++){
+    ctx.fillStyle='#5b7280'; ctx.font='9px Consolas';
+    ctx.fillText(rows[r1][0], 730, 190 + r1*28);
+    ctx.fillStyle = (r1===0 && pct>80) ? '#ff5a4a' : '#d6e2ea';
+    ctx.font='11px Consolas';
+    ctx.fillText(rows[r1][1], 812, 190 + r1*28);
+  }
+
+  /* gc button */
+  var canGc = G.gcCount < C.limit && G.freeze<=0 && !G.frozenStart && G.mode==='play';
+  ctx.fillStyle = canGc ? 'rgba(89,200,255,.14)' : 'rgba(30,26,24,.6)';
+  ctx.strokeStyle = canGc ? '#59c8ff' : '#3a2e2a';
+  ctx.lineWidth = canGc?1.6:1;
+  ctx.beginPath(); ctx.rect(BTN.x, BTN.y, BTN.w, BTN.h); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = canGc ? '#bfeeff' : '#6b5a52';
+  ctx.font='11px Consolas';
+  ctx.fillText('触发 GC  · ' + gcPause() + 'ms', BTN.x+16, BTN.y+21);
+  ctx.fillStyle = '#5b7280'; ctx.font='8.5px Consolas';
+  ctx.fillText('按空格 或 点这里', BTN.x+16, BTN.y+36);
+
+  /* particle */
+  for (var p2=0;p2<G.particles.length;p2++){
+    var pp=G.particles[p2];
+    ctx.globalAlpha = Math.max(0, pp.life/580);
+    ctx.fillStyle = pp.c;
+    ctx.fillRect(pp.x-1.5, pp.y-1.5, 3, 3);
+  }
+  ctx.globalAlpha=1;
+
+  /* freeze overlay */
+  if (G.freeze>0){
+    ctx.fillStyle='rgba(3,6,8,.36)'; ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';
+    ctx.fillStyle='#ff8a6a'; ctx.font='700 26px Consolas';
+    ctx.fillText('GC PAUSE  ' + Math.round(G.freeze) + 'ms', W/2, 330);
+    ctx.font='10px Consolas'; ctx.fillStyle='#7d92a2';
+    ctx.fillText('主线程停住 · 这一帧你没有 16 毫秒', W/2, 356);
+    ctx.textAlign='left';
+  }
+
+  if (G.flash>0){ ctx.fillStyle='rgba(255,90,74,'+(G.flash*0.11)+')'; ctx.fillRect(0,0,W,H); }
+
+  /* start board */
+  if (G.frozenStart && G.mode==='play'){
+    ctx.fillStyle='rgba(3,6,8,.9)'; ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';
+    ctx.fillStyle='#e8eff5'; ctx.font='700 32px Consolas';
+    ctx.fillText('CHAPTER '+C.key, W/2, H/2-44);
+    ctx.fillStyle='#59c8ff'; ctx.font='12px Consolas';
+    ctx.fillText(C.name + ' · 分配 ' + C.spawn + 'ms/个 · 红占比 ' + Math.round(C.leakP*100) + '%', W/2, H/2-12);
+    ctx.fillStyle='#9bb0bd'; ctx.font='12px Consolas';
+    ctx.fillText('点蓝的进池，红的只能等清扫；清扫一次按堆里红的数量收停顿', W/2, H/2+18);
+    ctx.fillStyle='#5b6f7d'; ctx.font='10.5px Consolas';
+    ctx.fillText('停顿预算 ' + C.limit + ' 次 · 单次超过 260ms 这一章直接判卡死', W/2, H/2+46);
+    ctx.textAlign='left';
+  }
+
+  ctx.restore();
+}
+
+/* ---------------- hud ---------------- */
+function syncHud(){
+  var C = CHAPTERS[Math.max(0,G.ch)];
+  var occ = occupied(), pct = Math.round(occ/CELLS*100);
+  el.hCh.innerHTML = 'CH · <b>'+C.key+'</b>';
+  el.hHeap.innerHTML = 'HEAP <b>'+pct+'%</b>';
+  el.hPooled.innerHTML = 'POOLED <b>'+G.pooled+'</b>';
+  el.hRed.innerHTML = 'LIVE <b>'+G.red+'</b>';
+  el.hGc.innerHTML = 'GC <b>'+G.gcCount+' / '+C.limit+'</b>';
+  el.hFr.innerHTML = 'FRAME <b>'+(G.freeze>0?Math.round(G.freeze):'16.6')+'</b>ms';
+  el.hTime.textContent = '00:'+String(Math.max(0,Math.floor(G.t/1000))).padStart(2,'0');
+  el.pace.textContent = G.frozenStart?'IDLE':(G.freeze>0?'PAUSED GC':(pct>80?'HEAP HOT':'ALLOCATING'));
+  el.pace.style.color = G.freeze>0?'#ff8a6a':(pct>80?'#ff5a4a':'#8b9dab');
+  el.bigN.textContent = G.pooled;
+  el.bHeap.style.width = pct+'%';
+  el.bHeap.style.background = pct>80?'#ff5a4a':'#59c8ff';
+  el.bGc.style.width = Math.min(100, G.gcCount/C.limit*100)+'%';
+  var tot = G.pooled + (G.score>0?0:0);
+  el.bHit.style.width = Math.min(100, G.pooled/36*100)+'%';
+  el.bCh.style.width = Math.min(100, (G.t/1000)/C.dur*100)+'%';
+  el.log.innerHTML = G.log.slice(-4).map(function(l){ return '<div style="color:'+l.c+'">'+l.t+'</div>'; }).join('');
+}
+
+/* ---------------- loop ---------------- */
+var last = performance.now();
+function tick(now){
+  var dt = (now-last)/1000;
+  if (dt < 0.004) return;
+  last = now;
+  dt = Math.min(0.2, dt);
+  if (G.mode==='play' && G.frozenStart && now >= (G.boardUntil||0)){
+    G.frozenStart = false; G.boardT = 0;
+    logLine('[gc] go · 蓝的进池，红的等清扫', '#59c8ff');
+  }
+  update(dt*1000);
+  draw(now); syncHud();
+}
+function frame(now){ tick(now); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+setInterval(function(){ tick(performance.now()); }, 60);
+
+/* ---------------- input ---------------- */
+CV.addEventListener('pointerdown', function(ev){
+  audio();
+  if (G.mode!=='play' || G.frozenStart) return;
+  var rect = CV.getBoundingClientRect();
+  var px = (ev.clientX-rect.left)*(W/rect.width);
+  var py = (ev.clientY-rect.top)*(H/rect.height);
+  if (px>=BTN.x && px<=BTN.x+BTN.w && py>=BTN.y && py<=BTN.y+BTN.h){ doGC(); return; }
+  if (px>=GX && px<=GX+COLS*CW && py>=GY && py<=GY+ROWS*CHh){
+    var col = Math.floor((px-GX)/CW), row = Math.floor((py-GY)/CHh);
+    tapCell(row*COLS + col);
+  }
+});
+
+window.addEventListener('keydown', function(ev){
+  if (ev.key==='Escape'){
+    if (G.mode==='play' && !G.frozenStart){ ovPause.classList.add('on'); G.mode='pause'; }
+    else if (G.mode==='pause'){ ovPause.classList.remove('on'); G.mode='play'; }
+    return;
+  }
+  if (G.mode!=='play' || G.frozenStart) return;
+  if (ev.code==='Space'){ doGC(); ev.preventDefault(); }
+});
+
+
+/* ---------------- ui ---------------- */
+document.getElementById('btnNew').addEventListener('click', function(){ audio(); startChapter(0); });
+document.getElementById('btnCont').addEventListener('click', function(){ audio(); var s=loadSave(); startChapter(s&&s.ch!=null?Number(s.ch):0); });
+document.getElementById('btnCodex').addEventListener('click', function(){ renderCodex(); ovCodex.classList.add('on'); });
+document.getElementById('btnCodexBack').addEventListener('click', function(){ ovCodex.classList.remove('on'); });
+document.getElementById('btnSet').addEventListener('click', function(){ renderSet(); ovSet.classList.add('on'); });
+document.getElementById('btnSetBack').addEventListener('click', function(){ saveSettings(); ovSet.classList.remove('on'); renderTitleBoard(); });
+document.getElementById('btnVol').addEventListener('click', function(){
+  settings.vol = settings.vol>=0.95?0.15:Math.min(1,settings.vol+0.2);
+  if (master) master.gain.value = settings.vol;
+  renderSet(); tone(440,0.14,'sine',0.06);
+});
+document.getElementById('btnMusic').addEventListener('click', function(){
+  settings.music = !settings.music; renderSet();
+  if (settings.music){ audio(); if(G.mode==='play'&&!G.frozenStart) musicStart(G.ch); } else musicStop();
+});
+document.getElementById('btnMode').addEventListener('click', function(){ settings.hard=!settings.hard; renderSet(); });
+document.getElementById('btnTag').addEventListener('click', function(){ settings.tag=!settings.tag; renderSet(); });
+document.getElementById('btnResume').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='play'; });
+document.getElementById('btnQuit').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='title'; musicStop(); ovTitle.classList.add('on'); renderTitleBoard(); });
+document.getElementById('btnAgain').addEventListener('click', function(){
+  audio();
+  if (G.endClear && G.ch<2) startChapter(G.ch+1);
+  else if (G.endClear) startChapter(0);
+  else startChapter(G.ch);
+});
+document.getElementById('btnTitleBack').addEventListener('click', function(){
+  ovEnd.classList.remove('on'); ovTitle.classList.add('on'); G.mode='title'; musicStop(); renderTitleBoard();
+});
+
+/* ---------------- boot ---------------- */
+loadSettings(); loadCodex();
+G.tag = settings.tag;
+renderTitleBoard();
+G.mode='title';
+G.cells = new Array(CELLS); for (var bi=0;bi<CELLS;bi++) G.cells[bi]=null;
+
+/* ---------------- probes ---------------- */
+window.__errs = [];
+window.onerror = function(m){ try{ window.__errs.push(String(m)); }catch(e){} };
+window.__probe = function(){
+  return {
+    mode:G.mode, ch:G.ch, t:Math.round(G.t), score:G.score, pooled:G.pooled,
+    red:G.red, gc:G.gcCount, occ:occupied(), freeze:Math.round(G.freeze),
+    freezeMax:Math.round(G.freezeMax), parts:G.particles.length, errs:window.__errs.length,
+    cells:G.cells.map(function(c){ return c?c.type:-1; })
+  };
+};
+window.__cellXY = function(i){ return { c:i%COLS, r:Math.floor(i/COLS) }; };
+window.__tap = function(i){
+  var C0=CHAPTERS[G.ch];
+  if (G.freeze<=0) G.freeze=0;
+  tapCell(i);
+  return { pooled:G.pooled, red:G.red, occ:occupied(), score:G.score };
+};
+window.__gc = function(){ doGC(); return { gc:G.gcCount, freeze:Math.round(G.freeze), occ:occupied(), score:G.score }; };
+window.__thaw = function(){ G.freeze = 0; return 0; };
+window.__spawn = function(n){ for(var i=0;i<(n||1);i++) addObj(); return occupied(); };
+window.__fill = function(n,type){
+  var t = type||0, c=0;
+  for(var i=0;i<CELLS && c<n;i++){ if(!G.cells[i]){ G.cells[i]={type:t,age:0,born:G.t}; if(t===1) G.red++; c++; } }
+  return occupied();
+};
+window.__maxGC = function(){ return CHAPTERS[G.ch].limit; };
+window.__skip = function(s){ G.frozenStart=false; G.boardT=0; G.t += s*1000; return Math.round(G.t); };
+window.__jump = function(n){ startChapter(n); G.frozenStart=false; G.boardT=0; return G.ch; };
+window.__forceEnd = function(c){ chapterEnd(c!==false, c===false?'oom':null); return G.mode; };
+window.__shot = function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(e){ return 'ERR '+e.message; } };
+})();
+</script>
+</body>
+</html>
