@@ -45,6 +45,10 @@
   .chip.warn b{color:var(--accent-2)}
   .chip.bad{border-color:#4a2027;color:var(--bad)}
   .chip.bad b{color:var(--bad)}
+  .chip.hot{border-color:rgba(255,179,71,.65);color:var(--accent-2);background:#1d1710;animation:hotPulse .9s ease-in-out infinite alternate}
+  .chip.hot b{color:var(--accent-2)}
+  @keyframes hotPulse{from{box-shadow:0 0 0 0 rgba(255,179,71,0)}to{box-shadow:0 0 12px 0 rgba(255,179,71,.35)}}
+  .stage.hot{border-color:rgba(255,179,71,.5);box-shadow:inset 0 0 60px rgba(255,179,71,.07)}
   .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
   .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
 
@@ -118,13 +122,14 @@
   </header>
 
   <h1>静默失败 <em>· cli</em></h1>
-  <p class="goal"><b>目标</b>你不看界面，只看命令和屏幕上那两条环境事实。规则三句：① 每条命令里只有 <b>一处</b>会让它悄悄做错——不报错、不提示、跑完看起来还行；② 点出那一处就算过，点错记一次失误、这题作废；③ 每题 4.5 秒，超时也算失误，失误满六次结束，六十秒计分。</p>
+  <p class="goal"><b>目标</b>你不看界面，只看命令和屏幕上那两条环境事实。规则三句：① 每条命令里只有 <b>一处</b>会让它悄悄做错——不报错、不提示、跑完看起来还行；② 点出那一处就算过，点错记一次失误、这题作废；③ 每题 4.5 秒，失误满六次结束，六十秒计分。最后 <b>十五秒收紧</b>：每题从 4.5 秒压到 2.8 秒，答完到下一题的间隙也一起缩短。</p>
 
   <div class="bar">
     <span class="chip ok">得分<b id="hScore">0</b></span>
     <span class="chip">答对<b id="hHit">0</b>题</span>
     <span class="chip warn">连对<b id="hStreak">0</b></span>
     <span class="chip bad">失误<b id="hMiss">0</b></span>
+    <span class="chip" id="rushChip">每题<b id="hWin">4.5</b>秒</span>
   </div>
   <div class="timebar"><i id="timeFill"></i></div>
 
@@ -170,6 +175,12 @@
   var MAX_MISS = 6;
   var WINDOW = 4500;      // 每题 4.5 秒
   var GAP = 700;          // 答完到下一题
+  /* 尾段收紧：最后十五秒把窗口压到 62%、间隙压到 60%。
+     理由很直白——抖小那批夯款靠最后一波把心跳提上来，我们前面一直匀速，缺一个波峰。 */
+  var RUSH_AT = 15000;
+  var RUSH_WIN = 0.62;
+  var RUSH_GAP = 0.6;
+  var win_ms = 0, gap_ms = 0;
 
   var BEST_KEY = 'paly.cli.best';
   var RUNS_KEY = 'paly.cli.runs';
@@ -326,7 +337,11 @@
   var qk = document.getElementById('qk'), qg = document.getElementById('qg');
   var envEl = document.getElementById('env'), cmdEl = document.getElementById('cmd');
   var tip = document.getElementById('tip');
+  var rushChip = document.getElementById('rushChip');
+  var hWin = document.getElementById('hWin');
+  var stage = document.getElementById('stage');
   var timeFill = document.getElementById('timeFill');
+  var tickTimer = null;
   var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
   var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
       ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
@@ -465,6 +480,21 @@
     if (n >= 25) return 'SOLID';
     return 'WARMUP';
   }
+  /* 差一点：抖小那批夯款的钩子是"近失"，我们的钩子是"距下一档还差几分"，同一件事的两面。 */
+  function gapLine(n) {
+    var t = [['GODLIKE', 62], ['INVINCIBLE', 50], ['STRONG', 38], ['SOLID', 25]];
+    for (var i = 0; i < t.length; i++) if (n < t[i][1]) return '距 ' + t[i][0] + ' 还差 ' + (t[i][1] - n) + ' 分';
+    return '已经站在最高档';
+  }
+  /* 当前这题还剩多少毫秒：最后十五秒自动收紧 */
+  function winNow() {
+    if (state !== 'running') return WINDOW;
+    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(WINDOW * RUSH_WIN) : WINDOW;
+  }
+  function gapNow() {
+    if (state !== 'running') return GAP;
+    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(GAP * RUSH_GAP) : GAP;
+  }
 
   /* ---------- 出题 ---------- */
   function shuffle(a) {
@@ -516,7 +546,7 @@
       if (state !== 'running') return;
       tip.className = 'tip'; tip.textContent = '';
       nextQ();
-    }, GAP);
+    }, gapNow());
   }
 
   function tap(i, btn) {
@@ -564,14 +594,35 @@
   }
 
   /* ---------- 循环 ---------- */
+  /* 进尾段：窗、间隙、视觉、提示音一起收紧 */
+  function enterRush() {
+    win_ms = WINDOW;
+    gap_ms = GAP;
+    rushChip.className = 'chip hot';
+    hWin.textContent = (winNow() / 1000).toFixed(1);
+    stage.classList.add('hot');
+    tone(760, 0.16, 'square', 0.07);
+    setTimeout(function () { tone(980, 0.14, 'square', 0.05); }, 160);
+  }
+
   function loop(ts) {
     if (state !== 'running') return;
     var el = ts - t0;
     var prog = Math.min(1, el / DURATION);
     timeFill.style.width = ((1 - prog) * 100).toFixed(2) + '%';
     if (el >= DURATION) { endGame(true); return; }
-    if (!lock && tq && (ts - tq) > WINDOW) timeUp();
+    if (!win_ms && el > DURATION - RUSH_AT) enterRush();
+    if (!lock && tq && (ts - tq) > winNow()) timeUp();
     raf = requestAnimationFrame(loop);
+  }
+
+  /* 兜底：切走标签页时 rAF 会被浏览器停掉，靠这个半秒一跳的定时器把时间到判掉，回来不会停在半局 */
+  function guardTick() {
+    if (state !== 'running') return;
+    var el = performance.now() - t0;
+    timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
+    if (!win_ms && el > DURATION - RUSH_AT) enterRush();
+    if (el >= DURATION) endGame(true);
   }
 
   function startGame() {
@@ -579,6 +630,8 @@
     score = 0; hit = 0; miss = 0; streak = 0; bestStreak = 0; qno = 0; answered = 0;
     pool = shuffle(Q);
     lock = false;
+    win_ms = 0; gap_ms = 0;
+    rushChip.className = 'chip'; hWin.textContent = '4.5'; stage.classList.remove('hot');
     hScore.textContent = '0'; hHit.textContent = '0'; hStreak.textContent = '0'; hMiss.textContent = '0';
     overlay.classList.add('hide');
     ovRank.textContent = ''; ovNums.textContent = '';
@@ -587,11 +640,14 @@
     sfxStart();
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = setInterval(guardTick, 500);
   }
 
   function endGame(timeUpFlag) {
     if (state !== 'running') return;
     state = 'over';
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
     lock = true;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     var rank = rankOf(score);
@@ -603,7 +659,7 @@
     ovNums.textContent = '得分 ' + score + ' 分 · 答对 ' + hit + ' 题 · 失误 ' + miss + ' · 最长连对 ' + bestStreak + ' · 出题 ' + qno;
     ovK.textContent = timeUpFlag ? 'CLI · 60 秒到' : 'CLI · 失误满六次';
     ovH.textContent = timeUpFlag ? '时间到' : '六次都指错了';
-    ovP.textContent = '评级看总分：62 分是分界线。指对一处 +3，每连对五题再加 +2。';
+    ovP.innerHTML = '评级看总分：62 分是分界线。指对一处 +3，每连对五题再加 +2；最后十五秒收紧到 2.8 秒一题。<b style="color:#ffb347">' + gapLine(score) + '</b>。';
     startBtn.textContent = '再来一局';
     overlay.classList.remove('hide');
     sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
@@ -626,6 +682,7 @@
         state: state, cur: cur ? cur.g : '', expect: cur ? cur.b : -1,
         cmd: cur ? cur.t.join(' ') : '', score: score, hit: hit, miss: miss,
         streak: streak, q: qno, lock: lock,
+        win: winNow(), gap: gapNow(),
         elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
       };
     };
