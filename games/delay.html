@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>延迟接球 · Pro Max</title>
+<meta name="description" content="投屏画面永远比真机晚一拍。你看到的球，是它零点儿秒前的位置。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 70% -10%,rgba(53,224,200,.09),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:820px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:760px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.ok{border-color:#24524c;color:var(--accent)}
+  .chip.ok b{color:var(--accent)}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .chip.bad{border-color:#4a2027;color:var(--bad)}
+  .chip.bad b{color:var(--bad)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .stage{position:relative;border:1px solid var(--line);border-radius:16px;background:#0d1216;padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;height:430px;border-radius:10px;touch-action:none;cursor:none}
+  .hint{position:absolute;left:16px;bottom:14px;font-family:var(--mono);font-size:11px;color:#4c5864;letter-spacing:.06em}
+
+  .overlay{position:absolute;inset:10px;display:grid;place-items:center;background:rgba(8,11,13,.94);
+    border-radius:10px;z-index:3;text-align:center;padding:20px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:520px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:20px;margin:0 0 8px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.72}
+  .ov-p b{color:var(--ink);font-weight:500}
+  .ov-demo{position:relative;height:96px;margin:0 0 10px;border:1px dashed #1d262e;border-radius:12px;
+    background:radial-gradient(150px 70px at 50% 74%,rgba(53,224,200,.1),transparent 72%);overflow:hidden}
+  .ov-demo .ghost{position:absolute;left:50%;top:10px;width:26px;height:26px;margin-left:-13px;
+    border:1px dashed #3a4c59;border-radius:50%;opacity:.55}
+  .ov-demo .ball{position:absolute;left:50%;top:44px;width:26px;height:26px;margin-left:-13px;
+    border-radius:50%;background:radial-gradient(circle at 34% 30%,#9df6ea,#35e0c8 62%,#1b8d80);
+    box-shadow:0 0 22px rgba(53,224,200,.5);animation:demoBall 1.9s ease-in-out infinite}
+  .ov-demo .pad{position:absolute;left:50%;bottom:12px;width:76px;height:9px;margin-left:-38px;
+    border-radius:6px;background:linear-gradient(90deg,#2a3a44,#42606e);border:1px solid #4f6b7a}
+  @keyframes demoBall{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim);margin:0}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+
+  @keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-5px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,-1px)}}
+  .fxShake{animation:fxShake .42s ease-in-out}
+  .chip.hot{border-color:rgba(255,179,71,.65);color:var(--accent-2);background:#1d1710;animation:hotPulse .9s ease-in-out infinite alternate}
+  @keyframes hotPulse{from{box-shadow:0 0 0 0 rgba(255,179,71,0)}to{box-shadow:0 0 12px 0 rgba(255,179,71,.35)}}
+  .stage.hot{border-color:rgba(255,179,71,.5);box-shadow:inset 0 0 60px rgba(255,179,71,.07)}
+
+  @media (max-width:560px){ canvas{height:360px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>延迟接球 <em>· delay</em></h1>
+  <p class="goal"><b>目标</b>投屏画面永远比真机晚 <b>0.4 秒</b>。你手上这块板是即时的，但<b>你看到的那颗球是它零点几秒前的位置</b>——所以不能对着球接，要对着它要去的地方接。接住 +3，连击越高越贵；漏一个只是断连，不扣命。最后十五秒延迟拉到 0.62 秒、球更快。六十秒计分。</p>
+
+  <div class="bar">
+    <span class="chip ok">得分<b id="hScore">0</b></span>
+    <span class="chip warn">连击<b id="hCombo">0</b></span>
+    <span class="chip bad">漏接<b id="hMiss">0</b></span>
+    <span class="chip" id="latChip">延迟<b id="hLat">400</b>ms</span>
+    <span class="chip" id="actChip">第<b id="hAct">1</b>幕</span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="hint" id="hint">移动鼠标 / 手指接球 · 键盘 ← → 也行</div>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">DELAY · IDLE</p>
+        <h2 class="ov-h" id="ovH">你看到的世界，晚了零点四秒</h2>
+        <div class="ov-demo">
+          <div class="ghost"></div>
+          <div class="ball"></div>
+          <div class="pad"></div>
+        </div>
+        <p class="ov-p" id="ovP">亮球是<b>投屏里的球</b>，虚线圈是它<b>现在真在的地方</b>。板跟着手走，是实时的；球不是。所以别追球，追它下一格要去的地方。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始（60 秒）</button>
+        <p style="margin:10px 0 0;font-family:var(--mono);font-size:11px;color:#5f6c78">空格开下一局 · 移动即开始</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 得分</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：scrcpy 那类投屏工具，画面永远比手机晚几十到几百毫秒。这不是缺陷参数，是<b>一条能被玩的物理事实</b>：你看的不是现在，是刚才。</p>
+    <p><b>为什么这么玩</b>：原本这页做成"哪些帧是延迟帧"的判断题，读起来像参数表。改成接球之后，延迟不需要解释——手会自己告诉你：对着球接，一定接不到；对着球的下一格接，就连上了。<b>规则长在手上，不在文字里。</b></p>
+    <p><b>搬到别的题目</b>：凡是"看到的和真实的不一致"的场景都能照抄：跨洋会议里的点头、股价的成交延迟、群里消息的时间差。<b>要点：把不一致做成必须预判的动作，而不是做成一句提示。</b></p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 6;
+  var LAT = 400, LAT_RUSH = 620;
+  var SPEED = 0.95;
+  var RUSH_AT = 15000;
+  var PAD_W = 92, PAD_H = 12;
+
+  var RUNS_KEY = 'paly.delay.runs';
+  var BEST_KEY = 'paly.delay.best';
+  var SOUND_KEY = 'paly.delay.sound';
+
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var stage = document.getElementById('stage');
+  var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
+      ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hCombo = document.getElementById('hCombo'),
+      hMiss = document.getElementById('hMiss'), hLat = document.getElementById('hLat'), hAct = document.getElementById('hAct');
+  var latChip = document.getElementById('latChip'), actChip = document.getElementById('actChip');
+  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs'),
+      soundBtn = document.getElementById('soundBtn'), hintEl = document.getElementById('hint');
+
+  var W = 720, H = 430, dpr = 1;
+  var state = 'idle';
+  var score = 0, combo = 0, bestCombo = 0, miss = 0, caught = 0;
+  var t0 = 0, last = 0, raf = 0, tickTimer = null;
+  var act = 1, rushOn = false;
+  var padX = 360, padTarget = 360;
+  var balls = [], hist = [], parts = [], ripples = [];
+  var best = 0, soundOn = true;
+  var stars = [], scanOff = 0;
+
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+
+  /* ---------- 音效 ---------- */
+  var AC = null;
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxHit(n) {
+    tone(620 + Math.min(n, 12) * 26, 0.055, 'triangle', 0.05, 0, 980 + n * 20);
+    tone(1180 + Math.min(n, 12) * 24, 0.05, 'sine', 0.04, 0.05);
+  }
+  function sfxMiss() { tone(320, 0.1, 'square', 0.05, 0, 170); tone(190, 0.16, 'sawtooth', 0.04, 0.06); }
+  function sfxStart() { tone(520, 0.09, 'triangle', 0.05); tone(760, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxAct() { tone(720, 0.09, 'square', 0.05); tone(960, 0.09, 'square', 0.04, 0.1); }
+  function sfxOver(good) {
+    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1520, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(280, 0.3, 'sawtooth', 0.07); tone(160, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 尺寸 ---------- */
+  function resize() {
+    var r = cv.getBoundingClientRect();
+    W = Math.max(320, Math.round(r.width));
+    H = Math.round(r.height) || 430;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    padTarget = Math.min(W - PAD_W / 2 - 8, Math.max(PAD_W / 2 + 8, padTarget));
+    if (!stars.length) {
+      stars = [];
+      for (var i = 0; i < 46; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, r: 0.6 + Math.random() * 1.4, a: 0.06 + Math.random() * 0.18 });
+    }
+  }
+  window.addEventListener('resize', resize);
+
+  /* ---------- 反馈 ---------- */
+  function shakeStage() {
+    stage.classList.remove('fxShake');
+    void stage.offsetWidth;
+    stage.classList.add('fxShake');
+    setTimeout(function () { stage.classList.remove('fxShake'); }, 420);
+  }
+  function spawnparts(x, y, color, n) {
+    for (var i = 0; i < (n || 10); i++) {
+      var a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 130;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, life: 0.6, max: 0.6, color: color, r: 2 + Math.random() * 2.4 });
+    }
+  }
+  function ripple(x) { ripples.push({ x: x, y: H - 46, r: 6, life: 0.55, max: 0.55 }); }
+  var floats = [];
+  function floatText(x, y, text, color) { floats.push({ x: x, y: y, text: text, color: color, life: 0.85, max: 0.85 }); }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(score)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 分</span>' +
+        '<span>接 ' + (r.k || 0) + ' · 漏 ' + (r.x || 0) + ' · 最长连 ' + (r.c || 0) + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 200) return 'GODLIKE';
+    if (n >= 160) return 'INVINCIBLE';
+    if (n >= 120) return 'STRONG';
+    if (n >= 80) return 'SOLID';
+    return 'WARMUP';
+  }
+  function gapLine(n) {
+    var t = [['GODLIKE', 200], ['INVINCIBLE', 160], ['STRONG', 120], ['SOLID', 80]];
+    for (var i = 0; i < t.length; i++) if (n < t[i][1]) return '距 ' + t[i][0] + ' 还差 ' + (t[i][1] - n) + ' 分';
+    return '已经站在最高档';
+  }
+
+  function paint() {
+    hScore.textContent = String(score);
+    hCombo.textContent = String(combo);
+    hMiss.textContent = String(miss);
+    hLat.textContent = String(latNow());
+    hAct.textContent = String(act);
+  }
+  function latNow() {
+    if (state !== 'running') return LAT;
+    return Math.round(LAT + (LAT_RUSH - LAT) * Math.min(1, Math.max(0, (elapsed() - (DURATION - RUSH_AT * 2)) / (RUSH_AT * 2))));
+  }
+  function speedNow() {
+    if (state !== 'running') return SPEED;
+    return SPEED * (1 + 0.16 * (act - 1));
+  }
+  function elapsed() { return state === 'running' ? performance.now() - t0 : 0; }
+
+  /* ---------- 球 ---------- */
+  function spawnBall(force) {
+    var x = 64 + Math.random() * Math.max(1, W - 128);
+    var drift = (Math.random() * 0.5 - 0.25) * 26;
+    balls.push({ x: x, y: -26, vy: 232 * speedNow() * (1 + Math.random() * 0.12), drift: drift, phase: Math.random() * 6.28, caught: false, dead: false });
+    if (force === 2) {
+      balls.push({ x: 64 + Math.random() * Math.max(1, W - 128), y: -64, vy: 214 * speedNow(), drift: -drift, phase: Math.random() * 6.28, caught: false, dead: false });
+    }
+  }
+
+  function capture(ball) {
+    ball.dead = true; caught += 1; combo += 1;
+    if (combo > bestCombo) bestCombo = combo;
+    var add = 3 + (combo >= 5 ? 2 : 0) + (combo >= 12 ? 3 : 0);
+    score += add;
+    paint();
+    sfxHit(combo);
+    spawnparts(ball.x, H - 52, combo >= 5 ? '#ffb347' : '#35e0c8', 10 + Math.min(combo, 8));
+    ripple(ball.x);
+    floatText(ball.x, H - 70, '+' + add, combo >= 12 ? '#ffb347' : '#9df6ea');
+    if (combo === 5) floatText(W / 2, H * 0.42, '连击起来了', '#ffb347');
+    if (combo === 12) floatText(W / 2, H * 0.42, '挡不住了', '#ffb347');
+    paint();
+  }
+
+  function dropped(ball) {
+    ball.dead = true; miss += 1; combo = 0;
+    paint();
+    sfxMiss(); shakeStage();
+    spawnparts(ball.x, H - 18, '#ff5f6d', 12);
+    if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 480); }
+  }
+
+  /* ---------- 主循环 ---------- */
+  function step(dt) {
+    var el = elapsed();
+
+    /* 三幕 */
+    var a = el < 18000 ? 1 : (el < 42000 ? 2 : 3);
+    if (a !== act) {
+      act = a;
+      actChip.classList.add('warn');
+      sfxAct();
+      setTimeout(function () { actChip.classList.remove('warn'); }, 600);
+    }
+    if (!rushOn && el > DURATION - RUSH_AT) enterRush();
+
+    /* 板跟随（即时，没有延迟） */
+    padX += (padTarget - padX) * Math.min(1, dt * 14);
+
+    /* 出球节奏 */
+    var interval = 1400 - (act - 1) * 320 - (rushOn ? 120 : 0);
+    if (!balls.length || (performance.now() - lastSpawn > interval)) {
+      spawnBall(act >= 3 && Math.random() < 0.55 ? 2 : 1);
+      lastSpawn = performance.now();
+    }
+
+    /* 物理：真实位置 */
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      if (b.dead) continue;
+      b.y += b.vy * dt;
+      b.phase += dt * 2.2;
+      b.x += Math.sin(b.phase) * b.drift * dt * 60 * 0.02;
+      if (b.x < 26) b.x = 26; if (b.x > W - 26) b.x = W - 26;
+
+      /* 命中：用真实位置 */
+      if (!b.caught && b.y >= H - 62 && b.y <= H - 34 && Math.abs(b.x - padX) < PAD_W / 2 + 6) {
+        b.caught = true; capture(b);
+      }
+      if (!b.caught && b.y > H - 8) { b.caught = true; dropped(b); }
+    }
+    balls = balls.filter(function (b) { return !b.dead; });
+
+    /* 延迟历史：记录球在哪 */
+    hist.push({ t: performance.now(), bs: balls.map(function (b) { return { x: b.x, y: b.y }; }) });
+    while (hist.length && hist[0].t < performance.now() - 1200) hist.shift();
+
+    /* 粒子/波纹 */
+    for (var p = parts.length - 1; p >= 0; p--) {
+      var q = parts[p];
+      q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 260 * dt;
+      if (q.life <= 0) parts.splice(p, 1);
+    }
+    for (var r = ripples.length - 1; r >= 0; r--) {
+      var w = ripples[r]; w.life -= dt; w.r += 180 * dt;
+      if (w.life <= 0) ripples.splice(r, 1);
+    }
+    for (var f = floats.length - 1; f >= 0; f--) {
+      var fl = floats[f]; fl.life -= dt; fl.y -= 54 * dt;
+      if (fl.life <= 0) floats.splice(f, 1);
+    }
+    scanOff = (scanOff + dt * 34) % 8;
+  }
+
+  var lastSpawn = 0;
+  function enterRush() {
+    rushOn = true;
+    latChip.className = 'chip hot';
+    stage.classList.add('hot');
+    tone(760, 0.16, 'square', 0.07);
+    setTimeout(function () { tone(980, 0.14, 'square', 0.05); }, 160);
+  }
+
+  /* ---------- 绘制 ---------- */
+  function delayedBalls() {
+    var now = performance.now(), want = now - latNow();
+    var snap = null;
+    for (var i = hist.length - 1; i >= 0; i--) { if (hist[i].t <= want) { snap = hist[i]; break; } }
+    return snap ? snap.bs : balls.map(function (b) { return { x: b.x, y: b.y }; });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    /* 投屏底：网格 + 星点 + 扫描线 */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(53,224,200,.055)'; ctx.lineWidth = 1;
+    for (var gx = 0; gx < W; gx += 44) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+    for (var gy = 0; gy < H; gy += 44) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+    for (var s = 0; s < stars.length; s++) {
+      var st = stars[s];
+      ctx.globalAlpha = st.a; ctx.fillStyle = '#7fe9db';
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(53,224,200,.09)'; ctx.lineWidth = 1;
+    for (var k = 0; k < H; k += 8) {
+      ctx.beginPath(); ctx.moveTo(0, k + scanOff); ctx.lineTo(W, k + scanOff); ctx.stroke();
+    }
+    ctx.restore();
+
+    /* 真实位置：虚线影 */
+    for (var i = 0; i < balls.length; i++) {
+      var b = balls[i];
+      ctx.save();
+      ctx.globalAlpha = .38;
+      ctx.strokeStyle = '#5d7c88'; ctx.lineWidth = 1.4; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, 6.283); ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = .16; ctx.fillStyle = '#35e0c8';
+      ctx.beginPath(); ctx.arc(b.x, b.y, 9, 0, 6.283); ctx.fill();
+      ctx.restore();
+    }
+
+    /* 延迟画面里的球（亮的那颗，玩家能看见的） */
+    var db = delayedBalls();
+    for (var j = 0; j < db.length; j++) {
+      var d = db[j];
+      /* 拖尾：同一个球上方四段渐隐，让"飞"看得见 */
+      for (var tl = 4; tl >= 1; tl--) {
+        ctx.save();
+        ctx.globalAlpha = 0.13 * (5 - tl) / 4;
+        ctx.fillStyle = '#35e0c8';
+        ctx.beginPath(); ctx.arc(d.x, d.y - tl * 9, 13.5 - tl * 1.6, 0, 6.283); ctx.fill();
+        ctx.restore();
+      }
+      var grd = ctx.createRadialGradient(d.x - 4, d.y - 5, 2, d.x, d.y, 17);
+      grd.addColorStop(0, '#b8fff5'); grd.addColorStop(.55, '#35e0c8'); grd.addColorStop(1, 'rgba(26,120,110,.6)');
+      ctx.fillStyle = grd;
+      ctx.beginPath(); ctx.arc(d.x, d.y, 13.5, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(180,255,246,.55)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(d.x, d.y, 14, 0, 6.283); ctx.stroke();
+    }
+
+    /* 接球板 */
+    var px = padX - PAD_W / 2, py = H - 46;
+    ctx.save();
+    ctx.fillStyle = 'rgba(53,224,200,.10)';
+    ctx.beginPath(); ctx.roundRect(px - 4, py - 5, PAD_W + 8, PAD_H + 10, 9); ctx.fill();
+    var pg = ctx.createLinearGradient(px, py, px + PAD_W, py);
+    pg.addColorStop(0, '#38505c'); pg.addColorStop(.5, '#7fe9db'); pg.addColorStop(1, '#38505c');
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.roundRect(px, py, PAD_W, PAD_H, 6); ctx.fill();
+    ctx.restore();
+
+    /* 命中波纹 */
+    for (var rr = 0; rr < ripples.length; rr++) {
+      var rp = ripples[rr];
+      ctx.save(); ctx.globalAlpha = Math.max(0, rp.life / rp.max) * .6;
+      ctx.strokeStyle = '#35e0c8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.34, 0, 0, 6.283); ctx.stroke(); ctx.restore();
+    }
+
+    /* 粒子 */
+    for (var pp = 0; pp < parts.length; pp++) {
+      var q = parts[pp];
+      ctx.save(); ctx.globalAlpha = Math.max(0, q.life / q.max);
+      ctx.fillStyle = q.color;
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.283); ctx.fill(); ctx.restore();
+    }
+
+    /* 飘字 */
+    for (var fi = 0; fi < floats.length; fi++) {
+      var fl = floats[fi];
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fl.life / fl.max);
+      ctx.font = '600 20px ui-monospace, monospace';
+      ctx.fillStyle = fl.color; ctx.textAlign = 'center';
+      ctx.fillText(fl.text, fl.x, fl.y);
+      ctx.restore();
+    }
+
+    /* 连击大字 */
+    if (combo >= 5 && state === 'running') {
+      ctx.save();
+      ctx.globalAlpha = .9;
+      ctx.font = '600 34px ui-monospace, monospace';
+      ctx.fillStyle = combo >= 12 ? '#ffb347' : '#35e0c8';
+      ctx.textAlign = 'center';
+      ctx.fillText('×' + combo, W / 2, 62);
+      ctx.font = '500 11px ui-monospace, monospace';
+      ctx.globalAlpha = .5; ctx.fillStyle = '#9fb0bd';
+      ctx.fillText('连 击', W / 2, 80);
+      ctx.restore();
+    }
+
+    /* 投屏标记框 */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(53,224,200,.22)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(10, 10, W - 20, H - 20, 12); ctx.stroke();
+    ctx.fillStyle = 'rgba(53,224,200,.55)';
+    ctx.font = '500 10px ui-monospace, monospace';
+    ctx.fillText('SCREENCAST · 720p · ' + latNow() + 'ms 延迟', 22, 30);
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    if (state !== 'running') return;
+    var dt = Math.min(0.05, (ts - loopPrev) / 1000 || 0.016);
+    loopPrev = ts;
+    step(dt);
+    draw();
+    timeFill.style.width = ((1 - Math.min(1, elapsed() / DURATION)) * 100).toFixed(2) + '%';
+    if (elapsed() >= DURATION) { endGame(true); return; }
+    raf = requestAnimationFrame(loop);
+  }
+  var loopPrev = 0;
+
+  function guardTick() {
+    if (state !== 'running') return;
+    timeFill.style.width = ((1 - Math.min(1, elapsed() / DURATION)) * 100).toFixed(2) + '%';
+    if (!rushOn && elapsed() > DURATION - RUSH_AT) enterRush();
+    if (elapsed() >= DURATION) endGame(true);
+  }
+
+  function countdown(then) {
+    var cd = document.createElement('div');
+    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.9);color:#35e0c8;font-family:ui-monospace,monospace;font-size:52px;letter-spacing:.1em';
+    document.body.appendChild(cd);
+    cd.textContent = '开';
+    tone(920, 0.12, 'triangle', 0.06);
+    setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 380);
+  }
+
+  function startGame() {
+    state = 'running';
+    score = 0; combo = 0; bestCombo = 0; miss = 0; caught = 0; act = 1; rushOn = false;
+    balls = []; hist = []; parts = []; ripples = []; floats = []; lastSpawn = 0;
+    padX = W / 2; padTarget = W / 2;
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    latChip.className = 'chip'; actChip.className = 'chip';
+    stage.classList.remove('hot');
+    paint();
+    spawnBall(1);
+    t0 = performance.now(); loopPrev = t0;
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = setInterval(guardTick, 500);
+  }
+
+  function endGame(byTime) {
+    if (state !== 'running') return;
+    state = 'over';
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(score);
+    var dbgOn = /[?&]dbg=1/.test(location.search);
+    var isBest = dbgOn ? false : saveBest();
+    var run = { d: score, k: caught, x: miss, c: bestCombo, id: 'r' + Date.now() };
+    var list = dbgOn ? readRuns() : pushRun(run);
+    renderRuns(list, dbgOn ? null : run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '得分 ' + score + ' 分 · 接住 ' + caught + ' 颗 · 漏 ' + miss + ' 颗 · 最长连击 ' + bestCombo;
+    ovK.textContent = 'DELAY · 这一局结束了';
+    ovH.textContent = byTime
+      ? (score >= 160 ? '延迟压不住你' : (score >= 80 ? '手比画面快了一点' : '你一直在追那颗晚了半拍的球'))
+      : '六次漏接，球落地了';
+    ovP.innerHTML = '你接住了 ' + caught + ' 颗，漏了 ' + miss + ' 颗。<b style="color:#ffb347">' + gapLine(score) + '</b>。' +
+      '<br>评级看总分：200 分是分界线。接住一颗 +3，连击到 5 每颗再加 2，连击到 12 再加 3；漏接只断连击，不扣命。';
+    startBtn.textContent = '再来一局（空格）';
+    overlay.classList.remove('hide');
+    sfxOver(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  /* ---------- 输入 ---------- */
+  function moveTo(clientX) {
+    var r = cv.getBoundingClientRect();
+    var x = clientX - r.left;
+    padTarget = Math.min(W - PAD_W / 2 - 6, Math.max(PAD_W / 2 + 6, x));
+  }
+  cv.addEventListener('mousemove', function (e) { moveTo(e.clientX); });
+  cv.addEventListener('touchmove', function (e) { if (e.touches[0]) { moveTo(e.touches[0].clientX); e.preventDefault(); } }, { passive: false });
+  cv.addEventListener('touchstart', function (e) { if (e.touches[0]) moveTo(e.touches[0].clientX); }, { passive: true });
+
+  startBtn.addEventListener('click', function () { countdown(startGame); });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(700, 0.1, 'triangle', 0.06);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === ' ' && state === 'over') { e.preventDefault(); countdown(startGame); return; }
+    if (state !== 'running') return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); padTarget = Math.max(PAD_W / 2 + 6, padTarget - 46); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); padTarget = Math.min(W - PAD_W / 2 - 6, padTarget + 46); }
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns());
+  resize();
+
+  var __idle = function () { draw(); };
+  __idle();
+  setInterval(function () { if (state !== 'running') draw(); }, 900);
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, score: score, combo: combo, miss: miss, caught: caught,
+        lat: latNow(), speed: Math.round(speedNow() * 100) / 100, act: act,
+        balls: balls.length, pad: Math.round(padX),
+        elapsed: state === 'running' ? Math.round(elapsed()) : 0
+      };
+    };
+    window.__pad = function (x) {
+      padTarget = Math.min(W - PAD_W / 2 - 6, Math.max(PAD_W / 2 + 6, x));
+      return padTarget;
+    };
+    window.__autopad = function () {
+      /* 按真实位置跟球，用来让自动跑局能得分 */
+      var b = balls[0];
+      if (b) { padTarget = b.x; }
+      return b ? Math.round(b.x) : -1;
+    };
+  }
+})();
+</script>
+<script>
+/* Canvas roundRect 兜底（老内核没有） */
+(function () {
+  if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      var rr = Math.min(typeof r === 'number' ? r : 0, Math.abs(w) / 2, Math.abs(h) / 2);
+      this.moveTo(x + rr, y);
+      this.lineTo(x + w - rr, y); this.arcTo(x + w, y, x + w, y + rr, rr);
+      this.lineTo(x + w, y + h - rr); this.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+      this.lineTo(x + rr, y + h); this.arcTo(x, y + h, x, y + h - rr, rr);
+      this.lineTo(x, y + rr); this.arcTo(x, y, x + rr, y, rr);
+      this.closePath();
+    };
+  }
+})();
+</script>
+</body>
+</html>
