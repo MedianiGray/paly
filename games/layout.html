@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>并行布局 LAYOUT · Pro Max</title>
+<style>
+  :root {
+    --bg: #06080a; --line: #1a232c; --ink: #e2e9ef; --dim: #71838f;
+    --rust: #ff7a45; --cyan: #3fd8e5; --amber: #ffbe3d; --red: #ff4d68; --green: #52e091; --violet: #a97bff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #040607; color: var(--ink);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 10px; }
+  #app { width: 1000px; max-width: 100%; }
+  #stage { position: relative; width: 1000px; height: 640px; max-width: 100%;
+    background: radial-gradient(120% 100% at 40% 0%, #0b1016 0%, #04070a 72%);
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.04); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .hud { position: absolute; inset: 0; pointer-events: none; padding: 12px 14px; }
+  .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .brand { font-size: 10px; letter-spacing: .22em; color: #5b6d7b; text-transform: uppercase; }
+  .big { font-family: Consolas, monospace; font-size: 28px; line-height: 1.05; font-weight: 700; color: #fff; }
+  .big em { font-style: normal; font-size: 9px; letter-spacing: .18em; color: #5b6d7b; display: block; margin-top: 3px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { font-size: 10px; letter-spacing: .1em; padding: 4px 8px; border-radius: 3px;
+    border: 1px solid #22303b; color: #9db0bd; background: rgba(10,15,20,.82); }
+  .chip b { color: #e2e9ef; font-family: Consolas, monospace; }
+  #pace { border-color: #4a3418; color: var(--amber); }
+  .meters { position: absolute; left: 14px; right: 14px; bottom: 72px; display: flex; gap: 10px; }
+  .m { flex: 1; background: rgba(8,12,17,.88); border: 1px solid #1a242e; border-radius: 5px; padding: 6px 8px; }
+  .m > span { display: block; font-size: 9px; letter-spacing: .14em; color: #5f7385; margin-bottom: 4px; }
+  .bar { height: 5px; background: #121a22; border-radius: 3px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--rust); transition: width .08s linear; }
+  #log { position: absolute; left: 14px; right: 14px; bottom: 6px; height: 58px; overflow: hidden;
+    font-family: Consolas, monospace; font-size: 10px; line-height: 1.5; color: #6b8090;
+    mask-image: linear-gradient(180deg, transparent, #000 20%); }
+  #log div { white-space: nowrap; }
+  .ov { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(3,6,8,.92); backdrop-filter: blur(3px); text-align: center; padding: 26px; z-index: 5; }
+  .ov.on { display: flex; }
+  .ov h1 { font-size: 34px; margin: 0 0 4px; letter-spacing: 2px; }
+  .ov h1 span { color: var(--rust); }
+  .ov .sub { font-size: 11px; letter-spacing: .2em; color: #64798a; margin-bottom: 18px; }
+  .ov p.tip { max-width: 640px; color: #93a6b4; font-size: 12.5px; line-height: 1.75; margin: 0 0 16px; }
+  .ov .btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .btn { font: inherit; font-size: 12px; letter-spacing: .1em; padding: 9px 16px; border-radius: 4px;
+    border: 1px solid #2a3742; color: #cfe0ea; background: #0f161d; cursor: pointer; }
+  .btn:hover { border-color: var(--rust); color: #fff; }
+  .btn.pri { border-color: #6a3d21; background: #26150d; color: #ffc7a8; }
+  .board { margin-top: 12px; font-family: Consolas, monospace; font-size: 11px; color: #8b9fad; text-align: left; min-width: 320px; }
+  .board div { display: flex; justify-content: space-between; gap: 20px; padding: 2px 0; border-bottom: 1px dashed #15202a; }
+  #codexGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 640px; margin-top: 6px; }
+  #codexGrid div { border: 1px solid #1a242e; border-radius: 4px; padding: 6px; font-size: 10.5px; color: #3f505c; }
+  #codexGrid div.on { border-color: #5f3a25; color: #ffc9ad; background: #1a100a; }
+  #dbg { position: absolute; right: 12px; bottom: 76px; font-family: Consolas, monospace; font-size: 9.5px; color: #47586a; }
+</style>
+</head>
+<body>
+<div id="app">
+<div id="stage">
+  <canvas id="cv" width="1000" height="640"></canvas>
+
+  <div class="hud">
+    <div class="row">
+      <div>
+        <div class="brand">Servo · Parallel Layout · Pro Max</div>
+        <div class="big"><span id="cNodes">0</span><em>NODES LAID OUT</em></div>
+      </div>
+      <div class="chips">
+        <div class="chip" id="cCh">CH · <b>Ⅰ</b></div>
+        <div class="chip" id="cDep">READY <b>0</b></div>
+        <div class="chip" id="cDrop">STALL <b>0</b></div>
+        <div class="chip" id="pace">16.6 MS</div>
+        <div class="chip" id="cTime">00:00</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="meters">
+    <div class="m"><span>TREE COMPLETION</span><div class="bar"><i id="bTree"></i></div></div>
+    <div class="m"><span>READY QUEUE</span><div class="bar"><i id="bReady"></i></div></div>
+    <div class="m"><span>LAYOUT THREADS</span><div class="bar"><i id="bThreads"></i></div></div>
+    <div class="m"><span>STYLE WORK</span><div class="bar"><i id="bStyle"></i></div></div>
+  </div>
+
+  <div id="log"></div>
+  <div id="dbg"></div>
+
+  <div class="ov on" id="ovTitle">
+    <h1>并行布局 <span>LAYOUT</span></h1>
+    <div class="sub">SERVO · RUST · STYLE THEN TREE</div>
+    <p class="tip">一棵文档树要变成一屏画面，得先把每个节点的样式算出来，再按父子顺序把尺寸摆下去。父节点没摆好，子节点算了也白算。<br>你是布局调度器：四个线程归你派。点一个节点，它就跑；派错了顺序，线程会卡在父节点上等，那一刻全都在空转。<br>三章：单列文档、网格页面、深度嵌套。把整棵树摆完，才算这一屏真的渲染出来。</p>
+    <div class="btns">
+      <button class="btn pri" id="btnNew">开始新战役</button>
+      <button class="btn" id="btnCont">继续存档</button>
+      <button class="btn" id="btnCodex">图鉴</button>
+      <button class="btn" id="btnSet">设置</button>
+    </div>
+    <div class="board" id="titleBoard"></div>
+  </div>
+
+  <div class="ov" id="ovCodex">
+    <h1 style="font-size:24px">图鉴 · <span>十二种现象</span></h1>
+    <div class="board" id="codexBoard" style="margin-bottom:8px"></div>
+    <div id="codexGrid"></div>
+    <div class="btns" style="margin-top:16px"><button class="btn" id="btnCodexBack">返回</button></div>
+  </div>
+
+  <div class="ov" id="ovSet">
+    <h1 style="font-size:24px">设置</h1>
+    <div class="board">
+      <div><span>音量</span><b id="setVol">70</b></div>
+      <div><span>配乐</span><b id="setMusic">开</b></div>
+      <div><span>难度</span><b id="setMode">正常</b></div>
+      <div><span>依赖连线</span><b id="setHint">开</b></div>
+    </div>
+    <div class="btns" style="margin-top:16px">
+      <button class="btn" id="btnVol">音量 ±</button>
+      <button class="btn" id="btnMusic">配乐 开/关</button>
+      <button class="btn" id="btnMode">正常/硬核</button>
+      <button class="btn" id="btnHint">连线 开/关</button>
+      <button class="btn pri" id="btnSetBack">返回</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovPause">
+    <h1 style="font-size:26px">暂停</h1>
+    <div class="sub" id="pauseInfo">TREE HELD</div>
+    <div class="btns"><button class="btn pri" id="btnResume">继续</button><button class="btn" id="btnQuit">放弃本局</button></div>
+  </div>
+
+  <div class="ov" id="ovEnd">
+    <h1 id="endTitle" style="font-size:28px">章节结算</h1>
+    <div class="sub" id="endSub">TREE CLEAR</div>
+    <div id="endStats" class="board"></div>
+    <div class="board" id="endBoard"></div>
+    <div class="btns" style="margin-top:16px">
+      <button class="btn pri" id="btnAgain">进入 CHAPTER Ⅱ</button>
+      <button class="btn" id="btnTitleBack">回到标题</button>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+var DBG = /[?&]dbg=1\b/.test(location.search);
+var CV = document.getElementById('cv'), ctx = CV.getContext('2d');
+var W = 1000, H = 640;
+
+var TREE_X0 = 40, TREE_X1 = 700, TREE_Y0 = 76, TREE_Y1 = 496;
+var NW = 78, NH = 34;
+
+var CHAPTERS = [
+  { key: 'Ⅰ', name: '单列文档 DOC FLOW', dur: 45,  threads: 2, limit: 34, depth: 2, kind: 'flow', bpm: 64 },
+  { key: 'Ⅱ', name: '网格页面 GRID',     dur: 65,  threads: 3, limit: 40, depth: 3, kind: 'grid', bpm: 86 },
+  { key: 'Ⅲ', name: '深度嵌套 DEEP',     dur: 85,  threads: 3, limit: 48, depth: 4, kind: 'deep', bpm: 106 }
+];
+
+/* ---------------- tree build ---------------- */
+function buildTree(kind, dmax) {
+  var nodes = [{ id: 0, parent: -1, depth: 0, styleDone: false, layoutDone: false, styleT: 0, layoutT: 0 }];
+  function add(parent, depth) {
+    var n = nodes.length;
+    nodes.push({ id: n, parent: parent, depth: depth, styleDone: false, layoutDone: false, styleT: 0, layoutT: 0 });
+    return n;
+  }
+  if (kind === 'flow') {
+    for (var a = 0; a < 5; a++) {
+      var s = add(0, 1);
+      for (var b = 0; b < 2; b++) add(s, 2);
+    }
+  } else if (kind === 'grid') {
+    for (var c = 0; c < 3; c++) {
+      var col = add(0, 1);
+      for (var r0 = 0; r0 < 3; r0++) {
+        var row = add(col, 2);
+        add(row, 3); add(row, 3);
+      }
+    }
+  } else {
+    var level = [0];
+    for (var d = 1; d <= dmax; d++) {
+      var nxt = [];
+      for (var i = 0; i < level.length; i++) {
+        var kids = d === dmax ? 2 : 2;
+        for (var k = 0; k < kids; k++) nxt.push(add(level[i], d));
+      }
+      level = nxt;
+    }
+  }
+  nodes.forEach(function (n) { n.children = nodes.filter(function (m) { return m.parent === n.id; }).map(function (m) { return m.id; }); });
+  return nodes;
+}
+
+function layoutTree(nodes, dmax) {
+  var byDepth = {};
+  nodes.forEach(function (n) { (byDepth[n.depth] = byDepth[n.depth] || []).push(n); });
+  var rowH = (TREE_Y1 - TREE_Y0 - NH) / Math.max(1, dmax);
+  Object.keys(byDepth).forEach(function (d) {
+    var list = byDepth[d], n = list.length;
+    var span = TREE_X1 - TREE_X0;
+    var slot = span / n;
+    var w = Math.max(36, Math.min(NW, slot - 6));
+    list.forEach(function (node, i) {
+      node.w = w;
+      node.x = TREE_X0 + slot * i + (slot - w) / 2;
+      node.y = TREE_Y0 + Number(d) * rowH;
+    });
+  });
+}
+
+var CODEX_ALL = [
+  ['stall',   '线程空转',   '派到还没摆好的父节点上'],
+  ['chain',   '顺序链',     '连着派了三次错序'],
+  ['style',   '样式先行',   '样式没算完就点布局'],
+  ['deep',    '深树阻塞',   '四层以上的子树一起等'],
+  ['relayout', '重排风暴',  '第三章子树整片失效'],
+  ['hot',     '热点节点',   '同一个节点被反复重算'],
+  ['idle',    '线程闲置',   '有三个人在等，一个人干'],
+  ['burst',   '爆发',       '一秒内摆完五个节点'],
+  ['clear',   '摆完',       '整棵树都算完'],
+  ['slow',    '跟不上',     '章节时间内没摆完'],
+  ['crash',   '崩了',       '空转超限'],
+  ['rust',    'Rust',       '三章全过']
+];
+
+var G = {
+  mode: 'title', ch: 0, t: 0, nodes: [], done: 0, score: 0, stalls: 0, chain: 0,
+  threads: [], boardT: 0, frozen: false, ready: 0, particles: [], shakeAmt: 0,
+  flash: 0, log: [], codex: {}, lastDone: 0, idleT: 0, hint: true, relayoutT: 0,
+  burstMark: 0, burstN: 0
+};
+
+var SAVE_KEY = 'paly.layout.save', CODEX_KEY = 'paly.layout.codex', RUNS_KEY = 'paly.layout.runs', SET_KEY = 'paly.layout.set';
+var settings = { vol: 0.7, music: true, hard: false, hint: true };
+
+/* ---------------- audio ---------------- */
+var AC = null, master = null, musicTimer = null, musicStep = 0;
+function audio() {
+  if (AC) return AC;
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = settings.vol; master.connect(AC.destination); } catch (e) { AC = null; }
+  return AC;
+}
+function tone(freq, dur, type, gain) {
+  var a = audio(); if (!a || !settings.music) return;
+  try {
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, a.currentTime);
+    g.gain.linearRampToValueAtTime(gain == null ? 0.08 : gain, a.currentTime + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
+    o.connect(g); g.connect(master); o.start(); o.stop(a.currentTime + dur + 0.02);
+  } catch (e) {}
+}
+function musicStart(ch) {
+  musicStop();
+  if (!settings.music) return;
+  var bpm = CHAPTERS[ch].bpm, iv = 1000 / (bpm / 60) / 2;
+  musicStep = 0;
+  musicTimer = setInterval(function () {
+    if (G.mode !== 'play' || G.frozen) return;
+    var s = musicStep++;
+    var sc = [164, 196, 220, 246, 293, 330, 392];
+    var n = sc[(s * 2 + ch * 3) % sc.length];
+    if (s % 4 === 0) tone(n, 0.4, 'triangle', 0.05);
+    if (s % 4 === 2) tone(n * 1.25, 0.28, 'sine', 0.032);
+    if (ch === 2 && s % 8 === 6) tone(110, 0.45, 'square', 0.035);
+  }, iv);
+}
+function musicStop() { if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } }
+
+/* ---------------- storage ---------------- */
+function store(k, v, j) { try { localStorage.setItem(k, j ? JSON.stringify(v) : String(v)); } catch (e) {} }
+function read(k, d, j) { try { var s = localStorage.getItem(k); return s == null ? d : (j ? JSON.parse(s) : s); } catch (e) { return d; } }
+function loadSettings() {
+  var s = read(SET_KEY, null, true);
+  if (s) { settings.vol = s.vol != null ? s.vol : 0.7; settings.music = s.music !== false; settings.hard = !!s.hard; settings.hint = s.hint !== false; }
+}
+function saveSettings() { store(SET_KEY, settings, true); }
+function loadCodex() { var a = read(CODEX_KEY, [], true); if (Array.isArray(a)) a.forEach(function (id) { G.codex[id] = 1; }); }
+function saveCodex() { store(CODEX_KEY, Object.keys(G.codex), true); }
+function loadRuns() { var r = read(RUNS_KEY, [], true); return Array.isArray(r) ? r : []; }
+function pushRun(run) {
+  var r = loadRuns(); r.push(run);
+  r.sort(function (a, b) { return b.score - a.score; });
+  var top = r.slice(0, 5);
+  store(RUNS_KEY, top, true);
+  return top;
+}
+function loadSave() { return read(SAVE_KEY, null, true); }
+
+var RANKS = [[1900, 'GODLIKE'], [1400, 'INVINCIBLE'], [900, 'SUPREME'], [500, 'SERVICEABLE'], [0, 'STUCK']];
+function rankOf(score) {
+  for (var i = 0; i < RANKS.length; i++) if (score >= RANKS[i][0]) return RANKS[i][1];
+  return 'STUCK';
+}
+
+function unlock(id) {
+  if (G.codex[id]) return;
+  G.codex[id] = 1; saveCodex();
+  var name = '';
+  for (var i = 0; i < CODEX_ALL.length; i++) if (CODEX_ALL[i][0] === id) name = CODEX_ALL[i][1];
+  tone(720, 0.2, 'triangle', 0.06);
+  logLine('[codex] 解锁 · ' + name, '#a97bff');
+}
+
+function logLine(t, c) {
+  G.log.push({ t: t, c: c || '#64798a' });
+  if (G.log.length > 40) G.log.shift();
+}
+function spawnParts(x, y, n, color) {
+  for (var i = 0; i < n; i++) {
+    var a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 170;
+    G.particles.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 380 + Math.random() * 260, c: color || '#ff7a45' });
+  }
+  if (G.particles.length > 240) G.particles.splice(0, G.particles.length - 240);
+}
+function shake(a) { G.shakeAmt = Math.min(12, G.shakeAmt + a); }
+
+/* ---------------- threads ---------------- */
+function newThread(i, total) {
+  return { i: i, x: 872, y: 140 + i * 84, phase: 'idle', job: null, type: null, tt: 0, tx: 0, ty: 0, blockedT: 0 };
+}
+
+/* ---------------- DOM ---------------- */
+var el = {
+  cNodes: document.getElementById('cNodes'), cCh: document.getElementById('cCh'),
+  cDep: document.getElementById('cDep'), cDrop: document.getElementById('cDrop'),
+  cTime: document.getElementById('cTime'), pace: document.getElementById('pace'),
+  bTree: document.getElementById('bTree'), bReady: document.getElementById('bReady'),
+  bThreads: document.getElementById('bThreads'), bStyle: document.getElementById('bStyle'),
+  log: document.getElementById('log'), dbg: document.getElementById('dbg')
+};
+var ovTitle = document.getElementById('ovTitle'), ovCodex = document.getElementById('ovCodex'),
+    ovSet = document.getElementById('ovSet'), ovPause = document.getElementById('ovPause'), ovEnd = document.getElementById('ovEnd');
+
+/* ---------------- chapter ---------------- */
+function startChapter(n) {
+  G.ch = Math.max(0, Math.min(2, n));
+  var C = CHAPTERS[G.ch];
+  G.nodes = buildTree(C.kind, C.depth);
+  layoutTree(G.nodes, C.depth);
+  G.t = 0; G.done = 0; G.score = 0; G.stalls = 0; G.chain = 0;
+  G.threads = []; for (var i = 0; i < C.threads; i++) G.threads.push(newThread(i, C.threads));
+  G.boardT = 3000; G.frozen = true; G.particles = []; G.shakeAmt = 0; G.flash = 0;
+  G.log = []; G.lastDone = 0; G.idleT = 0; G.relayoutT = 5500; G.burstN = 0;
+  G.mode = 'play';
+  ovTitle.classList.remove('on'); ovEnd.classList.remove('on'); ovPause.classList.remove('on');
+  logLine('[layout] chapter ' + G.ch + ' "' + C.name + '" · ' + G.nodes.length + ' nodes · ' + C.threads + ' threads', '#ff7a45');
+  musicStart(G.ch);
+}
+
+function chapterEnd(clear) {
+  if (G.mode !== 'play') return;
+  G.mode = 'end'; G.frozen = false; musicStop();
+  var rank = rankOf(G.score);
+  var head, sub;
+  if (clear && G.stalls === 0) { head = '整棵树一次摆完'; sub = 'CLEAR · 0 STALL · ' + rank; }
+  else if (clear) { head = '树摆完了，线程空转过'; sub = 'CLEAR · ' + G.stalls + ' STALL · ' + rank; }
+  else if (G.stalls > CHAPTERS[G.ch].limit) { head = '线程一直卡在父节点上'; sub = 'HUNG · STALL 超限 · ' + rank; }
+  else { head = '这一屏没渲染完'; sub = 'TIMEOUT · ' + G.done + '/' + G.nodes.length + ' · ' + rank; }
+
+  document.getElementById('endTitle').textContent = head;
+  document.getElementById('endSub').textContent = sub;
+  document.getElementById('endStats').innerHTML = [
+    ['摆完节点', G.done + ' / ' + G.nodes.length], ['得分', G.score],
+    ['空转', G.stalls], ['评级', rank], ['章节', CHAPTERS[G.ch].key + ' ' + CHAPTERS[G.ch].name]
+  ].map(function (s) { return '<div><span>' + s[0] + '</span><b>' + s[1] + '</b></div>'; }).join('');
+
+  if (clear) store(SAVE_KEY, { ch: G.ch + 1, score: G.score }, true);
+  else { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+
+  var top = pushRun({ score: G.score, done: G.done, total: G.nodes.length, ch: G.ch, stalls: G.stalls, at: Date.now() });
+  document.getElementById('endBoard').innerHTML = top.length
+    ? '<div style="letter-spacing:.2em;color:#5b6d7b;margin-bottom:4px">本机前五</div>' + top.map(function (r, i) {
+        return '<div><span>' + (i + 1) + '. ' + rankOf(r.score) + ' · CH' + (r.ch + 1) + '</span><b>' + r.score + '</b></div>';
+      }).join('')
+    : '';
+  var btn = document.getElementById('btnAgain');
+  if (clear && G.ch < 2) btn.textContent = '进入 CHAPTER ' + CHAPTERS[G.ch + 1].key;
+  else if (clear) btn.textContent = '再来一局';
+  else btn.textContent = '重打这一章';
+  G.endClear = clear;
+  if (clear) unlock('clear');
+  if (clear && G.ch === 2) unlock('rust');
+  ovEnd.classList.add('on');
+}
+
+/* ---------------- rules ---------------- */
+function parentOf(n) { return n.parent < 0 ? null : G.nodes[n.parent]; }
+function nodeReady(n) { return !n.styleDone || (!n.layoutDone && (!parentOf(n) || parentOf(n).layoutDone)); }
+
+function nearestIdle(node) {
+  var best = null, bd = 1e9;
+  for (var k = 0; k < G.threads.length; k++) {
+    var t = G.threads[k];
+    if (t.phase !== 'idle') continue;
+    var d = Math.abs(t.x - node.x) + Math.abs(t.y - node.y);
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
+
+function assign(t, n) {
+  t.job = n.id; t.tx = n.x + NW / 2; t.ty = n.y + NH / 2; t.phase = 'move'; t.tt = 0;
+  if (!n.styleDone) { t.type = 'style'; return true; }
+  var p = parentOf(n);
+  if (p && !p.layoutDone) {
+    t.type = 'blocked';
+    G.chain++;
+    if (G.chain >= 3) unlock('chain');
+    if (G.nodes.filter(function (x) { return !x.layoutDone && x.depth >= 3; }).length >= 6) unlock('deep');
+    return true;
+  }
+  t.type = 'layout';
+  return true;
+}
+
+function dispatch(id) {
+  if (G.mode !== 'play' || G.frozen) return false;
+  var n = G.nodes[id];
+  if (!n || n.layoutDone) return false;
+  var idle = G.threads.filter(function (t) { return t.phase === 'idle'; });
+  if (!idle.length) {
+    var readyCnt = 0;
+    for (var q = 0; q < G.nodes.length; q++) if (nodeReady(G.nodes[q])) readyCnt++;
+    if (readyCnt > 3) unlock('idle');
+    return false;
+  }
+  var cands = [n];
+  for (var d = 0; d < 6 && cands.length < 10; d++) {
+    for (var i = 0; i < G.nodes.length && cands.length < 10; i++) {
+      var o = G.nodes[i];
+      if (o === n || o.layoutDone || o.depth !== d) continue;
+      if (!o.styleDone || (parentOf(o) ? parentOf(o).layoutDone : true)) cands.push(o);
+    }
+  }
+  var sent = 0;
+  for (var c = 0; c < cands.length && sent < idle.length; c++) assign(idle[sent], cands[c]), sent++;
+  return sent > 0;
+}
+
+/* ---------------- update ---------------- */
+function update(dt) {
+  if (G.mode !== 'play') { tickParticles(dt); return; }
+  if (G.frozen) {
+    G.boardT -= dt;
+    if (G.boardT <= 0) { G.frozen = false; logLine('[layout] budget 16.6ms · go'); }
+    tickParticles(dt);
+    return;
+  }
+  var C = CHAPTERS[G.ch];
+  G.t += dt;
+
+  for (var k = 0; k < G.threads.length; k++) {
+    var t = G.threads[k];
+    if (t.phase === 'move') {
+      var sp = 1500 * (settings.hard ? 0.95 : 1);
+      var dx = t.tx - t.x, dy = t.ty - t.y, dist = Math.sqrt(dx * dx + dy * dy);
+      var step = sp * dt / 1000;
+      if (dist <= step) { t.x = t.tx; t.y = t.ty; t.phase = t.type === 'blocked' ? 'blocked' : 'work'; t.tt = 0; }
+      else { t.x += dx / dist * step; t.y += dy / dist * step; }
+      continue;
+    }
+    if (t.phase === 'blocked') {
+      t.tt += dt;
+      if (t.tt >= 300) { t.phase = 'idle'; t.job = null; t.type = null; t.tt = 0; }
+      continue;
+    }
+    if (t.phase === 'work') {
+      t.tt += dt;
+      var need = (t.type === 'style' ? 300 : 380) * (settings.hard ? 1.05 : 1);
+      if (t.tt < need) continue;
+      var n = G.nodes[t.job];
+      t.phase = 'idle'; t.job = null; t.tt = 0;
+      if (!n) continue;
+      if (t.type === 'style' && !n.styleDone) {
+        n.styleDone = true; G.score += 14;
+        spawnParts(t.x, t.y, 4, '#3fd8e5');
+        tone(560, 0.1, 'sine', 0.05);
+      } else if (t.type === 'layout' && !n.layoutDone) {
+        n.layoutDone = true; G.done++; G.score += 20;
+        G.lastDone = G.t;
+        G.burstN++; if (G.burstN >= 5) { unlock('burst'); G.burstN = 0; }
+        spawnParts(t.x, t.y, 7, '#52e091');
+        tone(680, 0.13, 'triangle', 0.06);
+      }
+      t.type = null;
+    }
+  }
+
+  if (G.ch === 2) {
+    G.relayoutT -= dt;
+    if (G.relayoutT <= 0) {
+      var pool = G.nodes.filter(function (x) { return x.depth >= 2 && x.layoutDone; });
+      if (pool.length) {
+        var victim = pool[(Math.random() * pool.length) | 0];
+        var sub = G.nodes.filter(function (x) { return x.id === victim.id || x.parent === victim.id; });
+        sub.forEach(function (x) { if (x.depth >= 2) x.layoutDone = false; });
+        unlock('relayout');
+        logLine('[relayout] subtree ' + victim.id + ' invalidated · ' + sub.length + ' nodes', '#ff4d68');
+        shake(3); G.flash = 1;
+      }
+      G.relayoutT = 5500 + Math.random() * 2000;
+    }
+  }
+
+  G.done = 0;
+  for (var z = 0; z < G.nodes.length; z++) if (G.nodes[z].layoutDone) G.done++;
+
+  if (G.t > 1600 && G.t - G.lastDone > 500) {
+    var anyBusy = false;
+    for (var q = 0; q < G.threads.length; q++) if (G.threads[q].phase !== 'idle') { anyBusy = true; break; }
+    var readyN = 0;
+    for (var q2 = 0; q2 < G.nodes.length; q2++) if (nodeReady(G.nodes[q2])) { readyN++; if (readyN > 2) break; }
+    if (!anyBusy && readyN > 0) {
+      G.stalls++; G.flash = 1; shake(2);
+      unlock('stall');
+      logLine('[layout] 全池空转 · ' + readyN + '+ 节点等着摆 · stall x' + G.stalls, '#ff4d68');
+    }
+    G.lastDone = G.t;
+  }
+
+  if (G.stalls > C.limit) { logLine('[panic] stall limit · HUNG', '#ff4d68'); chapterEnd(false); return; }
+  if (G.done >= G.nodes.length) { G.score += Math.max(0, Math.round((C.dur - G.t / 1000) * 10)); chapterEnd(true); return; }
+  if (G.t / 1000 >= C.dur) { unlock('slow'); chapterEnd(false); return; }
+
+  tickParticles(dt);
+  if (G.shakeAmt > 0) G.shakeAmt *= 0.87;
+  if (G.flash > 0) G.flash -= dt / 240;
+}
+
+function tickParticles(dt) {
+  for (var i = G.particles.length - 1; i >= 0; i--) {
+    var p = G.particles[i];
+    p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000;
+    p.vx *= 0.97; p.vy *= 0.97; p.life -= dt;
+    if (p.life <= 0) G.particles.splice(i, 1);
+  }
+}
+
+/* ---------------- render ---------------- */
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function draw(now) {
+  var C = CHAPTERS[Math.max(0, G.ch)];
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+  if (G.shakeAmt > 0.4) ctx.translate((Math.random() - 0.5) * G.shakeAmt, (Math.random() - 0.5) * G.shakeAmt);
+
+  ctx.fillStyle = 'rgba(10,15,20,.5)';
+  ctx.fillRect(TREE_X0 - 12, TREE_Y0 - 16, (TREE_X1 - TREE_X0) + 24, (TREE_Y1 - TREE_Y0) + 34);
+  ctx.strokeStyle = '#141d25'; ctx.lineWidth = 1;
+  ctx.strokeRect(TREE_X0 - 12.5, TREE_Y0 - 16.5, (TREE_X1 - TREE_X0) + 24, (TREE_Y1 - TREE_Y0) + 34);
+
+  ctx.fillStyle = 'rgba(10,15,20,.5)';
+  ctx.fillRect(740, 78, 240, 486);
+  ctx.strokeStyle = '#141d25'; ctx.strokeRect(740.5, 77.5, 239, 486);
+  ctx.fillStyle = '#5b6d7b'; ctx.font = '10px Consolas';
+  ctx.fillText('THREAD POOL', 754, 98);
+
+  if (G.hint) {
+    for (var i = 0; i < G.nodes.length; i++) {
+      var n = G.nodes[i];
+      if (n.parent < 0) continue;
+      var p = G.nodes[n.parent];
+      var x1 = p.x + NW / 2, y1 = p.y + NH, x2 = n.x + NW / 2, y2 = n.y;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      ctx.strokeStyle = p.layoutDone ? 'rgba(82,224,145,.4)' : 'rgba(90,110,125,.2)';
+      ctx.lineWidth = 1; ctx.stroke();
+    }
+  }
+
+  for (var j = 0; j < G.nodes.length; j++) {
+    var nd = G.nodes[j];
+    var x = nd.x, y = nd.y, nw = nd.w || NW;
+    var fill = nd.layoutDone ? 'rgba(20,54,38,.9)' : (nd.styleDone ? 'rgba(18,38,46,.9)' : 'rgba(16,22,28,.9)');
+    var stroke = nd.layoutDone ? '#52e091' : (nd.styleDone ? '#3fd8e5' : '#2a3742');
+    ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = nd.parent === 0 ? 1.6 : 1;
+    roundRect(x, y, nw, NH, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = nd.layoutDone ? '#c9f7dc' : (nd.styleDone ? '#a8e8ee' : '#788995');
+    ctx.font = (nw < 56 ? '8px' : '10px') + ' Consolas';
+    ctx.fillText('#' + nd.id, x + 4, y + 13);
+    ctx.fillStyle = 'rgba(140,160,175,.6)'; ctx.font = '7.5px Consolas';
+    ctx.fillText(nd.layoutDone ? 'ok' : (nd.styleDone ? 'reflow' : 'style'), x + 4, y + 25);
+  }
+
+  for (var k = 0; k < G.threads.length; k++) {
+    var t = G.threads[k];
+    var col = t.phase === 'blocked' ? '#ff4d68' : (t.phase === 'work' ? (t.type === 'style' ? '#3fd8e5' : '#52e091') : (t.phase === 'move' ? '#a97bff' : '#ff7a45'));
+    ctx.beginPath(); ctx.arc(t.x, t.y, 10, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(7,11,15,.92)'; ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+    if (t.phase === 'work') {
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, t.tt / (t.type === 'style' ? 300 : 380)));
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.stroke();
+    }
+    if (t.phase === 'blocked') { ctx.fillStyle = '#ff4d68'; ctx.font = '9px Consolas'; ctx.fillText('blocked', t.x - 22, t.y + 24); }
+    ctx.fillStyle = '#9aa9b6'; ctx.font = '9px Consolas'; ctx.fillText('t' + t.i, t.x - 4, t.y + 3);
+  }
+
+  for (var p2 = 0; p2 < G.particles.length; p2++) {
+    var pp = G.particles[p2];
+    ctx.globalAlpha = Math.max(0, pp.life / 620);
+    ctx.fillStyle = pp.c; ctx.fillRect(pp.x - 1.5, pp.y - 1.5, 3, 3);
+  }
+  ctx.globalAlpha = 1;
+
+  if (G.flash > 0) { ctx.fillStyle = 'rgba(255,77,104,' + (G.flash * 0.14) + ')'; ctx.fillRect(0, 0, W, H); }
+
+  if (G.frozen && G.mode === 'play') {
+    ctx.fillStyle = 'rgba(3,6,8,.86)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e2e9ef'; ctx.font = '700 38px Consolas';
+    ctx.fillText('CHAPTER ' + C.key, W / 2, H / 2 - 16);
+    ctx.fillStyle = '#ff7a45'; ctx.font = '13px Consolas';
+    ctx.fillText(C.name + ' · ' + G.nodes.length + ' NODES · ' + C.threads + ' THREADS', W / 2, H / 2 + 16);
+    ctx.fillStyle = '#64798a'; ctx.font = '11px Consolas';
+    ctx.fillText('先样式、后布局；父节点摆好，子节点才能摆', W / 2, H / 2 + 40);
+    ctx.textAlign = 'left';
+  }
+  ctx.restore();
+}
+
+/* ---------------- HUD ---------------- */
+var hudTick = 0;
+function syncHud() {
+  var C = CHAPTERS[Math.max(0, G.ch)];
+  hudTick++;
+  if (hudTick % 4 === 0) {
+    el.cNodes.textContent = G.done;
+    el.cCh.innerHTML = 'CH · <b>' + C.key + '</b>';
+    var ready = G.nodes.filter(nodeReady).length;
+    el.cDep.innerHTML = 'READY <b>' + ready + '</b>';
+    el.cDrop.innerHTML = 'STALL <b>' + G.stalls + '/' + C.limit + '</b>';
+    el.cTime.textContent = '00:' + String(Math.max(0, Math.floor(G.t / 1000))).padStart(2, '0');
+    var busy = G.threads.filter(function (t) { return t.phase !== 'idle'; }).length;
+    el.bTree.style.width = (G.nodes.length ? G.done / G.nodes.length * 100 : 0) + '%';
+    el.bReady.style.width = Math.min(100, ready / Math.max(1, G.nodes.length) * 120) + '%';
+    el.bThreads.style.width = (busy / Math.max(1, G.threads.length)) * 100 + '%';
+    var sty = G.nodes.filter(function (n) { return n.styleDone; }).length;
+    el.bStyle.style.width = Math.min(100, sty / Math.max(1, G.nodes.length) * 100) + '%';
+    el.pace.textContent = G.stalls === 0 ? '16.6 MS' : (G.stalls < 6 ? 'SLOW' : 'STALLING');
+    el.pace.style.color = G.stalls === 0 ? '#52e091' : '#ff4d68';
+  }
+  el.log.innerHTML = G.log.slice(-4).map(function (l) { return '<div style="color:' + l.c + '">' + l.t + '</div>'; }).join('');
+  if (DBG) el.dbg.textContent = 'done ' + G.done + '/' + G.nodes.length + ' · ready ' + G.nodes.filter(nodeReady).length + ' · stall ' + G.stalls;
+}
+
+/* ---------------- loop ---------------- */
+var last = performance.now();
+function frame(now) {
+  var dt = Math.min(0.2, (now - last) / 1000); last = now;
+  if (G.mode === 'play') update(dt * 1000); else tickParticles(dt * 1000);
+  draw(now); syncHud();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+setInterval(function () {
+  var now = performance.now(), dt = Math.min(0.2, (now - last) / 1000);
+  if (dt > 0.09) {
+    last = now;
+    if (G.mode === 'play') update(dt * 1000); else tickParticles(dt * 1000);
+    draw(now); syncHud();
+  }
+}, 80);
+
+/* ---------------- input ---------------- */
+function hitTest(ev) {
+  var rect = CV.getBoundingClientRect();
+  var px = (ev.clientX - rect.left) * (W / rect.width);
+  var py = (ev.clientY - rect.top) * (H / rect.height);
+  for (var i = 0; i < G.nodes.length; i++) {
+    var n = G.nodes[i], nw = n.w || NW;
+    if (px >= n.x && px <= n.x + nw && py >= n.y && py <= n.y + NH) return n.id;
+  }
+  return -1;
+}
+CV.addEventListener('pointerdown', function (ev) {
+  audio();
+  var id = hitTest(ev);
+  if (id >= 0) dispatch(id);
+});
+window.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') {
+    if (G.mode === 'play' && !G.frozen) { ovPause.classList.add('on'); G.mode = 'pause'; }
+    else if (G.mode === 'pause') { ovPause.classList.remove('on'); G.mode = 'play'; }
+  }
+});
+
+/* ---------------- panels ---------------- */
+function renderTitleBoard() {
+  var runs = loadRuns(), s = loadSave();
+  var html = '';
+  if (s) { var cn = Math.min(3, Number(s.ch) + 1); html += '<div><span>继续存档 · CH' + cn + '</span><b>' + (s.score || 0) + '</b></div>'; }
+  if (runs.length) {
+    html += '<div style="letter-spacing:.2em;color:#5b6d7b;margin-top:8px">本机前五</div>';
+    runs.forEach(function (r, i) { html += '<div><span>' + (i + 1) + '. ' + rankOf(r.score) + ' · CH' + (r.ch + 1) + '</span><b>' + r.score + '</b></div>'; });
+  } else html += '<div><span>还没有一局记录</span><b>—</b></div>';
+  html += '<div><span>图鉴</span><b>' + Object.keys(G.codex).length + ' / 12</b></div>';
+  document.getElementById('titleBoard').innerHTML = html;
+}
+function renderCodex() {
+  document.getElementById('codexBoard').innerHTML = '<div><span>已解锁</span><b>' + Object.keys(G.codex).length + ' / 12</b></div>';
+  document.getElementById('codexGrid').innerHTML = CODEX_ALL.map(function (c) {
+    return G.codex[c[0]] ? '<div class="on"><b>' + c[1] + '</b><br>' + c[2] + '</div>' : '<div><b>？？</b><br>还没见着</div>';
+  }).join('');
+}
+function renderSet() {
+  document.getElementById('setVol').textContent = Math.round(settings.vol * 100);
+  document.getElementById('setMusic').textContent = settings.music ? '开' : '关';
+  document.getElementById('setMode').textContent = settings.hard ? '硬核' : '正常';
+  document.getElementById('setHint').textContent = settings.hint ? '开' : '关';
+  G.hint = settings.hint;
+}
+
+document.getElementById('btnNew').addEventListener('click', function () { audio(); startChapter(0); });
+document.getElementById('btnCont').addEventListener('click', function () {
+  audio(); var s = loadSave(); startChapter(s && s.ch != null ? Number(s.ch) : 0);
+});
+document.getElementById('btnCodex').addEventListener('click', function () { renderCodex(); ovCodex.classList.add('on'); });
+document.getElementById('btnCodexBack').addEventListener('click', function () { ovCodex.classList.remove('on'); });
+document.getElementById('btnSet').addEventListener('click', function () { renderSet(); ovSet.classList.add('on'); });
+document.getElementById('btnSetBack').addEventListener('click', function () { saveSettings(); ovSet.classList.remove('on'); renderTitleBoard(); });
+document.getElementById('btnVol').addEventListener('click', function () {
+  settings.vol = settings.vol >= 0.95 ? 0.15 : Math.min(1, settings.vol + 0.2);
+  if (master) master.gain.value = settings.vol; renderSet(); tone(440, 0.14, 'sine', 0.06);
+});
+document.getElementById('btnMusic').addEventListener('click', function () {
+  settings.music = !settings.music; renderSet();
+  if (settings.music) { audio(); if (G.mode === 'play' && !G.frozen) musicStart(G.ch); } else musicStop();
+});
+document.getElementById('btnMode').addEventListener('click', function () { settings.hard = !settings.hard; renderSet(); });
+document.getElementById('btnHint').addEventListener('click', function () { settings.hint = !settings.hint; renderSet(); });
+document.getElementById('btnResume').addEventListener('click', function () { ovPause.classList.remove('on'); G.mode = 'play'; });
+document.getElementById('btnQuit').addEventListener('click', function () {
+  ovPause.classList.remove('on'); G.mode = 'title'; musicStop(); ovTitle.classList.add('on'); renderTitleBoard();
+});
+document.getElementById('btnAgain').addEventListener('click', function () {
+  audio();
+  if (G.endClear && G.ch < 2) startChapter(G.ch + 1);
+  else if (G.endClear) startChapter(0);
+  else startChapter(G.ch);
+});
+document.getElementById('btnTitleBack').addEventListener('click', function () {
+  ovEnd.classList.remove('on'); ovTitle.classList.add('on'); G.mode = 'title'; musicStop(); renderTitleBoard();
+});
+
+/* ---------------- boot ---------------- */
+loadSettings(); loadCodex();
+G.hint = settings.hint;
+if (master) master.gain.value = settings.vol;
+G.nodes = buildTree('flow', 2); layoutTree(G.nodes, 2);
+G.threads = [];
+renderTitleBoard();
+G.mode = 'title';
+
+/* ---------------- debug hooks ---------------- */
+window.__errs = [];
+window.onerror = function (m) { try { window.__errs.push(String(m)); } catch (e) {} };
+window.__probe = function () {
+  return {
+    mode: G.mode, ch: G.ch, t: G.t, nodes: G.nodes.length, done: G.done, score: G.score,
+    stalls: G.stalls, ready: G.nodes.filter(nodeReady).length, boardT: G.boardT,
+    frozen: G.frozen, parts: G.particles.length,
+    threads: G.threads.map(function (t) { return [t.phase, t.type]; }),
+    errs: window.__errs.length
+  };
+};
+window.__assignAll = function () {
+  var acted = 0;
+  // 幂等：先派所有"样式没做"，再派所有"父已完成、自己没布局"的
+  for (var i = 0; i < G.nodes.length && acted < 24; i++) {
+    var n = G.nodes[i];
+    if (!n.styleDone) { if (dispatch(n.id)) acted++; }
+  }
+  for (var j = 0; j < G.nodes.length && acted < 24; j++) {
+    var m = G.nodes[j];
+    if (m.styleDone && !m.layoutDone && (!parentOf(m) || parentOf(m).layoutDone)) { if (dispatch(m.id)) acted++; }
+  }
+  return acted;
+};
+window.__skip = function (s) { G.frozen = false; G.boardT = 0; G.t += s * 1000; G.lastDone = G.t; return G.t; };
+window.__jump = function (n) { startChapter(n); G.frozen = false; G.boardT = 0; return G.ch; };
+window.__forceEnd = function (c) { chapterEnd(c !== false); return G.mode; };
+window.__shot = function () { try { return CV.toDataURL('image/jpeg', 0.62); } catch (e) { return 'ERR ' + e.message; } };
+window.__bot = null;
+
+</script>
+</body>
+</html>
