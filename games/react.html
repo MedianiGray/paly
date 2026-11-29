@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>决策循环 · Pro Max</title>
+<meta name="description" content="ReAct 的因果：先观察再动手，信息够了才改，改完就汇报。一步一个观察，四个动作只有一个对。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 80% -8%,rgba(53,224,200,.07),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:680px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.ok{border-color:#24524c;color:var(--accent)}
+  .chip.ok b{color:var(--accent)}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .chip.bad{border-color:#4a2027;color:var(--bad)}
+  .chip.bad b{color:var(--bad)}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+
+  .goalbar{background:#191410;border:1px solid #3a2f1c;border-radius:11px;padding:11px 13px;
+    font-size:14px;line-height:1.65;color:#efd9b0;margin:0 0 12px}
+  .goalbar b{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--accent-2);margin-right:8px}
+
+  .panel{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 16px 17px}
+  .obs-k{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--dim);margin:0 0 9px}
+  .obs{font-size:14.5px;line-height:1.8;color:var(--ink);min-height:78px}
+  .stepbar{height:3px;background:#0e1317;border-radius:999px;overflow:hidden;margin:4px 0 0}
+  .stepbar i{display:block;height:100%;width:100%;background:var(--accent-2);opacity:.85}
+
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:13px 0 0}
+  .opt{appearance:none;text-align:left;font-family:inherit;font-size:13.5px;line-height:1.55;
+    color:var(--ink);background:var(--panel-2);border:1px solid #2b3742;border-radius:11px;
+    padding:12px 13px;cursor:pointer;transition:border-color .12s,background .12s,color .12s}
+  .opt:hover{border-color:#3f5561;background:#19202a}
+  .opt:active{transform:translateY(1px)}
+  .opt.good{border-color:var(--accent);color:var(--accent);background:#0f1c1a}
+  .opt.bad{border-color:var(--bad);color:var(--bad);background:#1b1214}
+  .why{min-height:20px;margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--bad);opacity:0;transition:opacity .18s}
+  .why.show{opacity:1}
+
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.86);
+    backdrop-filter:blur(3px);z-index:3;text-align:center;padding:18px;border-radius:14px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:470px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:19px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.7}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim);margin:0}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+
+  @media (max-width:520px){ .opts{grid-template-columns:1fr} .obs{min-height:96px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>决策循环 <em>· react</em></h1>
+  <p class="goal"><b>目标</b>屏幕上一次只给你一条观察，底下四个动作，只有一个是对的。规则只有三句：<b>信息不够就先去看</b>；<b>看全了才动手</b>；<b>做完了就汇报</b>。答错记一次失误，不改题；每一步都有时限，超时这条任务线整条作废、换一条。六十秒里做完多少条线、答对多少步就是成绩，失误满六次结束。</p>
+
+  <div class="bar">
+    <span class="chip ok">得分<b id="hScore">0</b></span>
+    <span class="chip">做完<b id="hDone">0</b>条线</span>
+    <span class="chip warn">答对<b id="hStep">0</b>步</span>
+    <span class="chip bad">失误<b id="hMiss">0</b></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="goalbar" id="goalBar"><b>目标</b><span id="goalText">还没开始</span></div>
+
+  <div class="panel" id="panel">
+    <p class="obs-k">观察 · 你此刻能看到的全部</p>
+    <p class="obs" id="obsText">按开始，第一条观察才会出现。</p>
+    <div class="stepbar"><i id="stepFill"></i></div>
+    <div class="opts" id="opts"></div>
+    <p class="why" id="why"></p>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">REACT · IDLE</p>
+        <h2 class="ov-h" id="ovH">观察 → 动作 → 观察</h2>
+        <p class="ov-p" id="ovP">每条任务线给一个目标，然后一步一步往下走。每一步只有一个动作是对的：还没看到的东西，先去查；该看到的都看到了，才动手改；改完看到结果，就汇报。答错只记失误、不换题；超时换线。六十秒。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 得分</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>机制</b>：ReAct 这类循环的因果是<b>信息与动作的先后</b>——观察决定你此刻能不能动手。三次真实循环都是这三步：读到了什么、于是做了什么、做完看到了什么。这一关把这三步压成一道选择题：屏幕上只给你当前观察，四个动作里只有一个符合"信息够不够"。</p>
+    <p><b>为什么这么玩</b>：第一版我做成"给出完整信息，让你选最优解"——那不叫决策，叫常识问答，谁记得多谁赢。第二版把观察藏起来只给目标，玩家纯猜，更糟。第三版才定成"观察写在屏幕上、答案由信息是否足够决定"，你答对是因为你读懂了观察，不是因为你知道答案。</p>
+    <p><b>搬到别的题目</b>：凡是"先查再动"的流程都能照抄：排障（先看日志再改配置）、医疗问诊（先问病史再开检查）、审计（先取证再定性）、代码评审（先读 diff 再提意见）、客服（先查订单再承诺）。<b>要点是：把"该看什么"写进题面，让唯一的正确动作由观察推出来，而不是由常识背出来。</b></p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DURATION = 60000;
+  var MAX_MISS = 6;
+  var WINDOW = 6200;
+
+  var BEST_KEY = 'paly.react.best';
+  var RUNS_KEY = 'paly.react.runs';
+  var SOUND_KEY = 'paly.react.sound';
+
+  /* ---------- 六条任务线 ---------- */
+  var LINES = [
+    {
+      goal: '找出 config.ini 里被注释掉的数据库密码',
+      steps: [
+        { obs: 'config.ini 共 214 行。你只读过前 40 行，里面没有出现 password。',
+          opts: [
+            { t: '在 config.ini 里搜 password', ok: 1 },
+            { t: '把 214 行全文打印出来', why: '全文打印是浪费：先按关键词定位，比通读快一个量级。' },
+            { t: '汇报「这个文件里没有密码」', why: '你只读了 40 行就说没有，这是个假结论。' },
+            { t: '猜一个常见密码直接填进去', why: '猜的值没法验证，等于把问题往后推。' }
+          ] },
+        { obs: 'grep 命中 3 行：第 12 行是注释说明，第 88 行是「;db_pass = ***」，第 90 行是示例配置。',
+          opts: [
+            { t: '打开第 88 行读完整内容', ok: 1 },
+            { t: '打开第 12 行的注释说明', why: '那是说明文字，不是值本身。' },
+            { t: '汇报「密码就是 ***」', why: '*** 是遮蔽符，不是密码；你看的是屏幕上的占位。' },
+            { t: '打开第 90 行的示例配置', why: '示例里的值不是这台机器的配置。' }
+          ] },
+        { obs: '第 88 行完整内容：;db_pass = Nd9x7k # 旧库，已停用。',
+          opts: [
+            { t: '汇报「被注释的密码是 Nd9x7k」', ok: 1 },
+            { t: '汇报「旧库已停用」', why: '目标是找密码，不是找注记；你答的是另一件事。' },
+            { t: '删掉注释符，启用这个旧密码', why: '目标只是找出，不是改配置；这一步会真的改坏东西。' },
+            { t: '继续翻别的 password 行', why: '第 88 行已经给出答案，再翻是空转。' }
+          ] }
+      ]
+    },
+    {
+      goal: '服务在 8080 上起不来，找到是谁占着端口',
+      steps: [
+        { obs: 'start.sh 退出码 1。日志最后一行：bind: address already in use。',
+          opts: [
+            { t: '查谁在占用 8080', ok: 1 },
+            { t: '重装一遍依赖', why: '日志说的是端口被占，不是依赖缺失。' },
+            { t: '把服务改到 8081 上跑', why: '能跑起来，但占用者还占着 8080；目标没达成。' },
+            { t: '汇报「服务已经启动」', why: '退出码是 1，它根本没起来。' }
+          ] },
+        { obs: 'ss -lntp 显示 :8080 被 pid 4412（进程名 node）占用。',
+          opts: [
+            { t: '汇报「占用者是 pid 4412（node）」', ok: 1 },
+            { t: '直接 kill 掉 4412', why: '目标是找出占用者，不是杀它；不知道它是什么就先杀，风险在你看不见的地方。' },
+            { t: '再跑一次 ss 确认', why: '同一秒的同一份输出，确认不了新东西。' },
+            { t: '把服务改到 8081', why: '绕过去了，但问题还在 8080 上。' }
+          ] }
+      ]
+    },
+    {
+      goal: '让 3 个失败的测试变绿，且不掩盖问题',
+      steps: [
+        { obs: 'pytest：5 passed，3 failed。三条失败都在 test_auth.py。',
+          opts: [
+            { t: '打开这 3 条的报错详情', ok: 1 },
+            { t: '把整个测试套件重跑一遍', why: '同样的代码同样的环境，重跑只会得到同样的红。' },
+            { t: '在测试里加 try/except 跳过失败', why: '那叫掩盖，不叫修好。' },
+            { t: '汇报「测试已经修好」', why: '一行都没改，红还是红。' }
+          ] },
+        { obs: '三条都是 KeyError: \'user_id\'。源码里这个字段还叫 \'uid\'。',
+          opts: [
+            { t: '把源码里的 uid 改成 user_id', ok: 1 },
+            { t: '在测试里包一层 try/except', why: '异常被吃掉，字段名错还在。' },
+            { t: '删掉这 3 个测试', why: '把尺子扔掉，不会让人变高。' },
+            { t: '汇报「是测试写得不对」', why: '字段名不一致是源码的问题，不是测试的。' }
+          ] },
+        { obs: '改完重跑：8 passed，0 failed。',
+          opts: [
+            { t: '汇报「三条已修好，根因是旧字段名」', ok: 1 },
+            { t: '再重跑一次确认', why: '刚跑完就是证据；重复验证换不来新信息。' },
+            { t: '顺手把别处的旧字段名一起改', why: '没有失败证据支撑的批量改动，会把范围失控。' },
+            { t: '汇报「测试框架不稳定」', why: '结果已经全绿，没有不稳定可言。' }
+          ] }
+      ]
+    },
+    {
+      goal: '确认磁盘满的具体目录',
+      steps: [
+        { obs: 'df 显示 / 已用 100%。你不知道是哪个目录占的。',
+          opts: [
+            { t: '从 / 往下逐层 du 查', ok: 1 },
+            { t: '先删掉 /var/log 下所有文件', why: '还没定位就删，删的可能不是元凶，而且不可逆。' },
+            { t: '先扩容磁盘', why: '没定位就扩容，钱花了问题还在长。' },
+            { t: '汇报「磁盘满了」', why: '这句话你已经知道了，目标是具体目录。' }
+          ] },
+        { obs: '/var/log 占 61G，其中 app.log 一个文件 58G。',
+          opts: [
+            { t: '汇报「/var/log/app.log 占 58G」', ok: 1 },
+            { t: '直接把 app.log 删掉', why: '目标是确认，不是清理；删之前该先看一眼它在写什么。' },
+            { t: '改去清 /tmp', why: '/tmp 不在这 61G 里，白忙。' },
+            { t: '重启一遍服务', why: '重启不释放被占的空间。' }
+          ] }
+      ]
+    },
+    {
+      goal: '找出 CI 只在 main 分支失败的原因',
+      steps: [
+        { obs: '本地全绿；PR 分支也绿；只有 main 红。',
+          opts: [
+            { t: '对比 main 与 PR 的 CI 配置差异', ok: 1 },
+            { t: '重新跑一遍 main 的 CI', why: '同一份配置重跑，只会再红一次。' },
+            { t: '把 main 的代码改成和 PR 一样', why: '把差异抹掉，等于放弃找原因。' },
+            { t: '汇报「CI 不稳定」', why: '只在一条分支上稳定地红，不叫不稳定。' }
+          ] },
+        { obs: '差异只有一处：main 用 JDK 8，PR 用 JDK 17。代码里用了 record（需要 17）。',
+          opts: [
+            { t: '汇报「main 的 JDK 版本太低」', ok: 1 },
+            { t: '把 record 改回普通类', why: '为了迁就旧环境降级代码，是把根因藏起来。' },
+            { t: '在 CI 里跳过编译阶段', why: '跳过失败的那一步，等于不测。' },
+            { t: '汇报「还需要更多日志」', why: '差异已经找到了，日志不是缺的东西。' }
+          ] }
+      ]
+    },
+    {
+      goal: '让网页首图不再发糊',
+      steps: [
+        { obs: '首图容器 1600×900；CSS 里没有缩放；你还不知道原图多大。',
+          opts: [
+            { t: '查 hero.jpg 的实际像素尺寸', ok: 1 },
+            { t: '加 filter: blur 让糊变得均匀', why: '把糊做成风格，问题还在。' },
+            { t: '随手换一张图', why: '没量过原图就换，可能换完还是糊。' },
+            { t: '汇报「原图质量不行」', why: '你还没看到原图，这是猜。' }
+          ] },
+        { obs: 'hero.jpg 实际 800×450，被容器放大到 1600×900。',
+          opts: [
+            { t: '换一张 1600×900（或 2x）的图', ok: 1 },
+            { t: '加 image-rendering: pixelated', why: '那是让放大变清晰格子，不是变清楚。' },
+            { t: '再压一次 webp 减小体积', why: '体积更小、像素更少，只会更糊。' },
+            { t: '汇报「代码写错了」', why: '代码没错，是素材分辨率不够。' }
+          ] }
+      ]
+    },
+    {
+      goal: '接口 /order 返回 500，找出根因',
+      steps: [
+        { obs: '接口返回 500。日志只有一行：unhandled exception。',
+          opts: [
+            { t: '打开异常堆栈看完整栈帧', ok: 1 },
+            { t: '给客户端加重试', why: '同样的请求再打一次，还是同样的异常。' },
+            { t: '把返回码改成 200', why: '把错改成对，是掩盖。' },
+            { t: '汇报「后端挂了」', why: '这句话没有指向任何一处代码。' }
+          ] },
+        { obs: '栈帧指向 order_service.go:142。那一行是 nil 解引用，order.Coupon 是空的。',
+          opts: [
+            { t: '汇报「order.Coupon 是 nil，在第 142 行解引用」', ok: 1 },
+            { t: '加 if 判空直接返回 200', why: '请求确实没被服务好，返回 200 是骗客户端。' },
+            { t: '再打一次同样的请求', why: '同样的数据同样的路径，结果不会变。' },
+            { t: '汇报「重启服务应该能好」', why: '重启消不掉一个必然为空的字段。' }
+          ] }
+      ]
+    },
+    {
+      goal: '写入后立刻读，却读到旧值，找出原因',
+      steps: [
+        { obs: '写库成功后立刻读，读到的是旧值。缓存 TTL 是 60 秒。',
+          opts: [
+            { t: '看写路径有没有动过缓存', ok: 1 },
+            { t: '把 TTL 改成 1 秒', why: '让旧值过期更快，是缩小窗口，不是消除窗口。' },
+            { t: '把整个缓存清空', why: '清空能好一次，下一次写还在。' },
+            { t: '汇报「偶发问题，先观察」', why: '每次写后读都能复现，不叫偶发。' }
+          ] },
+        { obs: '写路径只更新了数据库，从未删除对应的 cache key。',
+          opts: [
+            { t: '汇报「写后没删缓存，所以读回旧值」', ok: 1 },
+            { t: '把 TTL 调到 1 秒', why: '窗口小了，但写后读仍然是旧值。' },
+            { t: '给读加一次重试', why: '重试读的还是同一个没删的 key。' },
+            { t: '汇报「缓存中间件不可靠」', why: '中间件按 key 返回，它没错；错在没人删。' }
+          ] }
+      ]
+    }
+  ];
+
+  var goalText = document.getElementById('goalText');
+  var obsText = document.getElementById('obsText');
+  var optsEl = document.getElementById('opts');
+  var whyEl = document.getElementById('why');
+  var stepFill = document.getElementById('stepFill');
+  var timeFill = document.getElementById('timeFill');
+  var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
+      ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
+  var hScore = document.getElementById('hScore'), hDone = document.getElementById('hDone'),
+      hStep = document.getElementById('hStep'), hMiss = document.getElementById('hMiss');
+  var runsEl = document.getElementById('runs'), soundBtn = document.getElementById('soundBtn');
+
+  var state = 'idle';
+  var score = 0, done = 0, steps = 0, miss = 0;
+  var queue = [], line = null, si = 0;
+  var cur = [], okIdx = -1;
+  var lock = false;
+  var t0 = 0, tq = 0, raf = 0, best = 0;
+
+  /* ---------- 音效 ---------- */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfxHit() { tone(760, 0.07, 'triangle', 0.055, 0, 980); }
+  function sfxLine() { tone(900, 0.09, 'triangle', 0.06, 0, 1180); tone(1240, 0.11, 'sine', 0.05, 0.09); }
+  function sfxFail() { tone(210, 0.16, 'sawtooth', 0.08, 0, 120); }
+  function sfxStart() { tone(520, 0.09, 'triangle', 0.05); tone(800, 0.1, 'triangle', 0.05, 0.09); }
+  function sfxOver2(good) {
+    if (good) { tone(900, 0.13, 'sine', 0.08); tone(1200, 0.16, 'sine', 0.07, 0.11); tone(1520, 0.2, 'sine', 0.06, 0.24); }
+    else { tone(270, 0.3, 'sawtooth', 0.08); tone(160, 0.34, 'square', 0.05, 0.1); }
+  }
+
+  /* ---------- 统一反馈 ---------- */
+  var __fxHost = null;
+  function fxLayer() {
+    if (!__fxHost) {
+      __fxHost = document.createElement('div');
+      __fxHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden';
+      document.body.appendChild(__fxHost);
+      var st = document.createElement('style');
+      st.textContent = '@keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}.fxShake{animation:fxShake .42s ease-in-out}';
+      document.head.appendChild(st);
+    }
+    return __fxHost;
+  }
+  function spawnparts(x, y, color, count) {
+    var host = fxLayer(), n = count || 10;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i');
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
+      var dist = 22 + Math.random() * 44;
+      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s linear';
+      host.appendChild(p);
+      (function (el, dx, dy) {
+        requestAnimationFrame(function () {
+          el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
+          el.style.opacity = '0';
+        });
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
+      })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
+    }
+  }
+  function shakeScreen() {
+    document.body.classList.remove('fxShake');
+    void document.body.offsetWidth;
+    document.body.classList.add('fxShake');
+    setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
+  }
+  function countdown(then) {
+    var cd = document.createElement('div');
+    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
+    document.body.appendChild(cd);
+    var n = 3;
+    cd.textContent = '3';
+    tone(620, 0.09, 'triangle', 0.05);
+    var iv = setInterval(function () {
+      n -= 1;
+      if (n > 0) {
+        cd.textContent = String(n);
+        tone(620, 0.09, 'triangle', 0.05);
+      } else {
+        clearInterval(iv);
+        cd.textContent = 'GO';
+        tone(920, 0.14, 'triangle', 0.06);
+        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
+      }
+    }, 480);
+  }
+
+  /* ---------- 存档 ---------- */
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
+      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.d - a.d; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 分</span>' +
+        '<span>做完 ' + (r.k || 0) + ' 条 · 对 ' + (r.s || 0) + ' 步 · 失 ' + (r.m || 0) + '</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+  function rankOf(n) {
+    if (n >= 250) return 'GODLIKE';
+    if (n >= 195) return 'INVINCIBLE';
+    if (n >= 150) return 'STRONG';
+    if (n >= 100) return 'SOLID';
+    return 'WARMUP';
+  }
+
+  /* ---------- 抽线 ---------- */
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var r = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[r]; a[r] = t;
+    }
+    return a;
+  }
+  function nextLine() {
+    if (!queue.length) {
+      queue = [];
+      for (var i = 0; i < LINES.length; i++) queue.push(i);
+      shuffle(queue);
+    }
+    line = LINES[queue.shift()];
+    si = 0;
+    renderQ();
+  }
+
+  function renderQ() {
+    var st = line.steps[si];
+    goalText.textContent = line.goal;
+    obsText.textContent = st.obs;
+    var pack = st.opts.map(function (o) { return { t: o.t, ok: o.ok ? 1 : 0, why: o.why || '' }; });
+    shuffle(pack);
+    cur = pack;
+    okIdx = -1;
+    for (var i = 0; i < pack.length; i++) if (pack[i].ok) { okIdx = i; break; }
+    var h = '';
+    for (var j = 0; j < pack.length; j++) {
+      h += '<button class="opt" data-opt="' + j + '" type="button">' + pack[j].t + '</button>';
+    }
+    optsEl.innerHTML = h;
+    whyEl.textContent = '';
+    whyEl.classList.remove('show');
+    tq = performance.now();
+    stepFill.style.width = '100%';
+  }
+
+  /* ---------- 判定 ---------- */
+  function hitOpt(btn) {
+    lock = true;
+    score += 2; steps += 1;
+    hScore.textContent = String(score); hStep.textContent = String(steps);
+    btn.classList.add('good');
+    sfxHit();
+    var r = btn.getBoundingClientRect();
+    spawnparts(r.left + r.width / 2, r.top + r.height / 2, '#35e0c8', 10);
+    var last = si >= line.steps.length - 1;
+    setTimeout(function () {
+      if (state !== 'running') return;
+      if (last) {
+        done += 1; score += 5;
+        hDone.textContent = String(done); hScore.textContent = String(score);
+        sfxLine();
+        spawnparts(window.innerWidth / 2, window.innerHeight / 2, '#ffb347', 16);
+        setTimeout(function () { lock = false; if (state === 'running') nextLine(); }, 320);
+      } else {
+        si += 1; lock = false;
+        if (state === 'running') renderQ();
+      }
+    }, 230);
+  }
+
+  function badOpt(btn, o) {
+    miss += 1;
+    hMiss.textContent = String(miss);
+    btn.classList.add('bad');
+    sfxFail();
+    shakeScreen();
+    var r = btn.getBoundingClientRect();
+    spawnparts(r.left + r.width / 2, r.top + r.height / 2, '#ff5f6d', 12);
+    whyEl.textContent = '为什么不对：' + (o.why || '这一步和观察对不上。');
+    whyEl.classList.add('show');
+    setTimeout(function () {
+      btn.classList.remove('bad');
+      whyEl.classList.remove('show');
+      if (state !== 'running') return;
+      if (miss >= MAX_MISS) { endGame(false); return; }
+      // 同一题继续，时限重开
+      tq = performance.now();
+      stepFill.style.width = '100%';
+    }, 1100);
+  }
+
+  function timeUp() {
+    if (lock) return;
+    lock = true;
+    miss += 1;
+    hMiss.textContent = String(miss);
+    sfxFail();
+    shakeScreen();
+    whyEl.textContent = '超时：这条任务线作废，换一条。';
+    whyEl.classList.add('show');
+    setTimeout(function () {
+      if (state !== 'running') return;
+      whyEl.classList.remove('show');
+      lock = false;
+      if (miss >= MAX_MISS) { endGame(false); return; }
+      nextLine();
+    }, 560);
+  }
+
+  optsEl.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.opt') : null;
+    if (!b || state !== 'running' || lock) return;
+    var i = parseInt(b.getAttribute('data-opt'), 10);
+    if (i === okIdx) hitOpt(b); else badOpt(b, cur[i] || {});
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (state !== 'running' || lock) return;
+    var k = e.key;
+    if (k >= '1' && k <= '4') {
+      var b = optsEl.querySelector('.opt[data-opt="' + (parseInt(k, 10) - 1) + '"]');
+      if (b) b.click();
+    }
+    if (k === 'r' || k === 'R') { if (state === 'over') countdown(startGame); }
+  });
+
+  /* ---------- 循环 ---------- */
+  function loop(ts) {
+    if (state !== 'running') return;
+    var el = ts - t0;
+    var p = Math.min(1, el / DURATION);
+    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
+    if (el >= DURATION) { endGame(true); return; }
+    var left = 1 - (ts - tq) / WINDOW;
+    stepFill.style.width = Math.max(0, left * 100).toFixed(2) + '%';
+    if (left <= 0) { timeUp(); }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    state = 'running';
+    score = 0; done = 0; steps = 0; miss = 0; lock = false;
+    hScore.textContent = '0'; hDone.textContent = '0'; hStep.textContent = '0'; hMiss.textContent = '0';
+    overlay.classList.add('hide');
+    ovRank.textContent = ''; ovNums.textContent = '';
+    queue = [];
+    nextLine();
+    t0 = performance.now();
+    sfxStart();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function endGame(timeUpFlag) {
+    if (state !== 'running') return;
+    state = 'over';
+    lock = true;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    var rank = rankOf(score);
+    var isBest = saveBest();
+    var run = { d: score, k: done, s: steps, m: miss, id: 'r' + Date.now() };
+    var list = pushRun(run);
+    renderRuns(list, run.id);
+    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
+    ovNums.textContent = '得分 ' + score + ' 分 · 做完 ' + done + ' 条线 · 答对 ' + steps + ' 步 · 失误 ' + miss;
+    ovK.textContent = timeUpFlag ? 'REACT · 60 秒到' : 'REACT · 失误满六次';
+    ovH.textContent = timeUpFlag ? '时间到' : '失误太多，循环断了';
+    ovP.textContent = '评级看总分：250 分是分界线。每答对一步 +2，做完一条线再加 +5。';
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hide');
+    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  }
+
+  startBtn.addEventListener('click', function () { countdown(startGame); });
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn; renderSound();
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) tone(700, 0.1, 'triangle', 0.06);
+  });
+
+  loadBest(); renderSound(); renderRuns(readRuns());
+  goalText.textContent = '还没开始';
+  obsText.textContent = '按开始，第一条观察才会出现。';
+
+  if (/[?&]dbg=1/.test(location.search)) {
+    window.__probe = function () {
+      return {
+        state: state, goal: line ? line.goal : '', obs: line ? line.steps[si].obs : '',
+        step: si, steps: line ? line.steps.length : 0,
+        okIndex: okIdx, choices: cur.map(function (c) { return c.t; }),
+        score: score, done: done, hits: steps, miss: miss,
+        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+      };
+    };
+    window.__answer = function () {
+      if (state !== 'running') return 'x';
+      var b = optsEl.querySelector('.opt[data-opt="' + okIdx + '"]');
+      if (!b) return 'none';
+      b.click();
+      return 'ok';
+    };
+  }
+})();
+</script>
+</body>
+</html>
