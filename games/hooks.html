@@ -15,7 +15,7 @@
   .chip { border:1px solid #1f2a34; background:#0b1017; padding:4px 7px; font-size:11px; color:#8b9dab; letter-spacing:.06em; white-space:nowrap; }
   .chip b { color:#f06a3a; font-weight:600; }
   .big { position:absolute; left:20px; top:62px; font-size:20px; line-height:1; color:#f06a3a; font-weight:700; pointer-events:none; }
-  .biglabel { position:absolute; left:22px; top:84px; font-size:9px; color:#5b6f7d; letter-spacing:.2em; pointer-events:none; }
+  .biglabel { position:absolute; right:20px; top:64px; font-size:9px; color:#5b6f7d; letter-spacing:.2em; text-align:right; pointer-events:none; }
   .bars { position:absolute; left:18px; right:18px; bottom:92px; display:flex; gap:12px; }
   .bar { flex:1; }
   .bar .t { font-size:9.5px; color:#5b6f7d; letter-spacing:.12em; margin-bottom:5px; }
@@ -1262,7 +1262,7 @@ function syncHud(){
   el.bLost.style.background=G.blind>0?'#ff5a4a':'#78c07a';
   el.bAcc.style.width=Math.min(100,clean)+'%';
   el.bCh.style.width=Math.min(100,(G.t/1000)/C.dur*100)+'%';
-  el.log.innerHTML=G.log.slice(-4).map(function(l){ return '<div style="color:'+l.c+'">'+l.t+'</div>'; }).join('');
+  el.log.innerHTML=G.log.slice(-3).map(function(l){ return '<div style="color:'+l.c+'">'+l.t+'</div>'; }).join('');
 }
 
 /* ---------------- loop ---------------- */
