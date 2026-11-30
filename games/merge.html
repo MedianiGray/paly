@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三方合并 MERGE · Pro Max</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23080c0f'/><circle cx='9' cy='9' r='3' fill='%2358a6ff'/><circle cx='23' cy='9' r='3' fill='%23e8833a'/><circle cx='16' cy='23' r='3' fill='%236a9955'/><path d='M9 12v4h14v-4M16 16v4' stroke='%23566b7a' fill='none'/></svg>">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#06090b; color:#dbe4ea; font:13px/1.5 Consolas,"Courier New",monospace;
+         display:flex; align-items:center; justify-content:center; min-height:100vh; }
+  #stage { position:relative; width:1000px; height:640px; max-width:100vw; }
+  #cv { display:block; width:100%; height:100%; background:#070b0e; border:1px solid #151f26; }
+  .hud { position:absolute; top:0; left:0; right:0; height:58px; display:flex; align-items:center; gap:9px; padding:0 14px; pointer-events:none; }
+  .chip { border:1px solid #1f2b33; background:#0b1116; padding:4px 8px; font-size:11px; color:#8b9dab; letter-spacing:.07em; white-space:nowrap; }
+  .chip b { color:#58a6ff; font-weight:600; }
+  .big { position:absolute; left:20px; top:56px; font-size:30px; line-height:1; color:#58a6ff; font-weight:700; pointer-events:none; }
+  .biglabel { position:absolute; left:22px; top:92px; font-size:9.5px; color:#5b6f7d; letter-spacing:.2em; pointer-events:none; }
+  .bars { position:absolute; left:18px; right:18px; bottom:92px; display:flex; gap:12px; }
+  .bar { flex:1; }
+  .bar .t { font-size:9.5px; color:#5b6f7d; letter-spacing:.12em; margin-bottom:5px; }
+  .bar .tr { height:5px; background:#111a20; border:1px solid #1a262e; }
+  .bar .fi { height:100%; width:0; background:#58a6ff; }
+  #log { position:absolute; left:20px; right:20px; bottom:10px; height:58px; font-size:10.5px; line-height:1.6; color:#6d8290; overflow:hidden; }
+  .ov { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(3,6,8,.94); }
+  .ov.on { display:flex; }
+  .panel { width:670px; max-height:600px; overflow:auto; border:1px solid #212d35; background:#0a1014; padding:32px 38px; }
+  h1 { font-size:36px; letter-spacing:.02em; font-weight:700; color:#e8eff5; margin-bottom:6px; }
+  h1 span { color:#e8833a; }
+  .sub { font-size:11px; letter-spacing:.26em; color:#5b6f7d; margin-bottom:20px; }
+  .desc { font-size:12.5px; color:#9bb0bd; line-height:1.9; margin-bottom:18px; }
+  .desc em { color:#e8833a; font-style:normal; }
+  .keys2 { font-size:11px; color:#7d92a2; margin-bottom:18px; line-height:1.9; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; }
+  button { font-family:inherit; font-size:12px; padding:10px 18px; border:1px solid #283a44; background:#0d151b; color:#c9d6e0; cursor:pointer; letter-spacing:.06em; }
+  button:hover { border-color:#e8833a; color:#e8833a; }
+  button.pri { background:#2a1a08; border-color:#e8833a; color:#e8833a; }
+  .board { margin-top:18px; font-size:11.5px; color:#7d92a2; }
+  .board div { display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed #16212a; }
+  .board b { color:#c9d6e0; }
+  #codexGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; font-size:10.5px; color:#4d5f6d; }
+  #codexGrid div { border:1px solid #1a262e; padding:8px; min-height:54px; }
+  #codexGrid div.on { border-color:#e8833a; color:#d6e2ea; }
+  #codexGrid b { color:#e8833a; font-size:11px; }
+  #codexBoard, #titleBoard, #endStats, #endBoard { margin-top:14px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1000" height="640"></canvas>
+
+  <div class="hud">
+    <div class="chip" id="hCh">CH · <b>Ⅰ</b></div>
+    <div class="chip" id="hQ">HUNK <b>0 / 0</b></div>
+    <div class="chip" id="hStreak">STREAK <b>0</b></div>
+    <div class="chip" id="hLost">LOST <b>0</b></div>
+    <div class="chip" id="hForce">FORCE <b>0 / 3</b></div>
+    <div class="chip" id="hTime">00:00</div>
+    <div class="chip" id="pace">IDLE</div>
+  </div>
+
+  <div class="big" id="bigN">0</div>
+  <div class="biglabel" id="bigL">STREAK</div>
+
+  <div class="bars">
+    <div class="bar"><div class="t">STREAK</div><div class="tr"><div class="fi" id="bStreak"></div></div></div>
+    <div class="bar"><div class="t">LOST LINES</div><div class="tr"><div class="fi" id="bLost"></div></div></div>
+    <div class="bar"><div class="t">CLEAN</div><div class="tr"><div class="fi" id="bAcc"></div></div></div>
+    <div class="bar"><div class="t">CHAPTER</div><div class="tr"><div class="fi" id="bCh"></div></div></div>
+  </div>
+
+  <div id="log"></div>
+
+  <div class="ov on" id="ovTitle">
+    <div class="panel">
+      <h1>三方合并 <span>MERGE</span></h1>
+      <div class="sub">PRO MAX · GITLAB · RUBY · THREE-WAY</div>
+      <div class="desc">
+        GitLab 上最难的活不是写代码，是<em>合</em>：你的一条分支、同事的一条分支、加上共同祖先，三份文件摆在眼前，每一块改动你都得判"这块能不能过、过的时候谁让"。
+        <br>
+        只有你动过的那块，机器自己就合了；两边动成一样的，也自己就合了。麻烦的是<em>两边都动了</em>——动在不同的地方还叠得起来，动在同一行就只能<em>标记冲突、交回作者</em>，谁替你决定谁就丢代码。
+        <br>
+        这是一场谈判。你每按一次"留我的"，就是在替对方删东西；而它不会当场喊疼，只会在结算时显示你<em>吃了多少行</em>。
+      </div>
+      <div class="keys2">读三方 → 选处置：AUTO（让机器过）／MINE（只留我方）／THEIRS（只留对方）／MERGE·O↑T 与 MERGE·T↑O（两边都留，顺序不同）／MARK（标记冲突，交回人）&nbsp;·&nbsp; 每题有倒计时，超时按 MINE 处理&nbsp;·&nbsp; Esc 暂停</div>
+      <div class="btns">
+        <button class="pri" id="btnNew">开一条分支</button>
+        <button id="btnCont">继续上一次</button>
+        <button id="btnCodex">图鉴</button>
+        <button id="btnSet">设置</button>
+      </div>
+      <div class="board" id="titleBoard"></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovCodex">
+    <div class="panel">
+      <h1 style="font-size:26px">图鉴 <span>CODEX</span></h1>
+      <div class="sub">踩到才亮 · 12 格</div>
+      <div class="board" id="codexBoard"></div>
+      <div id="codexGrid"></div>
+      <div class="btns" style="margin-top:22px"><button id="btnCodexBack">退回</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovSet">
+    <div class="panel">
+      <h1 style="font-size:26px">设置 <span>SETTINGS</span></h1>
+      <div class="sub">改完立刻生效</div>
+      <div class="btns">
+        <button id="btnVol">音量 <b id="setVol">70</b></button>
+        <button id="btnMusic">配乐 <b id="setMusic">开</b></button>
+        <button id="btnMode">难度 <b id="setMode">正常</b></button>
+        <button id="btnTag">改动标记 <b id="setTag">开</b></button>
+      </div>
+      <div class="desc" style="margin-top:20px">难度切到硬核：每题窗口缩短三成，丢一行的代价 ×1.6。改动标记关掉，两侧就不再画橙条，只能靠自己比对三份文本。</div>
+      <div class="btns"><button id="btnSetBack">退回</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovPause">
+    <div class="panel">
+      <h1 style="font-size:26px">分支挂起 <span>PAUSED</span></h1>
+      <div class="sub">倒计时真的停了</div>
+      <div class="btns" style="margin-top:20px">
+        <button class="pri" id="btnResume">继续</button>
+        <button id="btnQuit">回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovEnd">
+    <div class="panel">
+      <h1 style="font-size:26px" id="endTitle">章节结算</h1>
+      <div class="sub" id="endSub">RESULT</div>
+      <div class="board" id="endStats"></div>
+      <div class="board" id="endBoard"></div>
+      <div class="btns" style="margin-top:22px">
+        <button class="pri" id="btnAgain">再来</button>
+        <button id="btnTitleBack">回标题</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var CV = document.getElementById('cv');
+var ctx = CV.getContext('2d');
+var W = 1000, H = 640;
+var DBG = /dbg=1/.test(location.search);
+
+/* ---------------- chapters ---------------- */
+var CHAPTERS = [
+  { key:'Ⅰ', name:'单点改动 OWN-BRANCH',  dur:80,  gap:9000, target:8,  maxForce:3, bpm:70 },
+  { key:'Ⅱ', name:'双方争夺 RACE',        dur:92,  gap:6500, target:12, maxForce:3, bpm:90 },
+  { key:'Ⅲ', name:'互斥改动 HARD CLASH', dur:104, gap:5000, target:16, maxForce:3, bpm:110 }
+];
+
+var RANKS = [[2000,'GODLIKE'],[1300,'INVINCIBLE'],[800,'SUPREME'],[430,'SERVICEABLE'],[0,'CONFLICTED']];
+
+var SAVE_KEY='paly.merge.save', CODEX_KEY='paly.merge.codex',
+    RUNS_KEY='paly.merge.runs', SET_KEY='paly.merge.set';
+
+var CODEX_ALL = [
+  ['auto',  '机器自己过',   '只有一边动了'],
+  ['same',  '两边改一样',   '干净合并'],
+  ['both',  '两边都留',     '两处不重叠，全保住'],
+  ['order', '顺序反了',     '行都在，语义错了'],
+  ['mark',  '交回作者',     '互斥改动，标记冲突'],
+  ['yoink', '吃了对方的',   '强行留我的，对方没了'],
+  ['self',  '丢了自己的',   '让太多，自己的活没了'],
+  ['silent','沉默覆盖',     '超时按 MINE 结账'],
+  ['force', '强行覆盖三次', '分支被清洗'],
+  ['hell',  '一直在扔给人', '什么都不敢定'],
+  ['clean', '零丢失通关'],
+  ['deep',  '第三章']
+];
+
+var COL = { key:'#b9a2ea', idn:'#dbe6ee', pun:'#8799a8', com:'#7fa06a', str:'#d3ba72', num:'#9fc4e8', sym:'#e8833a' };
+var KW = ['def','end','if','unless','else','elsif','do','class','module','require','attr_reader','attr_accessor',
+          'nil','true','false','self','then','while','until','case','when','return','yield','begin','rescue','ensure',
+          'raise','new','lambda','proc','and','or','not','module_function','private','public','protected','include','extend'];
+
+/* ---------------- template pool ----------------------------- */
+/* ans: autoO 只我方改 / autoT 只对方改 / same 两边一样 / mergeOT 两边都留我方在前
+        / mergeTO 两边都留对方在前 / mark 互斥，必须标记 */
+var TPL = [
+  { ans:'autoO', hint:'对方这段一个字没动。',
+    base:[ "def slug(s)",
+           "  s.downcase.tr(' ', '-')",
+           "end" ],
+    ours:[ "def slug(s)",
+           "  s.downcase.tr(' ', '-').gsub(/[^a-z0-9-]/i, '')",
+           "end" ],
+    theirs:[ "def slug(s)",
+           "  s.downcase.tr(' ', '-')",
+           "end" ], oh:[2], th:[] },
+
+  { ans:'autoO', hint:'对方这段一个字没动。',
+    base:[ "def fetch!(key)",
+           "  cache[key]",
+           "end" ],
+    ours:[ "def fetch!(key)",
+           "  raise KeyError, key unless key",
+           "  cache[key]",
+           "end" ],
+    theirs:[ "def fetch!(key)",
+           "  cache[key]",
+           "end" ], oh:[2], th:[] },
+
+  { ans:'autoT', hint:'我方这段一个字没动。',
+    base:[ "MAX_RETRY = 3" ],
+    ours:[ "MAX_RETRY = 3" ],
+    theirs:[ "MAX_RETRY = 5" ], oh:[], th:[1] },
+
+  { ans:'autoT', hint:'我方这段一个字没动。',
+    base:[ "def purge(ids)",
+           "  ids.each { |i| store.delete(i) }",
+           "end" ],
+    ours:[ "def purge(ids)",
+           "  ids.each { |i| store.delete(i) }",
+           "end" ],
+    theirs:[ "def purge(ids)",
+           "  return if ids.empty?",
+           "  ids.each { |i| store.delete(i) }",
+           "end" ], oh:[], th:[2] },
+
+  { ans:'same', hint:'两边都加了同一行，谁也没改别的。',
+    base:[ "require 'json'",
+           "",
+           "def dump(o)",
+           "  o.to_json",
+           "end" ],
+    ours:[ "require 'json'",
+           "require 'time'",
+           "",
+           "def dump(o)",
+           "  o.to_json",
+           "end" ],
+    theirs:[ "require 'json'",
+             "require 'time'",
+             "",
+             "def dump(o)",
+             "  o.to_json",
+             "end" ], oh:[2], th:[2] },
+
+  { ans:'same', hint:'两边把同一个数字改成了同一个值。',
+    base:[ "TIMEOUT = 12", "", "def wait(t)", "  sleep TIMEOUT + t", "end" ],
+    ours:[ "TIMEOUT = 20", "", "def wait(t)", "  sleep TIMEOUT + t", "end" ],
+    theirs:[ "TIMEOUT = 20", "", "def wait(t)", "  sleep TIMEOUT + t", "end" ], oh:[1], th:[1] },
+
+  { ans:'mergeOT', hint:'我方在方法开头加守卫，对方在方法末尾加日志：两处不重叠，但守卫必须早于读缓存。',
+    base:[ "def load!(key)",
+           "  cache.fetch(key)",
+           "end" ],
+    ours:[ "def load!(key)",
+           "  guard(key)",
+           "  cache.fetch(key)",
+           "end" ],
+    theirs:[ "def load!(key)",
+             "  cache.fetch(key)",
+             "  log_hit(key)",
+             "end" ], oh:[2], th:[3] },
+
+  { ans:'mergeOT', hint:'我方改的是 format，对方改的是 encode：两个方法各改各的。',
+    base:[ "def fmt(o)", "  o.strip", "end",
+           "", "def enc(o)", "  o.bytes", "end" ],
+    ours:[ "def fmt(o)", "  o.strip.gsub(/\\s+/, ' ')", "end",
+           "", "def enc(o)", "  o.bytes", "end" ],
+    theirs:[ "def fmt(o)", "  o.strip", "end",
+             "", "def enc(o)", "  o.bytes.pack('C*')", "end" ], oh:[2], th:[6] },
+
+  { ans:'mergeTO', hint:'对方在开头加计时，我方在末尾加统计：两处不重叠，但计时必须在干活之前开始。',
+    base:[ "def fetch_all(ids)",
+           "  ids.each { |i| pull(i) }",
+           "end" ],
+    ours:[ "def fetch_all(ids)",
+           "  ids.each { |i| pull(i) }",
+           "  bump_stat",
+           "end" ],
+    theirs:[ "def fetch_all(ids)",
+             "  t0 = clock",
+             "  ids.each { |i| pull(i) }",
+             "end" ], oh:[3], th:[3] },
+
+  { ans:'mergeTO', hint:'对方给构造器加了参数默认值，我方给类加了 include：两处不重叠，但 mixin 要先于方法体。',
+    base:[ "class Repo",
+           "  def initialize(path)",
+           "    @path = path",
+           "  end",
+           "end" ],
+    ours:[ "class Repo",
+           "  include Cacheable",
+           "  def initialize(path)",
+           "    @path = path",
+           "  end",
+           "end" ],
+    theirs:[ "class Repo",
+             "  def initialize(path, depth = 1)",
+             "    @path = path",
+             "  end",
+             "end" ], oh:[3], th:[3] },
+
+  { ans:'mergeOT', hint:'我方在 rescue 里补重试，对方在 body 里补校验：两处不重叠，但校验要先于重试判断。',
+    base:[ "def push(job)",
+           "  payload = job.payload",
+           "  client.send(payload)",
+           "rescue => e",
+           "  nil",
+           "end" ],
+    ours:[ "def push(job)",
+           "  payload = job.payload",
+           "  client.send(payload)",
+           "rescue => e",
+           "  retry if (tries += 1) < 3",
+           "end" ],
+    theirs:[ "def push(job)",
+             "  payload = job.payload",
+             "  raise 'bad' unless payload",
+             "  client.send(payload)",
+             "rescue => e",
+             "  nil",
+             "end" ], oh:[5], th:[5] },
+
+  { ans:'mark', hint:'同一行常量，我方改 2.5.0，对方改 2.4.1：合成不了，得由人定。',
+    base:[ "VERSION = '2.4.0'" ],
+    ours:[ "VERSION = '2.5.0'" ],
+    theirs:[ "VERSION = '2.4.1'" ], oh:[1], th:[1] },
+
+  { ans:'mark', hint:'同一行方法签名，两边各加了一个不同参数：谁签的字都覆盖对方。',
+    base:[ "def render(job)",
+           "  job.payload",
+           "end" ],
+    ours:[ "def render(job, fmt = :html)",
+           "  job.payload",
+           "end" ],
+    theirs:[ "def render(job, safe: true)",
+             "  job.payload",
+             "end" ], oh:[1], th:[1] },
+
+  { ans:'mark', hint:'同一行关键词，我方加 UNIQUE，对方加 NOT NULL：改的是同一处定义。',
+    base:[ "add_column :jobs, :state, :string" ],
+    ours:[ "add_column :jobs, :state, :string, null: false" ],
+    theirs:[ "add_column :jobs, :state, :string, default: 'queued'" ], oh:[1], th:[1] },
+
+  { ans:'mark', hint:'同一个判断，我方改成 3 次，对方改成指数退避：两条策略互斥。',
+    base:[ "def backoff(n)",
+           "  n < 2",
+           "end" ],
+    ours:[ "def backoff(n)",
+           "  n < 3",
+           "end" ],
+    theirs:[ "def backoff(n)",
+             "  2 ** n < 64",
+             "end" ], oh:[2], th:[2] },
+
+  { ans:'autoO', hint:'对方这段一个字没动。',
+    base:[ "def title(job)", "  job.name", "end" ],
+    ours:[ "def title(job)", "  job.name.to_s.strip.capitalize", "end" ],
+    theirs:[ "def title(job)", "  job.name", "end" ], oh:[2], th:[] },
+
+  { ans:'autoT', hint:'我方这段一个字没动。',
+    base:[ "def scope(user)",
+           "  Job.where(owner: user)",
+           "end" ],
+    ours:[ "def scope(user)",
+           "  Job.where(owner: user)",
+           "end" ],
+    theirs:[ "def scope(user)",
+             "  Job.where(owner: user).where(state: 'live')",
+             "end" ], oh:[], th:[2] }
+];
+
+/* ---------------- state ---------------- */
+var G = {
+  mode:'title', ch:0, t:0, score:0, streak:0, bestStreak:0,
+  idx:0, hunks:[], cur:null, qLeft:0, nextAt:0,
+  perfect:0, missCount:0, lostLines:0, orderErr:0, markMis:0,
+  forceStreak:0, forceMax:0, silent:0, fb:null,
+  particles:[], log:[], shakeAmt:0, flash:0,
+  boardUntil:0, frozenStart:true, endClear:false, codex:{}, tag:true,
+  btns:[]
+};
+
+var settings = { vol:0.7, music:true, hard:false, tag:true };
+
+/* ---------------- storage ---------------- */
+function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function read(k,d){ try{ var r=localStorage.getItem(k); return r?JSON.parse(r):d; }catch(e){ return d; } }
+function loadSave(){ return read(SAVE_KEY,null); }
+function loadCodex(){ G.codex = read(CODEX_KEY,{}); }
+function saveCodex(){ store(CODEX_KEY,G.codex); }
+function loadRuns(){ return read(RUNS_KEY,[]); }
+function pushRun(r){ var a=loadRuns(); a.push(r); a.sort(function(x,y){ return y.score-x.score; }); a=a.slice(0, 5); store(RUNS_KEY,a); return a; }
+function loadSettings(){ var s=read(SET_KEY,null); if(s){ for(var k in s) if(settings[k]!==undefined) settings[k]=s[k]; } }
+function saveSettings(){ store(SET_KEY,settings); }
+function unlock(k){
+  if (G.codex[k]) return;
+  G.codex[k]=1; saveCodex();
+  logLine('[codex] 解锁 · '+k, '#e8833a');
+}
+
+/* ---------------- audio ---------------- */
+var AC=null, master=null, musicOn=false, musicTimer=null, musicGain=null;
+function audio(){
+  if (AC) return;
+  try { AC = new (window.AudioContext||window.webkitAudioContext)(); master = AC.createGain(); master.gain.value=settings.vol; master.connect(AC.destination); } catch(e){ AC=null; }
+}
+function tone(f,d,t,g){
+  if(!AC||!master) return;
+  try { var o=AC.createOscillator(), gg=AC.createGain(); o.type=t||'sine'; o.frequency.value=f;
+    gg.gain.setValueAtTime(g||0.06, AC.currentTime); gg.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+d);
+    o.connect(gg); gg.connect(master); o.start(); o.stop(AC.currentTime+d+0.02); } catch(e){}
+}
+function musicStart(ch){
+  if(!settings.music||!AC) return;
+  musicStop();
+  var bpm=CHAPTERS[ch].bpm, beat=60000/bpm, n=0;
+  musicOn=true; musicGain=AC.createGain(); musicGain.gain.value=0.15; musicGain.connect(master);
+  musicTimer=setInterval(function(){
+    if(!musicOn) return;
+    try { var o=AC.createOscillator(), gg=AC.createGain(); o.type='triangle'; o.frequency.value=92+(n%5)*9;
+      gg.gain.setValueAtTime(0.05, AC.currentTime); gg.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+beat/700);
+      o.connect(gg); gg.connect(musicGain); o.start(); o.stop(AC.currentTime+beat/700+0.03);
+      if(n%8===0) tone(430+(n%3)*70,0.2,'sine',0.05); } catch(e){}
+    n++;
+  },beat);
+}
+function musicStop(){
+  musicOn=false;
+  if(musicTimer){ clearInterval(musicTimer); musicTimer=null; }
+  if(musicGain){ try{ musicGain.disconnect(); }catch(e){} musicGain=null; }
+}
+
+/* ---------------- fx ---------------- */
+function logLine(t,c){ G.log.push({t:t,c:c||'#6d8290'}); if(G.log.length>12) G.log.shift(); }
+function shake(a){ G.shakeAmt=Math.max(G.shakeAmt,a); }
+function spawnParts(x,y,n,c){
+  for(var i=0;i<n;i++) G.particles.push({x:x,y:y,vx:(Math.random()-0.5)*220,vy:(Math.random()-0.5)*220,life:340+Math.random()*240,c:c||'#58a6ff'});
+}
+function burst(x,y,n,c){ spawnParts(x,y,n,c); }
+
+/* ---------------- hunk deck ---------------- */
+// 自检：模板必须自洽（ans 与三段文本一致），否则判定无从谈起
+function auditOne(q){
+  var same=function(a,b){ if(a.length!==b.length) return false; for(var i=0;i<a.length;i++) if(a[i]!==b[i]) return false; return true; };
+  var oEqB=same(q.ours,q.base), tEqB=same(q.theirs,q.base), oEqT=same(q.ours,q.theirs);
+  if (q.ans==='autoO') return (!oEqB && tEqB);
+  if (q.ans==='autoT') return (!tEqB && oEqB);
+  if (q.ans==='same')  return (oEqT && !oEqB);
+  if (q.ans==='mergeOT'||q.ans==='mergeTO') return (!oEqB && !tEqB && !oEqT);
+  if (q.ans==='mark') return (!oEqB && !tEqB && !oEqT);
+  return false;
+}
+function numOf(a){ var c=0; for(var i=1;i<a.length;i++) if(a[i]!==a[i-1]) c++; return c; }
+
+// 行级改动定位：返回 b 中与 a 不同的行索引（前缀/后缀对齐，插入与替换都能覆盖）
+function diffIdx(a, b){
+  var i=0;
+  while(i<a.length && i<b.length && a[i]===b[i]) i++;
+  var j=0;
+  while(j<a.length-i && j<b.length-i && a[a.length-1-j]===b[b.length-1-j]) j++;
+  var out=[];
+  for(var k=i; k<b.length-j; k++) out.push(k);
+  return out;
+}
+
+function buildHunks(ch){
+  var mix = [
+    [ {autoO:3,autoT:2,same:2,mergeOT:2,mergeTO:2,mark:2} ],
+    [ {autoO:2,autoT:2,same:1,mergeOT:3,mergeTO:2,mark:2} ],
+    [ {autoO:2,autoT:1,same:1,mergeOT:3,mergeTO:2,mark:7} ]
+  ];
+  var byAns = {}, pool = TPL.slice();
+  for (var i=0;i<pool.length;i++){ (byAns[pool[i].ans]=byAns[pool[i].ans]||[]).push(pool[i]); }
+  var order = ['autoO','autoT','same','mergeOT','mergeTO','mark'];
+  var out = [], used = {}, seed = ch*17+3;
+  function hh(t,j){ return (t.hint.length*13 + t.base.length*29 + j*41 + seed*97) % 9973; }
+  function take(ans, n){
+    var arr = (byAns[ans]||[]).slice().sort(function(a,b){ var ia=TPL.indexOf(a), ib=TPL.indexOf(b);
+      return hh(a,ia)-hh(b,ib); });
+    var got=[];
+    for (var k=0;k<arr.length && got.length<n;k++){
+      var key = TPL.indexOf(arr[k]);
+      if (used[key]) continue;
+      used[key]=1; got.push(arr[k]);
+    }
+    return got;
+  }
+  var spec = mix[ch][0], plan = [];
+  for (var oi=0; oi<order.length; oi++){
+    var a = order[oi], need = spec[a]||0;
+    var got2 = take(a, need);
+    for (var g=0; g<got2.length; g++) plan.push(got2[g]);
+    if (got2.length<need){
+      // 数量不够就重取剩余模板（允许重复，但每章内不重复同一 hint）
+      var rest = TPL.filter(function(t){ return !used[TPL.indexOf(t)]; });
+      for (var r2=0; r2<rest.length && got2.length<need; r2++){ used[TPL.indexOf(rest[r2])]=1; got2.push(rest[r2]); plan.push(rest[r2]); }
+    }
+  }
+  // 交错：不按答案扎堆，避免节奏变成"连过四题再连判四题"
+  var buckets = {}, bb=[];
+  for (var p2=0;p2<plan.length;p2++){ var an=plan[p2].ans; (buckets[an]=buckets[an]||[]).push(plan[p2]); }
+  var maxb = 0;
+  for (var b2 in buckets) maxb = Math.max(maxb, buckets[b2].length);
+  for (var r3=0; r3<maxb; r3++){
+    for (var o2=0; o2<order.length; o2++){
+      var arr2 = buckets[order[o2]];
+      if (arr2 && arr2[r3]) bb.push(arr2[r3]);
+    }
+  }
+  for (var z=0; z<bb.length; z++){
+    out.push({
+      base: bb[z].base.slice(), ours: bb[z].ours.slice(), theirs: bb[z].theirs.slice(),
+      oh: diffIdx(bb[z].base, bb[z].ours), th: diffIdx(bb[z].base, bb[z].theirs),
+      ans: bb[z].ans, hint: bb[z].hint,
+      lostO: (diffIdx(bb[z].base, bb[z].theirs).length||0) + 1,
+      lostT: (diffIdx(bb[z].base, bb[z].ours).length||0) + 1
+    });
+  }
+  return out.slice(0, CHAPTERS[ch].target);
+}
+
+/* ---------------- chapters ---------------- */
+function startChapter(n){
+  G.ch = Math.max(0, Math.min(2, n));
+  var C = CHAPTERS[G.ch];
+  G.t=0; G.score=0; G.streak=0; G.bestStreak=0; G.idx=0;
+  G.perfect=0; G.missCount=0; G.lostLines=0; G.orderErr=0; G.markMis=0;
+  G.forceStreak=0; G.forceMax=0; G.silent=0;
+  G.hunks = buildHunks(G.ch);
+  G.cur=null; G.qLeft=0; G.nextAt=0; G.fb=null;
+  G.particles=[]; G.log=[]; G.shakeAmt=0; G.flash=0;
+  G.boardUntil = performance.now() + 2600;
+  G.frozenStart = true;
+  G.mode='play';
+  document.getElementById('ovTitle').classList.remove('on');
+  document.getElementById('ovEnd').classList.remove('on');
+  document.getElementById('ovPause').classList.remove('on');
+  logLine('[mrg] 分支已就位 · ' + C.key + ' ' + C.name, '#e8833a');
+  logLine('[mrg] ' + G.hunks.length + ' 块 · 每题窗口 ' + (C.gap/1000).toFixed(1) + 's', '#7d92a2');
+  musicStart(G.ch);
+}
+
+/* ---------------- judging ---------------- */
+function answerLabel(k){
+  return { auto:'AUTO', mine:'MINE', theirs:'THEIRS', mergeOT:'MERGE·O↑T', mergeTO:'MERGE·T↑O', mark:'MARK' }[k] || k;
+}
+
+function judge(k, isTimeout){
+  if (G.mode!=='play' || !G.cur) return null;
+  var q = G.cur, C = CHAPTERS[G.ch];
+  var gain0 = Math.round(80 * (1 + G.streak*0.07));
+  var res = { ok:false, ans:q.ans, pick:k };
+
+  if (k==='auto'){
+    if (q.ans==='autoO'||q.ans==='autoT'||q.ans==='same'){
+      res.ok = true; G.score += gain0; G.streak++; G.perfect++; G.forceStreak=0;
+      if (G.streak>G.bestStreak) G.bestStreak=G.streak;
+      unlock('auto'); if (q.ans==='same') unlock('same');
+      burst(500, 300, 12, '#58a6ff'); tone(660,0.09,'triangle',0.05);
+      logLine('[auto] 机器自己过的 · +'+gain0, '#58a6ff');
+    } else {
+      res.ok = false; G.streak=0; G.markMis++;
+      G.score = Math.max(0, G.score - 40);
+      shake(4); tone(180,0.16,'sawtooth',0.06);
+      logLine('[auto] 这块机器过不了 · 它不是替你决定的地方', '#ff5a4a');
+      if (G.markMis>=3){ G.cur=null; logLine('[hell] 一直让机器替人决定 · 合不进去', '#ff5a4a'); chapterEnd(false,'hell'); return res; }
+    }
+  } else if (k==='mine' || k==='theirs'){
+    var side = (k==='mine') ? 'O' : 'T';
+    var own = !isTimeout && ((q.ans==='autoO' && side==='O') || (q.ans==='autoT' && side==='T') || (q.ans==='same'));
+    if (own && q.ans!=='mergeOT' && q.ans!=='mergeTO' && q.ans!=='mark'){
+      res.ok = false; res.half = true;
+      G.score += Math.round(gain0*0.5); G.streak++; G.forceStreak=0;
+      if (G.streak>G.bestStreak) G.bestStreak=G.streak;
+      unlock('auto');
+      tone(520,0.1,'triangle',0.05);
+      logLine('['+k+'] 只剩一边 · 结果对，但你替机器做了一遍决定', '#b98b45');
+    } else {
+      res.ok = false; res.lost = true;
+      var lost = ((side==='O') ? q.th.length : q.oh.length) + 1;
+      G.lostLines += lost; G.streak=0;
+      G.score = Math.max(0, G.score - Math.round(60*(settings.hard?1.6:1)));
+      G.forceStreak++; if (G.forceStreak>G.forceMax) G.forceMax=G.forceStreak;
+      shake(7); G.flash=1;
+      tone(140,0.2,'sawtooth',0.08);
+      unlock(side==='O'?'yoink':'self'); if (G.forceStreak>=3) unlock('force');
+      logLine('['+k+'] 吃掉 ' + lost + ' 行 · ' + (side==='O'?'对方的活没了':'自己的活没了'), '#ff5a4a');
+      if (G.forceStreak>=3){ G.cur=null; logLine('[force] 连续三次单边覆盖 · 分支被清洗', '#ff5a4a'); chapterEnd(false,'force'); return res; }
+      if (G.lostLines>=Math.round(C.target*0.8)){ G.cur=null; logLine('[lost] 丢的行已经压不住 · 历史被吞', '#ff5a4a'); chapterEnd(false,'lost'); return res; }
+    }
+  } else if (k==='mergeOT' || k==='mergeTO'){
+    if (q.ans===k){
+      res.ok = true; G.score += gain0; G.streak++; G.perfect++; G.forceStreak=0;
+      if (G.streak>G.bestStreak) G.bestStreak=G.streak;
+      unlock('both');
+      burst(500, 300, 14, '#6a9955'); tone(760,0.1,'triangle',0.05);
+      logLine('[merge] 两边都留，顺序对 · +'+gain0, '#6a9955');
+    } else if (q.ans==='mergeOT' || q.ans==='mergeTO'){
+      res.ok = false; res.orderErr = true;
+      G.orderErr++; G.streak=0;
+      G.score = Math.max(0, G.score - 20);
+      shake(3); tone(300,0.12,'square',0.05);
+      unlock('order');
+      logLine('[order] 行都在，但顺序反了 · 语义变了', '#b98b45');
+    } else {
+      res.ok = false; G.streak=0; G.markMis++;
+      G.score = Math.max(0, G.score - 50);
+      shake(5); tone(200,0.16,'sawtooth',0.06);
+      logLine('[merge] 硬把互斥的东西叠在一起 · 语法都不成立', '#ff5a4a');
+      if (G.markMis>=3){ G.cur=null; logLine('[hell] 强行合成三次 · 合不进去', '#ff5a4a'); chapterEnd(false,'hell'); return res; }
+    }
+  } else if (k==='mark'){
+    if (q.ans==='mark'){
+      res.ok = true; G.score += Math.round(gain0*1.1); G.streak++; G.perfect++; G.forceStreak=0;
+      if (G.streak>G.bestStreak) G.bestStreak=G.streak;
+      unlock('mark');
+      burst(500, 300, 10, '#e8833a'); tone(820,0.1,'triangle',0.05);
+      logLine('[mark] 交回作者 · 这是唯一不丢东西的处置 +'+Math.round(gain0*1.1), '#e8833a');
+    } else {
+      res.ok = false; G.streak=0; G.markMis++;
+      G.score = Math.max(0, G.score - 10);
+      unlock('hell');
+      tone(260,0.1,'square',0.04);
+      logLine('[mark] 能自己过的东西也扔给人 · 谁都没往前走', '#b98b45');
+      if (G.markMis>=3){ G.cur=null; logLine('[hell] 一直在扔给人 · MR 合不进去', '#ff5a4a'); chapterEnd(false,'hell'); return res; }
+    }
+  }
+
+  if (G.score<0) G.score=0;
+  G.fb = { k:k, ok:res.ok, until: performance.now() + 520 };
+  G.cur = null;
+  G.qLeft = 0;
+  G.nextAt = performance.now() + 900;
+  G.idx++;
+  return res;
+}
+
+/* ---------------- end ---------------- */
+function chapterEnd(clear, why){
+  if (G.mode!=='play') return;
+  G.mode='end'; musicStop();
+  var rank = rankOf(G.score);
+  var head, sub;
+  if (!clear && why==='lost'){ head='对方的历史被吞了'; sub='LOST COMMITS · '+G.lostLines+' 行 · '+rank; unlock('yoink'); }
+  else if (!clear && why==='force'){ head='连续三次替对方做主'; sub='FORCE PUSH · '+G.lostLines+' 行 · '+rank; unlock('force'); }
+  else if (!clear && why==='hell'){ head='一直在扔回给人'; sub='MERGE HELL · '+G.perfect+' 块 · '+rank; unlock('hell'); }
+  else if (clear && G.lostLines===0){ head='一行没丢，全合上了'; sub='CLEAN MERGE · '+G.perfect+' 块 · '+rank; unlock('clean'); }
+  else if (clear){ head='这一版合上了'; sub='MERGED · '+G.perfect+' 块 / 丢 '+G.lostLines+' 行 · '+rank; }
+  else { head='没合完就被打断'; sub='STALE MR · '+G.perfect+' 块 · '+rank; }
+
+  document.getElementById('endTitle').textContent = head;
+  document.getElementById('endSub').textContent = sub;
+  document.getElementById('endStats').innerHTML = [
+    ['处理改动块', G.idx + ' / ' + G.hunks.length],
+    ['一次判对', G.perfect],
+    ['丢了对方行数', G.lostLines],
+    ['顺序反了', G.orderErr],
+    ['最长连击', G.bestStreak],
+    ['得分', G.score], ['评级', rank]
+  ].map(function(s){ return '<div><span>'+s[0]+'</span><b>'+s[1]+'</b></div>'; }).join('');
+
+  if (clear){ if (!DBG) store(SAVE_KEY, { ch:G.ch+1, score:G.score }); }
+  else { try{ if (!DBG) localStorage.removeItem(SAVE_KEY); }catch(e){} }
+
+  var top = DBG ? loadRuns() : pushRun({ score:G.score, hit:G.perfect, lost:G.lostLines, ch:G.ch, at:Date.now() });
+  document.getElementById('endBoard').innerHTML = top.length
+    ? '<div style="letter-spacing:.2em;color:#5b6d7b;margin-bottom:4px">本机前五</div>' + top.map(function(r,i){
+        return '<div><span>'+(i+1)+'. '+rankOf(r.score)+' · CH'+(r.ch+1)+' · 丢'+r.lost+'</span><b>'+r.score+'</b></div>';
+      }).join('') : '';
+
+  var btn = document.getElementById('btnAgain');
+  if (clear && G.ch<2) btn.textContent = '进入 CHAPTER ' + CHAPTERS[G.ch+1].key;
+  else btn.textContent = clear ? '再跑一遍' : '重跑这一章';
+
+  G.endClear = clear;
+  if (clear && G.ch===2) unlock('deep');
+  if (G.bestStreak>=8) unlock('both');
+  document.getElementById('ovEnd').classList.add('on');
+}
+
+function rankOf(score){
+  for(var i=0;i<RANKS.length;i++) if(score>=RANKS[i][0]) return RANKS[i][1];
+  return 'CONFLICTED';
+}
+
+/* ---------------- panels ---------------- */
+var ovTitle=document.getElementById('ovTitle'), ovCodex=document.getElementById('ovCodex'),
+    ovSet=document.getElementById('ovSet'), ovPause=document.getElementById('ovPause'), ovEnd=document.getElementById('ovEnd');
+
+function renderTitleBoard(){
+  var runs=loadRuns(), s=loadSave(), html='';
+  if (s){ var cn=Math.min(3,Number(s.ch)+1); html += '<div><span>继续上一次 · CH'+cn+'</span><b>'+(s.score||0)+'</b></div>'; }
+  if (runs.length){
+    html += '<div style="letter-spacing:.2em;color:#5b6d7b;margin-top:8px">本机前五</div>';
+    runs.forEach(function(r,i){ html += '<div><span>'+(i+1)+'. '+rankOf(r.score)+' · CH'+(r.ch+1)+'</span><b>'+r.score+'</b></div>'; });
+  } else html += '<div><span>还没有一局记录</span><b>—</b></div>';
+  html += '<div><span>图鉴</span><b>'+Object.keys(G.codex).length+' / 12</b></div>';
+  document.getElementById('titleBoard').innerHTML = html;
+}
+function renderCodex(){
+  document.getElementById('codexBoard').innerHTML = '<div><span>已解锁</span><b>'+Object.keys(G.codex).length+' / 12</b></div>';
+  document.getElementById('codexGrid').innerHTML = CODEX_ALL.map(function(c){
+    return G.codex[c[0]] ? '<div class="on"><b>'+c[1]+'</b><br>'+c[2]+'</div>' : '<div><b>？？</b><br>还没见着</div>';
+  }).join('');
+}
+function renderSet(){
+  document.getElementById('setVol').textContent = Math.round(settings.vol*100);
+  document.getElementById('setMusic').textContent = settings.music?'开':'关';
+  document.getElementById('setMode').textContent = settings.hard?'硬核':'正常';
+  document.getElementById('setTag').textContent = settings.tag?'开':'关';
+  G.tag = settings.tag;
+}
+
+/* ---------------- layout ---------------- */
+var BASE_BOX = { x:40, y:116, w:920, h:76 };
+var OURS_BOX = { x:40, y:212, w:440, h:152 };
+var THE_BOX  = { x:516, y:212, w:440, h:152 };
+var BTN_Y = 456, BTN_H = 46, BTN_W = 148, BTN_GAP = 8;
+
+var el = {
+  hCh:document.getElementById('hCh'), hQ:document.getElementById('hQ'),
+  hStreak:document.getElementById('hStreak'), hLost:document.getElementById('hLost'),
+  hForce:document.getElementById('hForce'), hTime:document.getElementById('hTime'),
+  pace:document.getElementById('pace'),
+  bigN:document.getElementById('bigN'), bigL:document.getElementById('bigL'),
+  bStreak:document.getElementById('bStreak'), bLost:document.getElementById('bLost'),
+  bAcc:document.getElementById('bAcc'), bCh:document.getElementById('bCh'),
+  log:document.getElementById('log')
+};
+
+/* ---------------- text rendering ---------------- */
+function lexLine(s){
+  var toks=[], i=0, n=s.length;
+  while(i<n){
+    var c=s.charAt(i);
+    if(c==='#' || (c==='/' && s.charAt(i+1)==='/')){ toks.push({i:i,n:n-i,c:'com'}); break; }
+    if(c==='"' || c==="'"){
+      var q=c, j=i+1, f=-1;
+      while(j<n){ if(s.charAt(j)==='\\'){ j+=2; continue; } if(s.charAt(j)===q){ f=j; break; } j++; }
+      var e = f<0?n:f+1;
+      toks.push({i:i,n:e-i,c:'str'}); i=e; continue;
+    }
+    if(c>='0'&&c<='9'){ var k=i; while(k<n && /[0-9.x]/.test(s.charAt(k))) k++; toks.push({i:i,n:k-i,c:'num'}); i=k; continue; }
+    if(/[A-Za-z_]/.test(c)){
+      var k2=i; while(k2<n && /[A-Za-z0-9_]/.test(s.charAt(k2))) k2++;
+      var w=s.slice(i,k2);
+      toks.push({i:i,n:k2-i,c:(KW.indexOf(w)>=0?'key':(s.charAt(k2)==='?'||s.charAt(k2)==='!'?'sym':'idn'))});
+      i=k2; continue;
+    }
+    toks.push({i:i,n:1,c:'pun'}); i++;
+  }
+  return toks;
+}
+
+function drawCode(box, lines, markSet, label, labelColor, fs){
+  ctx.fillStyle='rgba(10,16,20,.62)';
+  ctx.strokeStyle='#1a262e';
+  ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.fill(); ctx.stroke();
+
+  ctx.textAlign='left'; ctx.font='9px Consolas'; ctx.fillStyle=labelColor;
+  ctx.fillText(label, box.x+10, box.y-7);
+
+  var n=Math.max(1, lines.length);
+  var lh=Math.min(30, (box.h-10)/n);
+  var fs2=Math.max(10.5, Math.min(14, lh*0.52));
+  var startY = box.y + (box.h - n*lh)/2;
+  for(var r=0;r<lines.length;r++){
+    var y=startY+r*lh;
+    var marked = markSet.indexOf(r)>=0 && G.tag;
+    if(marked){ ctx.fillStyle='rgba(232,131,58,.13)'; ctx.fillRect(box.x+2, y, box.w-4, lh); ctx.fillStyle='#e8833a'; ctx.fillRect(box.x+2, y, 3, lh); }
+    var x=box.x+14;
+    ctx.font=fs2+'px Consolas'; ctx.textAlign='left';
+    var toks=lexLine(lines[r]);
+    for(var t=0;t<toks.length;t++){
+      var tk=toks[t], seg=lines[r].substr(tk.i,tk.n);
+      ctx.fillStyle=COL[tk.c]||COL.pun;
+      ctx.fillText(seg, x, y+lh*0.5+3.6);
+      x += ctx.measureText(seg).width;
+    }
+  }
+}
+
+/* ---------------- buttons ---------------- */
+var BTN_DEF = [
+  { id:'auto',    label:'AUTO',       sub:'机器自己过', c:'#58a6ff' },
+  { id:'mine',    label:'MINE',       sub:'只留我方',   c:'#6a9955' },
+  { id:'theirs',  label:'THEIRS',     sub:'只留对方',   c:'#c9b06a' },
+  { id:'mergeOT', label:'MERGE·O↑T',  sub:'我方在前',   c:'#8fbf6e' },
+  { id:'mergeTO', label:'MERGE·T↑O',  sub:'对方在前',   c:'#8fbf6e' },
+  { id:'mark',    label:'MARK',       sub:'标记冲突',   c:'#e8833a' }
+];
+
+function buildBtnRects(){
+  G.btns = BTN_DEF.map(function(b,i){
+    return { x: 40 + i*(BTN_W+BTN_GAP), y: BTN_Y, w: BTN_W, h: BTN_H, id:b.id };
+  });
+}
+
+function drawButtons(){
+  for (var i=0;i<G.btns.length;i++){
+    var r=G.btns[i], def=BTN_DEF[i];
+    var hot = G.cur && G.mode==='play' && !G.frozenStart;
+    ctx.fillStyle = hot ? 'rgba(13,21,27,.95)' : 'rgba(9,14,18,.55)';
+    ctx.strokeStyle = hot ? def.c : '#1c262e';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.fill(); ctx.stroke();
+    ctx.textAlign='center';
+    ctx.font='700 13px Consolas';
+    ctx.fillStyle = hot ? def.c : '#3d4e5a';
+    ctx.fillText(def.label, r.x+r.w/2, r.y+19);
+    ctx.font='9px Consolas'; ctx.fillStyle = hot ? '#7d92a2' : '#2f3d47';
+    ctx.fillText(def.sub, r.x+r.w/2, r.y+34);
+  }
+}
+
+/* ---------------- update ---------------- */
+function tickP(dt){
+  for(var i=G.particles.length-1;i>=0;i--){
+    var p=G.particles[i];
+    p.x += p.vx*dt/1000; p.y += p.vy*dt/1000;
+    p.vx*=0.96; p.vy*=0.96; p.life-=dt;
+    if(p.life<=0) G.particles.splice(i,1);
+  }
+}
+
+function nextHunk(){
+  if (G.idx >= G.hunks.length) return false;
+  G.cur = G.hunks[G.idx];
+  G.qLeft = CHAPTERS[G.ch].gap * (settings.hard?0.7:1);
+  tone(500,0.08,'square',0.04);
+  logLine('[hunk] 第 ' + (G.idx+1) + ' 块 · ' + G.cur.hint.slice(0,20), '#c9b06a');
+  return true;
+}
+
+function update(dt){
+  if (G.mode!=='play'){ tickP(dt); return; }
+  if (G.frozenStart){ tickP(dt); return; }
+  var C=CHAPTERS[G.ch];
+  G.t += dt;
+  if (G.t/1000 >= C.dur){
+    if (G.idx < Math.round(C.target*0.6)) chapterEnd(false,'stale');
+    else chapterEnd(true,'survive');
+    return;
+  }
+  var now = performance.now();
+  if (!G.cur && now >= G.nextAt) nextHunk();
+  if (G.cur){
+    G.qLeft -= dt;
+    if (G.qLeft <= 0){
+      G.silent++;
+      unlock('silent');
+      logLine('[timeout] 窗口到了 · 按 MINE 结账，对方那几行就这么没了', '#ff5a4a');
+      judge('mine', true);
+    }
+  }
+  if (G.fb && now > G.fb.until) G.fb = null;
+  tickP(dt);
+  if (G.shakeAmt>0) G.shakeAmt*=0.87;
+  if (G.flash>0) G.flash -= dt/220;
+}
+
+/* ---------------- draw ---------------- */
+function draw(now){
+  var C = CHAPTERS[Math.max(0,G.ch)];
+  ctx.save();
+  ctx.clearRect(0,0,W,H);
+  if (G.shakeAmt>0.4) ctx.translate((Math.random()-0.5)*G.shakeAmt,(Math.random()-0.5)*G.shakeAmt);
+
+  ctx.textAlign='right'; ctx.font='9px Consolas'; ctx.fillStyle='#33454f';
+  ctx.fillText('PRO MAX · THREE-WAY MERGE', 960, 634);
+  ctx.textAlign='left';
+
+  if (G.cur){
+    drawCode(BASE_BOX, G.cur.base, [], 'BASE · 共同祖先', '#5b7280', 12.5);
+    drawCode(OURS_BOX, G.cur.ours, G.cur.oh, 'OURS · 我方分支', '#6a9955', 12.5);
+    drawCode(THE_BOX, G.cur.theirs, G.cur.th, 'THEIRS · 对方分支', '#c9b06a', 12.5);
+
+    /* hint */
+    var hy = 382;
+    ctx.fillStyle='rgba(9,14,18,.6)'; ctx.strokeStyle='#1a262e';
+    ctx.beginPath(); ctx.rect(40, hy, 920, 36); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#5b7280'; ctx.font='9px Consolas'; ctx.textAlign='left';
+    ctx.fillText('READ', 52, hy+14);
+    ctx.fillStyle='#cbd8e2'; ctx.font='11.5px Consolas';
+    var htxt = G.cur.hint;
+    if (htxt.length>92) htxt = htxt.slice(0,90) + '…';
+    ctx.fillText(htxt, 52, hy+29);
+
+    /* timer bar */
+    var tw = 920, tleft = Math.max(0, Math.min(1, G.qLeft / (C.gap*(settings.hard?0.7:1))));
+    ctx.fillStyle='#111a20'; ctx.fillRect(40, 420, tw, 5);
+    ctx.fillStyle = tleft>0.35?'#c9b06a':'#ff5a4a';
+    ctx.fillRect(40, 420, tw*tleft, 5);
+    ctx.fillStyle='#5b7280'; ctx.font='9px Consolas'; ctx.textAlign='right';
+    ctx.fillText(Math.max(0,Math.round(G.qLeft/1000)) + 's', 960, 414);
+  } else {
+    ctx.fillStyle='#3d5563'; ctx.font='12px Consolas'; ctx.textAlign='center';
+    ctx.fillText(G.idx>=G.hunks.length ? '这一章的改动块都过完了' : '下一块改动正在推到眼前…', W/2, 260);
+    ctx.textAlign='left';
+  }
+
+  drawButtons();
+
+  /* right-side stat column inside hint area? none. stat strip */
+  var stats = [
+    ['AUTO', G.perfect],
+    ['LOST', G.lostLines+' 行'],
+    ['ORDER', G.orderErr],
+    ['FORCE', G.forceStreak+' / 3']
+  ];
+  for (var s=0;s<stats.length;s++){
+    var sx = 40 + s*232;
+    ctx.fillStyle='#4a5f6d'; ctx.font='9px Consolas'; ctx.textAlign='left';
+    ctx.fillText(stats[s][0], sx, 534);
+    ctx.fillStyle='#cbd8e2'; ctx.font='12px Consolas';
+    ctx.fillText(String(stats[s][1]), sx+64, 534);
+  }
+
+  /* feedback */
+  if (G.fb){
+    ctx.textAlign='center';
+    ctx.font='700 18px Consolas';
+    ctx.fillStyle = G.fb.ok ? '#6a9955' : '#ff5a4a';
+    ctx.fillText((G.fb.ok?'通过 ':'没过去 ')+answerLabel(G.fb.k), W/2, 80);
+    ctx.textAlign='left';
+  }
+
+  /* particles */
+  for (var p2=0;p2<G.particles.length;p2++){
+    var pp=G.particles[p2];
+    ctx.globalAlpha = Math.max(0, pp.life/580);
+    ctx.fillStyle = pp.c;
+    ctx.fillRect(pp.x-1.5, pp.y-1.5, 3, 3);
+  }
+  ctx.globalAlpha=1;
+
+  if (G.flash>0){ ctx.fillStyle='rgba(255,90,74,'+(G.flash*0.10)+')'; ctx.fillRect(0,0,W,H); }
+
+  if (G.frozenStart && G.mode==='play'){
+    ctx.fillStyle='rgba(3,6,8,.9)'; ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';
+    ctx.fillStyle='#e8eff5'; ctx.font='700 32px Consolas';
+    ctx.fillText('CHAPTER '+C.key, W/2, H/2-64);
+    ctx.fillStyle='#e8833a'; ctx.font='12px Consolas';
+    ctx.fillText(C.name + ' · ' + G.hunks.length + ' 块改动 · 每块窗口 ' + (C.gap/1000).toFixed(1) + 's', W/2, H/2-30);
+    ctx.fillStyle='#9bb0bd'; ctx.font='12px Consolas';
+    ctx.fillText('只有一边动 → 机器自己过；两边动成一样 → 也自己过', W/2, H/2-2);
+    ctx.fillText('两边动在不同处 → 两边都留，注意先后；动在同一行且互斥 → 只能标记冲突', W/2, H/2+24);
+    ctx.fillStyle='#5b6f7d'; ctx.font='10.5px Consolas';
+    ctx.fillText('每替对方做一次决定，就吃掉几行，而且当场不响；丢的行压不住、或连续三次单边覆盖，分支就没了', W/2, H/2+56);
+    ctx.fillText('倒计时走完 = 按 MINE 结账', W/2, H/2+80);
+    ctx.textAlign='left';
+  }
+
+  ctx.restore();
+}
+
+/* ---------------- hud ---------------- */
+function syncHud(){
+  var C = CHAPTERS[Math.max(0,G.ch)];
+  var clean = G.idx===0 ? 100 : Math.round(G.perfect/Math.max(1,G.idx)*100);
+  el.hCh.innerHTML = 'CH · <b>'+C.key+'</b>';
+  el.hQ.innerHTML = 'HUNK <b>'+Math.min(G.idx+1,G.hunks.length)+' / '+G.hunks.length+'</b>';
+  el.hStreak.innerHTML = 'STREAK <b>'+G.streak+'</b>';
+  el.hLost.innerHTML = 'LOST <b>'+G.lostLines+'</b>';
+  el.hForce.innerHTML = 'FORCE <b>'+G.forceStreak+' / 3</b>';
+  el.hTime.textContent = '00:'+String(Math.max(0,Math.floor(G.t/1000))).padStart(2,'0');
+  el.pace.textContent = G.frozenStart?'IDLE':(G.cur?(G.qLeft<2000?'TIGHT':'OPEN'):'WAITING');
+  el.pace.style.color = G.cur?(G.qLeft<2000?'#ff5a4a':'#c9b06a'):'#8b9dab';
+  el.bigN.textContent = G.streak;
+  el.bigL.textContent = 'STREAK · 最长 ' + G.bestStreak;
+  el.bStreak.style.width = Math.min(100, G.streak/12*100)+'%';
+  el.bLost.style.width = Math.min(100, G.lostLines/Math.max(1,Math.round(C.target*1.3))*100)+'%';
+  el.bLost.style.background = G.lostLines>20?'#ff5a4a':'#6a9955';
+  el.bAcc.style.width = Math.min(100, clean)+'%';
+  el.bCh.style.width = Math.min(100, (G.t/1000)/C.dur*100)+'%';
+  el.log.innerHTML = G.log.slice(-4).map(function(l){ return '<div style="color:'+l.c+'">'+l.t+'</div>'; }).join('');
+}
+
+/* ---------------- loop ---------------- */
+var last = performance.now();
+function tick(now){
+  var dt = (now-last)/1000;
+  if (dt < 0.004) return;
+  last = now;
+  dt = Math.min(0.2, dt);
+  if (G.mode==='play' && G.frozenStart && now >= (G.boardUntil||0)){
+    G.frozenStart = false;
+    G.nextAt = now + 400;
+    logLine('[mrg] go · 三份文本在眼前，判这块怎么过', '#e8833a');
+  }
+  update(dt*1000);
+  draw(now); syncHud();
+}
+function frame(now){ tick(now); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+setInterval(function(){ tick(performance.now()); }, 60);
+
+/* ---------------- input ---------------- */
+function hitBtn(px, py){
+  for (var i=0;i<G.btns.length;i++){
+    var r=G.btns[i];
+    if (px>=r.x && px<=r.x+r.w && py>=r.y && py<=r.y+r.h) return r.id;
+  }
+  return null;
+}
+
+CV.addEventListener('pointerdown', function(ev){
+  audio();
+  if (G.mode!=='play' || G.frozenStart) return;
+  var rect = CV.getBoundingClientRect();
+  var px = (ev.clientX-rect.left)*(W/rect.width);
+  var py = (ev.clientY-rect.top)*(H/rect.height);
+  var id = hitBtn(px, py);
+  if (id){ judge(id); return; }
+  logLine('[hint] 裁定在下方六格，别点文本', '#5b7280');
+});
+
+window.addEventListener('keydown', function(ev){
+  if (ev.key==='Escape'){
+    if (G.mode==='play' && !G.frozenStart){ ovPause.classList.add('on'); G.mode='pause'; }
+    else if (G.mode==='pause'){ ovPause.classList.remove('on'); G.mode='play'; }
+    return;
+  }
+  if (G.mode!=='play' || G.frozenStart) return;
+  var map = { '1':'auto', '2':'mine', '3':'theirs', '4':'mergeOT', '5':'mergeTO', '6':'mark' };
+  if (map[ev.key]){ ev.preventDefault(); judge(map[ev.key]); }
+});
+
+/* ---------------- ui ---------------- */
+document.getElementById('btnNew').addEventListener('click', function(){ audio(); startChapter(0); });
+document.getElementById('btnCont').addEventListener('click', function(){ audio(); var s=loadSave(); startChapter(s&&s.ch!=null?Number(s.ch):0); });
+document.getElementById('btnCodex').addEventListener('click', function(){ renderCodex(); ovCodex.classList.add('on'); });
+document.getElementById('btnCodexBack').addEventListener('click', function(){ ovCodex.classList.remove('on'); });
+document.getElementById('btnSet').addEventListener('click', function(){ renderSet(); ovSet.classList.add('on'); });
+document.getElementById('btnSetBack').addEventListener('click', function(){ saveSettings(); ovSet.classList.remove('on'); renderTitleBoard(); });
+document.getElementById('btnVol').addEventListener('click', function(){
+  settings.vol = settings.vol>=0.95?0.15:Math.min(1,settings.vol+0.2);
+  if (master) master.gain.value = settings.vol;
+  renderSet(); tone(440,0.14,'sine',0.06);
+});
+document.getElementById('btnMusic').addEventListener('click', function(){
+  settings.music = !settings.music; renderSet();
+  if (settings.music){ audio(); if(G.mode==='play'&&!G.frozenStart) musicStart(G.ch); } else musicStop();
+});
+document.getElementById('btnMode').addEventListener('click', function(){ settings.hard=!settings.hard; renderSet(); });
+document.getElementById('btnTag').addEventListener('click', function(){ settings.tag=!settings.tag; renderSet(); });
+document.getElementById('btnResume').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='play'; });
+document.getElementById('btnQuit').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='title'; musicStop(); ovTitle.classList.add('on'); renderTitleBoard(); });
+document.getElementById('btnAgain').addEventListener('click', function(){
+  audio();
+  if (G.endClear && G.ch<2) startChapter(G.ch+1);
+  else if (G.endClear) startChapter(0);
+  else startChapter(G.ch);
+});
+document.getElementById('btnTitleBack').addEventListener('click', function(){
+  ovEnd.classList.remove('on'); ovTitle.classList.add('on'); G.mode='title'; musicStop(); renderTitleBoard();
+});
+
+/* ---------------- boot ---------------- */
+buildBtnRects();
+loadSettings(); loadCodex();
+G.tag = settings.tag;
+renderTitleBoard();
+G.mode='title';
+G.hunks = buildHunks(0);
+G.cur = null;
+
+/* ---------------- probes ---------------- */
+window.__errs = [];
+window.onerror = function(m){ try{ window.__errs.push(String(m)); }catch(e){} };
+window.__probe = function(){
+  return {
+    mode:G.mode, ch:G.ch, t:Math.round(G.t), score:G.score, streak:G.streak,
+    idx:G.idx, perfect:G.perfect, lost:G.lostLines, order:G.orderErr, markMis:G.markMis,
+    force:G.forceStreak, silent:G.silent, pend:G.cur?G.cur.ans:'-',
+    qLeft:Math.round(G.qLeft), parts:G.particles.length, errs:window.__errs.length
+  };
+};
+window.__hunks = function(){ return G.hunks.map(function(h){ return [h.ans, h.oh.length, h.th.length]; }); };
+window.__audit = function(){
+  var out=[]; for(var i=0;i<G.hunks.length;i++) if(!auditOne(G.hunks[i])) out.push(i);
+  return { total:G.hunks.length, bad:out };
+};
+window.__pick = function(i){
+  if (i<0) i=0;
+  if (i>=G.hunks.length) i=G.hunks.length-1;
+  G.idx=i; G.cur=G.hunks[i]; G.qLeft=CHAPTERS[G.ch].gap; G.frozenStart=false; G.boardUntil=0;
+  return { ans:G.cur.ans, oh:G.cur.oh.length, th:G.cur.th.length };
+};
+window.__answer = function(k){ return judge(k); };
+window.__solve = function(){
+  if (!G.cur) return null;
+  var a = G.cur.ans;
+  var k = (a==='autoO'||a==='autoT'||a==='same') ? 'auto' : a;
+  return judge(k);
+};
+window.__wrong = function(){
+  if (!G.cur) return null;
+  var a = G.cur.ans;
+  if (a==='mark') return judge('mine');
+  if (a==='autoO') return judge('theirs');
+  if (a==='autoT') return judge('mine');
+  if (a==='same') return judge('mergeOT');
+  if (a==='mergeOT') return judge('mergeTO');
+  return judge('mark');
+};
+window.__skip = function(s){ G.frozenStart=false; G.boardUntil=0; G.t += s*1000; return Math.round(G.t); };
+window.__jump = function(n){ startChapter(n); G.frozenStart=false; G.boardUntil=0; return G.ch; };
+window.__forceEnd = function(c){ chapterEnd(c!==false, c===false?'lost':null); return G.mode; };
+window.__shot = function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(e){ return 'ERR '+e.message; } };
+window.__btn = function(px,py){ return hitBtn(px,py); };
+})();
+</script>
+</body>
+</html>
