@@ -403,10 +403,19 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
       var g = GAMES[i];
       document.getElementById('foot').textContent = '正在读 ' + g.n + ' …';
       var text = '';
-      try {
-        var resp = await fetch(g.f, { cache: 'no-store' });
-        text = await resp.text();
-      } catch (e) { text = ''; }
+      for (var attempt = 0; attempt < 3; attempt++) {
+        try {
+          var resp = await fetch(g.f + (attempt ? ('?r=' + attempt) : ''), { cache: 'no-store' });
+          text = await resp.text();
+          if (text && text.length > 200) break;
+        } catch (e) { text = ''; }
+        if (attempt < 2) await new Promise(function (r) { setTimeout(r, 900); });
+      }
+      if (text && text.length > 200) {
+        /* 取到了，正常 */
+      } else {
+        document.getElementById('foot').textContent = '读不到 ' + g.f + '（重试三次仍为空，本条按未通过计）';
+      }
 
       var checks = RULES.map(function (rule) {
         var raw = rule.test(text, g);
