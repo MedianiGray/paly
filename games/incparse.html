@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>增量解析 INCREMENTAL · Pro Max</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23080c0f'/><rect x='6' y='8' width='20' height='2' fill='%2358a6ff'/><rect x='6' y='13' width='14' height='2' fill='%236a9955'/><rect x='6' y='18' width='17' height='2' fill='%23cbd8e2'/><rect x='6' y='23' width='11' height='2' fill='%23c9b06a'/></svg>">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#06090b; color:#dbe4ea; font:13px/1.5 Consolas,"Courier New",monospace;
+         display:flex; align-items:center; justify-content:center; min-height:100vh; }
+  #stage { position:relative; width:1000px; height:640px; max-width:100vw; }
+  #cv { display:block; width:100%; height:100%; background:#070b0e; border:1px solid #151f26; }
+  .hud { position:absolute; top:0; left:0; right:0; height:58px; display:flex; align-items:center; gap:9px; padding:0 14px; pointer-events:none; }
+  .chip { border:1px solid #1f2b33; background:#0b1116; padding:4px 8px; font-size:11px; color:#8b9dab; letter-spacing:.07em; white-space:nowrap; }
+  .chip b { color:#58a6ff; font-weight:600; }
+  .big { position:absolute; left:20px; top:56px; font-size:30px; line-height:1; color:#58a6ff; font-weight:700; pointer-events:none; }
+  .biglabel { position:absolute; left:22px; top:92px; font-size:9.5px; color:#5b6f7d; letter-spacing:.2em; pointer-events:none; }
+  .bars { position:absolute; left:18px; right:18px; bottom:92px; display:flex; gap:12px; }
+  .bar { flex:1; }
+  .bar .t { font-size:9.5px; color:#5b6f7d; letter-spacing:.12em; margin-bottom:5px; }
+  .bar .tr { height:5px; background:#111a20; border:1px solid #1a262e; }
+  .bar .fi { height:100%; width:0; background:#58a6ff; }
+  #log { position:absolute; left:20px; right:20px; bottom:10px; height:58px; font-size:10.5px; line-height:1.6; color:#6d8290; overflow:hidden; }
+  .ov { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(3,6,8,.94); }
+  .ov.on { display:flex; }
+  .panel { width:670px; max-height:600px; overflow:auto; border:1px solid #212d35; background:#0a1014; padding:32px 38px; }
+  h1 { font-size:38px; letter-spacing:.02em; font-weight:700; color:#e8eff5; margin-bottom:6px; }
+  h1 span { color:#58a6ff; }
+  .sub { font-size:11px; letter-spacing:.26em; color:#5b6f7d; margin-bottom:20px; }
+  .desc { font-size:12.5px; color:#9bb0bd; line-height:1.9; margin-bottom:18px; }
+  .desc em { color:#58a6ff; font-style:normal; }
+  .keys2 { font-size:11px; color:#7d92a2; margin-bottom:18px; line-height:1.9; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; }
+  button { font-family:inherit; font-size:12px; padding:10px 18px; border:1px solid #283a44; background:#0d151b; color:#c9d6e0; cursor:pointer; letter-spacing:.06em; }
+  button:hover { border-color:#58a6ff; color:#58a6ff; }
+  button.pri { background:#08202e; border-color:#58a6ff; color:#58a6ff; }
+  .board { margin-top:18px; font-size:11.5px; color:#7d92a2; }
+  .board div { display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed #16212a; }
+  .board b { color:#c9d6e0; }
+  #codexGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; font-size:10.5px; color:#4d5f6d; }
+  #codexGrid div { border:1px solid #1a262e; padding:8px; min-height:54px; }
+  #codexGrid div.on { border-color:#58a6ff; color:#d6e2ea; }
+  #codexGrid b { color:#58a6ff; font-size:11px; }
+  #codexBoard, #titleBoard, #endStats, #endBoard { margin-top:14px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1000" height="640"></canvas>
+
+  <div class="hud">
+    <div class="chip" id="hCh">CH · <b>Ⅰ</b></div>
+    <div class="chip" id="hEdit">EDIT <b>0 / 0</b></div>
+    <div class="chip" id="hStreak">STREAK <b>0</b></div>
+    <div class="chip" id="hMiss">MISS <b>0</b></div>
+    <div class="chip" id="hLag">LAG <b>0 / 3</b></div>
+    <div class="chip" id="hFr">FRAME <b>16.6</b>ms</div>
+    <div class="chip" id="hTime">00:00</div>
+    <div class="chip" id="pace">IDLE</div>
+  </div>
+
+  <div class="big" id="bigN">0</div>
+  <div class="biglabel" id="bigL">STREAK</div>
+
+  <div class="bars">
+    <div class="bar"><div class="t">STREAK</div><div class="tr"><div class="fi" id="bStreak"></div></div></div>
+    <div class="bar"><div class="t">LAST RANGE</div><div class="tr"><div class="fi" id="bRange"></div></div></div>
+    <div class="bar"><div class="t">ACCURACY</div><div class="tr"><div class="fi" id="bAcc"></div></div></div>
+    <div class="bar"><div class="t">CHAPTER</div><div class="tr"><div class="fi" id="bCh"></div></div></div>
+  </div>
+
+  <div id="log"></div>
+
+  <div class="ov on" id="ovTitle">
+    <div class="panel">
+      <h1>增量解析 <span>INCREMENTAL</span></h1>
+      <div class="sub">VS CODE · TYPESCRIPT · LINE-START STATE</div>
+      <div class="desc">
+        VS Code 打开一个一万行的文件，你只敲了一个字符，<em>整个文件的高亮却要重算一遍</em>——这是新手写法。真正的编辑器只重算<em>受影响的那一段</em>，因为它每一行都缓存着"这一行开始时我在什么状态里"。<br>
+        状态会跨行传播：一个没关的 <em>/*</em>，能让后面二十行全变成注释绿；一个反引号，能把整段代码吃成字符串。所以改一个字，<em>不是这一行错了，是从这一行往下全错了</em>。<br>
+        你要做的是：看改动落在哪、判断它会不会往下传、然后点出<em>重算到哪一行就够了</em>。点短了，高亮崩一片；点长了，这一帧撑不住。
+      </div>
+      <div class="keys2">点某一行＝重算到这一行为止&nbsp;·&nbsp; 空格＝只重算改动的那一行&nbsp;·&nbsp; 单次重算超 16.6ms 记一次掉帧&nbsp;·&nbsp; Esc 暂停</div>
+      <div class="btns">
+        <button class="pri" id="btnNew">打开文件</button>
+        <button id="btnCont">继续上一次</button>
+        <button id="btnCodex">图鉴</button>
+        <button id="btnSet">设置</button>
+      </div>
+      <div class="board" id="titleBoard"></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovCodex">
+    <div class="panel">
+      <h1 style="font-size:26px">图鉴 <span>CODEX</span></h1>
+      <div class="sub">踩到才亮 · 12 格</div>
+      <div class="board" id="codexBoard"></div>
+      <div id="codexGrid"></div>
+      <div class="btns" style="margin-top:22px"><button id="btnCodexBack">退回</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovSet">
+    <div class="panel">
+      <h1 style="font-size:26px">设置 <span>SETTINGS</span></h1>
+      <div class="sub">改完立刻生效</div>
+      <div class="btns">
+        <button id="btnVol">音量 <b id="setVol">70</b></button>
+        <button id="btnMusic">配乐 <b id="setMusic">开</b></button>
+        <button id="btnMode">难度 <b id="setMode">正常</b></button>
+        <button id="btnTag">状态标签 <b id="setTag">开</b></button>
+      </div>
+      <div class="desc" style="margin-top:20px">难度切到硬核：编辑来得更密，单行代价 ×1.6，允许的滞后从 3 降到 2。状态标签关掉，行首就只剩一个色块，你得自己认。</div>
+      <div class="btns"><button id="btnSetBack">退回</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovPause">
+    <div class="panel">
+      <h1 style="font-size:26px">编辑器挂起 <span>PAUSED</span></h1>
+      <div class="sub">时钟真的停了</div>
+      <div class="btns" style="margin-top:20px">
+        <button class="pri" id="btnResume">继续</button>
+        <button id="btnQuit">回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovEnd">
+    <div class="panel">
+      <h1 style="font-size:26px" id="endTitle">章节结算</h1>
+      <div class="sub" id="endSub">RESULT</div>
+      <div class="board" id="endStats"></div>
+      <div class="board" id="endBoard"></div>
+      <div class="btns" style="margin-top:22px">
+        <button class="pri" id="btnAgain">再来</button>
+        <button id="btnTitleBack">回标题</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var CV = document.getElementById('cv');
+var ctx = CV.getContext('2d');
+var W = 1000, H = 640;
+
+var DBG = /dbg=1/.test(location.search);
+
+/* ---------------- constants ---------------- */
+var CHAPTERS = [
+  { key:'Ⅰ', name:'单行编辑 EDIT',     dur:88,  gap:7000, target:12, maxLag:3, tag:'单行', bpm:72 },
+  { key:'Ⅱ', name:'块传播 BLOCK',      dur:96,  gap:5400, target:17, maxLag:3, tag:'块',  bpm:92 },
+  { key:'Ⅲ', name:'模板撕裂 TEMPLATE', dur:104, gap:4000, target:25, maxLag:3, tag:'模板', bpm:112 }
+];
+
+var RANKS = [[3000, 'GODLIKE'], [1750, 'INVINCIBLE'], [1050, 'SUPREME'], [550, 'SERVICEABLE'], [0, 'STALE']];
+
+var SAVE_KEY = 'paly.incparse.save', CODEX_KEY = 'paly.incparse.codex',
+    RUNS_KEY = 'paly.incparse.runs', SET_KEY = 'paly.incparse.set';
+
+var CODEX_ALL = [
+  ['one',   '只死一行',   '改了个 // ，后面没事'],
+  ['many',  '一路传到尾', '一个没关的 /* 吃掉全文'],
+  ['exact', '正好卡点',   '不多不少，点到收敛那行'],
+  ['over',  '多算',       '安全但这一帧疼'],
+  ['miss',  '少算',       '高亮崩一片'],
+  ['lag',   '滞后',       '上一个还没处理'],
+  ['desync','高亮崩坏',   '状态再也对不上'],
+  ['big',   '超帧预算',   '一次重算 20 行以上'],
+  ['tpl',   '反引号',     '能把代码吃成字符串'],
+  ['blk',   '块注释',     '/* 到 */ 之间全是注释'],
+  ['clean', '零漏算通关'],
+  ['deep',  '第三章']
+];
+
+var G = {
+  mode:'title', ch:0, t:0, score:0, streak:0, bestStreak:0,
+  edits:0, perfect:0, missLines:0, overLines:0, lag:0, missStreak:0,
+  lines:[], cache:[], pending:null, mustCache:0, editIdx:0, editTimer:0,
+  cardDeck:[], reveal:null, snap:null, lastRange:0, frameDrop:0,
+  particles:[], log:[], shakeAmt:0, flash:0,
+  boardUntil:0, frozenStart:true, endClear:false, codex:{}, tag:true,
+  frameMs:16.6, maxRange:0
+};
+
+var settings = { vol:0.7, music:true, hard:false, tag:true };
+
+/* ---------------- storage ---------------- */
+function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function read(k,d){ try{ var r=localStorage.getItem(k); return r?JSON.parse(r):d; }catch(e){ return d; } }
+function loadSave(){ return read(SAVE_KEY,null); }
+function loadCodex(){ G.codex = read(CODEX_KEY,{}); }
+function saveCodex(){ store(CODEX_KEY,G.codex); }
+function loadRuns(){ return read(RUNS_KEY,[]); }
+function pushRun(r){ var a=loadRuns(); a.push(r); a.sort(function(x,y){return y.score-x.score;}); a=a.slice(0, 5); store(RUNS_KEY,a); return a; }
+function loadSettings(){ var s=read(SET_KEY,null); if(s){ for(var k in s) if(settings[k]!==undefined) settings[k]=s[k]; } }
+function saveSettings(){ store(SET_KEY,settings); }
+
+function unlock(k){
+  if (G.codex[k]) return;
+  G.codex[k]=1; saveCodex();
+  logLine('[codex] 解锁 · '+k, '#58a6ff');
+}
+
+/* ---------------- audio ---------------- */
+var AC=null, master=null, musicOn=false, musicTimer=null, musicGain=null;
+function audio(){
+  if (AC) return;
+  try { AC = new (window.AudioContext||window.webkitAudioContext)(); master = AC.createGain(); master.gain.value=settings.vol; master.connect(AC.destination); } catch(e){ AC=null; }
+}
+function tone(f,d,t,g){
+  if(!AC||!master) return;
+  try { var o=AC.createOscillator(), gg=AC.createGain(); o.type=t||'sine'; o.frequency.value=f;
+    gg.gain.setValueAtTime(g||0.06, AC.currentTime); gg.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+d);
+    o.connect(gg); gg.connect(master); o.start(); o.stop(AC.currentTime+d+0.02); } catch(e){}
+}
+function musicStart(ch){
+  if(!settings.music||!AC) return;
+  musicStop();
+  var bpm=CHAPTERS[ch].bpm, beat=60000/bpm, n=0;
+  musicOn=true; musicGain=AC.createGain(); musicGain.gain.value=0.15; musicGain.connect(master);
+  musicTimer=setInterval(function(){
+    if(!musicOn) return;
+    try { var o=AC.createOscillator(), gg=AC.createGain(); o.type='triangle'; o.frequency.value=104+(n%4)*7;
+      gg.gain.setValueAtTime(0.05, AC.currentTime); gg.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+beat/700);
+      o.connect(gg); gg.connect(musicGain); o.start(); o.stop(AC.currentTime+beat/700+0.03);
+      if(n%8===0) tone(520+(n%3)*60,0.2,'sine',0.05); } catch(e){}
+    n++;
+  },beat);
+}
+function musicStop(){
+  musicOn=false;
+  if(musicTimer){ clearInterval(musicTimer); musicTimer=null; }
+  if(musicGain){ try{ musicGain.disconnect(); }catch(e){} musicGain=null; }
+}
+
+/* ---------------- fx ---------------- */
+function logLine(t,c){ G.log.push({t:t,c:c||'#6d8290'}); if(G.log.length>12) G.log.shift(); }
+function shake(a){ G.shakeAmt=Math.max(G.shakeAmt,a); }
+function spawnParts(x,y,n,c){
+  for(var i=0;i<n;i++) G.particles.push({x:x,y:y,vx:(Math.random()-0.5)*220,vy:(Math.random()-0.5)*220,life:340+Math.random()*240,c:c||'#58a6ff'});
+}
+function burst(x,y,n,c){ spawnParts(x,y,n,c); }
+
+/* ---------------- the lexer ---------------- */
+var KW = ['import','from','export','function','const','let','var','return','if','else','for','while','new','class','interface','type','enum','async','await','try','catch','throw','true','false','null','undefined','this','of','in','do','switch','case','break','default','number','string','boolean','void','any'];
+
+// 一行从 stIn 状态进，扫完给出出口状态 + 着色片段
+function scanLine(text, stIn){
+  var i=0, st=stIn, toks=[], n=text.length;
+  while(i<n){
+    if(st==='B'){
+      var eB = text.indexOf('*/', i);
+      if(eB<0){ toks.push({i:i,n:n-i,c:'com'}); i=n; break; }
+      toks.push({i:i,n:eB+2-i,c:'com'}); i=eB+2; st='N';
+      continue;
+    }
+    if(st==='T'){
+      var eT = text.indexOf('`', i);
+      if(eT<0){ toks.push({i:i,n:n-i,c:'tpl'}); i=n; break; }
+      toks.push({i:i,n:eT+1-i,c:'tpl'}); i=eT+1; st='N';
+      continue;
+    }
+    var ch = text.charAt(i), nx = text.charAt(i+1);
+    if(ch==='/' && nx==='*'){
+      var eC = text.indexOf('*/', i+2);
+      if(eC<0){ toks.push({i:i,n:n-i,c:'com'}); st='B'; i=n; break; }
+      toks.push({i:i,n:eC+2-i,c:'com'}); i=eC+2; continue;
+    }
+    if(ch==='/' && nx==='/'){ toks.push({i:i,n:n-i,c:'com'}); i=n; break; }
+    if(ch==='`'){ toks.push({i:i,n:1,c:'tpl'}); st='T'; i++; continue; }
+    if(ch==='"' || ch==="'"){
+      var q=ch, j=i+1, found=-1;
+      while(j<n){ if(text.charAt(j)==='\\'){ j+=2; continue; } if(text.charAt(j)===q){ found=j; break; } j++; }
+      if(found<0){ toks.push({i:i,n:n-i,c:'str'}); i=n; break; }
+      toks.push({i:i,n:found+1-i,c:'str'}); i=found+1; continue;
+    }
+    if(ch>='0' && ch<='9'){ var k=i; while(k<n && /[0-9._]/.test(text.charAt(k))) k++; toks.push({i:i,n:k-i,c:'num'}); i=k; continue; }
+    if(/[A-Za-z_$]/.test(ch)){
+      var k2=i; while(k2<n && /[A-Za-z0-9_$]/.test(text.charAt(k2))) k2++;
+      var w=text.slice(i,k2);
+      toks.push({i:i,n:k2-i,c:(KW.indexOf(w)>=0?'key':'idn')}); i=k2; continue;
+    }
+    toks.push({i:i,n:1,c:'pun'}); i++;
+  }
+  return { out:st, toks:toks };
+}
+
+// 全文真值：每行的入口状态
+function truthAll(){
+  var st='N', out=[], i;
+  for(i=0;i<G.lines.length;i++){ out.push(st); st = scanLine(G.lines[i], st).out; }
+  out.push(st);
+  return out;
+}
+function truthFrom(lines){
+  var st='N', out=[], i;
+  for(i=0;i<lines.length;i++){ out.push(st); st = scanLine(lines[i], st).out; }
+  out.push(st);
+  return out;
+}
+function mustIn(t, cache, r0){
+  for(var i=r0; i<t.length-1; i++) if (t[i+1] === cache[i+1]) return i;
+  return t.length-2;
+}
+
+/* ---------------- source files ---------------- */
+var SRC = [
+[
+"import { PieceTable } from './piece';",
+"import { tokenize } from './lexer';",
+"",
+"/* cache[row] is the state that",
+"   this line starts with. never",
+"   trust the rows below an edit. */",
+"const cache: number[] = [];",
+"let dirty = -1;",
+"",
+"export function paint(row: number, text: string) {",
+"  const start = cache[row];",
+"  const out = tokenize(text, start);",
+"  cache[row + 1] = out.state;",
+"  return out.tokens;",
+"}",
+"",
+"// repaint only the dirty span",
+"export function flush() {",
+"  if (dirty < 0) return;",
+"  paint(dirty, lines[dirty]);",
+"  dirty = -1;",
+"}",
+"",
+"const EOF = '\\u0000';",
+"export const READY = true;",
+""
+],
+[
+"import type { Token } from './tok';",
+"",
+"/*",
+" * incremental highlighter.",
+" * a block comment is a state,",
+" * not a colour. */",
+"export const OPEN = '/*';",
+"export const CLOSE = '*/';",
+"",
+"type State = 'N' | 'B' | 'S';",
+"",
+"export function step(line: string, s: State): State {",
+"  let i = 0;",
+"  while (i < line.length) {",
+"    if (s === 'B') {",
+"      const e = line.indexOf('*/', i);",
+"      if (e < 0) return 'B';",
+"      s = 'N'; i = e + 2;",
+"      continue;",
+"    }",
+"    if (line.startsWith('/*', i)) { s = 'B'; i += 2; continue; }",
+"    i++;",
+"  }",
+"  return s;",
+"}",
+"",
+"// one line kills the next twenty",
+"export const ROWS = 30;",
+"export const TIGHT = true;",
+""
+],
+[
+"import { scan } from './core';",
+"",
+"const HEAD = `",
+"  <div class=\"row\">",
+"`;",
+"",
+"export function render(n: number) {",
+"  const rows = cache.slice(0, n);",
+"  const html = `",
+"    <ul>",
+"      ${rows.map(r => '<li>' + r + '</li>').join('')}",
+"    </ul>",
+"  `;",
+"  return html;",
+"}",
+"",
+"/* the template eats the code",
+"   that follows it, until the",
+"   closing backtick shows up. */",
+"const LATE = true;",
+"",
+"export const RATE = 60;",
+"export const FLUSH = 16;",
+"",
+"// a backtick inside a comment",
+"// is still just a comment.",
+"const SAFE = `ok`;",
+"",
+"export const BUDGET = 34;",
+"export const WRAP = 40;",
+"export const TIGHT = false;",
+"",
+""
+]
+];
+
+/* ---------------- edit cards ---------------- */
+// 插到词边界上，别插进标识符中间
+function snapPos(line, ratio){
+  var p = Math.round(line.length*ratio);
+  if (p <= 0) return 0;
+  if (p >= line.length) return line.length;
+  var i = p;
+  while (i < line.length && line.charAt(i) !== ' ') i++;
+  if (i >= line.length){
+    i = p;
+    while (i > 0 && line.charAt(i-1) !== ' ') i--;
+  }
+  return i;
+}
+
+// 在干净视口上穷举「某行插某 token」，算出真实收敛长度，按短/中/长三档交错出题
+function buildQueue(ch){
+  var base = SRC[ch].slice();
+  var cache0 = truthFrom(base);
+  var pool = [], toks = ['/*','*/','`','//','"'], poss = [0.12, 0.45, 0.78];
+  var r, ti, pi;
+  for (r=1; r<base.length-1; r++){
+    for (ti=0; ti<toks.length; ti++){
+      for (pi=0; pi<poss.length; pi++){
+        var line = base[r];
+        var pos = snapPos(line, poss[pi]);
+        var tmp = base.slice();
+        tmp[r] = line.slice(0,pos) + toks[ti] + line.slice(pos);
+        var t = truthFrom(tmp);
+        var m = mustIn(t, cache0, r);
+        pool.push({ row:r, tok:toks[ti], pos:pos, must:m, len:m-r+1 });
+      }
+    }
+  }
+  var sh=[], mid=[], lg=[];
+  for (var p=0;p<pool.length;p++){
+    var it = pool[p];
+    if (it.len<=2) sh.push(it);
+    else if (it.len<=9) mid.push(it);
+    else lg.push(it);
+  }
+  var seed = ch*13+5;
+  function hh(q){ return (q.row*37 + q.len*11 + q.tok.charCodeAt(0)*7 + q.pos*3 + seed*101) % 9973; }
+  function srt(a){ return a.slice().sort(function(x,y){ return hh(x)-hh(y); }); }
+  var used = {};
+  function drawFrom(arr, n){
+    var res = [];
+    for (var i=0; i<arr.length && res.length<n; i++){
+      var q = arr[i], key = q.row+':'+q.tok;
+      if (used[key]) continue;
+      used[key] = 1; res.push(q);
+    }
+    return res;
+  }
+  var ns=[4,5,6][ch], nm=[4,6,9][ch], nl=[4,6,10][ch];
+  var A = drawFrom(srt(sh), ns), B = drawFrom(srt(mid), nm), C = drawFrom(srt(lg), nl);
+  if (C.length<nl) C = C.concat(drawFrom(srt(mid).concat(srt(sh)), nl-C.length));
+  if (B.length<nm) B = B.concat(drawFrom(srt(lg).concat(srt(sh)), nm-B.length));
+  if (A.length<ns) A = A.concat(drawFrom(srt(mid).concat(srt(lg)), ns-A.length));
+  var out=[], maxn=Math.max(A.length,B.length,C.length);
+  for (var k=0;k<maxn;k++){
+    if (A[k]) out.push(A[k]);
+    if (B[k]) out.push(B[k]);
+    if (C[k]) out.push(C[k]);
+  }
+  return out.slice(0, [12,17,25][ch]);
+}
+
+/* ---------------- chapters ---------------- */
+function startChapter(n){
+  G.ch = Math.max(0,Math.min(2,n));
+  var C = CHAPTERS[G.ch];
+  G.t=0; G.score=0; G.streak=0; G.bestStreak=0; G.edits=0;
+  G.perfect=0; G.missLines=0; G.overLines=0; G.lag=0; G.missStreak=0;
+  G.base = SRC[G.ch].slice();
+  G.lines = G.base.slice();
+  G.cache = truthAll();
+  G.pending=null; G.reveal=null; G.snap=null;
+  G.editIdx=0; G.editTimer=0; G.lastRange=0; G.frameDrop=0; G.maxRange=0;
+  G.particles=[]; G.log=[]; G.shakeAmt=0; G.flash=0;
+  G.queue = buildQueue(G.ch);
+  G.boardUntil = performance.now() + 2600;
+  G.frozenStart = true;
+  G.mode='play';
+  document.getElementById('ovTitle').classList.remove('on');
+  document.getElementById('ovEnd').classList.remove('on');
+  document.getElementById('ovPause').classList.remove('on');
+  logLine('[inc] ' + C.key + ' ' + C.name, '#58a6ff');
+  logLine('[inc] ' + G.lines.length + ' 行 · 编辑间隔 ' + (C.gap/1000).toFixed(1) + 's · 目标 ' + C.target + ' 次', '#7d92a2');
+  musicStart(G.ch);
+}
+
+/* ---------------- edit ---------------- */
+function mustEnd(r0){
+  var t = truthAll(), i;
+  for(i=r0; i<t.length-1; i++){
+    if (t[i+1] === G.cache[i+1]) return i;
+  }
+  return G.lines.length-1;
+}
+
+function startEdit(){
+  var C = CHAPTERS[G.ch];
+  var q = G.queue[G.editIdx % G.queue.length];
+  G.lines = G.base.slice();
+  G.cache = truthAll();
+  var row = q.row;
+  var line = G.lines[row];
+  var pos = Math.min(line.length, q.pos);
+  G.lines[row] = line.slice(0,pos) + q.tok + line.slice(pos);
+  G.pending = { row:row, tok:q.tok, pos:pos };
+  G.mustCache = q.must;
+  G.editIdx++;
+  G.edits++;
+  unlock('blk');
+  if (q.tok==='`') unlock('tpl');
+  tone(440, 0.09, 'square', 0.045);
+  logLine('[edit] 第 ' + (row+1) + ' 行插入 ' + q.tok + ' · 判断影响半径', '#c9b06a');
+}
+
+function submit(e){
+  if (G.mode!=='play' || G.frozenStart || !G.pending) return null;
+  var r = G.pending.row;
+  if (e < r) e = r;
+  if (e > G.lines.length-1) e = G.lines.length-1;
+  var must = G.mustCache;
+  var range = e - r + 1;
+  var C = CHAPTERS[G.ch];
+
+  var t = truthAll();
+  G.snap = G.cache.slice();
+  var i, upto = Math.max(e, must);
+  for (i=r; i<=Math.min(upto+1, G.lines.length); i++) G.cache[i] = t[i];
+
+  var ms = range * (settings.hard ? 1.44 : 0.9);
+  G.lastRange = range;
+  if (range > G.maxRange) G.maxRange = range;
+
+  var ok = e >= must;
+  var extra = 0;
+
+  if (ok){
+    var gain = Math.round(70 * (1 + G.streak*0.08));
+    G.score += gain;
+    G.streak++; if (G.streak > G.bestStreak) G.bestStreak = G.streak;
+    G.perfect++;
+    G.missStreak = 0;
+    unlock('exact');
+    if (G.streak >= 5) unlock('one');
+    var gx = 96 + 40, gy = 104 + (r+0.5)*(456/G.lines.length);
+    burst(gx, gy, 10, '#58a6ff');
+    tone(720, 0.09, 'triangle', 0.05);
+    if (e > must){
+      extra = (e - must);
+      G.overLines += extra;
+      G.score = Math.max(0, G.score - extra*3);
+      unlock('over');
+      logLine('[over] 多点 ' + extra + ' 行 · 安全，但这一帧 ' + Math.round(ms) + 'ms', '#b98b45');
+    } else {
+      logLine('[hit] ' + (r+1) + '→' + (e+1) + ' · 正好卡在收敛行 +' + gain, '#58a6ff');
+    }
+  } else {
+    var lost = must - e;
+    G.missLines += lost;
+    G.score = Math.max(0, G.score - lost*12);
+    G.streak = 0;
+    G.missStreak++;
+    G.reveal = { from:e+1, to:must, until: performance.now()+460 };
+    shake(6); G.flash = 1;
+    tone(160, 0.18, 'sawtooth', 0.07);
+    unlock('miss');
+    logLine('[miss] 少算 ' + lost + ' 行 · 第 ' + (e+2) + '→' + (must+1) + ' 行的状态已经错了', '#ff5a4a');
+    if (G.missStreak >= 3){
+      logLine('[desync] 连续三次少算 · 状态再也对不上', '#ff5a4a');
+      G.pending = null;
+      chapterEnd(false, 'desync'); return { ok:false, must:must, range:range };
+    }
+  }
+
+  if (ms > 16.6){
+    G.frameDrop++;
+    unlock('big');
+    G.score = Math.max(0, G.score - Math.round((ms-16.6)*2));
+    shake(3);
+    logLine('[frame] 一次重算 ' + range + ' 行 = ' + Math.round(ms) + 'ms · 掉帧', '#b98b45');
+  }
+  if (G.score < 0) G.score = 0;
+
+  G.pending = null;
+  G.lag = 0;
+  return { ok:ok, must:must, range:range, score:G.score };
+}
+
+/* ---------------- end ---------------- */
+function chapterEnd(clear, why){
+  if (G.mode!=='play') return;
+  G.mode='end'; musicStop();
+  var rank = rankOf(G.score);
+  var head, sub;
+  if (!clear && why==='desync'){ head='高亮崩了，再也对不上'; sub='SYNTAX DESYNC · '+G.perfect+' HIT · '+rank; unlock('desync'); }
+  else if (!clear && why==='lag'){ head = G.lag>0 ? '编辑堆着没处理' : '一章下来没跟上'; sub='LAG BEHIND · '+G.edits+' EDITS · '+rank; unlock('lag'); }
+  else if (clear && G.missLines===0){ head='全对，一次没漏'; sub='CLEAN · '+G.perfect+' HIT / 0 MISS · '+rank; unlock('clean'); }
+  else { head='这一章扛住了'; sub='HELD · '+G.perfect+' HIT / '+G.missLines+' MISS · '+rank; unlock('exact'); }
+
+  document.getElementById('endTitle').textContent = head;
+  document.getElementById('endSub').textContent = sub;
+  document.getElementById('endStats').innerHTML = [
+    ['处理编辑', G.edits + ' / ' + CHAPTERS[G.ch].target],
+    ['完美卡点', G.perfect],
+    ['少算行数', G.missLines],
+    ['多算行数', G.overLines],
+    ['最长一次重算', G.maxRange + ' 行'],
+    ['最长连击', G.bestStreak],
+    ['得分', G.score], ['评级', rank]
+  ].map(function(s){ return '<div><span>'+s[0]+'</span><b>'+s[1]+'</b></div>'; }).join('');
+
+  if (clear){ if (!DBG) store(SAVE_KEY, { ch:G.ch+1, score:G.score }); }
+  else { try{ if (!DBG) localStorage.removeItem(SAVE_KEY); }catch(e){} }
+
+  var top = DBG ? loadRuns() : pushRun({ score:G.score, hit:G.perfect, miss:G.missLines, ch:G.ch, at:Date.now() });
+  document.getElementById('endBoard').innerHTML = top.length
+    ? '<div style="letter-spacing:.2em;color:#5b6d7b;margin-bottom:4px">本机前五</div>' + top.map(function(r,i){
+        return '<div><span>'+(i+1)+'. '+rankOf(r.score)+' · CH'+(r.ch+1)+'</span><b>'+r.score+'</b></div>';
+      }).join('') : '';
+
+  var btn = document.getElementById('btnAgain');
+  if (clear && G.ch<2) btn.textContent = '进入 CHAPTER ' + CHAPTERS[G.ch+1].key;
+  else btn.textContent = clear ? '再跑一遍' : '重跑这一章';
+
+  G.endClear = clear;
+  if (clear && G.ch===2) unlock('deep');
+  if (G.bestStreak >= 12) unlock('many');
+  document.getElementById('ovEnd').classList.add('on');
+}
+
+/* ---------------- ranks ---------------- */
+function rankOf(score){
+  for(var i=0;i<RANKS.length;i++) if(score>=RANKS[i][0]) return RANKS[i][1];
+  return 'STALE';
+}
+
+/* ---------------- panels ---------------- */
+var ovTitle=document.getElementById('ovTitle'), ovCodex=document.getElementById('ovCodex'),
+    ovSet=document.getElementById('ovSet'), ovPause=document.getElementById('ovPause'), ovEnd=document.getElementById('ovEnd');
+
+function renderTitleBoard(){
+  var runs=loadRuns(), s=loadSave(), html='';
+  if (s) { var cn=Math.min(3,Number(s.ch)+1); html += '<div><span>继续上一次 · CH'+cn+'</span><b>'+(s.score||0)+'</b></div>'; }
+  if (runs.length) {
+    html += '<div style="letter-spacing:.2em;color:#5b6d7b;margin-top:8px">本机前五</div>';
+    runs.forEach(function(r,i){ html += '<div><span>'+(i+1)+'. '+rankOf(r.score)+' · CH'+(r.ch+1)+'</span><b>'+r.score+'</b></div>'; });
+  } else html += '<div><span>还没有一局记录</span><b>—</b></div>';
+  html += '<div><span>图鉴</span><b>'+Object.keys(G.codex).length+' / 12</b></div>';
+  document.getElementById('titleBoard').innerHTML = html;
+}
+function renderCodex(){
+  document.getElementById('codexBoard').innerHTML = '<div><span>已解锁</span><b>'+Object.keys(G.codex).length+' / 12</b></div>';
+  document.getElementById('codexGrid').innerHTML = CODEX_ALL.map(function(c){
+    return G.codex[c[0]] ? '<div class="on"><b>'+c[1]+'</b><br>'+c[2]+'</div>' : '<div><b>？？</b><br>还没见着</div>';
+  }).join('');
+}
+function renderSet(){
+  document.getElementById('setVol').textContent = Math.round(settings.vol*100);
+  document.getElementById('setMusic').textContent = settings.music?'开':'关';
+  document.getElementById('setMode').textContent = settings.hard?'硬核':'正常';
+  document.getElementById('setTag').textContent = settings.tag?'开':'关';
+  G.tag = settings.tag;
+}
+
+/* ---------------- layout ---------------- */
+var GUT_X = 40, GUT_W = 52, ED_X = 96, ED_Y = 104, ED_H = 456;
+var RIGHT_X = 706, RIGHT_Y = 116, RIGHT_W = 258;
+
+var el = {
+  hCh:document.getElementById('hCh'), hEdit:document.getElementById('hEdit'),
+  hStreak:document.getElementById('hStreak'), hMiss:document.getElementById('hMiss'),
+  hLag:document.getElementById('hLag'), hFr:document.getElementById('hFr'),
+  hTime:document.getElementById('hTime'), pace:document.getElementById('pace'),
+  bigN:document.getElementById('bigN'), bigL:document.getElementById('bigL'),
+  bStreak:document.getElementById('bStreak'), bRange:document.getElementById('bRange'),
+  bAcc:document.getElementById('bAcc'), bCh:document.getElementById('bCh'),
+  log:document.getElementById('log')
+};
+
+function lineH(){ return ED_H / Math.max(1, G.lines.length); }
+function rowAtY(px){
+  return Math.floor((px - ED_Y) / lineH());
+}
+
+/* ---------------- update ---------------- */
+function tickP(dt){
+  for(var i=G.particles.length-1;i>=0;i--){
+    var p=G.particles[i];
+    p.x += p.vx*dt/1000; p.y += p.vy*dt/1000;
+    p.vx*=0.96; p.vy*=0.96; p.life-=dt;
+    if(p.life<=0) G.particles.splice(i,1);
+  }
+}
+
+function update(dt){
+  if (G.mode!=='play'){ tickP(dt); return; }
+  if (G.frozenStart){ tickP(dt); return; }
+  var C = CHAPTERS[G.ch];
+  G.t += dt;
+  if (G.t/1000 >= C.dur){
+    if (G.edits < Math.round(C.target*0.6)) chapterEnd(false, 'lag');
+    else chapterEnd(true, 'survive');
+    return;
+  }
+
+  G.editTimer += dt;
+  if (G.editTimer >= C.gap){
+    G.editTimer -= C.gap;
+    if (G.pending){
+      G.lag++;
+      shake(3);
+      logLine('[lag] 上一个编辑还没处理 · 滞后 ' + G.lag + ' / ' + C.maxLag, '#ff5a4a');
+      if (G.lag >= C.maxLag){
+        chapterEnd(false, 'lag'); return;
+      }
+    } else if (G.editIdx < C.target){
+      startEdit();
+    }
+  }
+
+  if (G.reveal && performance.now() > G.reveal.until) G.reveal = null;
+  tickP(dt);
+  if (G.shakeAmt>0) G.shakeAmt*=0.87;
+  if (G.flash>0) G.flash -= dt/220;
+}
+
+/* ---------------- draw ---------------- */
+var COL = { com:'#7fa06a', str:'#d3ba72', tpl:'#cf9766', num:'#9fc4e8', key:'#b9a2ea', idn:'#dbe6ee', pun:'#8799a8' };
+var STCOL = { N:'#2c4250', B:'#3f6b52', T:'#7a5a2c' };
+var STTXT = { N:'N', B:'B', T:'T' };
+
+function draw(now){
+  var C = CHAPTERS[Math.max(0,G.ch)];
+  ctx.save();
+  ctx.clearRect(0,0,W,H);
+  if (G.shakeAmt>0.4) ctx.translate((Math.random()-0.5)*G.shakeAmt,(Math.random()-0.5)*G.shakeAmt);
+
+  var lh = lineH();
+  var fs = Math.max(10, Math.min(13, lh*0.78));
+
+  /* gutter */
+  ctx.fillStyle='rgba(10,16,20,.55)';
+  ctx.fillRect(GUT_X, ED_Y, GUT_W, ED_H);
+
+  /* editor title */
+  ctx.textAlign='left'; ctx.font='9px Consolas'; ctx.fillStyle='#4a5f6d';
+  ctx.fillText('FILE · ' + (G.ch===0?'editor.ts':(G.ch===1?'syntax.ts':'tpl.ts')) + ' · 视口 ' + G.lines.length + ' 行 · 缓存的是每行入口状态', ED_X, ED_Y-10);
+
+  var reveal = G.reveal;
+  var cacheForDraw = G.cache;
+  var snap = null;
+  if (reveal && G.snap) snap = G.snap;
+
+  for (var r=0; r<G.lines.length; r++){
+    var y = ED_Y + r*lh;
+    var txt = G.lines[r];
+    var st = (snap && reveal && r>=reveal.from && r<reveal.to) ? (snap[r]||'N') : cacheForDraw[r];
+    var bad = reveal && r>=reveal.from && r<reveal.to;
+
+    /* row band */
+    if (r === (G.pending?G.pending.row:-1)){
+      ctx.fillStyle='rgba(255,90,74,.10)'; ctx.fillRect(GUT_X, y, 600-GUT_X+ED_X, lh);
+    } else if (bad){
+      ctx.fillStyle='rgba(255,90,74,.16)'; ctx.fillRect(GUT_X, y, 600-GUT_X+ED_X, lh);
+    } else if (r%2===0){
+      ctx.fillStyle='rgba(255,255,255,.012)'; ctx.fillRect(GUT_X, y, 600-GUT_X+ED_X, lh);
+    }
+
+    /* pending / bad marker */
+    if (r === (G.pending?G.pending.row:-1) || bad){
+      ctx.fillStyle='#ff5a4a'; ctx.fillRect(GUT_X, y, 2, lh);
+    }
+
+    /* state swatch */
+    ctx.fillStyle = STCOL[st] || STCOL.N;
+    ctx.fillRect(GUT_X+6, y+Math.max(2,(lh-5)/2), 4, 5);
+    if (G.tag){
+      ctx.fillStyle = '#93a7b6'; ctx.font=Math.round(fs*0.78)+'px Consolas'; ctx.textAlign='left';
+      ctx.fillText(STTXT[st]||'N', GUT_X+13, y+lh*0.5+3.5);
+    }
+
+    /* line number */
+    ctx.fillStyle='#4c6474'; ctx.font=(fs-1)+'px Consolas'; ctx.textAlign='right';
+    ctx.fillText(String(r+1), GUT_X+GUT_W-4, y+lh*0.5+3.2);
+
+    /* text */
+    ctx.textAlign='left'; ctx.font=fs+'px Consolas';
+    var toks = scanLine(txt, st).toks;
+    var x = ED_X;
+    for (var ti=0; ti<toks.length; ti++){
+      var tk = toks[ti];
+      var seg = txt.substr(tk.i, tk.n);
+      ctx.fillStyle = COL[tk.c] || COL.pun;
+      ctx.fillText(seg, x, y+lh*0.5+3.2);
+      x += ctx.measureText(seg).width;
+    }
+    if (r === (G.pending?G.pending.row:-1)){
+      /* caret after inserted token */
+      ctx.fillStyle='#ff5a4a';
+      ctx.fillRect(x+2, y+2, 1.4, lh-4);
+    }
+  }
+
+  /* right panel */
+  ctx.fillStyle='rgba(9,14,18,.72)';
+  ctx.strokeStyle='#1a262e';
+  ctx.beginPath(); ctx.rect(RIGHT_X, RIGHT_Y, RIGHT_W, 322); ctx.fill(); ctx.stroke();
+
+  ctx.textAlign='left'; ctx.font='9px Consolas'; ctx.fillStyle='#4a5f6d';
+  ctx.fillText('PENDING EDIT', RIGHT_X+14, RIGHT_Y+20);
+
+  if (G.pending){
+    ctx.fillStyle='#c9b06a'; ctx.font='12px Consolas';
+    ctx.fillText('第 ' + (G.pending.row+1) + ' 行', RIGHT_X+14, RIGHT_Y+42);
+    ctx.fillStyle='#e8eff5'; ctx.font='11px Consolas';
+    ctx.fillText('插入  ' + G.pending.tok, RIGHT_X+14, RIGHT_Y+62);
+    ctx.fillStyle='#5b7280'; ctx.font='9px Consolas';
+    ctx.fillText('判断：它会不会往下传？', RIGHT_X+14, RIGHT_Y+80);
+  } else {
+    ctx.fillStyle='#3d5563'; ctx.font='11px Consolas';
+    ctx.fillText('没有待处理的编辑', RIGHT_X+14, RIGHT_Y+44);
+    ctx.fillStyle='#3d5563'; ctx.font='9px Consolas';
+    ctx.fillText('等下一次敲键', RIGHT_X+14, RIGHT_Y+64);
+  }
+
+  ctx.fillStyle='#4a5f6d'; ctx.font='9px Consolas';
+  ctx.fillText('点一行 = 重算到这一行', RIGHT_X+14, RIGHT_Y+112);
+  ctx.fillText('空格   = 只重算那一行', RIGHT_X+14, RIGHT_Y+128);
+
+  var rows2 = [
+    ['完美卡点', String(G.perfect)],
+    ['少算', G.missLines + ' 行'],
+    ['多算', G.overLines + ' 行'],
+    ['上次范围', G.lastRange + ' 行 / ' + Math.round(G.lastRange*(settings.hard?1.44:0.9)) + 'ms'],
+    ['连击', G.streak + '  ( 最长 ' + G.bestStreak + ' )']
+  ];
+  for (var q=0;q<rows2.length;q++){
+    ctx.fillStyle='#5b7280'; ctx.font='9px Consolas';
+    ctx.fillText(rows2[q][0], RIGHT_X+14, RIGHT_Y+166 + q*22);
+    ctx.fillStyle='#cbd8e2'; ctx.font='10px Consolas';
+    ctx.fillText(rows2[q][1], RIGHT_X+120, RIGHT_Y+166 + q*22);
+  }
+
+  /* particles */
+  for (var p2=0;p2<G.particles.length;p2++){
+    var pp=G.particles[p2];
+    ctx.globalAlpha = Math.max(0, pp.life/580);
+    ctx.fillStyle = pp.c;
+    ctx.fillRect(pp.x-1.5, pp.y-1.5, 3, 3);
+  }
+  ctx.globalAlpha=1;
+
+  if (G.flash>0){ ctx.fillStyle='rgba(255,90,74,'+(G.flash*0.10)+')'; ctx.fillRect(0,0,W,H); }
+
+  /* start board */
+  if (G.frozenStart && G.mode==='play'){
+    ctx.fillStyle='rgba(3,6,8,.9)'; ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';
+    ctx.fillStyle='#e8eff5'; ctx.font='700 32px Consolas';
+    ctx.fillText('CHAPTER '+C.key, W/2, H/2-52);
+    ctx.fillStyle='#58a6ff'; ctx.font='12px Consolas';
+    ctx.fillText(C.name + ' · ' + G.lines.length + ' 行 · 编辑间隔 ' + (C.gap/1000).toFixed(1) + 's', W/2, H/2-18);
+    ctx.fillStyle='#9bb0bd'; ctx.font='12px Consolas';
+    ctx.fillText('改动会往下传：没关的 /* 一路绿到尾，反引号把代码吃成字符串', W/2, H/2+12);
+    ctx.fillText('点一行 = 重算到这一行；空格 = 只重算这一行', W/2, H/2+38);
+    ctx.fillStyle='#5b6f7d'; ctx.font='10.5px Consolas';
+    ctx.fillText('少算一次连击清零，连少三次直接崩；单次重算超 16.6ms 算一次掉帧', W/2, H/2+66);
+    ctx.textAlign='left';
+  }
+
+  ctx.restore();
+}
+
+/* ---------------- hud ---------------- */
+function syncHud(){
+  var C = CHAPTERS[Math.max(0,G.ch)];
+  var acc = (G.perfect===0 && G.missLines===0) ? 100 : Math.round(G.perfect/Math.max(1,G.perfect+Math.ceil(G.missLines/3))*100);
+  el.hCh.innerHTML = 'CH · <b>'+C.key+'</b>';
+  el.hEdit.innerHTML = 'EDIT <b>'+G.edits+' / '+C.target+'</b>';
+  el.hStreak.innerHTML = 'STREAK <b>'+G.streak+'</b>';
+  el.hMiss.innerHTML = 'MISS <b>'+G.missLines+'</b>';
+  el.hLag.innerHTML = 'LAG <b>'+G.lag+' / '+C.maxLag+'</b>';
+  el.hFr.innerHTML = 'FRAME <b>'+(G.frameDrop>0?Math.round(G.lastRange*(settings.hard?1.44:0.9)):'16.6')+'</b>ms';
+  el.hTime.textContent = '00:'+String(Math.max(0,Math.floor(G.t/1000))).padStart(2,'0');
+  el.pace.textContent = G.frozenStart?'IDLE':(G.pending?'WAITING':(G.lag>0?'BEHIND':'SYNCED'));
+  el.pace.style.color = G.pending?'#c9b06a':(G.lag>0?'#ff5a4a':'#8b9dab');
+  el.bigN.textContent = G.streak;
+  el.bigL.textContent = 'STREAK · 最长 ' + G.bestStreak;
+  el.bStreak.style.width = Math.min(100, G.streak/12*100)+'%';
+  el.bRange.style.width = Math.min(100, G.lastRange/Math.max(1,G.lines.length)*100)+'%';
+  el.bAcc.style.width = Math.min(100, acc)+'%';
+  el.bCh.style.width = Math.min(100, (G.t/1000)/C.dur*100)+'%';
+  el.log.innerHTML = G.log.slice(-4).map(function(l){ return '<div style="color:'+l.c+'">'+l.t+'</div>'; }).join('');
+}
+
+/* ---------------- loop ---------------- */
+var last = performance.now();
+function tick(now){
+  var dt = (now-last)/1000;
+  if (dt < 0.004) return;
+  last = now;
+  dt = Math.min(0.2, dt);
+  if (G.mode==='play' && G.frozenStart && now >= (G.boardUntil||0)){
+    G.frozenStart = false;
+    logLine('[inc] go · 改动会往下传，点出收敛行', '#58a6ff');
+  }
+  update(dt*1000);
+  draw(now); syncHud();
+}
+function frame(now){ tick(now); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+setInterval(function(){ tick(performance.now()); }, 60);
+
+/* ---------------- input ---------------- */
+CV.addEventListener('pointerdown', function(ev){
+  audio();
+  if (G.mode!=='play' || G.frozenStart) return;
+  var rect = CV.getBoundingClientRect();
+  var px = (ev.clientX-rect.left)*(W/rect.width);
+  var py = (ev.clientY-rect.top)*(H/rect.height);
+  if (px >= GUT_X && px <= ED_X + 620 && py >= ED_Y && py <= ED_Y + ED_H){
+    var row = rowAtY(py);
+    if (row < 0) row = 0;
+    if (row >= G.lines.length) row = G.lines.length-1;
+    if (!G.pending){
+      logLine('[hit] 现在没有待处理的编辑', '#5b7280');
+      tone(260,0.08,'square',0.04);
+      return;
+    }
+    var res = submit(row);
+    if (res && !res.ok) { /* handled inside */ }
+  }
+});
+
+window.addEventListener('keydown', function(ev){
+  if (ev.key==='Escape'){
+    if (G.mode==='play' && !G.frozenStart){ ovPause.classList.add('on'); G.mode='pause'; }
+    else if (G.mode==='pause'){ ovPause.classList.remove('on'); G.mode='play'; }
+    return;
+  }
+  if (G.mode!=='play' || G.frozenStart) return;
+  if (ev.code==='Space'){
+    ev.preventDefault();
+    if (G.pending) submit(G.pending.row);
+  }
+});
+
+/* ---------------- ui ---------------- */
+document.getElementById('btnNew').addEventListener('click', function(){ audio(); startChapter(0); });
+document.getElementById('btnCont').addEventListener('click', function(){ audio(); var s=loadSave(); startChapter(s&&s.ch!=null?Number(s.ch):0); });
+document.getElementById('btnCodex').addEventListener('click', function(){ renderCodex(); ovCodex.classList.add('on'); });
+document.getElementById('btnCodexBack').addEventListener('click', function(){ ovCodex.classList.remove('on'); });
+document.getElementById('btnSet').addEventListener('click', function(){ renderSet(); ovSet.classList.add('on'); });
+document.getElementById('btnSetBack').addEventListener('click', function(){ saveSettings(); ovSet.classList.remove('on'); renderTitleBoard(); });
+document.getElementById('btnVol').addEventListener('click', function(){
+  settings.vol = settings.vol>=0.95?0.15:Math.min(1,settings.vol+0.2);
+  if (master) master.gain.value = settings.vol;
+  renderSet(); tone(440,0.14,'sine',0.06);
+});
+document.getElementById('btnMusic').addEventListener('click', function(){
+  settings.music = !settings.music; renderSet();
+  if (settings.music){ audio(); if(G.mode==='play'&&!G.frozenStart) musicStart(G.ch); } else musicStop();
+});
+document.getElementById('btnMode').addEventListener('click', function(){ settings.hard=!settings.hard; renderSet(); });
+document.getElementById('btnTag').addEventListener('click', function(){ settings.tag=!settings.tag; renderSet(); });
+document.getElementById('btnResume').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='play'; });
+document.getElementById('btnQuit').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='title'; musicStop(); ovTitle.classList.add('on'); renderTitleBoard(); });
+document.getElementById('btnAgain').addEventListener('click', function(){
+  audio();
+  if (G.endClear && G.ch<2) startChapter(G.ch+1);
+  else if (G.endClear) startChapter(0);
+  else startChapter(G.ch);
+});
+document.getElementById('btnTitleBack').addEventListener('click', function(){
+  ovEnd.classList.remove('on'); ovTitle.classList.add('on'); G.mode='title'; musicStop(); renderTitleBoard();
+});
+
+/* ---------------- boot ---------------- */
+loadSettings(); loadCodex();
+G.tag = settings.tag;
+renderTitleBoard();
+G.mode='title';
+G.lines = SRC[0].slice();
+G.base = SRC[0].slice();
+G.cache = truthAll();
+G.queue = buildQueue(0);
+
+/* ---------------- probes ---------------- */
+window.__errs = [];
+window.onerror = function(m){ try{ window.__errs.push(String(m)); }catch(e){} };
+window.__probe = function(){
+  return {
+    mode:G.mode, ch:G.ch, t:Math.round(G.t), score:G.score, streak:G.streak,
+    edits:G.edits, perfect:G.perfect, miss:G.missLines, over:G.overLines, lag:G.lag,
+    pending: G.pending ? G.pending.row : -1,
+    must: G.pending ? G.mustCache : -1,
+    lastRange:G.lastRange, frameDrop:G.frameDrop, parts:G.particles.length,
+    lines:G.lines.length, errs:window.__errs.length
+  };
+};
+window.__must = function(){
+  if (!G.pending) return { row:-1, end:-1, len:0 };
+  return { row:G.pending.row, end:G.mustCache, len:G.mustCache-G.pending.row+1 };
+};
+window.__solve = function(){
+  if (!G.pending) return null;
+  var res = submit(G.mustCache);
+  return res;
+};
+window.__submit = function(e){ return submit(e); };
+window.__pick = function(i){
+  var q = G.queue[i % G.queue.length];
+  G.lines = G.base.slice();
+  G.cache = truthAll();
+  var line = G.lines[q.row];
+  var pos = Math.min(line.length, q.pos);
+  G.lines[q.row] = line.slice(0,pos) + q.tok + line.slice(pos);
+  G.pending = { row:q.row, tok:q.tok, pos:pos };
+  G.mustCache = q.must;
+  return { row:q.row, tok:q.tok, must:q.must, len:q.len };
+};
+window.__queue = function(){ return G.queue.map(function(q){ return [q.row, q.tok, q.len]; }); };
+window.__edit = function(){ startEdit(); return { row:G.pending?G.pending.row:-1, must:G.mustCache }; };
+window.__cache = function(){ return G.cache.slice(); };
+window.__truth = function(){ return truthAll(); };
+window.__skip = function(s){ G.frozenStart=false; G.boardUntil=0; G.t += s*1000; return Math.round(G.t); };
+window.__jump = function(n){ startChapter(n); G.frozenStart=false; G.boardUntil=0; return G.ch; };
+window.__forceEnd = function(c){ chapterEnd(c!==false, c===false?'desync':null); return G.mode; };
+window.__shot = function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(e){ return 'ERR '+e.message; } };
+})();
+</script>
+</body>
+</html>
