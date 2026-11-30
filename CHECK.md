@@ -1023,3 +1023,23 @@ for (var i = 0; i < ls.length; i++) {
 1. 页脚版权年份仍缺 32 页（各页脚结构不一，得逐页改，暂不动）。
 2. `og:image` 只有一张总图，38 个页面共用——分享具体某页时，卡片上还是总招牌，不是那一页。按页生成 38 张卡是下一步。
 3. 结构化数据（`application/ld+json`）没做；纯前端小游戏站做 `VideoGame` schema 收益有限，先记着。
+
+### 二十五（再续）：这台机器怎么推上去
+
+换了机器以后第一件事不是改页面，是确认**能不能把改动交出去**。旧机器（Windows）靠凭据库里一枚 `gho_` token，页面级 PUT；这台云机上没有那枚 token（`GITHUB_TOKEN` 是空的、`gh auth status` 未登录、`credential.helper` 指向的 `gh auth git-credential` 直接报 erase 不支持的错），但 `~/.ssh/id_ed25519` 在，且对 `MedianiGray/paly` 有写权限：
+
+```bash
+git push git@github.com:MedianiGray/paly.git main
+```
+
+一次过。所以往后的推送就是普通 `git add / commit / push`，不必再写逐文件 PUT 脚本——那套 `curl --http1.1 --data-binary` 重试是给旧机器没有 git 通道时的补丁，现在这里是历史包袱，不用了。
+
+部署也不是即时：推送后 GitHub Pages 约 20~60 秒重建。判定"新版本真的上线了"用三条同时成立（这次实测 07:07:46 起 og.png 与 hooks 里的 `mobHint` 到位，07:07:54 404 才转 200）：
+
+```bash
+curl -s -o /dev/null -w "%{http_code}" https://medianigray.github.io/paly/404.html   # 期望 200
+curl -s .../games/hooks.html | grep -c mobHint                                       # 期望 > 0
+curl -s -o /dev/null -w "%{http_code}" .../assets/og.png                             # 期望 200
+```
+
+**然后才算验收**：线上打开 `verify.html` 自己跑一遍，38 页 / 304 条 / 命中 304，86 秒。本地那遍是 62 秒——同一份断言，线上慢的那 24 秒是它真的从 CDN 一页一页取回来的时间，这 24 秒就是"线上确实和本地一样"的证据。
