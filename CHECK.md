@@ -1043,3 +1043,32 @@ curl -s -o /dev/null -w "%{http_code}" .../assets/og.png                        
 ```
 
 **然后才算验收**：线上打开 `verify.html` 自己跑一遍，38 页 / 304 条 / 命中 304，86 秒。本地那遍是 62 秒——同一份断言，线上慢的那 24 秒是它真的从 CDN 一页一页取回来的时间，这 24 秒就是"线上确实和本地一样"的证据。
+
+### 二十五（收尾）：批量改 45 个手写页面时踩的坑，以及它暴露的验收盲点
+
+最后一笔是页脚版权（`© 2026 MedianiGray · paly`，右下角 10px、`pointer-events:none`、不挡操作）。脚本很朴素：每页找 `</body>` 往前插一行。**结果 hooks 页当场崩了**：
+
+```
+Unexpected identifier 'Courier'
+```
+
+原因在于 `hooks.html` 第 290 行的 JS 数据里本身就有一段 `'…</body>…'` 的字符串（管线节点里要"注入到页脚的 stats"），`replace` 命中的是**字符串里那个** `</body>`，于是那行 div 被插进了 JS 单引号字符串中间——`style` 里的 `'Courier New'` 一进来就把字符串切断了。整页 JS 解析失败，游戏打不开。
+
+修法三条：`rfind('</body>')` 只认最后一次；插之前校验 `s[i:]` 里不含 `<script` 且长度不超过 60 字符；`style` 里不再出现单引号（`font-family:Consolas,Menlo,monospace` 加 `font-size/line-height` 分开写）。45 页重插，`site_health.py` 45/45 零错误，`verify` 回到 304/304。
+
+**这一跤暴露的东西比它本身重要**：
+
+`verify.html` 那 8 条断言，全部是**读源码文本**——关键词在不在、有没有外链、有没有榜单键。崩掉的那一版 hooks，源码里该有的字眼一个不少、`<title>` 照样带 Pro Max、`AudioContext` 照样在，**304 条断言依然全绿**（那一遍里只有 `errors` 数组里多了一条 JS 异常，因为 verify 顺带记了 iframe 的报错，但断言本身没有一条因此变红）。
+
+也就是说：**"源码绿"不等于"页面活着"**。这不是 verify 写错了，是它管的就是"字眼与规矩"；"这页能不能跑"必须由另一道闸来管：
+
+```bash
+python3 site_health.py      # 45 页逐页打开，收 console error / pageerror / 断言 meta 唯一
+```
+
+`site_health.py`（这轮新写，45 页约 45 秒）之所以比 verify 更早抓到，只是因为它**真的把每一页打开了一次**。往后两台要一起跑：先 `site_health`，再 `verify`——前者问"活着吗"，后者问"守不守约"。
+
+**这一层还差什么**：
+1. `site_health.py` 只看首页状态，不点、不玩、不推进关卡；"能玩一局"仍靠人点。
+2. 它不查图片 404、不查 HTML 里 `href` 指向的本地文件是否存在（死链那一项在 `_audit_site.py` 里）。
+3. 版权行是 `position:fixed`，全站同一行字；某页若将来自己加了底栏，会有两条并排的可能。
