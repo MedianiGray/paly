@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>归属 OWNERSHIP · Pro Max</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23080b12'/><circle cx='10' cy='10' r='4' fill='%23f06a3a'/><circle cx='23' cy='11' r='3' fill='%236ea8ff'/><circle cx='16' cy='24' r='3' fill='%23867ce0'/><path d='M13 11h7M12 13l3 8M22 14l-4 7' stroke='%23566b7a' fill='none'/></svg>">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#06080c; color:#dbe4ea; font:13px/1.5 Consolas,"Courier New",monospace;
+         display:flex; align-items:center; justify-content:center; min-height:100vh; }
+  #stage { position:relative; width:1000px; height:640px; max-width:100vw; }
+  #cv { display:block; width:100%; height:100%; background:#070a10; border:1px solid #161f28; }
+  .hud { position:absolute; top:0; left:0; right:0; height:58px; display:flex; align-items:center; gap:9px; padding:0 14px; pointer-events:none; }
+  .chip { border:1px solid #1f2a34; background:#0b1017; padding:4px 8px; font-size:11px; color:#8b9dab; letter-spacing:.07em; white-space:nowrap; }
+  .chip b { color:#f06a3a; font-weight:600; }
+  .big { position:absolute; left:20px; top:62px; font-size:20px; line-height:1; color:#f06a3a; font-weight:700; pointer-events:none; }
+  .biglabel { position:absolute; left:22px; top:84px; font-size:9px; color:#5b6f7d; letter-spacing:.2em; pointer-events:none; }
+  .bars { position:absolute; left:18px; right:18px; bottom:96px; display:flex; gap:12px; }
+  .bar { flex:1; }
+  .bar .t { font-size:9.5px; color:#5b6f7d; letter-spacing:.12em; margin-bottom:5px; }
+  .bar .tr { height:5px; background:#111a22; border:1px solid #1a242e; }
+  .bar .fi { height:100%; width:0; background:#f06a3a; }
+  #log { position:absolute; left:20px; right:20px; bottom:10px; height:58px; font-size:10.5px; line-height:1.6; color:#6d8290; overflow:hidden; }
+  .ov { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(3,5,8,.94); }
+  .ov.on { display:flex; }
+  .panel { width:680px; max-height:600px; overflow:auto; border:1px solid #212b34; background:#0a0f15; padding:32px 38px; }
+  h1 { font-size:36px; letter-spacing:.02em; font-weight:700; color:#e8eff5; margin-bottom:6px; }
+  h1 span { color:#f06a3a; }
+  .sub { font-size:11px; letter-spacing:.26em; color:#5b6f7d; margin-bottom:20px; }
+  .desc { font-size:12.5px; color:#9bb0bd; line-height:1.9; margin-bottom:18px; }
+  .desc em { color:#f06a3a; font-style:normal; }
+  .keys2 { font-size:11px; color:#7d92a2; margin-bottom:18px; line-height:1.9; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; }
+  button { font-family:inherit; font-size:12px; padding:10px 18px; border:1px solid #28323c; background:#0d141b; color:#c9d6e0; cursor:pointer; letter-spacing:.06em; }
+  button:hover { border-color:#f06a3a; color:#f06a3a; }
+  button.pri { background:#2a1206; border-color:#f06a3a; color:#f06a3a; }
+  .board { margin-top:18px; font-size:11.5px; color:#7d92a2; }
+  .board div { display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed #16212a; }
+  .board b { color:#c9d6e0; }
+  #codexGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; font-size:10.5px; color:#4d5f6d; }
+  #codexGrid div { border:1px solid #1a242e; padding:8px; min-height:54px; }
+  #codexGrid div.on { border-color:#f06a3a; color:#d6e2ea; }
+  #codexGrid b { color:#f06a3a; font-size:11px; }
+  #codexBoard, #titleBoard, #endStats, #endBoard { margin-top:14px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1000" height="640"></canvas>
+
+  <div class="hud">
+    <div class="chip" id="hCh">CH · <b>Ⅰ</b></div>
+    <div class="chip" id="hQ">REF <b>0 / 0</b></div>
+    <div class="chip" id="hStreak">STREAK <b>0</b></div>
+    <div class="chip" id="hLeak">CYCLE <b>0 / 3</b></div>
+    <div class="chip" id="hDang">DANGLE <b>0 / 2</b></div>
+    <div class="chip" id="hTime">00:00</div>
+    <div class="chip" id="pace">IDLE</div>
+  </div>
+
+  <div class="big" id="bigN">0</div>
+  <div class="biglabel" id="bigL">STREAK</div>
+
+  <div class="bars">
+    <div class="bar"><div class="t">STREAK</div><div class="tr"><div class="fi" id="bStreak"></div></div></div>
+    <div class="bar"><div class="t">LEAKED</div><div class="tr"><div class="fi" id="bLost"></div></div></div>
+    <div class="bar"><div class="t">CLEAN</div><div class="tr"><div class="fi" id="bAcc"></div></div></div>
+    <div class="bar"><div class="t">CHAPTER</div><div class="tr"><div class="fi" id="bCh"></div></div></div>
+  </div>
+
+  <div id="log"></div>
+
+  <div class="ov on" id="ovTitle">
+    <div class="panel">
+      <h1>归属 <span>OWNERSHIP</span></h1>
+      <div class="sub">PRO MAX · XCODE · SWIFT · ARC</div>
+      <div class="desc">
+        Swift 不用你手动释放，但它逼你回答一个更硬的问题：<em>这块内存归谁</em>。
+        强引用等于"我负责，我活着它就不死"；弱引用等于"我不负责，它死了我就变 nil"；无主引用等于"我不负责，但我拿命担保它一定还活着"。
+        <br>
+        三种写法写出来的代码长得几乎一样，跑起来也常常都对——差别要到<em>释放的那一刻</em>才现身：一个环把它锁死，一块内存永远回不去；或者反过来，一个本该活着的对象被人提前放手，下一次访问就是 EXC_BAD_ACCESS。
+        <br>
+        每题给你一段代码、一条具体的引用关系、一张引用图。你要说的是：这条线，归谁。
+      </div>
+      <div class="keys2">按 STRONG（我持有）／ WEAK（它没了我就变 nil）／ UNOWNED（我不持有，但它一定活着）／ SKIP（跳过）&nbsp;·&nbsp; 每题有倒计时，超时按 STRONG 结账&nbsp;·&nbsp; Esc 暂停</div>
+      <div class="btns">
+        <button class="pri" id="btnNew">开始接管</button>
+        <button id="btnCont">继续上一次</button>
+        <button id="btnCodex">图鉴</button>
+        <button id="btnSet">设置</button>
+      </div>
+      <div class="board" id="titleBoard"></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovCodex">
+    <div class="panel">
+      <h1 style="font-size:26px">图鉴 <span>CODEX</span></h1>
+      <div class="sub">踩到才亮 · 12 格</div>
+      <div class="board" id="codexBoard"></div>
+      <div id="codexGrid"></div>
+      <div class="btns" style="margin-top:22px"><button id="btnCodexBack">退回</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovSet">
+    <div class="panel">
+      <h1 style="font-size:26px">设置 <span>SETTINGS</span></h1>
+      <div class="sub">改完立刻生效</div>
+      <div class="btns">
+        <button id="btnVol">音量 <b id="setVol">70</b></button>
+        <button id="btnMusic">配乐 <b id="setMusic">开</b></button>
+        <button id="btnMode">难度 <b id="setMode">正常</b></button>
+      </div>
+      <div class="desc" style="margin-top:20px">难度切到硬核：每题窗口缩短三成，一次泄漏的代价 ×1.6，而且引用图不再标出"哪条线是现成的强引用"，全靠自己看代码判。</div>
+      <div class="btns"><button id="btnSetBack">退回</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovPause">
+    <div class="panel">
+      <h1 style="font-size:26px">驻留 <span>PAUSED</span></h1>
+      <div class="sub">倒计时真的停了</div>
+      <div class="btns" style="margin-top:20px">
+        <button class="pri" id="btnResume">继续</button>
+        <button id="btnQuit">回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovEnd">
+    <div class="panel">
+      <h1 style="font-size:26px" id="endTitle">章节结算</h1>
+      <div class="sub" id="endSub">RESULT</div>
+      <div class="board" id="endStats"></div>
+      <div class="board" id="endBoard"></div>
+      <div class="btns" style="margin-top:22px">
+        <button class="pri" id="btnAgain">再来</button>
+        <button id="btnTitleBack">回标题</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var CV = document.getElementById('cv');
+var ctx = CV.getContext('2d');
+var W = 1000, H = 640;
+var DBG = /dbg=1/.test(location.search);
+
+/* ---------------- chapters ---------------- */
+var CHAPTERS = [
+  { key:'Ⅰ', name:'单向持有 SINGLE-OWN', dur:80,  gap:9000, target:8,  bpm:70 },
+  { key:'Ⅱ', name:'双向与闭包 TWO-WAY',  dur:92,  gap:6500, target:12, bpm:90 },
+  { key:'Ⅲ', name:'无主与释放 UNOWNED',  dur:104, gap:5000, target:16, bpm:110 }
+];
+
+var RANKS = [[1900,'GODLIKE'],[1250,'INVINCIBLE'],[760,'SUPREME'],[400,'WARNED'],[0,'LEAKED']];
+
+var SAVE_KEY='paly.ownership.save', CODEX_KEY='paly.ownership.codex',
+    RUNS_KEY='paly.ownership.runs', SET_KEY='paly.ownership.set';
+
+var CODEX_ALL = [
+  ['strong','强持有',   '我负责，我活它不死'],
+  ['weak',  '弱引用',   '它死了我变 nil'],
+  ['unowned','无主引用', '我拿命担保它活着'],
+  ['cycle', '环闭了',   '两个 strong 锁成一条环'],
+  ['dangle','悬空',     '对象没了，指针还在'],
+  ['leak',  '泄漏结账', '三个环，内存回不去'],
+  ['crash', '崩溃结账', '两次悬空，EXC_BAD_ACCESS'],
+  ['silent','沉默即持有', '超时按 STRONG 结账'],
+  ['safe',  '零泄漏通关'],
+  ['speed', '连击八次'],
+  ['clean', '一章全对'],
+  ['deep',  '第三章']
+];
+
+var COL = { key:'#f0894a', idn:'#dde6ee', pun:'#8799a8', com:'#6f8f62', str:'#d3ba72', num:'#9fc4e8', sym:'#f06a3a', typ:'#78b7e0' };
+var KW = ['var','let','func','class','struct','enum','protocol','extension','init','deinit','self','Self',
+          'weak','unowned','lazy','optional','guard','return','if','else','while','for','in','switch','case',
+          'default','break','continue','nil','true','false','AnyObject','override','final','private','public','internal'];
+
+/* ---------------- template pool ----------------
+   ans: strong / weak / unowned
+   pre: 图上已有的强边（已经成立的关系）
+   edge: 本题要你裁定的那条边
+   nodes: [id, x(0..1), y(0..1), 标签]
+   cyc: 若这条边变强，会不会闭合成环（必须与 pre 自洽，__audit 会验）
+------------------------------------------------ */
+var TPL = [
+  { id:'chain', ans:'strong', cyc:false,
+    hint:'链表的后继由节点自己抓着，判 next。',
+    code:[ "class Node {",
+           "  var value: Int",
+           "  var next: Node?",
+           "}",
+           "",
+           "let head = Node(value: 1)",
+           "head.next = Node(value: 2)" ],
+    hl:[3],
+    nodes:[ ['head',0.30,0.34,'head: Node'], ['n2',0.72,0.34,'Node(value: 2)'] ],
+    pre:[],
+    edge:['head','n2'],
+    why:'后继节点建出来时只被这一条线指着。它不抓，下一个节点当场就没人持有、立刻释放。' },
+
+  { id:'delegate', ans:'weak', cyc:true,
+    hint:'Runner 的 delegate 指向控制器，而控制器正持有 Runner。',
+    code:[ "protocol JobDelegate: AnyObject {",
+           "  func finished()",
+           "}",
+           "",
+           "class Runner {",
+           "  var delegate: JobDelegate?",
+           "}" ],
+    hl:[5],
+    nodes:[ ['runner',0.30,0.36,'Runner'], ['ctrl',0.72,0.36,'Controller'] ],
+    pre:[ ['ctrl','runner'] ],
+    edge:['runner','ctrl'],
+    why:'控制器已经握着 Runner（它才活得下去）。这条回指子若再是 strong，就是一条闭环，两边谁都走不了。协议继承 AnyObject，就是为了能写 weak。' },
+
+  { id:'view', ans:'strong', cyc:false,
+    hint:'父视图把子视图 addSubview 之后，谁负责它活着？',
+    code:[ "class PanelView {",
+           "  let body = BodyView()",
+           "  func mount(in parent: UIView) {",
+           "    parent.addSubview(body)",
+           "  }",
+           "}" ],
+    hl:[1],
+    nodes:[ ['panel',0.30,0.34,'PanelView'], ['body',0.30,0.74,'BodyView'] ],
+    pre:[],
+    edge:['panel','body'],
+    why:'视图树是单向的：父持有子。子视图被加进去之前，唯一能保证它不被回收的就是父的这一条强引用；写成 weak，界面会随机空一块。' },
+
+  { id:'backref', ans:'weak', cyc:true,
+    hint:'父已经持有子，子再指回父。',
+    code:[ "class TreeNode {",
+           "  var children: [TreeNode] = []",
+           "  var parent: TreeNode?",
+           "}" ],
+    hl:[3],
+    nodes:[ ['top',0.30,0.34,'根节点'], ['kid',0.30,0.74,'子节点'] ],
+    pre:[ ['top','kid'] ],
+    edge:['kid','top'],
+    why:'父用 children 强持有子，子的 parent 只能是弱引用。否则一条上下互指的环，整棵树在离开屏幕之后一格都释放不掉。' },
+
+  { id:'cache', ans:'strong', cyc:false,
+    hint:'缓存要的正是"东西放进去就别走"。',
+    code:[ "final class ImageCache {",
+           "  private var store: [String: UIImage] = [:]",
+           "  func put(_ img: UIImage, for key: String) {",
+           "    store[key] = img",
+           "  }",
+           "}" ],
+    hl:[1],
+    nodes:[ ['cache',0.28,0.36,'ImageCache'], ['img',0.70,0.36,'UIImage'] ],
+    pre:[],
+    edge:['cache','img'],
+    why:'缓存的全部意义就是拖住对象。这里写 weak，下一次取图就是 nil，缓存等于没做。' },
+
+  { id:'owner', ans:'unowned', cyc:true,
+    hint:'子对象的存在本身依赖 owner：owner 走了它就该一起走。',
+    code:[ "class Session {",
+           "  let token: Token",
+           "  init(token: String) { self.token = Token(s: token) }",
+           "}",
+           "",
+           "class Token {",
+           "  let session: Session",
+           "}" ],
+    hl:[6],
+    nodes:[ ['ses',0.30,0.34,'Session'], ['tok',0.30,0.74,'Token'] ],
+    pre:[ ['ses','tok'] ],
+    edge:['tok','ses'],
+    why:'生命周期被绑死了：Token 只可能在 Session 里创建，Session 一没它也一定没。这种情况用无主引用——不加计数、不出 Optional、也不用每处判空。写 weak 也能活，但白白多一层 Optional；写 strong 就成环。' },
+
+  { id:'notify', ans:'weak', cyc:true,
+    hint:'通知中心并不持有观察者。',
+    code:[ "class Watcher {",
+           "  func watch(_ center: NotificationCenter) {",
+           "    center.addObserver(self, selector: #selector(onTick),",
+           "                       name: .tick, object: nil)",
+           "  }",
+           "  @objc func onTick() {}",
+           "}" ],
+    hl:[2],
+    nodes:[ ['w',0.30,0.36,'Watcher'], ['c',0.70,0.36,'NotificationCenter'] ],
+    pre:[ ['c','w'] ],
+    edge:['w','c'],
+    why:'注册这一步并不让 Watcher 抓住通知中心。真正危险的是"被通知中心记住"的那一份——所以对象和中心之间的这层关系按弱处理，超出页面就注销。' },
+
+  { id:'closureval', ans:'strong', cyc:false,
+    hint:'闭包抓到的是值，不是一个活对象。',
+    code:[ "func makeStep(_ base: Int) -> () -> Int {",
+           "  var step = base",
+           "  return { step += 1; return step }",
+           "}" ],
+    hl:[1],
+    nodes:[ ['outer',0.28,0.36,'外层函数'], ['box',0.68,0.36,'捕获的 Int 盒'] ],
+    pre:[],
+    edge:['outer','box'],
+    why:'捕获的是整型变量的副本，装在一个闭包自己维护的盒子里。它不是类实例，没有引用计数，写 weak 反而编不过：weak 只能用在类类型上。' },
+
+  { id:'selfcap', ans:'weak', cyc:true,
+    hint:'对象持有闭包，闭包又在抓 self。',
+    code:[ "class Fetcher {",
+           "  var onDone: (() -> Void)?",
+           "  func start() {",
+           "    onDone = { self.render() }",
+           "  }",
+           "  func render() {}",
+           "}" ],
+    hl:[3],
+    nodes:[ ['fetcher',0.30,0.34,'Fetcher'], ['clo',0.30,0.74,'闭包（onDone）'] ],
+    pre:[ ['fetcher','clo'] ],
+    edge:['clo','fetcher'],
+    why:'Fetcher 强持 onDone 这个闭包，闭包默认强抓 self——两条线一接就是自环。改成 { [weak self] in self?.render() }，对象释放时闭包里的 self 变 nil。' },
+
+  { id:'tickown', ans:'unowned', cyc:true,
+    hint:'闭包和对象同生共死，且闭包只会在对象活着时被调用。',
+    code:[ "final class Ticker {",
+           "  private var timer: Timer?",
+           "  func run() {",
+           "    timer = Timer.scheduledTimer(withTimeInterval: 1,",
+           "      repeats: true) { _ in self.step() }",
+           "  }",
+           "  func step() {}",
+           "}" ],
+    hl:[4],
+    nodes:[ ['tick',0.30,0.34,'Ticker'], ['tm',0.30,0.74,'Timer 闭包'] ],
+    pre:[ ['tick','tm'] ],
+    edge:['tm','tick'],
+    why:'闭包由 Ticker 自己的 timer 属性吊着，只有 Ticker 活着才可能被触发——这种"绝不可能先死"的关系用无主引用最干净：省掉 Optional，也别写 self? 让调用点多一层判断。' },
+
+  { id:'timertarget', ans:'weak', cyc:true,
+    hint:'定时器被谁持有，target 又指向谁。',
+    code:[ "class Pusher {",
+           "  var timer: Timer?",
+           "  func start() {",
+           "    timer = Timer.scheduledTimer(timeInterval: 2,",
+           "      target: self, selector: #selector(push),",
+           "      userInfo: nil, repeats: true)",
+           "  }",
+           "  @objc func push() {}",
+           "}" ],
+    hl:[3],
+    nodes:[ ['p',0.30,0.34,'Pusher'], ['t',0.30,0.74,'Timer'] ],
+    pre:[ ['t','p'] ],
+    edge:['p','t'],
+    why:'runtime 上的 Timer 会强持有 target。Pusher 又持有 timer，就是一条环：页面关掉、对象还活着，每秒空转一次。所以这一类必须靠 invalidate 拆环，或者换 block 版并写 weak。' },
+
+  { id:'queue', ans:'strong', cyc:false,
+    hint:'并发队列抓的是一份可以独立活下去的值。',
+    code:[ "struct Report { let body: String }",
+           "",
+           "func ship(_ report: Report) {",
+           "  DispatchQueue.global().async {",
+           "    upload(report)",
+           "  }",
+           "}" ],
+    hl:[3],
+    nodes:[ ['fn',0.28,0.36,'ship 的栈帧'], ['copy',0.68,0.36,'Report 副本'] ],
+    pre:[],
+    edge:['fn','copy'],
+    why:'struct 是值类型，进闭包时复制一份，出栈之后这份副本仍然完整。没有引用计数可谈，写 weak 是语法错误。' },
+
+  { id:'lazycap', ans:'weak', cyc:true,
+    hint:'Card 用 lazy 把 Badge 存成属性，Badge 在 init 里记下 Card。',
+    code:[ "class Card {",
+           "  lazy var badge: Badge = {",
+           "    Badge(card: self)",
+           "  }()",
+           "}",
+           "",
+           "class Badge {",
+           "  let card: Card",
+           "}" ],
+    hl:[7],
+    nodes:[ ['card',0.30,0.34,'Card'], ['badge',0.30,0.74,'Badge'] ],
+    pre:[ ['card','badge'] ],
+    edge:['badge','card'],
+    why:'Badge 造出来时把 Card 记在 card 属性上，Card 那边又用 lazy 存着 Badge——这是双向。Badge 只是配件，让它回指 Card 的那条线必须是 weak，主对象那边保持强持有。' },
+
+  { id:'collection', ans:'strong', cyc:false,
+    hint:'数组元素没有别的持有者。',
+    code:[ "final class Repo {",
+           "  private var items: [Item] = []",
+           "  func add(_ it: Item) { items.append(it) }",
+           "}" ],
+    hl:[1],
+    nodes:[ ['repo',0.28,0.36,'Repo'], ['arr',0.66,0.36,'Array<Item>'] ],
+    pre:[],
+    edge:['repo','arr'],
+    why:'数组本身就是强持有的容器，元素进数组那一刻引用计数加一。Repo 必须持有这个数组，否则加进去的东西随数组一起没了。' },
+
+  { id:'backcoll', ans:'weak', cyc:true,
+    hint:'元素回指它所在的容器。',
+    code:[ "final class Repo {",
+           "  var items: [Item] = []",
+           "}",
+           "class Item {",
+           "  var repo: Repo?",
+           "}" ],
+    hl:[4],
+    nodes:[ ['rp',0.28,0.36,'Repo'], ['it',0.28,0.74,'Item'] ],
+    pre:[ ['rp','it'] ],
+    edge:['it','rp'],
+    why:'容器已经强持有元素，元素再强指回容器就是整片集合一起漏。回指一律 weak——这也解释了为什么很多 SDK 里的 parent 都是 Optional 的弱引用。' },
+
+  { id:'deinitorder', ans:'unowned', cyc:true,
+    hint:'两个对象在 init 里互相登记，谁也不可能单独存在。',
+    code:[ "class Hub {",
+           "  let box: Box",
+           "  init() { box = Box(hub: self) }",
+           "}",
+           "class Box {",
+           "  let hub: Hub",
+           "  init(hub: Hub) { self.hub = hub }",
+           "}" ],
+    hl:[8],
+    nodes:[ ['hub',0.30,0.34,'Hub'], ['box',0.30,0.74,'Box'] ],
+    pre:[ ['hub','box'] ],
+    edge:['box','hub'],
+    why:'Box 只有在 Hub 的 init 里才可能被造出来，Hub 一死 Box 跟着死。这是无主引用的教科书场景：不等价于弱引用，因为 Box 的任何方法被调用时 Hub 一定还在。' },
+
+  { id:'weakset', ans:'weak', cyc:true,
+    hint:'登记表不该替被登记的对象续命。',
+    code:[ "final class Registry {",
+           "  private var live: [Client] = []",
+           "  func track(_ c: Client) { live.append(c) }",
+           "}" ],
+    hl:[1],
+    nodes:[ ['reg',0.28,0.36,'Registry'], ['cl',0.28,0.74,'Client'] ],
+    pre:[ ['cl','reg'] ],
+    edge:['reg','cl'],
+    why:'登记表如果强持有每个客户端，客户端就永远注销不掉——它自己以为已经退出了，实际还被表吊着。改成弱引用集合（或用 weak 包装）并定期清理空槽。' },
+
+  { id:'parentptr', ans:'unowned', cyc:true,
+    hint:'父指针指向的一定还在，因为子只能活在父的树里。',
+    code:[ "final class Layer {",
+           "  var sublayers: [Layer] = []",
+           "  let superlayer: Layer",
+           "}" ],
+    hl:[3],
+    nodes:[ ['sup',0.30,0.34,'superlayer'], ['sub',0.30,0.74,'Layer 自身'] ],
+    pre:[ ['sup','sub'] ],
+    edge:['sub','sup'],
+    why:'子层被父层的数组强持有，所以只要子层的方法在跑，父层必然还在——用无主引用，省掉每处 self?.。但如果子层可能在父层释放后还被别处短暂引用，就该退回弱引用。' },
+
+  { id:'capturelist', ans:'weak', cyc:true,
+    hint:'长命的闭包抓短命的对象。',
+    code:[ "class Screen {",
+           "  var onSave: ((String) -> Void)?",
+           "  func bind(store: Store) {",
+           "    onSave = { text in",
+           "      self.apply(text); store.commit()",
+           "    }",
+           "  }",
+           "  func apply(_ t: String) {}",
+           "}" ],
+    hl:[4],
+    nodes:[ ['scr',0.30,0.34,'Screen'], ['cl',0.30,0.74,'onSave 闭包'] ],
+    pre:[ ['scr','cl'] ],
+    edge:['cl','scr'],
+    why:'闭包被 Screen 自己存着，闭包又抓 self：写法只有一种——捕获列表里写 [weak self]，闭包里用 self?。这里 store 是外部传进来的，它由调用方持有，闭包抓它反而应该强。' }
+];
+
+/* ---------------- utils ---------------- */
+function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function load(k,d){ try{ var s=localStorage.getItem(k); return s?JSON.parse(s):d; }catch(e){ return d; } }
+
+var settings = { vol:0.7, music:true, hard:false };
+function loadSettings(){ var s=load(SET_KEY, null); if(s){ settings.vol=Number(s.vol)||0.7; settings.music=!!s.music; settings.hard=!!s.hard; } }
+function saveSettings(){ store(SET_KEY, settings); }
+
+function loadRuns(){ return load(RUNS_KEY, []) || []; }
+function pushRun(r){
+  var a=loadRuns(); a.push(r); a.sort(function(x,y){ return y.score-x.score; }); a=a.slice(0, 5);
+  store(RUNS_KEY, a); return a;
+}
+function loadSave(){ return load(SAVE_KEY, null); }
+
+var codex = {};
+function loadCodex(){ codex = load(CODEX_KEY, {}) || {}; }
+function saveCodex(){ store(CODEX_KEY, codex); }
+function unlock(k){ if(!codex[k]){ codex[k]=1; saveCodex(); } }
+
+/* ---------------- audio ---------------- */
+var AC=null, master=null, musicNode=null, musicGain=null, musicTimer=null;
+function audio(){
+  if (AC) return;
+  try{
+    AC = new (window.AudioContext||window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = settings.vol; master.connect(AC.destination);
+  }catch(e){}
+}
+function tone(freq, dur, type, vol){
+  if(!AC) return;
+  try{
+    var o=AC.createOscillator(), g=AC.createGain();
+    o.type=type||'square'; o.frequency.value=freq;
+    g.gain.value=(vol||0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+(dur||0.1));
+    o.connect(g); g.connect(master);
+    o.start(); o.stop(AC.currentTime+(dur||0.1)+0.02);
+  }catch(e){}
+}
+function musicStart(ch){
+  musicStop(); if(!settings.music||!AC) return;
+  try{
+    musicGain=AC.createGain(); musicGain.gain.value=0.035; musicGain.connect(master);
+    musicNode=AC.createOscillator(); musicNode.type='triangle';
+    musicNode.frequency.value=CHAPTERS[ch].bpm;
+    musicNode.connect(musicGain); musicNode.start();
+    musicTimer=setInterval(function(){
+      if(!musicNode||!AC) return;
+      var base=CHAPTERS[G.ch]?CHAPTERS[G.ch].bpm:80;
+      musicNode.frequency.setValueAtTime(base*(1+(Math.random()*0.3)), AC.currentTime);
+    }, 1400);
+  }catch(e){}
+}
+function musicStop(){
+  if(musicTimer){ clearInterval(musicTimer); musicTimer=null; }
+  try{ if(musicNode){ musicNode.stop(); musicNode=null; } }catch(e){}
+  try{ if(musicGain){ musicGain.disconnect(); musicGain=null; } }catch(e){}
+}
+
+/* ---------------- particles / shake ---------------- */
+var parts=[];
+function burst(x,y,n,c){
+  for(var i=0;i<n;i++){
+    var a=Math.random()*Math.PI*2, s=40+Math.random()*110;
+    parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-20,life:420+Math.random()*260,c:c});
+  }
+  if(parts.length>260) parts.splice(0, parts.length-260);
+}
+var shakeAmt=0; function shake(v){ shakeAmt=Math.max(shakeAmt,v); }
+var flash=0;
+
+/* ---------------- state ---------------- */
+var G = {
+  mode:'title', ch:0, t:0, score:0, streak:0, bestStreak:0,
+  idx:0, perfect:0, leaks:0, cycleStreak:0, dangle:0, silent:0,
+  cur:null, qLeft:0, nextAt:0, frozenStart:false, boardUntil:0,
+  log:[], fb:null, refs:[], tag:true, endClear:false, setObj:null,
+  cycleMax:0, hist:[]
+};
+
+function logLine(t,c){
+  G.log.push({t:t,c:c||'#5b7280'});
+  if(G.log.length>40) G.log.shift();
+}
+
+function buildRefs(ch){
+  var C=CHAPTERS[ch], pool=TPL.slice();
+  var out=[];
+  if (ch===0) out = [0,1,2,3,4,5,6,7].map(function(i){ return JSON.parse(JSON.stringify(TPL[i])); });
+  if (ch===1) out = [8,9,10,11,12,13,1,3,9,10,12,13].map(function(i){ return JSON.parse(JSON.stringify(TPL[i])); });
+  if (ch===2) out = [14,15,16,17,9,10,13,15,16,17,6,7,14,9,15,16].map(function(i){ return JSON.parse(JSON.stringify(TPL[i])); });
+  return out;
+}
+
+function hasPath(list, from, to){
+  if(from===to) return list.length>0;
+  var seen={}, q=[from]; seen[from]=1;
+  while(q.length){
+    var x=q.shift();
+    for(var i=0;i<list.length;i++){
+      var e=list[i];
+      if(e[0]!==x) continue;
+      if(e[1]===to) return true;
+      if(!seen[e[1]]){ seen[e[1]]=1; q.push(e[1]); }
+    }
+  }
+  return false;
+}
+
+function auditOne(q){
+  if(!q || !q.ans || !q.edge) return false;
+  if(['strong','weak','unowned'].indexOf(q.ans)<0) return false;
+  var edgeList = q.pre.concat([q.edge]);
+  var willCycle = hasPath(q.pre, q.edge[1], q.edge[0]);
+  if (q.cyc !== willCycle) return false;
+  if (q.ans==='strong' && q.cyc) return false;
+  if (q.ans!=='strong' && !q.cyc) return false;
+  if (!q.why || !q.hint) return false;
+  return true;
+}
+
+/* ---------------- flow ---------------- */
+function startChapter(ch){
+  document.getElementById('ovTitle').classList.remove('on');
+  document.getElementById('ovEnd').classList.remove('on');
+  G.ch=ch; G.t=0; G.idx=0; G.perfect=0; G.streak=0; G.bestStreak=0;
+  G.leaks=0; G.cycleStreak=0; G.dangle=0; G.silent=0; G.score=0; G.fb=null;
+  G.refs=buildRefs(ch); G.cur=null; G.mode='play';
+  G.frozenStart=true; G.boardUntil=performance.now()+1500;
+  G.log=[]; parts.length=0;
+  musicStart(ch);
+  logLine('[ref] 开始接管 · 第'+CHAPTERS[ch].key+'章 · '+G.refs.length+' 条引用', '#f06a3a');
+}
+
+function nextRef(){
+  if (G.idx>=G.refs.length) return false;
+  G.cur=G.refs[G.idx];
+  G.fbWhy=null; G.fbQ=null;
+  G.qLeft=CHAPTERS[G.ch].gap*(settings.hard?0.7:1);
+  tone(560,0.07,'square',0.04);
+  return true;
+}
+
+function answerLabel(k){
+  return ({strong:'STRONG', weak:'WEAK', unowned:'UNOWNED', skip:'SKIP'})[k]||k;
+}
+
+function judge(k, isTimeout){
+  if(!G.cur || G.mode!=='play') return null;
+  var q=G.cur, C=CHAPTERS[G.ch];
+  var hardMul = settings.hard?1.6:1;
+  var gain0=Math.round(80*(1+G.streak*0.07));
+  var res={ok:false, ans:q.ans, pick:k};
+  var skipped = isTimeout || k==='skip';
+  if(k==='skip' || k==='strong') k = (k==='skip')?'strong':k;
+  if(skipped) k='strong';
+
+  if(k===q.ans && !skipped){
+    res.ok=true;
+    var bonus = (q.ans==='weak'||q.ans==='unowned') ? Math.round(gain0*1.15) : gain0;
+    G.score+=bonus; G.streak++; G.perfect++;
+    if(G.streak>G.bestStreak) G.bestStreak=G.streak;
+    G.cycleStreak=0; G.dangle=0;
+    unlock(q.ans); if(G.streak>=8) unlock('speed');
+    burst(600,240,12,'#6a9a5b'); tone(720,0.1,'triangle',0.05);
+    logLine('['+q.ans+'] 判对了 · '+q.id+' · +'+bonus, '#78c07a');
+    G.fbWhy=q.why;
+  } else if (skipped && q.ans==='strong'){
+    res.ok=false; res.half=true;
+    G.score+=Math.round(gain0*0.4); G.streak=0;
+    tone(400,0.1,'square',0.04);
+    logLine('[silent] 没判，按 STRONG 结账 · 结果对，但你没说 · '+q.id, '#b98b45');
+    G.fbWhy=q.why;
+  } else if (k==='strong' && (q.ans==='weak'||q.ans==='unowned')){
+    res.ok=false; res.cycle=true;
+    G.cycleStreak++; G.leaks++;
+    if(G.cycleStreak>G.cycleMax) G.cycleMax=G.cycleStreak;
+    G.streak=0;
+    G.score=Math.max(0,G.score-Math.round(50*hardMul));
+    shake(6); flash=1; tone(160,0.2,'sawtooth',0.07);
+    unlock('cycle');
+    logLine('[cycle] 这条线一接，环就闭了 · '+q.id, '#ff5a4a');
+    G.fbWhy=q.why;
+    if(G.cycleStreak>=3){ G.cur=null; logLine('[leak] 三个环 · 内存回不去', '#ff5a4a'); chapterEnd(false,'leak'); return res; }
+    if(G.leaks>=Math.round(C.target*0.8)){ G.cur=null; logLine('[leak] 泄漏已经压不住', '#ff5a4a'); chapterEnd(false,'leak'); return res; }
+  } else if (k==='weak' && q.ans==='unowned'){
+    res.ok=false; res.half=true;
+    G.score+=Math.round(gain0*0.4); G.streak=0;
+    tone(420,0.09,'square',0.04);
+    unlock('weak');
+    logLine('[weak] 能活，但钝了 · '+q.id+' 该是无主引用', '#b98b45');
+    G.fbWhy=q.why;
+  } else if (k==='unowned' && q.ans==='weak'){
+    res.ok=false; res.dangle=true;
+    G.dangle++; G.streak=0;
+    G.score=Math.max(0,G.score-Math.round(55*hardMul));
+    shake(7); tone(140,0.22,'sawtooth',0.08);
+    unlock('dangle');
+    logLine('[dangle] 无主引用押了它活着，但它可能先没 · '+q.id, '#ff5a4a');
+    G.fbWhy=q.why;
+    if(G.dangle>=2){ G.cur=null; logLine('[crash] EXC_BAD_ACCESS · 访问已释放的内存', '#ff5a4a'); chapterEnd(false,'crash'); return res; }
+  } else {
+    res.ok=false; res.dangle=true;
+    G.dangle++; G.streak=0;
+    G.score=Math.max(0,G.score-Math.round(55*hardMul));
+    shake(7); tone(140,0.22,'sawtooth',0.08);
+    unlock('dangle');
+    G.fbWhy=q.why;
+    logLine('['+k+'] 没人再抓着它了 · '+q.id+' 会被提前释放', '#ff5a4a');
+    if(G.dangle>=2){ G.cur=null; logLine('[crash] EXC_BAD_ACCESS · 访问已释放的内存', '#ff5a4a'); chapterEnd(false,'crash'); return res; }
+  }
+
+  if(G.score<0) G.score=0;
+  G.fb={k:k,ok:res.ok,until:performance.now()+1500};
+  G.fbQ=q;
+  G.fbKind = res.ok ? 'ok' : (res.half ? 'half' : (res.dangle ? 'dead' : 'cycle'));
+  G.cur=null; G.qLeft=0; G.nextAt=performance.now()+1750; G.idx++;
+  return res;
+}
+
+function chapterEnd(clear, why){
+  if(G.mode!=='play') return;
+  G.mode='end'; musicStop();
+  var rank=rankOf(G.score), head, sub;
+  if(!clear && why==='leak'){ head='三个环，内存回不去'; sub='LEAKED · '+G.leaks+' 处泄漏 · '+rank; unlock('leak'); }
+  else if(!clear && why==='crash'){ head='访问了已经释放的内存'; sub='EXC_BAD_ACCESS · '+G.dangle+' 次悬空 · '+rank; unlock('crash'); }
+  else if(clear && G.leaks===0){ head='一条环都没留下'; sub='ZERO LEAK · '+G.perfect+' 条引用 · '+rank; unlock('safe'); }
+  else if(clear){ head='这一章接管完了'; sub='MANAGED · '+G.perfect+' 条 / 漏 '+G.leaks+' 处 · '+rank; }
+  else { head='接管到一半被打断'; sub='ORPHANED · '+G.perfect+' 条 · '+rank; }
+
+  document.getElementById('endTitle').textContent=head;
+  document.getElementById('endSub').textContent=sub;
+  document.getElementById('endStats').innerHTML=[
+    ['处理引用', G.idx+' / '+G.refs.length],
+    ['判对', G.perfect],
+    ['留下的环', G.leaks],
+    ['悬空', G.dangle],
+    ['最长连击', G.bestStreak],
+    ['得分', G.score], ['评级', rank]
+  ].map(function(s){ return '<div><span>'+s[0]+'</span><b>'+s[1]+'</b></div>'; }).join('');
+
+  if(clear){ if(!DBG) store(SAVE_KEY,{ch:G.ch+1,score:G.score}); }
+  else { try{ if(!DBG) localStorage.removeItem(SAVE_KEY); }catch(e){} }
+
+  var top = DBG ? loadRuns() : pushRun({score:G.score,hit:G.perfect,leak:G.leaks,ch:G.ch,at:Date.now()});
+  document.getElementById('endBoard').innerHTML = top.length
+    ? '<div style="letter-spacing:.2em;color:#5b6d7b;margin-bottom:4px">本机前五</div>'+top.map(function(r,i){
+        return '<div><span>'+(i+1)+'. '+rankOf(r.score)+' · CH'+(r.ch+1)+' · 漏'+r.leak+'</span><b>'+r.score+'</b></div>';
+      }).join('') : '';
+
+  var btn=document.getElementById('btnAgain');
+  btn.textContent = clear&&G.ch<2 ? '进入 CHAPTER '+CHAPTERS[G.ch+1].key : (clear?'再跑一遍':'重跑这一章');
+
+  G.endClear=clear;
+  if(clear&&G.bestStreak>=8) unlock('speed');
+  if(clear&&G.ch===2) unlock('deep');
+  if(G.perfect===G.refs.length) unlock('clean');
+  document.getElementById('ovEnd').classList.add('on');
+}
+
+function rankOf(score){
+  for(var i=0;i<RANKS.length;i++) if(score>=RANKS[i][0]) return RANKS[i][1];
+  return 'LEAKED';
+}
+
+/* ---------------- panels ---------------- */
+var ovTitle=document.getElementById('ovTitle'), ovCodex=document.getElementById('ovCodex'),
+    ovSet=document.getElementById('ovSet'), ovPause=document.getElementById('ovPause'), ovEnd=document.getElementById('ovEnd');
+
+function renderTitleBoard(){
+  var runs=loadRuns(), s=loadSave(), html='';
+  if(s){ html+='<div><span>继续上一次 · CH'+Math.min(3,Number(s.ch)+1)+'</span><b>'+(s.score||0)+'</b></div>'; }
+  if(runs.length){
+    html+='<div style="letter-spacing:.2em;color:#5b6d7b;margin-top:8px">本机前五</div>';
+    runs.forEach(function(r,i){ html+='<div><span>'+(i+1)+'. '+rankOf(r.score)+' · CH'+(r.ch+1)+'</span><b>'+r.score+'</b></div>'; });
+  } else html+='<div><span>还没有一局记录</span><b>—</b></div>';
+  html+='<div><span>图鉴</span><b>'+Object.keys(codex).length+' / 12</b></div>';
+  document.getElementById('titleBoard').innerHTML=html;
+}
+function renderCodex(){
+  document.getElementById('codexBoard').innerHTML='<div><span>已解锁</span><b>'+Object.keys(codex).length+' / 12</b></div>';
+  document.getElementById('codexGrid').innerHTML=CODEX_ALL.map(function(c){
+    return codex[c[0]] ? '<div class="on"><b>'+c[1]+'</b><br>'+c[2]+'</div>' : '<div><b>？？</b><br>还没见着</div>';
+  }).join('');
+}
+function renderSet(){
+  document.getElementById('setVol').textContent=Math.round(settings.vol*100);
+  document.getElementById('setMusic').textContent=settings.music?'开':'关';
+  document.getElementById('setMode').textContent=settings.hard?'硬核':'正常';
+  G.tag=settings.tag;
+}
+
+/* ---------------- layout ---------------- */
+var CODE_BOX = { x:36, y:100, w:496, h:256 };
+var GRAPH = { x:552, y:100, w:412, h:256 };
+var BTN_Y=428, BTN_H=46, BTN_W=216, BTN_GAP=10;
+var HINT_Y=364, HINT_H=46;
+
+var el = {
+  hCh:document.getElementById('hCh'), hQ:document.getElementById('hQ'),
+  hStreak:document.getElementById('hStreak'), hLeak:document.getElementById('hLeak'),
+  hDang:document.getElementById('hDang'), hTime:document.getElementById('hTime'),
+  pace:document.getElementById('pace'),
+  bigN:document.getElementById('bigN'), bigL:document.getElementById('bigL'),
+  bStreak:document.getElementById('bStreak'), bLost:document.getElementById('bLost'),
+  bAcc:document.getElementById('bAcc'), bCh:document.getElementById('bCh'),
+  log:document.getElementById('log')
+};
+
+/* ---------------- text rendering ---------------- */
+function lexLine(s){
+  var toks=[], i=0, n=s.length;
+  while(i<n){
+    var c=s.charAt(i);
+    if(c==='/' && s.charAt(i+1)==='/'){ toks.push({i:i,n:n-i,c:'com'}); break; }
+    if(c==='"'){
+      var j=i+1, f=-1;
+      while(j<n){ if(s.charAt(j)==='\\'){ j+=2; continue; } if(s.charAt(j)==='"'){ f=j; break; } j++; }
+      var e=f<0?n:f+1;
+      toks.push({i:i,n:e-i,c:'str'}); i=e; continue;
+    }
+    if(c>='0'&&c<='9'){ var k=i; while(k<n && /[0-9.]/.test(s.charAt(k))) k++; toks.push({i:i,n:k-i,c:'num'}); i=k; continue; }
+    if(/[A-Za-z_]/.test(c)){
+      var k2=i; while(k2<n && /[A-Za-z0-9_]/.test(s.charAt(k2))) k2++;
+      var w=s.slice(i,k2);
+      var cls = 'idn';
+      if(KW.indexOf(w)>=0) cls='key';
+      else if(w.charAt(0)===w.charAt(0).toUpperCase()) cls='typ';
+      toks.push({i:i,n:k2-i,c:cls});
+      i=k2; continue;
+    }
+    toks.push({i:i,n:1,c:'pun'}); i++;
+  }
+  return toks;
+}
+
+function drawCode(box, lines, markSet, label, labelColor){
+  ctx.fillStyle='rgba(10,15,22,.66)';
+  ctx.strokeStyle='#1a242e';
+  ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.fill(); ctx.stroke();
+
+  ctx.textAlign='left'; ctx.font='9px Consolas'; ctx.fillStyle=labelColor;
+  ctx.fillText(label, box.x+10, box.y-7);
+
+  var n=Math.max(1, lines.length);
+  var lh=Math.min(24, (box.h-14)/n);
+  var fs=Math.max(10, Math.min(13, lh*0.55));
+  var startY = box.y + (box.h - n*lh)/2;
+  for(var r=0;r<lines.length;r++){
+    var y=startY+r*lh;
+    if(markSet.indexOf(r)>=0){
+      ctx.fillStyle='rgba(240,106,58,.12)'; ctx.fillRect(box.x+2,y,box.w-4,lh);
+      ctx.fillStyle='#f06a3a'; ctx.fillRect(box.x+2,y,3,lh);
+    }
+    var x=box.x+16;
+    ctx.font=fs+'px Consolas'; ctx.textAlign='left';
+    var toks=lexLine(lines[r]);
+    for(var t=0;t<toks.length;t++){
+      var tk=toks[t], seg=lines[r].substr(tk.i,tk.n);
+      ctx.fillStyle=COL[tk.c]||COL.pun;
+      ctx.fillText(seg,x,y+lh*0.5+3.2);
+      x+=ctx.measureText(seg).width;
+    }
+  }
+}
+
+function nodePos(q, id){
+  for(var i=0;i<q.nodes.length;i++){
+    var n=q.nodes[i];
+    if(n[0]===id) return { x: GRAPH.x + 40 + n[1]*(GRAPH.w-80), y: GRAPH.y + 46 + n[2]*(GRAPH.h-92), t:n[3] };
+  }
+  return null;
+}
+
+function drawArrow(a, b, color, dashed, label){
+  var dx=b.x-a.x, dy=b.y-a.y, len=Math.sqrt(dx*dx+dy*dy)||1;
+  var ux=dx/len, uy=dy/len;
+  var ax=a.x+ux*28, ay=a.y+uy*28;
+  var bx=b.x-ux*30, by=b.y-uy*30;
+  ctx.strokeStyle=color; ctx.lineWidth=1.6;
+  if(dashed){ ctx.setLineDash([5,4]); } else { ctx.setLineDash([]); }
+  ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke();
+  ctx.setLineDash([]);
+  /* arrow head */
+  var ang=Math.atan2(by-ay,bx-ax);
+  ctx.beginPath();
+  ctx.moveTo(bx,by);
+  ctx.lineTo(bx-9*Math.cos(ang-0.4), by-9*Math.sin(ang-0.4));
+  ctx.lineTo(bx-9*Math.cos(ang+0.4), by-9*Math.sin(ang+0.4));
+  ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+  if(label){
+    ctx.fillStyle=color; ctx.font='9px Consolas'; ctx.textAlign='center';
+    ctx.fillText(label, (ax+bx)/2, (ay+by)/2 - 6);
+  }
+}
+
+function drawNode(p, label, color, alpha){
+  ctx.globalAlpha=alpha==null?1:alpha;
+  ctx.beginPath(); ctx.arc(p.x,p.y,24,0,Math.PI*2);
+  ctx.fillStyle='rgba(12,18,26,.9)'; ctx.fill();
+  ctx.strokeStyle=color; ctx.lineWidth=1.4; ctx.stroke();
+  ctx.fillStyle=color; ctx.font='9.5px Consolas'; ctx.textAlign='center';
+  ctx.fillText(label.length>13?label.slice(0,13):label, p.x, p.y+3);
+  ctx.globalAlpha=1;
+}
+
+function drawGraph(q, mode){
+  ctx.fillStyle='rgba(10,15,22,.5)';
+  ctx.strokeStyle='#1a242e';
+  ctx.beginPath(); ctx.rect(GRAPH.x, GRAPH.y, GRAPH.w, GRAPH.h); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle='#4a5f6d'; ctx.font='9px Consolas'; ctx.textAlign='left';
+  ctx.fillText('REFERENCE GRAPH · 引用图', GRAPH.x+10, GRAPH.y-7);
+
+  var pulse=0.55+0.35*Math.sin(performance.now()/260);
+  var cycleMode = mode==='cycle';
+  var dead = (mode==='dead');
+
+  for(var i=0;i<q.pre.length;i++){
+    var a=nodePos(q, q.pre[i][0]), b=nodePos(q, q.pre[i][1]);
+    if(!a||!b) continue;
+    var c = cycleMode ? '#ff5a4a' : (settings.hard?'#3d4e5a':'#5a7080');
+    drawArrow(a, b, c, false, settings.hard?'':'STRONG');
+  }
+
+  var ea=nodePos(q, q.edge[0]), eb=nodePos(q, q.edge[1]);
+  if(ea&&eb){
+    if(mode==='ask') drawArrow(ea, eb, 'rgba(240,106,58,'+pulse.toFixed(2)+')', true, '?');
+    else if(mode==='ok'){
+      var cc = q.ans==='strong' ? '#5ba0e0' : (q.ans==='weak' ? '#c9b06a' : '#8fbf6e');
+      drawArrow(ea, eb, cc, false, q.ans.toUpperCase());
+    }
+    else if(mode==='half') drawArrow(ea, eb, '#b98b45', false, 'WEAK');
+    else if(cycleMode) drawArrow(ea, eb, '#ff5a4a', false, 'STRONG');
+    else drawArrow(ea, eb, '#6c7480', true, 'nil');
+  }
+
+  for(var j=0;j<q.nodes.length;j++){
+    var nid=q.nodes[j][0], p=nodePos(q, nid);
+    if(!p) continue;
+    var isDead = dead && nid===q.edge[1];
+    drawNode(p, q.nodes[j][3], isDead?'#6c7480':'#c9d6e0', isDead?0.55:1);
+    if(isDead){
+      ctx.fillStyle='#ff5a4a'; ctx.font='9px Consolas'; ctx.textAlign='center';
+      ctx.fillText('已释放', p.x, p.y+40);
+    }
+  }
+
+  ctx.textAlign='right'; ctx.font='700 12px Consolas';
+  if(cycleMode){ ctx.fillStyle='#ff5a4a'; ctx.fillText('RETAIN CYCLE · 环闭了', GRAPH.x+GRAPH.w-12, GRAPH.y+GRAPH.h-26); }
+  else if(dead){ ctx.fillStyle='#ff5a4a'; ctx.fillText('DEALLOCATED · 它已经没了', GRAPH.x+GRAPH.w-12, GRAPH.y+GRAPH.h-26); }
+  else if(mode==='ok'){ ctx.fillStyle='#78c07a'; ctx.fillText('裁定成立', GRAPH.x+GRAPH.w-12, GRAPH.y+GRAPH.h-26); }
+  else if(mode==='half'){ ctx.fillStyle='#b98b45'; ctx.fillText('能活，但钝', GRAPH.x+GRAPH.w-12, GRAPH.y+GRAPH.h-26); }
+
+  ctx.fillStyle='#3d4e5a'; ctx.font='9px Consolas';
+  ctx.fillText(mode==='ask'?'虚线 = 待裁定':'裁定结果', GRAPH.x+GRAPH.w-12, GRAPH.y+GRAPH.h-8);
+  ctx.textAlign='left';
+}
+
+/* ---------------- buttons ---------------- */
+var BTN_DEF=[
+  { id:'strong',  label:'STRONG',  sub:'我持有，我活它不死', c:'#5ba0e0' },
+  { id:'weak',    label:'WEAK',    sub:'它死了我变 nil',     c:'#c9b06a' },
+  { id:'unowned', label:'UNOWNED', sub:'我担保它一定活着',   c:'#8fbf6e' },
+  { id:'skip',    label:'SKIP',    sub:'不确定，跳过',       c:'#6d8290' }
+];
+
+function buildBtnRects(){
+  G.btns=BTN_DEF.map(function(b,i){
+    return { x:36 + i*(BTN_W+BTN_GAP), y:BTN_Y, w:BTN_W, h:BTN_H, id:b.id };
+  });
+}
+
+function drawButtons(){
+  for(var i=0;i<G.btns.length;i++){
+    var r=G.btns[i], def=BTN_DEF[i];
+    var hot = G.cur && G.mode==='play' && !G.frozenStart;
+    ctx.fillStyle = hot?'rgba(13,20,28,.95)':'rgba(9,14,20,.55)';
+    ctx.strokeStyle = hot?def.c:'#1c262e';
+    ctx.beginPath(); ctx.rect(r.x,r.y,r.w,r.h); ctx.fill(); ctx.stroke();
+    ctx.textAlign='center';
+    ctx.font='700 14px Consolas'; ctx.fillStyle=hot?def.c:'#3d4e5a';
+    ctx.fillText(def.label, r.x+r.w/2, r.y+22);
+    ctx.font='9px Consolas'; ctx.fillStyle=hot?'#7d92a2':'#2f3d47';
+    ctx.fillText(def.sub, r.x+r.w/2, r.y+37);
+  }
+}
+
+/* ---------------- update ---------------- */
+function tickP(dt){
+  for(var i=parts.length-1;i>=0;i--){
+    var p=parts[i];
+    p.x+=p.vx*dt/1000; p.y+=p.vy*dt/1000;
+    p.vx*=0.95; p.vy*=0.95; p.life-=dt;
+    if(p.life<=0) parts.splice(i,1);
+  }
+}
+
+function update(dt){
+  if(G.mode!=='play'){ tickP(dt); return; }
+  if(G.frozenStart){ tickP(dt); return; }
+  var C=CHAPTERS[G.ch];
+  G.t+=dt;
+  if(G.t/1000>=C.dur){
+    if(G.idx<Math.round(C.target*0.6)) chapterEnd(false,'orphan');
+    else chapterEnd(true,'survive');
+    return;
+  }
+  var now=performance.now();
+  if(!G.cur && now>=G.nextAt) nextRef();
+  if(G.cur){
+    G.qLeft-=dt;
+    if(G.qLeft<=0){
+      G.silent++; unlock('silent');
+      logLine('[timeout] 窗口到了 · 按 STRONG 结账', '#ff5a4a');
+      judge('strong', true);
+    }
+  }
+  if(G.fb && now>G.fb.until) G.fb=null;
+  tickP(dt);
+  if(shakeAmt>0) shakeAmt*=0.87;
+  if(flash>0) flash-=dt/240;
+}
+
+/* ---------------- draw ---------------- */
+function draw(now){
+  var C=CHAPTERS[Math.max(0,G.ch)];
+  ctx.save();
+  ctx.clearRect(0,0,W,H);
+  if(shakeAmt>0.4) ctx.translate((Math.random()-0.5)*shakeAmt,(Math.random()-0.5)*shakeAmt);
+
+  ctx.textAlign='right'; ctx.font='9px Consolas'; ctx.fillStyle='#33454f';
+  ctx.fillText('PRO MAX · ARC OWNERSHIP', 962, 632);
+  ctx.textAlign='left';
+
+  if(G.cur){
+    drawCode(CODE_BOX, G.cur.code, G.cur.hl, '代码 · '+(G.cur.id||'').toUpperCase(), '#7d92a2');
+    drawGraph(G.cur, 'ask');
+  } else if(G.fb && G.fbQ){
+    drawCode(CODE_BOX, G.fbQ.code, G.fbQ.hl, '代码 · '+(G.fbQ.id||'').toUpperCase(), '#5b7280');
+    drawGraph(G.fbQ, G.fbKind||'ok');
+  }
+
+  if(G.cur || (G.fb && G.fbWhy)){
+    /* hint */
+    ctx.fillStyle='rgba(9,14,20,.62)'; ctx.strokeStyle='#1a242e';
+    ctx.beginPath(); ctx.rect(36, HINT_Y, 928, HINT_H); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#5b7280'; ctx.font='9px Consolas'; ctx.textAlign='left';
+    var showWhy = !G.cur && G.fb && G.fbWhy;
+    ctx.fillText(showWhy?'WHY':'READ', 50, HINT_Y+14);
+    ctx.fillStyle='#cbd8e2'; ctx.font='11px Consolas';
+    if(showWhy){
+      var l1=G.fbWhy.slice(0,48), l2=G.fbWhy.slice(48,96), l3=G.fbWhy.slice(96,148);
+      ctx.fillText(l1, 50, HINT_Y+16);
+      if(l2){ ctx.fillStyle='#a8bcc8'; ctx.fillText(l2, 50, HINT_Y+29); }
+      if(l3){ ctx.fillStyle='#8799a8'; ctx.fillText(l3, 50, HINT_Y+42); }
+    } else {
+      var htxt=G.cur.hint;
+      if(htxt.length>78) htxt=htxt.slice(0,76)+'…';
+      ctx.fillText(htxt, 50, HINT_Y+30);
+    }
+
+    if(G.cur){
+      /* timer bar */
+      var tw=928, tleft=Math.max(0,Math.min(1,G.qLeft/(C.gap*(settings.hard?0.7:1))));
+      ctx.fillStyle='#111a22'; ctx.fillRect(36, HINT_Y+HINT_H+4, tw, 4);
+      ctx.fillStyle=tleft>0.35?'#f06a3a':'#ff5a4a';
+      ctx.fillRect(36, HINT_Y+HINT_H+4, tw*tleft, 4);
+      ctx.fillStyle='#5b7280'; ctx.font='9px Consolas'; ctx.textAlign='right';
+      ctx.fillText(Math.max(0,Math.round(G.qLeft/1000))+'s', 964, HINT_Y+HINT_H+1);
+    }
+  } else {
+    ctx.fillStyle='#3d5563'; ctx.font='12px Consolas'; ctx.textAlign='center';
+    ctx.fillText(G.idx>=G.refs.length?'这一章的引用都过完了':'下一条引用正在推过来…', W/2, 280);
+    ctx.textAlign='left';
+  }
+
+  drawButtons();
+
+  var stats=[
+    ['LEAK', G.leaks+' 处'],
+    ['CYCLE', G.cycleStreak+' / 3'],
+    ['DANGLE', G.dangle+' / 2'],
+    ['PERFECT', G.perfect+' 条']
+  ];
+  for(var s=0;s<stats.length;s++){
+    var sx=36+s*232;
+    ctx.fillStyle='#4a5f6d'; ctx.font='9px Consolas'; ctx.textAlign='left';
+    ctx.fillText(stats[s][0], sx, 504);
+    ctx.fillStyle='#cbd8e2'; ctx.font='12px Consolas';
+    ctx.fillText(String(stats[s][1]), sx+78, 504);
+  }
+
+  if(G.fb){
+    ctx.textAlign='center'; ctx.font='700 17px Consolas';
+    ctx.fillStyle=G.fb.ok?'#78c07a':'#ff5a4a';
+    ctx.fillText((G.fb.ok?'裁定通过 · ':'裁错了 · ')+answerLabel(G.fb.k), W/2, 84);
+    ctx.textAlign='left';
+  }
+
+  for(var p2=0;p2<parts.length;p2++){
+    var pp=parts[p2];
+    ctx.globalAlpha=Math.max(0, pp.life/620);
+    ctx.fillStyle=pp.c;
+    ctx.fillRect(pp.x-1.5, pp.y-1.5, 3, 3);
+  }
+  ctx.globalAlpha=1;
+  if(flash>0){ ctx.fillStyle='rgba(255,90,74,'+(flash*0.1)+')'; ctx.fillRect(0,0,W,H); }
+
+  if(G.frozenStart && G.mode==='play'){
+    ctx.fillStyle='rgba(3,5,8,.9)'; ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';
+    ctx.fillStyle='#e8eff5'; ctx.font='700 32px Consolas';
+    ctx.fillText('CHAPTER '+C.key, W/2, H/2-64);
+    ctx.fillStyle='#f06a3a'; ctx.font='12px Consolas';
+    ctx.fillText(C.name+' · '+G.refs.length+' 条引用 · 每条窗口 '+(C.gap/1000).toFixed(1)+'s', W/2, H/2-30);
+    ctx.fillStyle='#9bb0bd'; ctx.font='12px Consolas';
+    ctx.fillText('STRONG 我负责它活着；WEAK 它没了我就变 nil；UNOWNED 我不负责，但我担保它还在', W/2, H/2-2);
+    ctx.fillText('该弱的地方写成强 → 两条线一接成环；该强的地方写成弱 → 它提前被释放，下一次访问就崩', W/2, H/2+24);
+    ctx.fillStyle='#5b6f7d'; ctx.font='10.5px Consolas';
+    ctx.fillText('三个环连着留下、或悬空两次，这一章就结算成失败；倒计时走完 = 按 STRONG 结账', W/2, H/2+56);
+    ctx.textAlign='left';
+  }
+
+  ctx.restore();
+}
+
+/* ---------------- hud ---------------- */
+function syncHud(){
+  var C=CHAPTERS[Math.max(0,G.ch)];
+  var clean=G.idx===0?100:Math.round(G.perfect/Math.max(1,G.idx)*100);
+  el.hCh.innerHTML='CH · <b>'+C.key+'</b>';
+  el.hQ.innerHTML='REF <b>'+Math.min(G.idx+1,G.refs.length)+' / '+G.refs.length+'</b>';
+  el.hStreak.innerHTML='STREAK <b>'+G.streak+'</b>';
+  el.hLeak.innerHTML='CYCLE <b>'+G.cycleStreak+' / 3</b>';
+  el.hDang.innerHTML='DANGLE <b>'+G.dangle+' / 2</b>';
+  el.hTime.textContent='00:'+String(Math.max(0,Math.floor(G.t/1000))).padStart(2,'0');
+  el.pace.textContent=G.frozenStart?'IDLE':(G.cur?(G.qLeft<2000?'TIGHT':'OPEN'):'WAITING');
+  el.pace.style.color=G.cur?(G.qLeft<2000?'#ff5a4a':'#f06a3a'):'#8b9dab';
+  el.bigN.textContent=G.streak;
+  el.bigL.textContent='STREAK · 最长 '+G.bestStreak;
+  el.bStreak.style.width=Math.min(100,G.streak/12*100)+'%';
+  el.bLost.style.width=Math.min(100,G.leaks/Math.max(1,Math.round(C.target*1.3))*100)+'%';
+  el.bLost.style.background=G.leaks>6?'#ff5a4a':'#78c07a';
+  el.bAcc.style.width=Math.min(100,clean)+'%';
+  el.bCh.style.width=Math.min(100,(G.t/1000)/C.dur*100)+'%';
+  el.log.innerHTML=G.log.slice(-4).map(function(l){ return '<div style="color:'+l.c+'">'+l.t+'</div>'; }).join('');
+}
+
+/* ---------------- loop ---------------- */
+var last=performance.now();
+function tick(now){
+  var dt=(now-last)/1000;
+  if(dt<0.004) return;
+  last=now;
+  dt=Math.min(0.2,dt);
+  if(G.mode==='play' && G.frozenStart && now>=(G.boardUntil||0)){
+    G.frozenStart=false; G.nextAt=now+400;
+    logLine('[go] 引用图在眼前，判这条线归谁', '#f06a3a');
+  }
+  update(dt*1000); draw(now); syncHud();
+}
+function frame(now){ tick(now); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+setInterval(function(){ tick(performance.now()); }, 60);
+
+/* ---------------- input ---------------- */
+function hitBtn(px,py){
+  for(var i=0;i<G.btns.length;i++){
+    var r=G.btns[i];
+    if(px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h) return r.id;
+  }
+  return null;
+}
+
+CV.addEventListener('pointerdown', function(ev){
+  audio();
+  if(G.mode!=='play'||G.frozenStart) return;
+  var rect=CV.getBoundingClientRect();
+  var px=(ev.clientX-rect.left)*(W/rect.width);
+  var py=(ev.clientY-rect.top)*(H/rect.height);
+  var id=hitBtn(px,py);
+  if(id){ judge(id); return; }
+  logLine('[hint] 裁定在下方四格', '#5b7280');
+});
+
+window.addEventListener('keydown', function(ev){
+  if(ev.key==='Escape'){
+    if(G.mode==='play'&&!G.frozenStart){ ovPause.classList.add('on'); G.mode='pause'; }
+    else if(G.mode==='pause'){ ovPause.classList.remove('on'); G.mode='play'; }
+    return;
+  }
+  if(G.mode!=='play'||G.frozenStart) return;
+  var map={'1':'strong','2':'weak','3':'unowned','4':'skip'};
+  if(map[ev.key]){ ev.preventDefault(); judge(map[ev.key]); }
+});
+
+/* ---------------- ui ---------------- */
+document.getElementById('btnNew').addEventListener('click', function(){ audio(); startChapter(0); });
+document.getElementById('btnCont').addEventListener('click', function(){ audio(); var s=loadSave(); startChapter(s&&s.ch!=null?Number(s.ch):0); });
+document.getElementById('btnCodex').addEventListener('click', function(){ renderCodex(); ovCodex.classList.add('on'); });
+document.getElementById('btnCodexBack').addEventListener('click', function(){ ovCodex.classList.remove('on'); });
+document.getElementById('btnSet').addEventListener('click', function(){ renderSet(); ovSet.classList.add('on'); });
+document.getElementById('btnSetBack').addEventListener('click', function(){ saveSettings(); ovSet.classList.remove('on'); renderTitleBoard(); });
+document.getElementById('btnVol').addEventListener('click', function(){
+  settings.vol=settings.vol>=0.95?0.15:Math.min(1,settings.vol+0.2);
+  if(master) master.gain.value=settings.vol;
+  renderSet(); tone(440,0.14,'sine',0.06);
+});
+document.getElementById('btnMusic').addEventListener('click', function(){
+  settings.music=!settings.music; renderSet();
+  if(settings.music){ audio(); if(G.mode==='play'&&!G.frozenStart) musicStart(G.ch); } else musicStop();
+});
+document.getElementById('btnMode').addEventListener('click', function(){ settings.hard=!settings.hard; renderSet(); });
+document.getElementById('btnResume').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='play'; });
+document.getElementById('btnQuit').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='title'; musicStop(); ovTitle.classList.add('on'); renderTitleBoard(); });
+document.getElementById('btnAgain').addEventListener('click', function(){
+  audio();
+  if(G.endClear&&G.ch<2) startChapter(G.ch+1);
+  else if(G.endClear) startChapter(0);
+  else startChapter(G.ch);
+});
+document.getElementById('btnTitleBack').addEventListener('click', function(){
+  ovEnd.classList.remove('on'); ovTitle.classList.add('on'); G.mode='title'; musicStop(); renderTitleBoard();
+});
+
+/* ---------------- boot ---------------- */
+buildBtnRects();
+loadSettings(); loadCodex();
+G.tag=settings.tag;
+renderTitleBoard();
+G.mode='title';
+G.refs=buildRefs(0);
+G.cur=null;
+
+/* ---------------- probes ---------------- */
+window.__errs=[];
+window.onerror=function(m){ try{ window.__errs.push(String(m)); }catch(e){} };
+window.__probe=function(){
+  return {
+    mode:G.mode, ch:G.ch, t:Math.round(G.t), score:G.score, streak:G.streak,
+    idx:G.idx, perfect:G.perfect, leaks:G.leaks, cycle:G.cycleStreak, dangle:G.dangle,
+    silent:G.silent, pend:G.cur?G.cur.ans:'-', id:G.cur?G.cur.id:'-',
+    qLeft:Math.round(G.qLeft), parts:parts.length, errs:window.__errs.length
+  };
+};
+window.__refs=function(){ return G.refs.map(function(h){ return [h.ans,h.id,h.cyc]; }); };
+window.__audit=function(){
+  var bad=[]; for(var i=0;i<G.refs.length;i++) if(!auditOne(G.refs[i])) bad.push(i);
+  return { total:G.refs.length, bad:bad };
+};
+window.__pick=function(i){
+  if(i<0) i=0;
+  if(i>=G.refs.length) i=G.refs.length-1;
+  G.idx=i; G.cur=G.refs[i]; G.qLeft=CHAPTERS[G.ch].gap; G.frozenStart=false; G.boardUntil=0;
+  return { ans:G.cur.ans, id:G.cur.id };
+};
+window.__answer=function(k){ return judge(k); };
+window.__solve=function(){
+  if(!G.cur) return null;
+  return judge(G.cur.ans);
+};
+window.__wrong=function(){
+  if(!G.cur) return null;
+  if(G.cur.ans==='strong') return judge('weak');
+  return judge('strong');
+};
+window.__skip=function(s){ G.frozenStart=false; G.boardUntil=0; G.t+=s*1000; return Math.round(G.t); };
+window.__timeout=function(){ if(G.cur){ G.qLeft=0.5; } return {qLeft:G.qLeft}; };
+window.__jump=function(n){ startChapter(n); G.frozenStart=false; G.boardUntil=0; return G.ch; };
+window.__forceEnd=function(c){ chapterEnd(c!==false, c===false?'leak':null); return G.mode; };
+window.__shot=function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(e){ return 'ERR '+e.message; } };
+window.__btn=function(px,py){ return hitBtn(px,py); };
+})();
+</script>
+</body>
+</html>
