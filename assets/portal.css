@@ -506,6 +506,16 @@ kbd {
   .foot { padding: 16px 18px calc(20px + env(safe-area-inset-bottom)); }
 }
 
+@media (max-width: 480px) {
+  /* 八个入口一行放不下：允许换行，别把整页撑宽 */
+  .top { flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+  .top-nav { flex-wrap: wrap; gap: 6px 14px; font-size: 12px; line-height: 1.5; }
+  .top-nav a { padding-bottom: 0; }
+  main { padding: 0 14px 48px; }
+  .hero h1 { font-size: clamp(25px, 9vw, 34px); }
+  .lede { font-size: 14px; }
+}
+
 @media (hover: none) {
   /* 触屏设备不做悬浮位移，点起来更稳 */
   .card:hover { transform: none; }

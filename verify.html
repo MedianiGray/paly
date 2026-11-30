@@ -89,6 +89,21 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
 .m p{margin:0; font-size:13px; color:#b7c4cf; line-height:1.7}
 .foot{margin-top:22px; font-size:12px; color:#5c6772; line-height:1.8}
 </style>
+
+<meta name="description" content="验收台：三十八页 × 八条断言，逐页读源码、开 iframe、量画布，命中数当场写进页脚。">
+<link rel="canonical" href="https://medianigray.github.io/paly/verify.html">
+<meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
+<meta property="og:title" content="验收台 · VERIFY">
+<meta property="og:description" content="验收台：三十八页 × 八条断言，逐页读源码、开 iframe、量画布，命中数当场写进页脚。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://medianigray.github.io/paly/verify.html">
+<meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="验收台 · VERIFY">
+<meta name="twitter:description" content="验收台：三十八页 × 八条断言，逐页读源码、开 iframe、量画布，命中数当场写进页脚。">
+<meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 </head>
 <body>
 
@@ -236,14 +251,17 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
         if (r) return null;
         return 'rankOf + GODLIKE + INVINCIBLE';
       } },
-    { id: 4, label: '有声音且零外部文件', why: 'AudioContext 现场合成，且不许引 mp3 / wav / CDN / 外链样式',
+    { id: 4, label: '有声音且零外部资源', why: 'AudioContext 现场合成，且不许引 mp3 / wav / CDN / 外链样式；canonical 与 og:url 只是声明地址、不产生请求，不计',
       test: function (t) {
         var a = all(t, ['AudioContext']);
         if (a) return null;
         if (!any(t, AUDIO)) return null;
         if (/src\s*=\s*["']http/i.test(t)) return null;
         if (/\.mp3|\.wav|\.ogg/i.test(t)) return null;
-        if (/<link[^>]+href\s*=\s*["']http/i.test(t)) return null;
+        var ls = t.match(/<link[^>]*>/gi) || [];
+        for (var i = 0; i < ls.length; i++) {
+          if (/href\s*=\s*["']http/i.test(ls[i]) && !/rel\s*=\s*["']canonical/i.test(ls[i])) return null;
+        }
         return 'AudioContext + tone，无外部音频';
       } },
     { id: 5, label: '记录不止一个最高值', why: '专属前五榜键 paly.<名字>.runs，且截断到五条',

@@ -9,7 +9,7 @@
   * { margin:0; padding:0; box-sizing:border-box; }
   body { background:#06090b; color:#dbe4ea; font:13px/1.5 Consolas,"Courier New",monospace;
          display:flex; align-items:center; justify-content:center; min-height:100vh; }
-  #stage { position:relative; width:1000px; height:640px; max-width:100vw; }
+  #stage { position:relative; width:min(1000px,100vw,calc((100vh - 30px)*1.5625)); height:auto; aspect-ratio:1000/640; max-width:100%; }
   #cv { display:block; width:100%; height:100%; background:#070b0e; border:1px solid #151f26; }
   .hud { position:absolute; top:0; left:0; right:0; height:58px; display:flex; align-items:center; gap:9px; padding:0 14px; pointer-events:none; }
   .chip { border:1px solid #1f2b33; background:#0b1116; padding:4px 8px; font-size:11px; color:#8b9dab; letter-spacing:.07em; white-space:nowrap; }
@@ -43,7 +43,36 @@
   #codexGrid div.on { border-color:#e8833a; color:#d6e2ea; }
   #codexGrid b { color:#e8833a; font-size:11px; }
   #codexBoard, #titleBoard, #endStats, #endBoard { margin-top:14px; }
+
+@media (max-width: 860px){
+  #stage::after{
+    content:"手机上是缩小版：要看清楚请横屏，或换电脑。";
+    position:absolute; left:0; right:0; top:0; z-index:12;
+    font:11px/1.7 Consolas,"Courier New",monospace; color:#9bb0bd;
+    text-align:center; background:rgba(4,6,10,.94); padding:6px 10px;
+    pointer-events:none; animation:mobHint 6s ease forwards;
+  }
+  @keyframes mobHint{ 0%,72%{opacity:1} 100%{opacity:0; visibility:hidden} }
+  .hud{ flex-wrap:wrap; height:auto; min-height:0; padding:6px 10px; gap:6px; }
+  .chip{ font-size:9.5px; padding:3px 6px; letter-spacing:.04em; }
+  .big,.biglabel,.bars,#log{ display:none; }
+}
 </style>
+
+<meta name="description" content="三方合并 MERGE：两边都动了同一段代码，判该留谁、该并成什么，六种处置逐个考。">
+<link rel="canonical" href="https://medianigray.github.io/paly/games/merge.html">
+<meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
+<meta property="og:title" content="三方合并 MERGE · Pro Max">
+<meta property="og:description" content="三方合并 MERGE：两边都动了同一段代码，判该留谁、该并成什么，六种处置逐个考。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://medianigray.github.io/paly/games/merge.html">
+<meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="三方合并 MERGE · Pro Max">
+<meta name="twitter:description" content="三方合并 MERGE：两边都动了同一段代码，判该留谁、该并成什么，六种处置逐个考。">
+<meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 </head>
 <body>
 <div id="stage">
