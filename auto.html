@@ -36,11 +36,11 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
 .group{font:600 11px/1 var(--mono);letter-spacing:.18em;color:var(--dim);margin:22px 0 6px}
 </style>
 
-<meta name="description" content="自动跑局台：把三十八页交给浏览器自己跑一遍，逐页记分数与用时，跑完直接出表。">
+<meta name="description" content="自动跑局台：把三十九页交给浏览器自己跑一遍，逐页记分数与用时，跑完直接出表。">
 <link rel="canonical" href="https://medianigray.github.io/paly/auto.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
 <meta property="og:title" content="Auto · 自动跑局 | PALY · Pro Max">
-<meta property="og:description" content="自动跑局台：把三十八页交给浏览器自己跑一遍，逐页记分数与用时，跑完直接出表。">
+<meta property="og:description" content="自动跑局台：把三十九页交给浏览器自己跑一遍，逐页记分数与用时，跑完直接出表。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/auto.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
@@ -48,7 +48,7 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Auto · 自动跑局 | PALY · Pro Max">
-<meta name="twitter:description" content="自动跑局台：把三十八页交给浏览器自己跑一遍，逐页记分数与用时，跑完直接出表。">
+<meta name="twitter:description" content="自动跑局台：把三十九页交给浏览器自己跑一遍，逐页记分数与用时，跑完直接出表。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 </head>
 <body>
@@ -58,11 +58,11 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
 </div>
 <div class="wrap">
 <h1>自动跑局</h1>
-<p class="lead">这页只做一件事：打开一个游戏，让脚本真的把它打完，然后读结束屏上的评级和本机榜。跑完就出数，不用信我的说法。现在入库 20 项——三个老游戏，加十根柱子十关，加第二期两关，加第三期五关；新做的延迟接球是画布物理、深空拖船是带惯性的二维操控，脚本都还没找到能稳定打完的驱动方式，所以这两项只进了验收台和压测台、没进这里，没入库的不假装入库。</p>
+<p class="lead">这页只做一件事：打开一个游戏，让脚本真的把它打完，然后读结束屏上的评级和本机榜。跑完就出数，不用信我的说法。现在入库 21 项——三个老游戏，加十根柱子十关，加第二期两关，加第三期五关；新做的延迟接球是画布物理、深空拖船是带惯性的二维操控，脚本都还没找到能稳定打完的驱动方式，所以这两项只进了验收台和压测台、没进这里，没入库的不假装入库。</p>
 
 <div class="kpi">
   <div class="card"><span>跑通</span><b id="k-pass">—</b></div>
-  <div class="card"><span>入库项</span><b id="k-total">20 / 38</b></div>
+  <div class="card"><span>入库项</span><b id="k-total">21 / 39</b></div>
   <div class="card"><span>状态</span><b id="k-state">待跑</b></div>
 </div>
 
@@ -444,6 +444,23 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
           } catch (e) {}
         }, 300);
       }
+    },
+    /* ---------------- 第十二期 ---------------- */
+    {
+      key: 'jupyter', name: '可重复', file: 'games/jupyter.html', ttl: 120000, group: '第十二期', dbg: true,
+      drive: function (w) {
+        var started = false;
+        poller(w, 1200, function (w, p) {
+          if (!p) return;
+          if (p.mode === 'title' && !started && w.__jump) { w.__jump(0); started = true; return; }
+          if (p.mode === 'play' && w.__solve) w.__solve();
+        });
+      },
+      done: function (w) { var p = w.__probe ? w.__probe() : null; return !!(p && p.mode === 'end'); },
+      ev: function (w) {
+        var p = w.__probe ? w.__probe() : null;
+        return '得分 ' + (p ? p.score : '—') + ' · 本机榜 ' + runs(w, 'jupyter') + ' 条';
+      }
     }
   ];
 
@@ -609,7 +626,7 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
   goBtn.addEventListener('click', runAll);
   renderShell();
   kPass.textContent = '— / ' + TESTS.length;
-  kTotal.textContent = TESTS.length + ' / 38';
+  kTotal.textContent = TESTS.length + ' / 39';
 })();
 </script>
 <div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>

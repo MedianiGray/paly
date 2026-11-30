@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>可重复 REPRODUCIBLE · Pro Max</title>
+<meta name="description" content="可重复 REPRODUCIBLE：同一份 notebook 两天跑出两个结果，判这次重跑是不一样、读到旧状态、还是顺序错了，三章二十六题。">
+<link rel="canonical" href="https://medianigray.github.io/paly/games/jupyter.html">
+<meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
+<meta property="og:title" content="可重复 REPRODUCIBLE · Pro Max">
+<meta property="og:description" content="同一份 notebook 两天跑出两个结果，判这次重跑是不一样、读到旧状态、还是顺序错了，三章二十六题。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://medianigray.github.io/paly/games/jupyter.html">
+<meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="可重复 REPRODUCIBLE · Pro Max">
+<meta name="twitter:description" content="同一份 notebook 两天跑出两个结果，判这次重跑是不一样、读到旧状态、还是顺序错了，三章二十六题。">
+<meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23080b12'/><rect x='8' y='9' width='16' height='5' rx='1' fill='%23f06a3a'/><rect x='8' y='17' width='16' height='6' rx='1' fill='none' stroke='%236d8290'/></svg>">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#06080c; color:#dbe4ea; font:13px/1.5 Consolas,"Courier New",monospace;
+         display:flex; flex-direction:column; align-items:center; justify-content:center;
+         min-height:100vh; padding:10px 0 18px; gap:10px; }
+  #stage { position:relative; width:min(1000px,100vw,calc((100vh - 30px)*1.5625));
+           height:auto; aspect-ratio:1000/640; max-width:100%; }
+  #cv { display:block; width:100%; height:100%; background:#070a10; border:1px solid #161f28; }
+  .hud { position:absolute; top:0; left:0; right:0; height:58px; display:flex;
+         align-items:center; gap:8px; padding:0 14px; pointer-events:none; }
+  .chip { font:11px/1 Consolas,"Courier New",monospace; letter-spacing:.06em;
+          color:#8798a6; border:1px solid #1b2833; border-radius:3px; padding:5px 8px;
+          background:#0a0f16; white-space:nowrap; }
+  .chip b { color:#dbe4ea; font-weight:600; }
+  .chip.o { color:#f06a3a; border-color:#4a2618; }
+  .chip.c { color:#35e0c8; border-color:#14413d; }
+  .bar-ok { color:#7fd4a8; }
+  .bar-bad { color:#f06a3a; }
+  .foot { font:11px/1.7 Consolas,"Courier New",monospace; color:#4f5d69;
+          letter-spacing:.04em; text-align:center; max-width:960px; padding:0 14px; }
+  @media (max-width: 860px) {
+    body { padding:6px 0 12px; }
+    .hud { height:auto; flex-wrap:wrap; padding:6px 10px; gap:6px; }
+    .chip { font-size:9.5px; padding:3px 6px; letter-spacing:.04em; }
+    .foot { font-size:10px; }
+    #stage::after {
+      content:"手机上是缩小版：要看清楚请横屏，或换电脑。";
+      position:absolute; left:0; right:0; top:0; z-index:12;
+      font:11px/1.55 Consolas,"Courier New",monospace; color:#cbb79a;
+      background:rgba(6,8,12,.94); border-bottom:1px solid #3a2a1c;
+      padding:7px 12px; text-align:center; pointer-events:none;
+      animation:mobHint 6s ease forwards;
+    }
+    @keyframes mobHint { 0%,72%{opacity:1} 100%{opacity:0; visibility:hidden} }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1000" height="640"></canvas>
+  <div class="hud">
+    <span class="chip" id="cCh">CH <b>Ⅰ</b></span>
+    <span class="chip" id="cCell">CELL <b>1 / 8</b></span>
+    <span class="chip o" id="cStreak">STREAK <b>0</b></span>
+    <span class="chip" id="cTime">00:00</span>
+    <span class="chip c" id="cMode">KERNEL</span>
+  </div>
+</div>
+<p class="foot">可重复 REPRODUCIBLE —— 同一份 notebook，两天跑出两个结果。这里不考你会不会写代码，
+只考你能不能说清它为什么不一样：种子、旧状态、执行顺序、环境、依赖、浮点。三章二十六题，
+每题六个裁定，判完立刻给理由。</p>
+<script>
+(function () {
+  'use strict';
+
+  var W = 1000, H = 640;
+  var CODE  = { x: 36,  y: 96,  w: 470, h: 244 };
+  var KERN  = { x: 516, y: 96,  w: 448, h: 110 };
+  var TRACE = { x: 516, y: 216, w: 448, h: 124 };
+  var READ  = { x: 36,  y: 352, w: 928, h: 64  };
+  var BTN_Y = 430, BTN_H = 46, BTN_W = 146, BTN_GAP = 8, BTN_X0 = 42;
+  var STAT_Y = 508;
+  var SAVE_KEY = 'paly.jupyter.runs';
+
+  var cv = document.getElementById('cv');
+  var CX = cv.getContext('2d');
+
+  /* ---------- 六个裁定 ---------- */
+  var KEYS = [
+    { k:'SAME',    cn:'一样',    d:'重跑还是这个数', c:'#7fd4a8' },
+    { k:'DIFFERS', cn:'不一样',  d:'重跑就变了',     c:'#f06a3a' },
+    { k:'HIDDEN',  cn:'旧状态',  d:'读到内核里的旧变量', c:'#8ec5e8' },
+    { k:'ORDER',   cn:'顺序',    d:'代码没错，跑的顺序错', c:'#c8b96a' },
+    { k:'FATAL',   cn:'起不来',  d:'缺包 / 内核崩',  c:'#e05a78' },
+    { k:'SKIP',    cn:'不确定',  d:'跳过，按半对结账', c:'#8a99a8' }
+  ];
+
+  /* ---------- 题库 ----------
+     每条：cells 每格一段（可含换行），runs 上次的执行顺序（格序号），
+     vars 当前内核变量，flags 三个灯，q 题面，a 正解，why 理由 */
+  var CH = [
+    { name:'Ⅰ · SEED',  sub:'种子与随机流', n:8,  t:86, per:10  },
+    { name:'Ⅱ · STATE', sub:'旧状态与重绑定', n:9, t:76, per:7.5 },
+    { name:'Ⅲ · ENV',   sub:'环境、依赖、浮点', n:10, t:70, per:6 }
+  ];
+
+  var TPL = [
+  /* ---- Ⅰ SEED ---- */
+  { id:'seeded-np', ch:0,
+    cells:['import numpy as np','np.random.seed(42)','x = np.random.rand(100)','print(x[:3])'],
+    runs:[1,2,3], vars:[['np','module'],['seed','42'],['x','array(100)']], flags:{seed:1,order:1,stale:0},
+    q:'seed 已经设成 42，x 由第 3 格生成。重开内核、从第 1 格顺序跑到第 4 格，第 4 格打印的三个数和上次一样吗？',
+    a:'SAME', why:'种子固定了同一条随机流；格没改、顺序没变，抽到的就是同一批数。' },
+
+  { id:'no-seed', ch:0,
+    cells:['import random','r = [random.random() for _ in range(5)]','print(r)'],
+    runs:[1,2], vars:[['random','module'],['r','list(5)']], flags:{seed:0,order:1,stale:0},
+    q:'这三格从头跑过一次，内核里没有设过任何种子。重跑一遍，五个小数还一样吗？',
+    a:'DIFFERS', why:'没设种子时随机流由系统熵起头，每次启动都是新的起点。' },
+
+  { id:'seed-after', ch:0,
+    cells:['x = np.random.rand(3)','np.random.seed(7)','print(x)'],
+    runs:[1,2], vars:[['np','module'],['seed','7'],['x','array(3)']], flags:{seed:1,order:1,stale:0},
+    q:'代码里确实有 seed，但它在第 2 格。重开内核按 1→2→3 跑，第 3 格打印的三个数和上次一样吗？',
+    a:'DIFFERS', why:'seed 设在第 2 格，可第 1 格已经把数抽完了——先抽后设，设了也白设。' },
+
+  { id:'npseed-random', ch:0,
+    cells:['import numpy as np','import random','np.random.seed(42)','print(random.random())'],
+    runs:[1,2,3], vars:[['np','module'],['random','module'],['seed','42']], flags:{seed:1,order:1,stale:0},
+    q:'这里设了 np.random.seed(42)，第 4 格用的却是 random.random()。重跑第 4 格，这个数和上次一样吗？',
+    a:'DIFFERS', why:'numpy 的种子只管 numpy 自己的流，random 模块是另一条流，没种就自由跑。' },
+
+  { id:'hash-seed-on', ch:0,
+    cells:['import os','print(os.environ.get("PYTHONHASHSEED"))'],
+    runs:[1], vars:[['PYTHONHASHSEED','0']], flags:{seed:1,order:1,stale:1},
+    q:'这个进程启动时 PYTHONHASHSEED=0，代码里没写任何 seed。重跑这一格，打印的值和上次一样吗？',
+    a:'SAME', why:'哈希种子由启动环境定死为 0，字符串的散列顺序就固定了，不随重跑变。' },
+
+  { id:'hash-seed-off', ch:0,
+    cells:['print(set("abcdef"))'],
+    runs:[1], vars:[], flags:{seed:0,order:1,stale:0},
+    q:'这一格只打印一个字符集合，代码里没有 seed、环境里也没设 PYTHONHASHSEED。重跑一次，打印的集合一样吗？',
+    a:'DIFFERS', why:'没设 PYTHONHASHSEED 时每个进程的字符串散列种子不同，集合的枚举顺序每次都可能变。' },
+
+  { id:'dict-order', ch:0,
+    cells:['d = dict(a=1,b=2,c=3)','print(list(d))'],
+    runs:[1], vars:[['d','dict(3)']], flags:{seed:0,order:1,stale:0},
+    q:'字典 d 在第 1 格建好，第 2 格打印键列表。重跑第 2 格，打印的三个键和上次一样吗？',
+    a:'SAME', why:'Python 3.7 起字典按插入顺序保序，和哈希种子无关，键的顺序是确定的。' },
+
+  { id:'sort-stable', ch:0,
+    cells:['import random','a = [random.randint(1,9) for _ in range(6)]','print(sorted(a))'],
+    runs:[1,2], vars:[['random','module'],['a','list(6)']], flags:{seed:0,order:1,stale:0},
+    q:'a 里是随机整数，第 3 格把它排序后打印。重跑第 3 格（不重跑第 2 格），输出和上次一样吗？',
+    a:'SAME', why:'第 2 格没重跑，a 还是上次那一份；对同一份列表排序，结果当然一样。' },
+
+  /* ---- Ⅱ STATE ---- */
+  { id:'df-only-last', ch:1,
+    cells:['df = pd.read_csv("sales.csv")','df["q"] = df["q"] * 2','print(df.head())'],
+    runs:[1,2], vars:[['pd','module'],['df','DataFrame(1.2k)']], flags:{seed:0,order:1,stale:1},
+    q:'重开内核、只跑第 3 格（前两格不跑），能打印出这张表吗？',
+    a:'FATAL', why:'df 是第 1 格造的。新内核里没有 df，第 3 格第一件事就是 NameError，内核报红。' },
+
+  { id:'stale-total', ch:1,
+    cells:['total = 0','for v in [1,2,3]: total += v','print(total)','total = total * 2'],
+    runs:[1,2,3], vars:[['total','12'],['v','3']], flags:{seed:0,order:1,stale:1},
+    q:'上次你手工跑过第 4 格，把 total 翻成了 12。现在只重跑第 3 格，它打印几？',
+    a:'HIDDEN', why:'第 3 格读的是内核里现有的 total=12，不是"从 0 累加到 6"那个故事里的 6。旧状态赢。' },
+
+  { id:'redefine-f', ch:1,
+    cells:['def f(x): return x + 1','def f(x): return x * 2','print(f(3))'],
+    runs:[1,3,2], vars:[['f','function']], flags:{seed:0,order:0,stale:0},
+    q:'上次的执行顺序是 1 → 3 → 2（第 3 格在重定义之前跑的）。这次按 1 → 2 → 3 顺序跑，第 3 格打印几？',
+    a:'ORDER', why:'上次 f(3) 用的是第 1 格的定义，得 4；这次第 2 格先覆盖了 f，得 6。代码一字没改。' },
+
+  { id:'del-then-use', ch:1,
+    cells:['x = 5','del x','print(x)'],
+    runs:[1,2], vars:[['x','<deleted>']], flags:{seed:0,order:1,stale:0},
+    q:'按 1 → 2 → 3 顺序跑，第 3 格能打印出 5 吗？',
+    a:'FATAL', why:'第 2 格把 x 删了，第 3 格引用一个已删除的名字，直接 NameError。' },
+
+  { id:'typo-var', ch:1,
+    cells:['n = 10','print(nn)'],
+    runs:[1], vars:[['n','10']], flags:{seed:0,order:1,stale:0},
+    q:'第 2 格写的是 print(nn)，但内核里只有 n。这一格跑得起来吗？',
+    a:'FATAL', why:'名字拼错就是名字不存在，不存在就 NameError——它不会猜你想说的是 n。' },
+
+  { id:'loop-leak', ch:1,
+    cells:['s = 0','for i in range(3): s += i','print(s, i)'],
+    runs:[1,2], vars:[['s','3'],['i','2']], flags:{seed:0,order:1,stale:0},
+    q:'重跑这三格，最后打印的 s 和 i 和上次一样吗？',
+    a:'SAME', why:'全是从常量起的循环，没有任何外部输入；s 从 0 重新累加，i 停在 2。' },
+
+  { id:'mutable-default', ch:1,
+    cells:['def add(v, acc=[]):\n    acc.append(v)\n    return acc','print(add(1))','print(add(2))'],
+    runs:[1,2,3], vars:[['add','function']], flags:{seed:0,order:1,stale:1},
+    q:'在同一个内核里再跑第 2 格和第 3 格（第 1 格不跑），两个输出分别是什么？',
+    a:'HIDDEN', why:'默认参数 acc=[] 在函数定义时就只建了一份，上次的 [1] 还在里面；再跑就成 [1,1] 和 [1,1,2]。' },
+
+  { id:'view-copy', ch:1,
+    cells:['a = np.arange(5)','b = a[1:3]','b[0] = 99','print(a)'],
+    runs:[1,2,3], vars:[['a','array([0,0,99,3,4])'],['b','view']], flags:{seed:0,order:1,stale:0},
+    q:'b 是 a 的切片视图，第 3 格改了 b[0]。重跑这四格，第 4 格打印的 a 和上次一样吗？',
+    a:'SAME', why:'视图改的是同一块内存，但每一步都是确定的：从 arange 重建、切片、改、打印，结果必然相同。' },
+
+  { id:'rand-instance', ch:1,
+    cells:['import random','r = random.Random(7)','print(r.random())'],
+    runs:[1,2], vars:[['random','module'],['r','Random(7)']], flags:{seed:1,order:1,stale:0},
+    q:'这里用的是独立的 Random(7) 实例，不是全局 random。重跑第 3 格，打印的数一样吗？',
+    a:'SAME', why:'Random(7) 自带固定种子，和全局流互不干扰；每次新建实例都从同一条流起头。' },
+
+  /* ---- Ⅲ ENV ---- */
+  { id:'time-print', ch:2,
+    cells:['import time','print(time.time())'],
+    runs:[1], vars:[['time','module']], flags:{seed:0,order:1,stale:0},
+    q:'这一格打印当前时间戳。重跑它，数字和上次一样吗？',
+    a:'DIFFERS', why:'它读的是墙上时钟，代码里没有任何东西固定它——时间本身就是输入。' },
+
+  { id:'id-print', ch:2,
+    cells:['print(id(object()))'],
+    runs:[1], vars:[], flags:{seed:0,order:1,stale:0},
+    q:'这一格打印一个临时对象的内存地址。重跑一次，地址和上次一样吗？',
+    a:'DIFFERS', why:'对象每次都新建、分配器给哪块内存不定；地址不是数据，是这一次的偶然。' },
+
+  { id:'missing-import', ch:2,
+    cells:['import tensorflow as tf','print(tf.__version__)'],
+    runs:[], vars:[], flags:{seed:0,order:1,stale:0},
+    q:'这台机器上从没装过 tensorflow。按顺序跑，第 1 格能过吗？',
+    a:'FATAL', why:'ModuleNotFoundError，第一格就停住；后面的格根本没机会跑。' },
+
+  { id:'cuda-nondet', ch:2,
+    cells:['import torch','torch.manual_seed(0)','print(torch.randn(3, device="cuda"))'],
+    runs:[1,2], vars:[['torch','module'],['seed','0']], flags:{seed:1,order:1,stale:0},
+    q:'torch.manual_seed(0) 设过了，但这一格在 GPU 上生成张量。重跑，三个数还一样吗？',
+    a:'DIFFERS', why:'手动种子只管 CPU 侧生成器；cuDNN 的卷积与核内归约默认是非确定的，同种子也可能不同结果。' },
+
+  { id:'float-sum', ch:2,
+    cells:['print(sum([0.1, 0.2, 0.3]))','print(sum([0.3, 0.2, 0.1]))'],
+    runs:[1,2], vars:[], flags:{seed:0,order:1,stale:0},
+    q:'两个和本来就不相等（0.6000000000000001 对 0.6）。把这两格重跑一遍，各自的值还和上次一样吗？',
+    a:'SAME', why:'浮点加法顺序固定时，加出来的位就固定；不可复现的是"换顺序"，不是"再算一遍"。' },
+
+  { id:'pool-map', ch:2,
+    cells:['from multiprocessing import Pool','with Pool(4) as p:\n    r = p.map(slow, range(8))','print(r)'],
+    runs:[1,2], vars:[['Pool','class'],['r','list(8)']], flags:{seed:0,order:1,stale:0},
+    q:'四个进程并行 map 八个任务。重跑第 2、3 格，打印的 r 顺序一样吗？',
+    a:'SAME', why:'Pool.map 保证按输入顺序返回；先算完谁都不影响结果排布，乱的是时间，不是顺序。' },
+
+  { id:'imap-unordered', ch:2,
+    cells:['from multiprocessing import Pool','with Pool(4) as p:\n    for x in p.imap_unordered(slow, range(8)):\n        print(x)'],
+    runs:[1,2], vars:[['Pool','class']], flags:{seed:0,order:0,stale:0},
+    q:'这次用的是 imap_unordered。重跑这一段，打印出来的八行顺序一样吗？',
+    a:'DIFFERS', why:'imap_unordered 的承诺是"谁先完谁先给"，输出顺序随机器负载变，靠它排序就是靠运气。' },
+
+  { id:'env-read', ch:2,
+    cells:['import os','print(os.environ["MODE"])'],
+    runs:[1], vars:[['MODE','prod']], flags:{seed:0,order:1,stale:1},
+    q:'你在这个 notebook 里从没写过 MODE，上次它打印的是 prod。这台机器的 shell 里 MODE 现在是 dev。重跑这一格，打印什么？',
+    a:'HIDDEN', why:'值来自进程环境，不在任何格里；环境变了，代码一字不动结果就变了。' },
+
+  { id:'memory-blow', ch:2,
+    cells:['x = [0] * (10 ** 9)','print(len(x))'],
+    runs:[], vars:[], flags:{seed:0,order:1,stale:0},
+    q:'这一格要建一个十亿元素的列表。按顺序跑，能打印出长度吗？',
+    a:'FATAL', why:'内存不够，MemoryError 抛出来；在 notebook 里这常常直接把内核带走，后面全红。' },
+
+  { id:'csv-grew', ch:2,
+    cells:['df = pd.read_csv("data.csv")','print(len(df))'],
+    runs:[1,2], vars:[['df','DataFrame(800)']], flags:{seed:0,order:1,stale:1},
+    q:'这个 csv 昨晚被另一个脚本追加了 200 行。今天重跑这两格，打印的行数和上次一样吗？',
+    a:'DIFFERS', why:'代码没变，输入变了。可重复性的前提是"同一份输入"，文件也是输入。' }
+  ];
+
+  /* 章内固定序列（可复现，不随机） */
+  var POOL = [
+    ['seeded-np','no-seed','seed-after','npseed-random','hash-seed-on','hash-seed-off','dict-order','sort-stable'],
+    ['df-only-last','stale-total','redefine-f','del-then-use','typo-var','loop-leak','mutable-default','view-copy','rand-instance'],
+    ['time-print','id-print','missing-import','cuda-nondet','float-sum','pool-map','imap-unordered','env-read','memory-blow','csv-grew']
+  ];
+
+  var RANKS = [[1900,'GODLIKE'],[1250,'INVINCIBLE'],[760,'SUPREME'],[400,'BROKEN'],[0,'BLANK']];
+
+  /* ---------- 状态 ---------- */
+  var G = {
+    mode: 'title', ch: 0, idx: 0, t: 0, score: 0, streak: 0, best: 0,
+    blind: 0, fatals: 0, perfect: 0, qLeft: 0, board: 0, boardUntil: 0,
+    cur: null, ans: 0, lastKey: '', lastOk: false, lastWhy: '',
+    chScore: 0, chRight: 0, chTotal: 0, unlock: 0,
+    logs: [], parts: [], shk: 0, inhale: 0, titleT: 0
+  };
+  var errs = [];
+  window.onerror = function (m) { errs.push(String(m).slice(0, 120)); };
+
+  /* ---------- 声音 ---------- */
+  var AC = null;
+  function tone(freq, dur, type, vol) {
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = type || 'square'; o.frequency.value = freq;
+      g.gain.value = vol == null ? 0.045 : vol;
+      o.connect(g); g.connect(AC.destination);
+      var t0 = AC.currentTime;
+      g.gain.setValueAtTime(g.gain.value, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  function sfxOk() { tone(660, .08, 'square', .04); setTimeout(function(){ tone(990, .10, 'square', .035); }, 70); }
+  function sfxBad() { tone(150, .18, 'sawtooth', .05); }
+  function sfxTick() { tone(320, .05, 'triangle', .025); }
+  function sfxEnd(good) {
+    if (good) { tone(520,.1); setTimeout(function(){tone(660,.1);},100); setTimeout(function(){tone(880,.16);},200); }
+    else { tone(180,.3,'sawtooth',.05); }
+  }
+
+  /* ---------- 粒子 ---------- */
+  function parts(x, y, n) { burst(x, y, n, '#f06a3a'); }
+  function burst(x, y, n, color) {
+    var c = color || '#35e0c8';
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, sp = 0.6 + Math.random() * 3.4;
+      G.parts.push({ x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 0.6,
+                     life: 1, c: c, s: 1 + Math.random() * 1.6 });
+    }
+  }
+  function spawnParts(x, y, n) { parts(x, y, n); }
+  function shake(px) { G.shk = Math.max(G.shk, px || 3); }
+
+  /* ---------- 存档 ---------- */
+  function loadRuns() {
+    try { var s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : []; } catch (e) { return []; }
+  }
+  function pushRun(score) {
+    if (G.probe) return;
+    try {
+      var r = loadRuns();
+      r.push({ s: Math.round(score), d: new Date().toISOString().slice(0, 10),
+               ch: G.ch + 1, rk: rankOf(score) });
+      r = r.slice(0, 5);
+      localStorage.setItem(SAVE_KEY, JSON.stringify(r));
+    } catch (e) {}
+  }
+  function rankOf(score) {
+    for (var i = 0; i < RANKS.length; i++) if (score >= RANKS[i][0]) return RANKS[i][1];
+    return 'BLANK';
+  }
+
+  /* ---------- 开局 ---------- */
+  function pick(k) {
+    var pool = POOL[G.ch];
+    var i = (G.idx + k) % pool.length;
+    var id = pool[i];
+    for (var j = 0; j < TPL.length; j++) if (TPL[j].id === id) return TPL[j];
+    return TPL[0];
+  }
+  function startChapter(n) {
+    G.ch = Math.max(0, Math.min(CH.length - 1, n));
+    G.idx = 0; G.chScore = 0; G.chRight = 0; G.chTotal = 0;
+    G.mode = 'play'; G.t = CH[G.ch].t * 1000; G.boardUntil = 0;
+    nextQ(true);
+  }
+  function nextQ(first) {
+    if (G.idx >= CH[G.ch].n) { chapterEnd(true); return; }
+    G.cur = pick(0);
+    G.qLeft = CH[G.ch].per; G.otDone = false;
+    G.ans = 0;
+    G.chTotal++;
+    if (!first) log('[cell] 第 ' + (G.idx + 1) + ' 题 · ' + G.cur.id);
+  }
+  function log(s) {
+    G.logs.push(s);
+    if (G.logs.length > 12) G.logs = G.logs.slice(-12);
+  }
+
+  /* ---------- 判一题 ---------- */
+  function answer(key) {
+    if (G.mode !== 'play' || !G.cur || G.hold) return null;
+    var q = G.cur, right = (key === q.a);
+    var weight = 1;
+    if (q.a === 'HIDDEN' || q.a === 'ORDER' || q.a === 'FATAL') weight = 1.2;
+    var gain = 0, half = false;
+
+    if (key === 'SKIP') {
+      half = true; gain = Math.round(80 * weight * 0.4);
+    } else if (right) {
+      gain = Math.round(80 * weight * (1 + G.streak * 0.07));
+      G.streak++; G.perfect++;
+      if (G.streak > G.best) G.best = G.streak;
+    } else {
+      gain = key === 'FATAL' ? -60 : -50;
+      G.streak = 0; G.blind++;
+      shake(6);
+    }
+
+    G.score += gain; G.chScore += gain;
+    if (right) { sfxOk(); burst(READ.x + 24, READ.y + 26, 14, '#7fd4a8'); }
+    else if (key === 'SKIP') { sfxTick(); }
+    else { sfxBad(); burst(BTN_X0 + 400, BTN_Y + 20, 16, '#f06a3a'); }
+
+    if (right || key === 'SKIP') G.chRight += right ? 1 : 0;
+
+    G.lastKey = key; G.lastOk = right; G.lastAt = performance.now();
+    G.lastWhy = right ? ('对：' + q.why) : ('错，正解 ' + q.a + '（' + keyCn(q.a) + '）：' + q.why);
+    log('[' + (right ? 'ok' : 'no') + '] ' + key + ' · ' + q.id + ' → ' + q.a);
+
+    /* 死法 */
+    if (G.blind >= 3) { G.blind = 0; G.fatals++; log('[fatal] 连续三次错判，内核 PID 0'); shake(10); }
+    if (G.fatals >= 2) { chapterEnd(false, 'panic'); return right; }
+
+    G.idx++;
+    G.hold = performance.now() + 980;
+    return right;
+  }
+  function keyCn(k) { for (var i = 0; i < KEYS.length; i++) if (KEYS[i].k === k) return KEYS[i].cn; return k; }
+
+  /* ---------- 章末 ---------- */
+  function chapterEnd(win, kind) {
+    G.mode = 'board';
+    G.boardUntil = performance.now() + 1600;
+    var good = win !== false;
+    G.board = { win: good, kind: kind || (good ? 'clear' : 'broken'),
+                score: G.score, chScore: G.chScore,
+                right: G.chRight, total: G.chTotal };
+    if (good) {
+      spawnParts(500, 200, 46);
+      shake(4); sfxEnd(true);
+      G.unlock = 1;
+    } else {
+      shake(11); sfxEnd(false); tone(90, .5, 'sawtooth', .05);
+    }
+    if (G.ch >= CH.length - 1 && good) { finish(); }
+  }
+  function finish() {
+    G.mode = 'end';
+    pushRun(G.score);
+    burst(500, 250, 60, '#c8b96a');
+  }
+
+  /* ---------- 主循环 ---------- */
+  var last = 0;
+  function tick(now) {
+    var dt = last ? Math.min(60, now - last) : 16;
+    last = now;
+
+    if (G.mode === 'title') {
+      G.titleT += dt;
+    } else if (G.mode === 'play') {
+      G.t -= dt;
+      if (!G.hold) G.qLeft -= dt / 1000;
+      if (G.hold && performance.now() > G.hold) {
+        G.hold = 0;
+        if (G.idx >= CH[G.ch].n) chapterEnd(true); else nextQ(false);
+      }
+      if (G.qLeft <= 0 && !G.otDone) {
+        G.otDone = true; G.qLeft = 0;
+        var q = G.cur;
+        var gain = Math.round(80 * 0.4);
+        G.score += gain; G.chScore += gain;
+        G.lastKey = 'TIMEOUT'; G.lastOk = false;
+        G.lastWhy = '超时，按半对结账。正解 ' + q.a + '：' + q.why;
+        log('[late] 超时 · ' + q.id + ' → ' + q.a);
+        G.idx++;
+        G.hold = performance.now() + 980;
+      }
+      if (G.t <= 0) { chapterEnd(false, 'timeout'); }
+    } else if (G.mode === 'board') {
+      if (performance.now() > G.boardUntil) {
+        if (G.ch < CH.length - 1 && G.board.win) startChapter(G.ch + 1);
+        else if (G.board.win) { G.mode = 'end'; }
+        else { G.mode = 'end'; }
+      }
+    }
+
+    /* 粒子与震动 */
+    for (var i = G.parts.length - 1; i >= 0; i--) {
+      var p = G.parts[i];
+      p.x += p.vx * dt / 16; p.y += p.vy * dt / 16;
+      p.vy += 0.045 * dt / 16; p.life -= 0.014 * dt / 16;
+      if (p.life <= 0) G.parts.splice(i, 1);
+    }
+    if (G.shk > 0) G.shk = Math.max(0, G.shk - dt * 0.03);
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- 绘制 ---------- */
+  function mono(sz, bold) { return (bold ? '600 ' : '') + sz + 'px Consolas,"Courier New",monospace'; }
+  function cjk(sz, bold) { return (bold ? '600 ' : '') + sz + 'px "Noto Sans CJK SC","Microsoft YaHei",sans-serif'; }
+  function box(r, title, accent) {
+    CX.fillStyle = '#0a0f16';
+    CX.fillRect(r.x, r.y, r.w, r.h);
+    CX.strokeStyle = '#161f28'; CX.lineWidth = 1;
+    CX.strokeRect(r.x + .5, r.y + .5, r.w - 1, r.h - 1);
+    if (title) {
+      CX.fillStyle = accent || '#6f7d8a';
+      CX.font = mono(9.5);
+      CX.textAlign = 'left';
+      CX.fillText(title, r.x + 12, r.y + 16);
+    }
+  }
+  function roundRect(x, y, w, h, r) {
+    CX.beginPath();
+    CX.moveTo(x + r, y); CX.lineTo(x + w - r, y); CX.quadraticCurveTo(x + w, y, x + w, y + r);
+    CX.lineTo(x + w, y + h - r); CX.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    CX.lineTo(x + r, y + h); CX.quadraticCurveTo(x, y + h, x, y + h - r);
+    CX.lineTo(x, y + r); CX.quadraticCurveTo(x, y, x + r, y);
+    CX.closePath();
+  }
+
+  function draw() {
+    CX.setTransform(1, 0, 0, 1, 0, 0);
+    CX.clearRect(0, 0, W, H);
+    CX.fillStyle = '#070a10'; CX.fillRect(0, 0, W, H);
+
+    /* 背景网格 */
+    CX.strokeStyle = 'rgba(30,42,54,.30)'; CX.lineWidth = 1;
+    for (var gx = 0; gx < W; gx += 40) { CX.beginPath(); CX.moveTo(gx + .5, 0); CX.lineTo(gx + .5, H); CX.stroke(); }
+    for (var gy = 0; gy < H; gy += 40) { CX.beginPath(); CX.moveTo(0, gy + .5); CX.lineTo(W, gy + .5); CX.stroke(); }
+
+    if (G.mode === 'title') { drawTitle(); drawParticles(); return; }
+    if (G.mode === 'board') { drawBoard(); drawParticles(); return; }
+    if (G.mode === 'end') { drawEnd(); drawParticles(); return; }
+
+    var sx = G.shk ? (Math.random() - .5) * G.shk : 0;
+    var sy = G.shk ? (Math.random() - .5) * G.shk : 0;
+    CX.save(); CX.translate(sx, sy);
+
+    drawCode();
+    drawKernel();
+    drawTrace();
+    drawRead();
+    drawBtns();
+    drawStat();
+    drawParticles();
+    CX.restore();
+    syncHud();
+  }
+
+  function drawTitle() {
+    var t = G.titleT / 1000;
+    CX.textAlign = 'left';
+    CX.fillStyle = '#f06a3a'; CX.font = mono(11);
+    CX.fillText('KERNEL · REPRODUCIBLE', 60, 82);
+    CX.fillStyle = '#dbe4ea'; CX.font = mono(46, true);
+    CX.fillText('SAME CODE,', 60, 148);
+    CX.fillStyle = '#f06a3a';
+    CX.fillText('TWO RESULTS.', 60, 202);
+    CX.fillStyle = '#6f7d8a'; CX.font = cjk(14);
+    CX.fillText('同一份代码，两天跑出两个结果。', 62, 240);
+
+    CX.font = cjk(12.5); CX.fillStyle = '#93a3b1';
+    var lines = [
+      '你不是在写代码，你在判一件事：这次重跑，结果会和上次一样吗。',
+      '种子、旧状态、执行顺序、环境、依赖、浮点——六种原因，六个裁定。'
+    ];
+    for (var i = 0; i < lines.length; i++) CX.fillText(lines[i], 62, 280 + i * 26);
+
+    /* 三章牌 */
+    for (var c = 0; c < CH.length; c++) {
+      var x = 62 + c * 300, y = 340;
+      CX.fillStyle = '#0a0f16'; CX.fillRect(x, y, 272, 96);
+      CX.strokeStyle = c === 0 ? '#4a2618' : '#161f28';
+      CX.strokeRect(x + .5, y + .5, 271, 95);
+      CX.fillStyle = c === 0 ? '#f06a3a' : '#6f7d8a'; CX.font = mono(11);
+      CX.fillText('CH ' + (c + 1), x + 14, y + 22);
+      CX.fillStyle = '#dbe4ea'; CX.font = cjk(15, true);
+      CX.fillText(CH[c].name.split(' · ')[1], x + 14, y + 48);
+      CX.fillStyle = '#6f7d8a'; CX.font = cjk(11);
+      CX.fillText(CH[c].sub + ' · ' + CH[c].n + ' 题', x + 14, y + 70);
+      CX.fillStyle = '#4f5d69'; CX.font = mono(10);
+      CX.fillText(CH[c].t + 's / ' + CH[c].per + 's 每题', x + 14, y + 86);
+    }
+
+    /* 起始按钮 */
+    var pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+    CX.fillStyle = 'rgba(240,106,58,' + (0.12 + 0.10 * pulse) + ')';
+    roundRect(62, 462, 220, 54, 4); CX.fill();
+    CX.strokeStyle = '#f06a3a'; CX.lineWidth = 1.2;
+    roundRect(62, 462, 220, 54, 4); CX.stroke();
+    CX.fillStyle = '#f6d3c3'; CX.font = mono(13, true); CX.textAlign = 'center';
+    CX.fillText('开始判 · 点这里', 172, 488);
+    CX.fillStyle = '#8a99a8'; CX.font = mono(9.5);
+    CX.fillText('或按任意键', 172, 504);
+    CX.textAlign = 'left';
+
+    CX.fillStyle = '#4f5d69'; CX.font = cjk(11);
+    CX.fillText('规则：判对得分，判错扣分；连续三次错判，内核 PID 0；两次致命误判，内核直接崩。', 62, 556);
+    CX.fillText('没有倒退键，也没有第二遍——你只有这一次机会把它判清楚。', 62, 578);
+
+    /* 右侧装饰：内核面板 */
+    CX.fillStyle = '#0a0f16'; CX.fillRect(740, 84, 224, 240);
+    CX.strokeStyle = '#161f28'; CX.strokeRect(740.5, 84.5, 223, 239);
+    CX.fillStyle = '#4f5d69'; CX.font = mono(9);
+    CX.fillText('KERNEL STATUS', 754, 104);
+    var rows = [['process', 'running'], ['cells', '0 / 4'], ['seed', 'none'], ['vars', '3 live']];
+    for (var r = 0; r < rows.length; r++) {
+      CX.fillStyle = '#6f7d8a'; CX.font = mono(9.5);
+      CX.fillText(rows[r][0], 754, 130 + r * 20);
+      CX.fillStyle = r === 2 ? '#f06a3a' : '#93a3b1';
+      CX.fillText(rows[r][1], 850, 130 + r * 20);
+    }
+    CX.fillStyle = '#1a242e';
+    for (var b = 0; b < 12; b++) {
+      var on = (Math.sin(t * 3 + b) > 0);
+      CX.fillStyle = on ? '#35e0c8' : '#16222c';
+      CX.fillRect(754 + b * 16, 220, 10, 4);
+    }
+    CX.fillStyle = '#4f5d69'; CX.font = mono(8.5);
+    CX.fillText('kernel heartbeat', 754, 244);
+    CX.fillStyle = '#93a3b1'; CX.font = cjk(10.5);
+    CX.fillText('这一页不看手速，只看你能不能', 754, 272);
+    CX.fillText('把"为什么不一样"按原因分开。', 754, 290);
+  }
+
+  function drawCode() {
+    box(CODE, 'NOTEBOOK · 格与执行序', '#6f7d8a');
+    var q = G.cur; if (!q) return;
+    var cells = q.cells;
+    var n = Math.min(cells.length, 5);
+    var avail = CODE.h - 36;
+    var need = 0, i, lines;
+    for (i = 0; i < n; i++) {
+      lines = Math.min(cells[i].split('\n').length, 2);
+      need += 13 + lines * 15 + 5;
+    }
+    var scale = need > 0 ? Math.min(1.35, Math.max(1, avail / need)) : 1;
+    var extra = 0;
+    var y = CODE.y + 26;
+    for (i = 0; i < n; i++) {
+      lines = Math.min(cells[i].split('\n').length, 2);
+      var h = (13 + lines * 15 + 5) * scale;
+      var executed = q.runs.indexOf(i + 1) >= 0;
+      var ord = q.runs.indexOf(i + 1) + 1;
+
+      CX.fillStyle = 'rgba(12,18,26,.92)';
+      CX.fillRect(CODE.x + 10, y, CODE.w - 20, h - 3);
+      if (executed) {
+        CX.fillStyle = 'rgba(240,106,58,.07)';
+        CX.fillRect(CODE.x + 10, y, CODE.w - 20, h - 3);
+        CX.fillStyle = '#4a2618';
+        CX.fillRect(CODE.x + 10, y, 2, h - 3);
+      }
+      CX.fillStyle = executed ? '#f06a3a' : '#4f5d69'; CX.font = mono(8.5);
+      CX.fillText(executed ? ('In [' + ord + ']:') : 'In [ ]:', CODE.x + 18, y + 12);
+
+      var txt = cells[i].split('\n');
+      CX.font = mono(11.5);
+      for (var L = 0; L < txt.length && L < 2; L++) {
+        codeLine(txt[L], CODE.x + 82, y + 12 + L * 15, CODE.w - 96);
+      }
+      y += h;
+    }
+    CX.fillStyle = '#4f5d69'; CX.font = mono(8.5);
+    CX.fillText('READ THE NOTEBOOK · 先读格，再看内核', CODE.x + 12, CODE.y + CODE.h - 7);
+  }
+
+  function codeLine(s, x, y, maxW) {
+    var i = 0, x0 = x;
+    while (i < s.length) {
+      var rest = s.slice(i);
+      var m;
+      if ((m = /^\s+/.exec(rest))) { var w = Math.min(m[0].length, 6) * 3.2; x += w; i += m[0].length; continue; }
+      if ((m = /^(".*?"|'.*?')/.exec(rest))) { CX.fillStyle = '#c8b96a'; }
+      else if ((m = /^#.*/.exec(rest))) { CX.fillStyle = '#4f5d69'; }
+      else if ((m = /^(import|from|def|return|for|with|as|print|del|in|range|None|True|False)\b/.exec(rest))) { CX.fillStyle = '#c79ad8'; }
+      else if ((m = /^(np|pd|torch|random|os|time|pickle|Pool)\b/.exec(rest))) { CX.fillStyle = '#8ec5e8'; }
+      else if ((m = /^\d+(\.\d+)?/.exec(rest))) { CX.fillStyle = '#35e0c8'; }
+      else if ((m = /^[\[\]\(\)\{\},:.=+\-*/]+/.exec(rest))) { CX.fillStyle = '#8a99a8'; }
+      else if ((m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest))) { CX.fillStyle = '#dbe4ea'; }
+      else { m = [rest[0]]; CX.fillStyle = '#8a99a8'; }
+      var seg = m[0];
+      if (x + CX.measureText(seg).width - x0 > maxW) break;
+      CX.fillText(seg, x, y);
+      x += CX.measureText(seg).width;
+      i += seg.length;
+    }
+  }
+
+  function drawKernel() {
+    box(KERN, 'KERNEL · 内核里现在有什么', '#35e0c8');
+    var q = G.cur; if (!q) return;
+    var v = q.vars || [];
+    if (!v.length) {
+      CX.fillStyle = '#4f5d69'; CX.font = mono(10.5);
+      CX.fillText('（空：新内核，一个变量都没有）', KERN.x + 14, KERN.y + 40);
+    }
+    for (var i = 0; i < v.length && i < 4; i++) {
+      CX.fillStyle = '#8ec5e8'; CX.font = mono(10.5);
+      CX.fillText(v[i][0], KERN.x + 14, KERN.y + 40 + i * 19);
+      CX.fillStyle = '#93a3b1';
+      CX.fillText('= ' + v[i][1], KERN.x + 110, KERN.y + 40 + i * 19);
+    }
+    /* 三灯 */
+    var lamps = [
+      ['SEED', q.flags.seed, '#7fd4a8'],
+      [q.flags.order ? 'ORDER' : 'OUT-OF-ORDER', q.flags.order, '#c8b96a'],
+      ['STALE', q.flags.stale, '#8ec5e8']
+    ];
+    for (var L = 0; L < 3; L++) {
+      var lx = KERN.x + 322, ly = KERN.y + 34 + L * 26;
+      CX.fillStyle = lamps[L][1] ? lamps[L][2] : '#222d38';
+      CX.beginPath(); CX.arc(lx, ly, 3.4, 0, Math.PI * 2); CX.fill();
+      CX.fillStyle = lamps[L][1] ? '#93a3b1' : '#46545f'; CX.font = mono(8.5);
+      CX.fillText(lamps[L][0], lx + 8, ly + 3);
+    }
+    CX.fillStyle = '#46545f'; CX.font = mono(8);
+    CX.textAlign = 'right';
+    CX.fillText('灯只说明状态，不说明答案', KERN.x + KERN.w - 12, KERN.y + KERN.h - 9);
+    CX.textAlign = 'left';
+  }
+
+  function drawTrace() {
+    box(TRACE, 'RUN TRACE · 上一次的执行顺序', '#c8b96a');
+    var q = G.cur; if (!q) return;
+    var runs = q.runs;
+    if (!runs.length) {
+      CX.fillStyle = '#4f5d69'; CX.font = cjk(10.5);
+      CX.fillText('（从未执行过：这些格一行都没跑过）', TRACE.x + 14, TRACE.y + 44);
+    }
+    var bw = 34, gapx = 30;
+    for (var i = 0; i < runs.length; i++) {
+      var x = TRACE.x + 16 + i * (bw + gapx), y = TRACE.y + 34;
+      CX.fillStyle = '#101821'; CX.fillRect(x, y, bw, 30);
+      CX.strokeStyle = '#2a3a48'; CX.strokeRect(x + .5, y + .5, bw - 1, 29);
+      CX.fillStyle = '#c8b96a'; CX.font = mono(11, true); CX.textAlign = 'center';
+      CX.fillText('c' + runs[i], x + bw / 2, y + 20);
+      if (i < runs.length - 1) {
+        var bad = (runs[i + 1] !== runs[i] + 1);
+        CX.strokeStyle = bad ? '#f06a3a' : '#3a4854'; CX.lineWidth = 1;
+        CX.beginPath(); CX.moveTo(x + bw + 3, y + 15); CX.lineTo(x + bw + gapx - 5, y + 15); CX.stroke();
+        CX.fillStyle = bad ? '#f06a3a' : '#3a4854';
+        CX.beginPath();
+        CX.moveTo(x + bw + gapx - 5, y + 15); CX.lineTo(x + bw + gapx - 11, y + 12);
+        CX.lineTo(x + bw + gapx - 11, y + 18); CX.closePath(); CX.fill();
+      }
+    }
+    CX.textAlign = 'left';
+    var ord = runs.join(' → ');
+    var sequential = true;
+    for (var k = 0; k < runs.length; k++) if (runs[k] !== k + 1) { sequential = false; break; }
+    CX.fillStyle = sequential ? '#7fd4a8' : '#f06a3a'; CX.font = cjk(10.5);
+    CX.fillText(sequential ? ('顺序执行：' + ord + '（从上到下）') : ('乱序执行：' + ord + '（这才是问题所在）'),
+                TRACE.x + 14, TRACE.y + 84);
+    CX.fillStyle = '#4f5d69'; CX.font = cjk(9.5);
+    CX.fillText('notebook 里 In[n] 的号，就是这条轨迹——它不是行号，是跑过的次序。', TRACE.x + 14, TRACE.y + 106);
+  }
+
+  function drawRead() {
+    var q = G.cur; if (!q) return;
+    CX.fillStyle = 'rgba(240,106,58,.05)'; CX.fillRect(READ.x, READ.y, READ.w, READ.h);
+    CX.strokeStyle = '#3a2618'; CX.strokeRect(READ.x + .5, READ.y + .5, READ.w - 1, READ.h - 1);
+    CX.fillStyle = '#f06a3a'; CX.font = mono(9);
+    CX.fillText('READ', READ.x + 12, READ.y + 15);
+    CX.fillStyle = '#dbe4ea'; CX.font = cjk(12.5);
+    var lines = wrap(q.q, READ.w - 130);
+    for (var i = 0; i < lines.length && i < 2; i++) {
+      CX.fillText(lines[i], READ.x + 66, READ.y + 17 + i * 17);
+    }
+    if (G.lastKey) {
+      var col = G.lastOk ? '#7fd4a8'
+                : ((G.lastKey === 'TIMEOUT' || G.lastKey === 'SKIP') ? '#c8b96a' : '#f06a3a');
+      CX.fillStyle = col; CX.font = mono(9);
+      CX.textAlign = 'right';
+      CX.fillText(G.lastKey, READ.x + READ.w - 12, READ.y + 15);
+      CX.textAlign = 'left';
+      CX.fillStyle = '#6f7d8a'; CX.font = cjk(9.5);
+      var why = wrapLimit(G.lastWhy, READ.w - 28, 9.5);
+      CX.fillText(why, READ.x + 14, READ.y + READ.h - 12);
+    }
+  }
+  function wrapLimit(s, maxW, size) {
+    CX.font = cjk(size || 12.5);
+    var out = '', i;
+    for (i = 0; i < s.length; i++) {
+      if (CX.measureText(out + s[i]).width > maxW) { out += '…'; break; }
+      out += s[i];
+    }
+    return out;
+  }
+
+  function wrap(s, maxW) {
+    var out = [], line = '';
+    CX.font = cjk(12.5);
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (CX.measureText(line + ch).width > maxW) { out.push(line); line = ch; }
+      else line += ch;
+    }
+    if (line) out.push(line);
+    return out;
+  }
+
+  function drawBtns() {
+    for (var i = 0; i < KEYS.length; i++) {
+      var x = BTN_X0 + i * (BTN_W + BTN_GAP), y = BTN_Y, k = KEYS[i];
+      var hot = (G.lastKey === k.k && performance.now() - (G.lastAt || 0) < 900);
+      CX.fillStyle = '#0b1219'; CX.fillRect(x, y, BTN_W, BTN_H);
+      CX.strokeStyle = hot ? k.c : '#1e2a35'; CX.lineWidth = hot ? 1.6 : 1;
+      CX.strokeRect(x + .5, y + .5, BTN_W - 1, BTN_H - 1);
+      CX.fillStyle = k.c; CX.font = mono(12.5, true); CX.textAlign = 'center';
+      CX.fillText(k.k, x + BTN_W / 2, y + 19);
+      CX.fillStyle = '#6f7d8a'; CX.font = mono(8.5);
+      CX.fillText(k.d, x + BTN_W / 2, y + 33);
+      CX.fillStyle = '#3a4854'; CX.font = mono(8);
+      CX.fillText('[' + (i + 1) + ']', x + BTN_W / 2, y + 43);
+    }
+    CX.textAlign = 'left';
+  }
+
+  function drawStat() {
+    var q = G.cur;
+    var items = [
+      ['BLIND', G.blind + ' / 3', G.blind >= 2 ? '#f06a3a' : '#6f7d8a'],
+      ['FATALS', G.fatals + ' / 2', G.fatals >= 1 ? '#f06a3a' : '#6f7d8a'],
+      ['PERFECT', G.perfect + ' 题', '#7fd4a8'],
+      ['SCORE', String(G.score), '#dbe4ea'],
+      ['STREAK', String(G.streak), '#c8b96a'],
+      ['LEFT', String(Math.max(0, CH[G.ch].n - G.idx)) + ' 题', '#93a3b1']
+    ];
+    for (var i = 0; i < items.length; i++) {
+      var bx = 42 + i * 152;
+      CX.fillStyle = '#4f5d69'; CX.font = mono(8.5);
+      CX.fillText(items[i][0], bx, STAT_Y);
+      CX.fillStyle = items[i][2]; CX.font = mono(11, true);
+      CX.fillText(items[i][1], bx, STAT_Y + 15);
+    }
+    /* 倒计时条 */
+    var ql = Math.max(0, G.qLeft / CH[G.ch].per);
+    var bwAll = 916, bx0 = 42, bw = bwAll * ql, by = 486;
+    CX.fillStyle = '#101821'; CX.fillRect(bx0, by, bwAll, 5);
+    CX.fillStyle = ql < 0.3 ? '#f06a3a' : '#35e0c8';
+    CX.fillRect(bx0, by, bw, 5);
+    CX.fillStyle = '#46545f'; CX.font = mono(8);
+    CX.fillText('这道题还剩 ' + G.qLeft.toFixed(1) + 's', bx0 + bwAll - 92, by - 5);
+  }
+
+  function drawParticles() {
+    for (var i = 0; i < G.parts.length; i++) {
+      var p = G.parts[i];
+      CX.globalAlpha = Math.max(0, Math.min(1, p.life));
+      CX.fillStyle = p.c;
+      CX.fillRect(p.x, p.y, p.s, p.s);
+    }
+    CX.globalAlpha = 1;
+  }
+
+  function drawBoard() {
+    var b = G.board;
+    CX.fillStyle = 'rgba(6,8,12,.86)'; CX.fillRect(0, 0, W, H);
+    var cw = 460, chh = 250, cx0 = (W - cw) / 2, cy0 = 180;
+    CX.fillStyle = '#0a0f16'; CX.fillRect(cx0, cy0, cw, chh);
+    CX.strokeStyle = b.win ? '#2f6a55' : '#5a2222'; CX.lineWidth = 1.5;
+    CX.strokeRect(cx0 + .5, cy0 + .5, cw - 1, chh - 1);
+    CX.textAlign = 'center';
+    CX.fillStyle = b.win ? '#7fd4a8' : '#f06a3a'; CX.font = mono(10);
+    CX.fillText(b.win ? 'CHAPTER CLEAR' : 'KERNEL DIED', W / 2, cy0 + 30);
+    CX.fillStyle = '#dbe4ea'; CX.font = cjk(24, true);
+    CX.fillText(CH[G.ch].name.split(' · ')[1], W / 2, cy0 + 72);
+    CX.fillStyle = '#6f7d8a'; CX.font = cjk(12.5);
+    CX.fillText(b.win ? '这一章的格你读完了：' + b.right + ' / ' + b.total + ' 题判对'
+                      : (b.kind === 'panic' ? '两次致命误判，内核被带走。' : '时间到了，没判完。'),
+                W / 2, cy0 + 108);
+    CX.fillStyle = '#dbe4ea'; CX.font = mono(30, true);
+    CX.fillText(String(b.score), W / 2, cy0 + 158);
+    CX.fillStyle = '#4f5d69'; CX.font = mono(9);
+    CX.fillText('SCORE', W / 2, cy0 + 176);
+    CX.fillStyle = '#c8b96a'; CX.font = mono(13, true);
+    CX.fillText(rankOf(b.score), W / 2, cy0 + 206);
+    CX.fillStyle = '#46545f'; CX.font = cjk(10);
+    CX.fillText(b.win ? '下一章换个角度看同一件事' : '按任意键看总账', W / 2, cy0 + 232);
+    CX.textAlign = 'left';
+  }
+
+  function drawEnd() {
+    var rk = rankOf(G.score);
+    CX.textAlign = 'left';
+    CX.fillStyle = '#f06a3a'; CX.font = mono(10);
+    CX.fillText('SESSION LOG · 这一轮的账', 60, 78);
+    CX.fillStyle = '#dbe4ea'; CX.font = mono(40, true);
+    CX.fillText(String(G.score), 60, 132);
+    CX.fillStyle = '#8a99a8'; CX.font = mono(11);
+    CX.fillText('SCORE', 62, 152);
+
+    CX.fillStyle = rk === 'GODLIKE' ? '#c8b96a' : (rk === 'INVINCIBLE' ? '#8ec5e8' : '#93a3b1');
+    CX.font = mono(22, true);
+    CX.fillText(rk, 60, 196);
+    CX.fillStyle = '#6f7d8a'; CX.font = cjk(11);
+    CX.fillText('GODLIKE ≥ 1900 · INVINCIBLE ≥ 1250 · SUPREME ≥ 760 · BROKEN ≥ 400', 60, 218);
+    CX.fillText('完美判定 ' + G.perfect + ' 题 · 最长连对 ' + G.best, 60, 242);
+
+    /* 前五榜 */
+    CX.fillStyle = '#4f5d69'; CX.font = mono(9);
+    CX.fillText('LOCAL TOP 5 · 只存在这台机器', 60, 282);
+    var runs = loadRuns();
+    if (!runs.length) {
+      CX.fillStyle = '#46545f'; CX.font = cjk(10.5);
+      CX.fillText('（本机还没有记录）', 60, 306);
+    }
+    for (var i = 0; i < runs.length && i < 5; i++) {
+      CX.fillStyle = i === 0 ? '#c8b96a' : '#93a3b1'; CX.font = mono(11);
+      CX.fillText((i + 1) + '. ' + runs[i].s + '  ' + runs[i].rk + '  ' + runs[i].d, 60, 306 + i * 22);
+    }
+
+    /* 三章小结 */
+    CX.fillStyle = '#4f5d69'; CX.font = mono(9);
+    CX.fillText('WHY IT DIFFERED · 六种原因', 560, 282);
+    var rs = [
+      ['SAME', '种子、顺序、输入都没变'],
+      ['DIFFERS', '随机流 / 时钟 / 地址 / 输入变了'],
+      ['HIDDEN', '读到了内核里没清掉的旧变量'],
+      ['ORDER', '代码没错，格跑反了'],
+      ['FATAL', '缺包、缺名字、内存不够，起不来']
+    ];
+    for (var r = 0; r < rs.length; r++) {
+      CX.fillStyle = '#f06a3a'; CX.font = mono(10, true);
+      CX.fillText(rs[r][0], 560, 306 + r * 26);
+      CX.fillStyle = '#93a3b1'; CX.font = cjk(10);
+      CX.fillText(rs[r][1], 664, 306 + r * 26);
+    }
+
+    var pulse = 0.5 + 0.5 * Math.sin(performance.now() / 400);
+    CX.fillStyle = 'rgba(240,106,58,' + (0.10 + 0.08 * pulse) + ')';
+    roundRect(60, 500, 240, 52, 4); CX.fill();
+    CX.strokeStyle = '#f06a3a'; roundRect(60, 500, 240, 52, 4); CX.stroke();
+    CX.fillStyle = '#f6d3c3'; CX.font = mono(12, true); CX.textAlign = 'center';
+    CX.fillText('再判一轮', 180, 525);
+    CX.fillStyle = '#8a99a8'; CX.font = mono(9);
+    CX.fillText('或按任意键', 180, 541);
+    CX.textAlign = 'left';
+  }
+
+  /* ---------- HUD ---------- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function syncHud() {
+    var chEl = document.getElementById('cCh');
+    var ceEl = document.getElementById('cCell');
+    var stEl = document.getElementById('cStreak');
+    var tiEl = document.getElementById('cTime');
+    var moEl = document.getElementById('cMode');
+    if (!chEl) return;
+    chEl.innerHTML = 'CH <b>' + ['Ⅰ','Ⅱ','Ⅲ'][G.ch] + '</b>';
+    ceEl.innerHTML = 'CELL <b>' + Math.min(G.idx + 1, CH[G.ch].n) + ' / ' + CH[G.ch].n + '</b>';
+    stEl.innerHTML = 'STREAK <b>' + G.streak + '</b>';
+    var t = Math.max(0, Math.floor(G.t / 1000));
+    tiEl.innerHTML = pad(Math.floor(t / 60)) + ':' + pad(t % 60);
+    moEl.innerHTML = G.mode === 'play' ? (G.qLeft < CH[G.ch].per * 0.3 ? '<span class="bar-bad">RUNNING</span>' : 'RUNNING')
+                                       : 'KERNEL';
+  }
+
+  /* ---------- 输入 ---------- */
+  function px(ev) {
+    var r = cv.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
+  }
+  cv.addEventListener('pointerdown', function (ev) {
+    var p = px(ev);
+    if (G.mode === 'title') { startChapter(0); return; }
+    if (G.mode === 'board') {
+      if (performance.now() > G.boardUntil + 200) {
+        if (G.ch < CH.length - 1 && G.board.win) startChapter(G.ch + 1);
+        else G.mode = 'end';
+      }
+      return;
+    }
+    if (G.mode === 'end') { resetAll(); return; }
+    if (G.mode !== 'play') return;
+    /* 命中按钮 */
+    for (var i = 0; i < KEYS.length; i++) {
+      var x = BTN_X0 + i * (BTN_W + BTN_GAP);
+      if (p.x >= x && p.x <= x + BTN_W && p.y >= BTN_Y && p.y <= BTN_Y + BTN_H) {
+        if (G.qLock) return;
+        G.qLock = 1; setTimeout(function () { G.qLock = 0; }, 180);
+        answer(KEYS[i].k);
+        return;
+      }
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (G.mode === 'title') { startChapter(0); return; }
+    if (G.mode === 'board') {
+      if (G.ch < CH.length - 1 && G.board.win) startChapter(G.ch + 1); else G.mode = 'end';
+      return;
+    }
+    if (G.mode === 'end') { resetAll(); return; }
+    var n = parseInt(ev.key, 10);
+    if (n >= 1 && n <= 6 && G.mode === 'play') { answer(KEYS[n - 1].k); }
+  });
+  function resetAll() {
+    G.mode = 'title'; G.ch = 0; G.idx = 0; G.t = 0; G.score = 0; G.streak = 0;
+    G.perfect = 0; G.blind = 0; G.fatals = 0; G.best = 0; G.qLeft = 0;
+    G.lastKey = ''; G.lastWhy = ''; G.logs = []; G.parts = []; G.titleT = 0; G.hold = 0;
+  }
+
+  /* ---------- 探针（沿用全站约定） ---------- */
+  G.probe = false;
+  window.__probe = function () {
+    return { mode: G.mode, ch: G.ch, t: Math.round(G.t), score: G.score, streak: G.streak,
+             idx: G.idx, perfect: G.perfect, blind: G.blind, fatals: G.fatals,
+             pend: G.qLeft, id: G.cur ? G.cur.id : null, kind: G.cur ? G.cur.a : null,
+             qLeft: +G.qLeft.toFixed(2), parts: G.parts.length, errs: errs.slice(0, 5) };
+  };
+  window.__audit = function () {
+    var bad = [], tplBad = [], ids = {};
+    for (var i = 0; i < TPL.length; i++) {
+      var t = TPL[i];
+      if (!t.q || t.q.length < 12) tplBad.push(t.id + ':q');
+      if (!t.why || t.why.length < 10) tplBad.push(t.id + ':why');
+      if (!t.cells || !t.cells.length) tplBad.push(t.id + ':cells');
+      var okKey = false;
+      for (var k = 0; k < KEYS.length; k++) if (KEYS[k].k === t.a) okKey = true;
+      if (!okKey) tplBad.push(t.id + ':answer=' + t.a);
+      if (ids[t.id]) bad.push('dup:' + t.id);
+      ids[t.id] = 1;
+    }
+    for (var c = 0; c < POOL.length; c++) {
+      for (var p = 0; p < POOL[c].length; p++) {
+        var found = false;
+        for (var j = 0; j < TPL.length; j++) if (TPL[j].id === POOL[c][p]) found = true;
+        if (!found) bad.push('pool:' + POOL[c][p]);
+      }
+    }
+    return { total: TPL.length, bad: bad, tpl: TPL.length, tplBad: tplBad,
+             perCh: [POOL[0].length, POOL[1].length, POOL[2].length] };
+  };
+  window.__refs = function () { return KEYS.map(function (k) { return k.k; }); };
+  window.__pick = function (i) {
+    G.mode = 'play'; G.ch = 0; G.idx = 0; G.t = CH[0].t * 1000;
+    G.cur = TPL[i % TPL.length] || TPL[0]; G.qLeft = CH[0].per; return G.cur.id;
+  };
+  window.__answer = function (k) { return answer(k); };
+  window.__solve = function () { return answer(G.cur.a); };
+  window.__wrong = function () {
+    var k = 'SAME';
+    if (G.cur.a === 'SAME') k = 'DIFFERS';
+    return answer(k);
+  };
+  window.__skip = function (s) {
+    var v = s == null ? 1 : s;
+    G.t -= v * 1000; G.qLeft -= v;
+    if (G.qLeft <= 0) G.qLeft = 0;
+    return { qLeft: +G.qLeft.toFixed(2), t: Math.round(G.t) };
+  };
+  window.__timeout = function () {
+    if (G.cur) G.qLeft = 0.02;
+    return { qLeft: G.qLeft };
+  };
+  window.__jump = function (n) { startChapter(n); return G.ch; };
+  window.__forceEnd = function (c) { chapterEnd(c !== false, c === false ? 'panic' : null); return G.mode; };
+  window.__shot = function () {
+    try { return cv.toDataURL('image/jpeg', 0.62); } catch (e) { return 'ERR ' + e.message; }
+  };
+  window.__btn = function (pxx, pyy) {
+    for (var i = 0; i < KEYS.length; i++) {
+      var x = BTN_X0 + i * (BTN_W + BTN_GAP);
+      if (pxx >= x && pxx <= x + BTN_W && pyy >= BTN_Y && pyy <= BTN_Y + BTN_H) return KEYS[i].k;
+    }
+    return null;
+  };
+  window.__frame = function () { tick(performance.now()); return true; };
+
+  /* 启动 */
+  log('[boot] 内核启动 · 二十六段 notebook 待判');
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
