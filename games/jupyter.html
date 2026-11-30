@@ -627,7 +627,8 @@
     }
     var scale = need > 0 ? Math.min(1.35, Math.max(1, avail / need)) : 1;
     var extra = 0;
-    var y = CODE.y + 26;
+    var used = need * scale;
+    var y = CODE.y + 26 + Math.max(0, (avail - used) / 2);
     for (i = 0; i < n; i++) {
       lines = Math.min(cells[i].split('\n').length, 2);
       var h = (13 + lines * 15 + 5) * scale;
@@ -833,7 +834,9 @@
     CX.fillStyle = ql < 0.3 ? '#f06a3a' : '#35e0c8';
     CX.fillRect(bx0, by, bw, 5);
     CX.fillStyle = '#46545f'; CX.font = mono(8);
-    CX.fillText('这道题还剩 ' + G.qLeft.toFixed(1) + 's', bx0 + bwAll - 92, by - 5);
+    CX.textAlign = 'right';
+    CX.fillText('这道题还剩 ' + G.qLeft.toFixed(1) + 's', bx0 + bwAll, by + 13);
+    CX.textAlign = 'left';
   }
 
   function drawParticles() {
