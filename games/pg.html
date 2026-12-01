@@ -4,110 +4,51 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>版本可见 · Pro Max</title>
-<meta name="description" content="同一行有好几个版本，你的快照只认一个：生 ≤ 快照 < 死，多个都满足就读生得最晚的那个。快照一直在走，你得跟着判断。">
+<meta name="description" content="三章战役：一条版本链上谁看得见、三个边界快照怎么判、两个事务撞同一行时 RC 重读还是 RR 报 40001。">
 <meta name="theme-color" content="#0b0e11">
 <link rel="icon" href="../favicon.ico">
 <style>
   :root{
-    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --bg:#0b0e11; --panel:#12171c; --line:#232c35;
     --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
-    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    --mono:ui-monospace,"DejaVu Sans Mono","Cascadia Code",Consolas,monospace;
   }
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    background:radial-gradient(900px 520px at 80% -10%,rgba(53,224,200,.07),transparent 62%),var(--bg);
     -webkit-font-smoothing:antialiased}
-  .wrap{max-width:720px;margin:0 auto;padding:18px 18px 48px}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .wrap{max-width:1030px;margin:0 auto;padding:16px 16px 40px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 12px;flex-wrap:wrap}
   .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
   .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
-    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+    background:#161c22;border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
   .brand-name{font-weight:600;letter-spacing:.4px}
   .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
     border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
   .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
   .nav a{color:var(--dim);text-decoration:none}
   .nav a:hover{color:var(--ink)}
-
-  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
-  h1 em{font-style:normal;color:var(--accent)}
-  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
-  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
-  .goal code{font-family:var(--mono);color:#9df3e6}
-
-  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
-  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
-  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
-  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
-  .chip.warn b{color:var(--accent-2)}
-  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
-  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
-
-  .stage{position:relative}
-  .snap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;
-    display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  .snap .k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim)}
-  .snap .v{font-family:var(--mono);font-size:38px;line-height:1;color:var(--accent-2);min-width:96px}
-  .snap .q{font-size:12.5px;color:var(--dim);line-height:1.5;margin-left:auto;text-align:right}
-  .qbar{height:4px;background:#0e1317;border-radius:999px;overflow:hidden;margin-top:8px;width:100%}
-  .qbar i{display:block;height:100%;width:0%;background:var(--accent);transition:width .1s linear}
-
-  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-  .vcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 10px;cursor:pointer;
-    user-select:none;transition:border-color .12s,transform .08s;text-align:center}
-  .vcard:hover{border-color:#2e3b46}
-  .vcard:active{transform:scale(.985)}
-  .vcard .id{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--dim)}
-  .vcard .val{font-family:var(--mono);font-size:24px;color:var(--ink);margin:5px 0 6px}
-  .vcard .life{font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.6}
-  .vcard .life b{color:#7fb6ad;font-weight:500}
-  .vcard .life i{color:#8a6a72;font-style:normal}
-  .vcard.good{border-color:var(--accent);background:#0f2422}
-  .vcard.bad{border-color:var(--bad);background:#1e1114;animation:shk .2s}
-  .vcard.dim{opacity:.55}
-  @keyframes shk{0%{transform:translateX(-4px)}50%{transform:translateX(4px)}100%{transform:none}}
-
-  .nothing{margin-top:10px;width:100%;appearance:none;border:1px dashed #3a3f45;background:transparent;
-    color:var(--dim);border-radius:10px;padding:11px;font-size:13px;cursor:pointer;font-family:inherit;letter-spacing:.06em}
-  .nothing:hover{border-color:var(--accent-2);color:var(--accent-2)}
-  .nothing.good{border-style:solid;border-color:var(--accent);color:var(--accent)}
-  .nothing.bad{border-style:solid;border-color:var(--bad);color:var(--bad)}
-
-  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.9);
-    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
-  .overlay.hide{display:none}
-  .ov-in{max-width:440px}
-  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
-  .ov-h{font-size:19px;margin:0 0 6px}
-  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.65}
-  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
-  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
-  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
-    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
-  .btn:hover{border-color:var(--accent);color:var(--accent)}
-
-  .runs{margin-top:22px}
-  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
-  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
-    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
-  .run b{color:var(--ink)}
-  .run.hi b{color:var(--accent)}
-
-  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  canvas{display:block;width:min(1000px,100vw,calc((100vh - 30px) * 1.5625));height:auto;
+    aspect-ratio:1000/640;max-width:100%;margin:0 auto;border-radius:14px;
+    border:1px solid var(--line);background:#0a0d10;touch-action:manipulation}
+  .tip{max-width:1000px;margin:10px auto 0;font-family:var(--mono);font-size:12px;color:var(--dim);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .tip .m{color:#6b7884}
+  @media (min-width:900px){ .tip .m{display:none} }
+  .craft{max-width:1000px;margin:26px auto 0;border-top:1px solid var(--line);padding-top:18px}
   .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
   .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
   .craft p b{color:var(--ink);font-weight:500}
+  .craft code{font-family:var(--mono);color:#9df3e6}
   .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
-  @media (max-width:520px){.cards{grid-template-columns:1fr} .snap .v{font-size:30px}
-    .vcard .val{font-size:20px} .snap .q{margin-left:0}}
+  .foot{max-width:1000px;margin:22px auto 0;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#3a4854}
 </style>
 
 <link rel="canonical" href="https://medianigray.github.io/paly/games/pg.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
 <meta property="og:title" content="版本可见 · Pro Max">
-<meta property="og:description" content="同一行有好几个版本，你的快照只认一个：生 ≤ 快照 < 死，多个都满足就读生得最晚的那个。快照一直在走，你得跟着判断。">
+<meta property="og:description" content="三章战役：谁可见、三个边界、写冲突时 RC 重读还是 RR 报 40001。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/pg.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
@@ -115,7 +56,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="版本可见 · Pro Max">
-<meta name="twitter:description" content="同一行有好几个版本，你的快照只认一个：生 ≤ 快照 < 死，多个都满足就读生得最晚的那个。快照一直在走，你得跟着判断。">
+<meta name="twitter:description" content="一条版本链、三个边界快照、两种隔离级别下的写冲突。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
 </head>
@@ -136,98 +77,96 @@
     </nav>
   </header>
 
-  <h1>版本可见 <em>· MVCC</em></h1>
-  <p class="goal"><b>目标</b>同一行躺着三个版本，每个写着它什么时候生、什么时候死。你的快照数字一直在往上走，只有当 <code>生 ≤ 快照 &lt; 死</code> 时那个版本才看得见；如果两个都满足，读生得最晚的那个。一个都看不见就点“这一行是空的”。每次快照一跳，你必须在一秒半内给出答案，答对得分。</p>
+  <canvas id="cv" width="1000" height="640" aria-label="版本可见：谁可见、三个边界、写冲突"></canvas>
 
-  <div class="bar">
-    <span class="chip">答对<b id="hScore">0</b></span>
-    <span class="chip warn">超时 / 答错<b id="hMiss">0</b></span>
-    <span class="chip">第<b id="hQ">0</b>题</span>
-  </div>
-  <div class="timebar"><i id="timeFill"></i></div>
-
-  <div class="stage">
-    <div class="snap">
-      <div>
-        <div class="k">SNAPSHOT · 我的快照</div>
-        <div class="v" id="snapV">0</div>
-        <div class="qbar"><i id="qFill"></i></div>
-      </div>
-      <div class="q" id="qHint">生 ≤ 快照 &lt; 死<br>都满足就读生得最晚的</div>
-    </div>
-
-    <div class="cards" id="cards"></div>
-    <button class="nothing" id="nothingBtn" type="button">这一行是空的 · 没有可见版本</button>
-
-    <div class="overlay" id="overlay">
-      <div class="ov-in">
-        <p class="ov-k" id="ovK">POSTGRES · IDLE</p>
-        <h2 class="ov-h" id="ovH">三个版本，一个快照</h2>
-        <p class="ov-p" id="ovP">版本写着“生”和“死”。你的快照夹在中间才看得见。</p>
-        <div class="ov-rank" id="ovRank"></div>
-        <div class="ov-nums" id="ovNums"></div>
-        <button class="btn" id="startBtn" type="button">开始</button>
-      </div>
-    </div>
-  </div>
-
-  <section class="runs" aria-label="本机前五">
-    <h3>本机前五 · 答对数</h3>
-    <div id="runs"></div>
-  </section>
+  <p class="tip">
+    <span>点卡片作答 · 键 1–5 选择 · R 重开</span>
+    <span class="m">手机上是缩小版：要看清请横屏，或换电脑</span>
+  </p>
 
   <section class="craft">
     <h3>这一关怎么来的 · 可照搬</h3>
-    <p><b>机制</b>：PostgreSQL 的 MVCC 让同一行同时留着好几个版本，每个版本带 xmin（写入它的事务号）和 xmax（删掉它的事务号）。读的时候只认“生 ≤ 我的快照 < 死”的那些；都满足就取最新的一份。一个都不满足就是空行。这是它唯一不能省的因果——不按快照裁版本，读写就会互相看到对方的半成品。</p>
-    <p><b>为什么这么玩</b>：把裁决压成一次点击：快照一直在走，三个版本的生死区间是固定的，你要在它跨过边界的那一刻给出答案。它逼你看两个数（生、死）和第三个数（快照）的关系，而不是凭印象点。第一版我把快照停住不动，玩家点一次就完事，一局不到十秒；改成快照自己往前跳，题目才源源不断。</p>
-    <p><b>搬到别的题目</b>：所有“按时间区间判定谁有效”的场景都能照抄：合同生效与终止、优惠券有效期、学历在读与毕业、设备保养周期、政策施行与废止、版本回滚窗口。骨架都是“拿一个当下时间，照着生/死两个数去裁”。</p>
+    <p><b>机制</b>：PostgreSQL 的同一行并不只有一份。每改一次就留一个新版本，旧版本带着「生（xmin，谁写的）」和「死（xmax，谁删的）」。同一条链上，上一版的死号就是下一版的生号——换掉它的正是那个事务。读的时候拿自己的快照去裁：<code>生 ≤ 快照 &lt; 死</code> 的那一版才看得见，左端闭、右端开。一个都不满足就是空行。</p>
+    <p><b>为什么分三章</b>：第一章只问一句——竖线穿过哪一版。四版首尾相接摆在一条时间轴上，中间还留着空洞，快照在走，你得当场裁一次。第二章把快照压在三个要命的刻度上：正好等于生（看得见，因为左边是闭的）、正好等于死（看不见，因为右边是开的）、早于生（这一版还没生出来）；三个边界错一个，整套判断就翻。第三章换成两个人抢同一行：T1 先改、T2 后改，若 T2 撞在 T1 提交之前，READ COMMITTED 会等锁、拿到最新版本重写一遍（两条都成），REPEATABLE READ / SERIALIZABLE 直接抛 40001 让整个事务重试。这是同一件事的两种命运，不是两种说法。</p>
+    <p><b>搬到别的题目</b>：凡是「同一份东西被反复改、每一版都有生效区间」的场景都能照抄：合同改签、价格改版、病历修订、配方迭代、课表调整、设备固件回滚。骨架都是「拿一个当下时点，照着生/死两个号去裁；再问一句，两个人同时改会怎样」。</p>
+    <p>招牌四词里的 <b>PRO MAX</b> 在这一页的兑现方式：三章各带独立目标与失败态，二十七套局面（九条版本链、九种边界快照、九组写冲突），逐章达标才进下一章，每章另有「这一局记住的三条」。</p>
     <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
   </section>
 
+  <div class="foot">© 2026 MedianiGray · paly</div>
 </div>
 
 <script>
 (function () {
   'use strict';
 
-  var DURATION = 60000;
-  var MAX_MISS = 6;
-  var WINDOW = 1600;      // 每题给的时间
-  var SNAP_STEP = 13;     // 每次快照跳多少（±4）
+  var CV = document.getElementById('cv'), CX = CV.getContext('2d');
+  var W = 1000, H = 640;
+  var F = 'ui-monospace,"DejaVu Sans Mono",Consolas,monospace';
+  var FC = '"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif';
 
+  var CH1_CAP = 20;
+  var Q_PER_CH = 5;
+  var Q_SEC = 9;
+  var T1_SEC = 3.6;
+
+  var CH = [
+    { n: '谁可见', tag: 'VISIBLE', sec: 58, goal: { done: 18, miss: 5 } },
+    { n: '三个边界', tag: 'EDGE', sec: 58, goal: { right: 4, wrong: 2 } },
+    { n: '写冲突', tag: 'CONFLICT', sec: 58, goal: { right: 4, wrong: 2 } }
+  ];
+  var ROMAN = ['I', 'II', 'III'];
+
+  /* ===== CH I：九条版本链（首尾相接，允许空洞） ===== */
+  var T1 = [
+    { vs: [[0, 34], [34, 62], [62, 90], [90, 118]], s: 18, k: 0, note: '快照夹在第一版中间' },
+    { vs: [[0, 34], [34, 62], [62, 90], [90, 118]], s: 0, k: 0, note: '左端闭：快照正好等于第一版的生' },
+    { vs: [[0, 34], [34, 62], [62, 90], [90, 118]], s: 34, k: 1, note: '右端开：34 已经是第二版的生' },
+    { vs: [[0, 28], [28, 52], [58, 84], [84, 110]], s: 55, k: -1, note: '52 到 58 之间是空洞' },
+    { vs: [[0, 28], [28, 52], [58, 84], [84, 110]], s: 70, k: 2, note: '快照跳过空洞落在第三版' },
+    { vs: [[0, 28], [28, 52], [58, 84], [84, 110]], s: 110, k: -1, note: '快照正好压在最后一版的死号上（右开）' },
+    { vs: [[18, 46], [46, 72], [72, 100], [100, 122]], s: 9, k: -1, note: '快照早于整条链的第一版' },
+    { vs: [[0, 22], [22, 40], [40, 58], [58, 74]], s: 66, k: 3, note: '最后一版很窄，快照仍在里面' },
+    { vs: [[0, 30], [36, 60], [60, 86], [86, 104]], s: 33, k: -1, note: '30 到 36 之间是空洞' }
+  ];
+
+  /* ===== CH II：九种边界快照 ===== */
+  var T2 = [
+    { b: 40, d: 92, s: 34, kind: 'pre', note: '快照早于生，这一版还没写出来' },
+    { b: 40, d: 92, s: 40, kind: 'yes', note: '快照正好等于生（左闭）' },
+    { b: 40, d: 92, s: 41, kind: 'yes', note: '快照刚过生一位' },
+    { b: 40, d: 92, s: 88, kind: 'yes', note: '快照贴近死端' },
+    { b: 40, d: 92, s: 92, kind: 'dead', note: '快照正好等于死（右开）' },
+    { b: 40, d: 92, s: 93, kind: 'dead', note: '快照刚过死一位' },
+    { b: 52, d: 104, s: 118, kind: 'dead', note: '快照远在死之后' },
+    { b: 30, d: 64, s: 12, kind: 'pre', note: '快照远在生之前' },
+    { b: 18, d: 70, s: 69, kind: 'yes', note: '快照距死只差一位' }
+  ];
+
+  /* ===== CH III：九组写冲突 ===== */
+  var T3 = [
+    { iso: 'RC', u1: 20, c1: 60, u2: 78, kind: 'both', note: 'T2 在 T1 提交之后才动' },
+    { iso: 'RC', u1: 20, c1: 60, u2: 38, kind: 'rcwait', note: 'RC 撞锁：等提交后按最新版本重写' },
+    { iso: 'RR', u1: 20, c1: 60, u2: 38, kind: 'e40001', note: 'RR 撞已改过的行：40001' },
+    { iso: 'RR', u1: 20, c1: 60, u2: 52, kind: 'e40001', note: 'RR 撞在提交之后仍算撞上过' },
+    { iso: 'SER', u1: 20, c1: 60, u2: 44, kind: 'e40001', note: 'SER 撞上：40001' },
+    { iso: 'RC', u1: 12, c1: 48, u2: 50, kind: 'both', note: 'RC 且 T2 在提交后' },
+    { iso: 'RR', u1: 12, c1: 48, u2: 50, kind: 'both', note: 'RR 但 T2 在提交后' },
+    { iso: 'SER', u1: 12, c1: 48, u2: 96, kind: 'both', note: 'SER 但 T2 远离冲突窗口' },
+    { iso: 'RC', u1: 12, c1: 48, u2: 30, kind: 'rcwait', note: 'RC 撞锁但只一条重写' }
+  ];
+
+  var SAVE_KEY = 'paly.pg.runs';
   var BEST_KEY = 'paly.pg.best';
-  var RUNS_KEY = 'paly.pg.runs';
   var SOUND_KEY = 'paly.pg.sound';
 
-  var cardsEl = document.getElementById('cards');
-  var nothingBtn = document.getElementById('nothingBtn');
-  var snapV = document.getElementById('snapV');
-  var qFill = document.getElementById('qFill');
-  var overlay = document.getElementById('overlay');
-  var startBtn = document.getElementById('startBtn');
-  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'),
-      ovP = document.getElementById('ovP'), ovRank = document.getElementById('ovRank'),
-      ovNums = document.getElementById('ovNums');
-  var hScore = document.getElementById('hScore'), hMiss = document.getElementById('hMiss'),
-      hQ = document.getElementById('hQ');
-  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
   var soundBtn = document.getElementById('soundBtn');
+  var AC = null, soundOn = true, unlock = false;
 
-  var state = 'idle';
-  var versions = [];       // {id, val, born, died}
-  var snap = 0;
-  var q = 0, score = 0, miss = 0;
-  var qStart = 0, answered = false;
-  var t0 = 0, raf = 0, tick = 0;
-  var best = 0;
-
-  /* ---------- 音效 ---------- */
-  var AC = null, soundOn = true;
-  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
   function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
   function ac() {
     if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
-    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    if (AC.state === 'suspended' && unlock) { try { AC.resume(); } catch (e) {} }
     return AC;
   }
   function tone(freq, dur, type, vol, delay, glideTo) {
@@ -235,316 +174,947 @@
     var a = ac(); if (!a) return;
     var t = a.currentTime + (delay || 0);
     var o = a.createOscillator(), g = a.createGain();
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, t);
-    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    o.type = type || 'triangle'; o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || .05, t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(a.destination);
-    o.start(t); o.stop(t + dur + 0.02);
+    o.start(t); o.stop(t + dur + .02);
   }
-  function sfxRight() { tone(660, 0.06, 'triangle', 0.055, 0, 820); 
-    spawnparts(fxX(), fxY(), '#35e0c8', 12);
-  }
-  function sfxWrong() { tone(220, 0.16, 'sawtooth', 0.08, 0, 130); 
-    spawnparts(fxX(), fxY(), '#ff5f6d', 10);
-    shakeScreen();
-  }
-  function sfxJump() { tone(420, 0.04, 'square', 0.03); }
-  function sfxStart() { tone(500, 0.09, 'triangle', 0.05); tone(760, 0.1, 'triangle', 0.05, 0.09); }
-  function sfxOver2(good) {
-    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
-    else { tone(280, 0.3, 'sawtooth', 0.08); tone(170, 0.34, 'square', 0.05, 0.1); }
+  function sfxGood() { tone(700, .09, 'triangle', .05, 0, 900); }
+  function sfxBad() { tone(200, .18, 'sawtooth', .07, 0, 120); }
+  function sfxStart() { tone(420, .09, 'triangle', .05); tone(660, .1, 'triangle', .05, .09); }
+  function sfxSkip() { tone(240, .05, 'square', .035); }
+  function sfxChapter(ok) {
+    if (ok) { tone(520, .12, 'triangle', .06); tone(780, .14, 'triangle', .06, .12); tone(1040, .2, 'triangle', .06, .24); }
+    else { tone(240, .22, 'sawtooth', .07, 0, 90); tone(180, .26, 'sawtooth', .06, .1, 70); }
   }
 
-  /* ---------- 存档 ---------- */
-  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
-  function saveBest() {
-    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
-    return false;
+  var __fxHost = null;
+  function fxLayer() {
+    if (__fxHost) return __fxHost;
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9';
+    document.body.appendChild(d); __fxHost = d; return d;
   }
+  function spawnParts(x, y, color, count) {
+    var host = fxLayer(), i;
+    for (i = 0; i < count; i++) {
+      var p = document.createElement('i');
+      var a = Math.random() * Math.PI * 2, r = 20 + Math.random() * 54;
+      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:4px;height:4px;border-radius:2px;'
+        + 'background:' + color + ';opacity:1;transform:translate(-50%,-50%)';
+      host.appendChild(p);
+      (function (el, dx, dy) {
+        el.animate([
+          { transform: 'translate(-50%,-50%) translate(0,0)', opacity: 1 },
+          { transform: 'translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px)', opacity: 0 }
+        ], { duration: 620 + Math.random() * 260, easing: 'cubic-bezier(.2,.7,.3,1)' })
+          .onfinish = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+      })(p, Math.cos(a) * r, Math.sin(a) * r);
+    }
+  }
+  function burst(x, y, color) { spawnParts(x, y, color, 14); spawnParts(x, y, '#ffffff', 4); }
+  function shakeScreen() {
+    var el = CV, t0 = performance.now();
+    (function step(t) {
+      var k = (t - t0) / 420;
+      if (k >= 1) { el.style.transform = ''; return; }
+      var amp = (1 - k) * 6;
+      el.style.transform = 'translate(' + (Math.random() * amp - amp / 2).toFixed(1) + 'px,'
+        + (Math.random() * amp - amp / 2).toFixed(1) + 'px)';
+      requestAnimationFrame(step);
+    })(t0);
+  }
+
   function readRuns() {
     var arr;
-    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
-    if (!Array.isArray(arr)) return [];
-    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
-      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+    try { arr = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!arr || typeof arr.length !== 'number') arr = [];
+    return arr.filter(function (x) { return x && typeof x.s === 'number'; })
+      .sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
   }
   function pushRun(run) {
     var list = readRuns(); list.push(run);
     list.sort(function (a, b) { return b.d - a.d; });
     list = list.slice(0, 5);
-    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
-    return list;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); } catch (e) {}
   }
-  function renderRuns(list, hiId) {
-    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
-    var h = '';
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 题</span>' +
-        '<span>错/超时 ' + r.m + '</span></p>';
-    }
-    runsEl.innerHTML = h;
+  function rankOf(s) {
+    if (s >= 2500) return 'GODLIKE';
+    if (s >= 1900) return 'INVINCIBLE';
+    if (s >= 1200) return 'SUPREME';
+    if (s >= 500) return 'BROKEN';
+    return 'BLANK';
   }
-  function rankOf(n) {
-    if (n >= 42) return 'GODLIKE';
-    if (n >= 34) return 'INVINCIBLE';
-    if (n >= 26) return 'STRONG';
-    if (n >= 18) return 'SOLID';
-    return 'WARMUP';
+  var RANKS = [[2500, 'GODLIKE'], [1900, 'INVINCIBLE'], [1200, 'SUPREME'], [500, 'BROKEN'], [0, 'BLANK']];
+
+  function now() { return performance.now(); }
+
+  var G = {
+    mode: 'intro', ch: 0,
+    tEnd: 0, briefT: 0, holdEnd: 0, qEnd: 0, t1End: 0,
+    score: 0, done: 0, miss: 0, right: 0, wrong: 0,
+    q: null, pool: [], tpl1: 0, tpl2: 0, tpl3: 0, qIdx: 0, count: 0,
+    ansKey: '', pick: -1, ansShow: false, chPass: false, why: '',
+    sum: [null, null, null], bot: false, botT: 0, botNext: 0, hover: -1, log: []
+  };
+
+  function log(s, c) {
+    var t = now(), h = G.log[0];
+    if (h && h.s === s && t - h.at < 1600) { h.at = t; return; }
+    G.log.unshift({ s: s, c: c || 'dim', at: t });
+    if (G.log.length > 5) G.log.pop();
   }
 
-  /* ---------- 版本数据 ---------- */
-  function makeVersions() {
-    // 三段首尾相接的生死区间，允许留空档（空档就是“没有可见版本”）
-    var b1 = 0, d1 = 34 + Math.floor(Math.random() * 10);
-    var b2 = d1 + Math.floor(Math.random() * 22);
-    var d2 = b2 + 30 + Math.floor(Math.random() * 12);
-    var b3 = d2 + Math.floor(Math.random() * 22);
-    var d3 = b3 + 34;
-    return [
-      { id: 'v1', val: 100 + Math.floor(Math.random() * 90), born: b1, died: d1 },
-      { id: 'v2', val: 200 + Math.floor(Math.random() * 90), born: b2, died: d2 },
-      { id: 'v3', val: 300 + Math.floor(Math.random() * 90), born: b3, died: d3 }
-    ];
+  function tx(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'left';
+    CX.fillText(s, x, y);
   }
-  function maxBorn() {
-    var m = 0;
-    for (var i = 0; i < versions.length; i++) if (versions[i].born > m) m = versions[i].born;
-    return m;
+  function txr(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'right';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
   }
-  function visible() {
-    var hit = [];
-    for (var i = 0; i < versions.length; i++) {
-      var v = versions[i];
-      if (v.born <= snap && snap < v.died) hit.push(v);
+  function txc(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'center';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function box(x, y, w, h, fill, stroke) {
+    CX.fillStyle = fill; CX.fillRect(x, y, w, h);
+    if (stroke) { CX.strokeStyle = stroke; CX.lineWidth = 1; CX.strokeRect(x + .5, y + .5, w - 1, h - 1); }
+  }
+  function panel() {
+    CX.fillStyle = '#080b0e'; CX.fillRect(0, 0, W, H);
+    for (var y = 0; y < H; y += 4) {
+      CX.fillStyle = 'rgba(255,255,255,.012)'; CX.fillRect(0, y, W, 1);
+    }
+  }
+  function cut(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+  var L = { poolY: 282, poolH: 96, pg: 10, bandY: 224, bandH: 50, statY: 456, logY: 502 };
+
+  /* ===== 判定 ===== */
+  function visibleOf(vs, s) {
+    var hit = -1, i;
+    for (i = 0; i < vs.length; i++) {
+      if (vs[i].b <= s && s < vs[i].d) { if (hit < 0 || vs[i].b > vs[hit].b) hit = i; }
     }
     return hit;
   }
-  function answerIndex() {
-    var hit = visible();
-    if (!hit.length) return -1;             // -1 = 空
-    var best = hit[0];
-    for (var i = 1; i < hit.length; i++) if (hit[i].born > best.born) best = hit[i];
-    return versions.indexOf(best);
+  function edgeTruth(q) {
+    if (q.s < q.b) return 'pre';
+    if (q.s >= q.d) return 'dead';
+    return 'yes';
+  }
+  function conflictTruth(q) {
+    if (q.u2 >= q.c1) return 'both';
+    return q.iso === 'RC' ? 'rcwait' : 'e40001';
+  }
+  var ELABEL = { yes: '看得到 · 快照落在生死之间', dead: '看不到 · 这一版已经死了', pre: '看不到 · 这一版还没生', err: '报错 · 快照号已经耗尽' };
+  var CLABEL = { both: '都成功 · 没撞上', rcwait: '都成功 · 等锁重读', e40001: 'T2 报 40001', lost: 'T2 覆盖 T1' };
+
+  function edgeDetail(q) {
+    var t = edgeTruth(q);
+    if (t === 'pre') return '快照 ' + q.s + ' 小于生 ' + q.b + '，这一版还没写出来';
+    if (t === 'dead') return '快照 ' + q.s + ' 不小于死 ' + q.d + '（右端开），这一版已经被换掉了';
+    return '生 ' + q.b + ' ≤ 快照 ' + q.s + ' < 死 ' + q.d + ' 成立，这一版看得见';
+  }
+  function conflictDetail(q) {
+    var t = conflictTruth(q);
+    if (t === 'both') return 'T2 的 UPDATE 在 ' + q.u2 + '，T1 早在 ' + q.c1 + ' 就提交了，两者没撞上，各写各的';
+    if (t === 'rcwait') return q.iso + '：T2 ' + q.u2 + ' 撞上 T1 未提交的行，等它 ' + q.c1 + ' 提交后按最新版本重写一遍，两条都成';
+    return q.iso + '：T2 ' + q.u2 + ' 撞上 T1 已在 ' + q.c1 + ' 提交的新版本，抛 40001 could not serialize access due to concurrent update';
   }
 
-  function renderCards(markIdx, markCls) {
-    cardsEl.innerHTML = '';
-    for (var i = 0; i < versions.length; i++) {
-      (function (v, idx) {
-        var el = document.createElement('div');
-        var cls = 'vcard';
-        if (idx === markIdx && markCls) cls += ' ' + markCls;
-        if (markCls === 'bad' && idx !== markIdx) cls += ' dim';
-        el.className = cls;
-        el.innerHTML = '<div class="id">' + v.id + ' · VERSION</div>' +
-          '<div class="val">' + v.val + '</div>' +
-          '<div class="life">生 <b>' + v.born + '</b> · 死 <i>' + v.died + '</i></div>';
-        el.addEventListener('click', function () { answer(idx); });
-        cardsEl.appendChild(el);
-      })(versions[i], i);
+  /* ===== 出题 ===== */
+  function buildVis(ti) {
+    var t = T1[ti], off = Math.floor(Math.random() * 15), i, vs = [], maxT = 0;
+    for (i = 0; i < 4; i++) {
+      vs.push({ id: 'v' + (i + 1), b: t.vs[i][0] + off, d: t.vs[i][1] + off, val: 100 + ((i * 37 + ti * 13) % 250) });
+      if (vs[i].d > maxT) maxT = vs[i].d;
     }
-    nothingBtn.className = 'nothing';
-    if (markCls === 'good' && markIdx === -1) nothingBtn.className = 'nothing good';
-    if (markCls === 'bad' && markIdx === -2) nothingBtn.className = 'nothing bad';
+    var s = t.s + off;
+    if (s > maxT) maxT = s;
+    var grid = Math.ceil((maxT + 6) / 20) * 20;
+    return { vs: vs, s: s, tmax: grid, k: visibleOf(vs, s), note: t.note };
+  }
+  function buildEdge(ti) {
+    var t = T2[ti], off = Math.floor(Math.random() * 12), b = t.b + off, d = t.d + off, s = t.s + off;
+    return { b: b, d: d, s: s, val: 100 + (ti * 29) % 250, tmax: d + 18, note: t.note };
+  }
+  function buildConflict(ti) {
+    var t = T3[ti];
+    return { iso: t.iso, u1: t.u1, c1: t.c1, u2: t.u2, tmax: Math.max(t.c1, t.u2) + 14, note: t.note };
   }
 
-  function nextQuestion() {
-    q += 1;
-    hQ.textContent = String(q);
-    snap = Math.max(0, snap + SNAP_STEP + Math.floor(Math.random() * 9) - 4);
-    // 走到头就换一批版本，重新开始走
-    if (snap > versions[2].died + 12) {
-      versions = makeVersions();
-      snap = Math.floor(Math.random() * 8);
+  function visCards(q) {
+    var cards = [], i;
+    for (i = 0; i < q.vs.length; i++) {
+      cards.push({
+        label: q.vs[i].id + ' · 值 ' + q.vs[i].val,
+        sub: '生 ' + q.vs[i].b + ' · 死 ' + q.vs[i].d,
+        good: i === q.k
+      });
     }
-    snapV.textContent = String(snap);
-    answered = false;
-    qStart = performance.now();
-    qFill.style.width = '0%';
-    sfxJump();
-    renderCards(-9, '');
+    cards.push({ label: '空行', sub: '没有一版满足 生 ≤ S < 死', good: q.k < 0 });
+    return cards;
+  }
+  function edgeCards(q) {
+    var t = edgeTruth(q);
+    return [
+      { label: ELABEL.yes, sub: '生 ≤ 快照 < 死', good: t === 'yes' },
+      { label: ELABEL.dead, sub: '快照 ≥ 死，右端是开区间', good: t === 'dead' },
+      { label: ELABEL.pre, sub: '快照 < 生', good: t === 'pre' },
+      { label: ELABEL.err, sub: '事务号回卷，数据库拒写', good: t === 'err' }
+    ];
+  }
+  function conflictCards(q) {
+    var t = conflictTruth(q);
+    return [
+      { label: CLABEL.both, sub: 'T2 在 T1 提交之后才动', good: t === 'both' },
+      { label: CLABEL.rcwait, sub: 'RC：等锁后按最新版本重写', good: t === 'rcwait' },
+      { label: CLABEL.e40001, sub: 'RR / SER：整个事务重试', good: t === 'e40001' },
+      { label: CLABEL.lost, sub: '后写的把先写的盖掉', good: t === 'lost' }
+    ];
+  }
+  function shuffle(cards) {
+    var i, r, t;
+    for (i = cards.length - 1; i > 0; i--) {
+      r = Math.floor(Math.random() * (i + 1)); t = cards[i];
+      cards[i] = cards[r]; cards[r] = t;
+    }
+    return cards;
   }
 
-  function answer(idx) {
-    if (state !== 'running' || answered) return;
-    answered = true;
-    var right = answerIndex();
-    var ok = (idx === right);
-    if (ok) {
-      score += 1;
-      hScore.textContent = String(score);
-      sfxRight();
-      renderCards(idx, 'good');
-      if (idx === -1) { nothingBtn.className = 'nothing good'; }
+  function nextItem() {
+    if (G.ch === 0) {
+      G.q = buildVis((G.tpl1 + G.count) % T1.length);
+      G.pool = visCards(G.q);
+      G.ansKey = G.q.k >= 0 ? G.q.vs[G.q.k].id + ' · 值 ' + G.q.vs[G.q.k].val : '空行';
+      G.t1End = now() + T1_SEC * 1000;
+    } else if (G.ch === 1) {
+      var q2 = buildEdge((G.tpl2 + G.qIdx) % T2.length);
+      G.q = q2; G.q.kind = edgeTruth(q2);
+      G.pool = shuffle(edgeCards(q2));
+      G.ansKey = ELABEL[G.q.kind];
+      G.qIdx++;
+      G.qEnd = now() + Q_SEC * 1000;
     } else {
-      miss += 1;
-      hMiss.textContent = String(miss);
-      sfxWrong();
-      renderCards(right, 'good');
-      if (right === -1) nothingBtn.className = 'nothing good';
-      var wrongEls = cardsEl.querySelectorAll('.vcard');
-      if (idx >= 0 && wrongEls[idx]) wrongEls[idx].classList.add('bad');
-      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 420); return; }
+      var q3 = buildConflict((G.tpl3 + G.qIdx) % T3.length);
+      G.q = q3; G.q.kind = conflictTruth(q3);
+      G.pool = shuffle(conflictCards(q3));
+      G.ansKey = CLABEL[G.q.kind];
+      G.qIdx++;
+      G.qEnd = now() + Q_SEC * 1000;
     }
-    setTimeout(function () {
-      if (state === 'running') nextQuestion();
-    }, 420);
+    G.pick = -1; G.ansShow = false;
+    G.mode = 'play';
   }
 
-  function loop() {
-    if (state !== 'running') return;
-    var now = performance.now();
-    var el = now - t0;
-    var p = Math.min(1, el / DURATION);
-    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
-    if (!answered) {
-      var aged = Math.min(1, (now - qStart) / WINDOW);
-      qFill.style.width = (aged * 100).toFixed(1) + '%';
-      if (aged >= 1) {
-        answered = true;
-        miss += 1;
-        hMiss.textContent = String(miss);
-        sfxWrong();
-        renderCards(answerIndex(), 'good');
-        if (answerIndex() === -1) nothingBtn.className = 'nothing good';
-        if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 400); return; }
-        setTimeout(function () { if (state === 'running') nextQuestion(); }, 400);
-      }
-    }
-    if (el >= DURATION) { endGame(true); return; }
-    raf = requestAnimationFrame(loop);
-  }
-
-  function startGame() {
-    state = 'running';
-    q = 0; score = 0; miss = 0;
-    hScore.textContent = '0'; hMiss.textContent = '0'; hQ.textContent = '0';
-    versions = makeVersions();
-    snap = 2;
-    snapV.textContent = '2';
-    answered = false;
-    renderCards(-9, '');
-    overlay.classList.add('hide');
-    ovRank.textContent = ''; ovNums.textContent = '';
-    t0 = performance.now();
-    qStart = t0;
-    qFill.style.width = '0%';
+  function beginCh(i) {
+    G.ch = i;
+    G.done = 0; G.miss = 0; G.right = 0; G.wrong = 0;
+    G.qIdx = 0; G.pick = -1; G.ansShow = false;
+    G.log = []; G.ansKey = ''; G.count = 0;
+    G.tpl1 = Math.random() * 9 | 0;
+    G.tpl2 = Math.random() * 9 | 0;
+    G.tpl3 = Math.random() * 9 | 0;
+    nextItem();
+    G.briefT = now() + 1400;
+    G.tEnd = now() + CH[i].sec * 1000;
+    G.mode = 'brief';
     sfxStart();
-    if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(loop);
   }
+  function startAll() { G.score = 0; G.sum = [null, null, null]; beginCh(0); }
 
-  function endGame(timeUp) {
-    if (state !== 'running') return;
-    state = 'over';
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    var rank = rankOf(score);
-    var isBest = saveBest();
-    var run = { d: score, m: miss, id: 'r' + Date.now() };
-    var list = pushRun(run);
-    renderRuns(list, run.id);
-    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
-    ovNums.textContent = '答对 ' + score + ' 题 · 错/超时 ' + miss + ' 次 · 共 ' + q + ' 题';
-    ovK.textContent = timeUp ? 'POSTGRES · 60 秒到' : 'POSTGRES · 错满六次';
-    ovH.textContent = timeUp ? '时间到，快照停在这里' : '错过太多次，事务结束';
-    ovP.textContent = '评级看答对数：42 题是分界线。';
-    startBtn.textContent = '再来一局';
-    overlay.classList.remove('hide');
-    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
+  function goals() { return CH[G.ch].goal; }
+  function checkGoals() {
+    var g = goals();
+    if (G.ch === 0) return G.done >= g.done && G.miss <= g.miss;
+    return G.right >= g.right && G.wrong <= g.wrong;
   }
-
-
-  /* ===== 统一反馈内核：起跑倒计时 + 粒子 + 震屏 ===== */
-  var __fxHost = null;
-  function fxLayer() {
-    if (!__fxHost) {
-      __fxHost = document.createElement('div');
-      __fxHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden';
-      document.body.appendChild(__fxHost);
-      var st = document.createElement('style');
-      st.textContent = '@keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}.fxShake{animation:fxShake .42s ease-in-out}';
-      document.head.appendChild(st);
+  function missed() {
+    var g = goals(), a = [];
+    if (G.ch === 0) {
+      if (G.done < g.done) a.push('答对 ' + G.done + '/' + g.done);
+      if (G.miss > g.miss) a.push('答错 ' + G.miss + '>' + g.miss);
+    } else {
+      if (G.right < g.right) a.push('答对 ' + G.right + '/' + g.right);
+      if (G.wrong > g.wrong) a.push('答错 ' + G.wrong + '>' + g.wrong);
     }
-    return __fxHost;
+    return a.join(' · ');
   }
-  function fxX() { return Math.round(window.innerWidth / 2); }
-  function fxY() { return Math.round(window.innerHeight * 0.42); }
-  function spawnparts(x, y, color, count) {
-    var host = fxLayer(), n = count || 10;
-    for (var i = 0; i < n; i++) {
-      var p = document.createElement('i');
-      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
-      var dist = 24 + Math.random() * 46;
-      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .52s cubic-bezier(.2,.7,.3,1),opacity .52s linear';
-      host.appendChild(p);
-      (function (el, dx, dy) {
-        requestAnimationFrame(function () {
-          el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
-          el.style.opacity = '0';
-        });
-        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 720);
-      })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
+  function settle() {
+    var ok = checkGoals();
+    G.chPass = ok;
+    G.sum[G.ch] = { done: G.done, miss: G.miss, right: G.right, wrong: G.wrong, ok: ok };
+    G.why = ok ? '' : missed();
+    G.mode = 'cend';
+    G.holdEnd = now() + 3200;
+    G.score += ok ? 400 : 0;
+    sfxChapter(ok);
+  }
+  function nextCh() {
+    if (!G.chPass) { beginCh(G.ch); return; }
+    if (G.ch >= 2) { endGame(); return; }
+    beginCh(G.ch + 1);
+  }
+  function endGame() {
+    G.mode = 'end';
+    pushRun({ s: G.score, ok: G.sum.filter(function (x) { return x && x.ok; }).length, id: 'g' + Date.now() });
+    var best = 0;
+    try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+    if (G.score > best) { try { localStorage.setItem(BEST_KEY, String(G.score)); } catch (e) {} }
+  }
+
+  function visWhy() {
+    var q = G.q;
+    if (q.k < 0) {
+      var seg = [], i;
+      for (i = 0; i < q.vs.length; i++) seg.push('[' + q.vs[i].b + ',' + q.vs[i].d + ')');
+      return 'S=' + q.s + ' 不在 ' + seg.join(' ') + ' 任何一段里';
+    }
+    var v = q.vs[q.k];
+    return 'S=' + q.s + ' 落在 ' + v.id + ' 的 [' + v.b + ',' + v.d + ')：' + v.b + ' ≤ ' + q.s + ' < ' + v.d + ' 成立';
+  }
+
+  function pickOption(i) {
+    if (G.mode !== 'play' || G.ansShow) return;
+    if (i < 0 || i >= G.pool.length) return;
+    var c = G.pool[i], ok = !!c.good;
+    G.pick = i; G.ansShow = true;
+    if (ok) {
+      if (G.ch === 0) { G.done++; G.score += 28; }
+      else if (G.ch === 1) { G.right++; G.score += 120; }
+      else { G.right++; G.score += 140; }
+      burst(500, 310, G.ch === 0 ? '#35e0c8' : (G.ch === 1 ? '#ffb347' : '#7fd1ff'));
+      sfxGood();
+      if (G.ch === 0) log('对 · ' + visWhy() + '，读 ' + G.ansKey, 'acc');
+      else if (G.ch === 1) log('对 · ' + edgeDetail(G.q), 'acc');
+      else log('对 · ' + conflictDetail(G.q), 'acc');
+    } else {
+      if (G.ch === 0) { G.miss++; G.score = Math.max(0, G.score - 12); }
+      else if (G.ch === 1) { G.wrong++; G.score = Math.max(0, G.score - 60); }
+      else { G.wrong++; G.score = Math.max(0, G.score - 70); }
+      sfxBad(); shakeScreen();
+      if (G.ch === 0) log('错 · 应读 ' + G.ansKey + '：' + visWhy(), 'bad');
+      else if (G.ch === 1) log('错 · 应判「' + G.ansKey + '」：' + edgeDetail(G.q), 'bad');
+      else log('错 · 应判「' + G.ansKey + '」：' + conflictDetail(G.q), 'bad');
+    }
+    G.mode = 'resolve';
+    G.holdEnd = now() + 1300;
+  }
+
+  function idleTick() {
+    if (G.mode !== 'play' || G.ansShow) return;
+    if (now() >= (G.ch === 0 ? G.t1End : G.qEnd)) {
+      G.ansShow = true; G.pick = -1;
+      if (G.ch === 0) { G.miss++; G.score = Math.max(0, G.score - 6); }
+      else if (G.ch === 1) { G.wrong++; G.score = Math.max(0, G.score - 30); }
+      else { G.wrong++; G.score = Math.max(0, G.score - 35); }
+      sfxBad(); shakeScreen();
+      log('超时 · 应判「' + G.ansKey + '」', 'bad');
+      G.holdEnd = now() + 900;
+      G.mode = 'resolve';
     }
   }
-  function shakeScreen() {
-    document.body.classList.remove('fxShake');
-    void document.body.offsetWidth;
-    document.body.classList.add('fxShake');
-    setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
+
+  function bot() {
+    var n = now();
+    if (n < G.botT) return;
+    G.botT = n + 620;
+    if (G.mode !== 'play') return;
+    for (var i = 0; i < G.pool.length; i++) if (G.pool[i].good) { pickOption(i); return; }
   }
-  function countdown(then) {
-    var cd = document.createElement('div');
-    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
-    document.body.appendChild(cd);
-    var n = 3;
-    cd.textContent = '3';
-    if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-    var iv = setInterval(function () {
-      n -= 1;
-      if (n > 0) {
-        cd.textContent = String(n);
-        if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
+
+  /* ===== 背景 / HUD ===== */
+  function drawBg() {
+    CX.fillStyle = '#0b0e11'; CX.fillRect(0, 0, W, H);
+    CX.strokeStyle = 'rgba(255,255,255,.025)'; CX.lineWidth = 1;
+    for (var x = 0; x < W; x += 24) { CX.beginPath(); CX.moveTo(x, 0); CX.lineTo(x, H); CX.stroke(); }
+    for (var y = 0; y < H; y += 24) { CX.beginPath(); CX.moveTo(0, y); CX.lineTo(W, y); CX.stroke(); }
+  }
+  function drawHud() {
+    var ch = CH[G.ch];
+    tx('CH ' + ROMAN[G.ch] + ' · ' + ch.n + ' ' + ch.tag, 40, 40, 13, '#8b98a5', '600');
+    for (var i = 0; i < 3; i++) {
+      CX.beginPath(); CX.arc(272 + i * 16, 36, 4, 0, Math.PI * 2);
+      CX.fillStyle = G.sum[i] ? (G.sum[i].ok ? '#35e0c8' : '#ff5f6d') : (i <= G.ch ? '#ffb347' : '#232c35');
+      CX.fill();
+    }
+    var p = 0;
+    if (G.mode === 'play' || G.mode === 'brief' || G.mode === 'resolve') {
+      p = Math.max(0, Math.min(1, (G.tEnd - now()) / (ch.sec * 1000)));
+    }
+    box(640, 52, 318, 6, '#12171c', '#1b2229');
+    CX.fillStyle = p > .35 ? '#35e0c8' : '#ffb347';
+    CX.fillRect(641, 53, Math.max(0, 316 * p), 4);
+    txr(Math.max(0, (G.tEnd - now()) / 1000).toFixed(1) + 's', 958, 76, 11, '#8b98a5');
+    txr('SCORE ' + G.score, 958, 40, 15, '#e9eff5', '700');
+  }
+
+  /* ===== CH I：一条链，四个版本 ===== */
+  var AX = { x0: 64, x1: 944, y0: 108, dy: 26, h: 16 };
+
+  function drawVisCase() {
+    var q = G.q; if (!q) return;
+    var tmax = q.tmax, i;
+    function X(t) { return AX.x0 + (t / tmax) * (AX.x1 - AX.x0); }
+    tx('一行被改了四次 · 上一版的死号就是下一版的生号', 56, 68, 10, '#5d6a76', '600', FC);
+    CX.strokeStyle = '#1b2229'; CX.lineWidth = 1;
+    CX.beginPath(); CX.moveTo(AX.x0, AX.y0 - 10); CX.lineTo(AX.x1, AX.y0 - 10); CX.stroke();
+    for (i = 0; i <= tmax; i += 20) {
+      var xx = X(i);
+      CX.strokeStyle = '#202932'; CX.beginPath(); CX.moveTo(xx, AX.y0 - 16); CX.lineTo(xx, AX.y0 - 4); CX.stroke();
+      txc(String(i), xx, AX.y0 - 22, 9, '#3f4b57');
+    }
+    var sx = X(q.s);
+    CX.setLineDash([4, 4]);
+    CX.strokeStyle = '#ffb347'; CX.lineWidth = 1.6;
+    CX.beginPath(); CX.moveTo(sx, AX.y0 - 14); CX.lineTo(sx, AX.y0 + 3 * AX.dy + AX.h + 2); CX.stroke();
+    CX.setLineDash([]);
+    txc('S ' + q.s, sx, AX.y0 + 4 * AX.dy + 4, 10.5, '#ffb347', '700', FC);
+    for (i = 0; i < q.vs.length; i++) {
+      var v = q.vs[i], y = AX.y0 + i * AX.dy;
+      var bx = X(v.b), bw = Math.max(3, X(v.d) - bx);
+      var hit = v.b <= q.s && q.s < v.d;
+      var goodBar = G.ansShow && i === q.k;
+      var badBar = G.ansShow && i !== q.k && G.pick >= 0 && G.pool[G.pick]
+        && G.pool[G.pick].label.indexOf(v.id + ' ·') === 0;
+      box(bx, y, bw, AX.h, goodBar ? 'rgba(53,224,200,.22)' : (badBar ? 'rgba(255,95,109,.2)' : (hit ? 'rgba(53,224,200,.1)' : '#12171c')),
+        goodBar ? '#35e0c8' : (badBar ? '#ff5f6d' : (hit ? '#2f8e82' : '#232c35')));
+      tx(v.id, bx + 6, y + 12, 9, goodBar ? '#7ff0e2' : '#6b7884', '700');
+      txc('值 ' + v.val, bx + bw / 2, y + 12, 9, goodBar ? '#a8e8df' : '#8b98a5', '600');
+      txr('死 ' + v.d, Math.min(AX.x1 - 2, bx + bw + 4), y + 12, 8.5, '#5d6a76');
+    }
+    if (G.ansShow && q.k < 0) {
+      txc('空行：S=' + q.s + ' 落在没有版本的区间里', 500, AX.y0 + 4 * AX.dy - 4, 10.5, '#ff9aa2', '600', FC);
+    }
+    drawBand();
+  }
+
+  function drawBand() {
+    var q = G.q, y = L.bandY, h = L.bandH;
+    if (G.ansShow) {
+      var okPick = G.pick >= 0 && G.pool[G.pick] && G.pool[G.pick].good;
+      box(56, y, 888, h, okPick ? 'rgba(53,224,200,.07)' : 'rgba(255,95,109,.07)', okPick ? '#1e4a45' : '#3d2226');
+      txc(okPick ? '对' : '错', 84, y + 30, 15, okPick ? '#35e0c8' : '#ff5f6d', '800', FC);
+      var main = G.ch === 0 ? (q.k >= 0 ? '读 ' + q.vs[q.k].id + ' · 值 ' + q.vs[q.k].val : '读空行 · 没有可见版本') : G.ansKey;
+      tx(main, 112, y + 24, 14, okPick ? '#7ff0e2' : '#ffb347', '700', FC);
+      var ev = G.ch === 0 ? visWhy() : (G.ch === 1 ? edgeDetail(q) : conflictDetail(q));
+      tx(cut(ev, 88), 112, y + 42, 9.5, '#5d6a76', null, FC);
+      if (G.pick >= 0) tx('你点的：' + cut(G.pool[G.pick].label, 26), 660, y + 42, 9.5, okPick ? '#4d5a66' : '#c98d93', null, FC);
+    } else {
+      box(56, y, 888, h, 'rgba(255,179,71,.04)', '#2a2416');
+      if (G.ch === 0) {
+        txc('快照 S = ' + q.s + ' · 竖线穿过哪一版？点一张卡', 500, y + 22, 15, '#ffb347', '700', FC);
+        txc('左端闭、右端开；穿不过去就是空行', 500, y + 40, 10, '#5d6a76', null, FC);
+      } else if (G.ch === 1) {
+        txc('快照 ' + q.s + ' · 这一版看得见吗？', 500, y + 22, 15, '#ffb347', '700', FC);
+        txc('生 ' + q.b + ' · 死 ' + q.d + '　判据：生 ≤ 快照 < 死', 500, y + 40, 10, '#5d6a76', null, FC);
       } else {
-        clearInterval(iv);
-        cd.textContent = 'GO';
-        if (typeof tone === 'function') tone(920, 0.14, 'triangle', 0.06);
-        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
+        txc(q.iso + ' · 两个事务抢同一行', 500, y + 22, 15, '#ffb347', '700', FC);
+        txc('T1 ' + q.u1 + ' 改、' + q.c1 + ' 提交　T2 ' + q.u2 + ' 改 —— 会怎样？', 500, y + 40, 10, '#5d6a76', null, FC);
       }
-    }, 480);
+    }
+    var left = 1;
+    if (G.ch === 0) left = Math.max(0, (G.t1End - now()) / (T1_SEC * 1000));
+    else left = Math.max(0, (G.qEnd - now()) / (Q_SEC * 1000));
+    if (!G.ansShow && G.mode === 'play') {
+      box(56, y + h + 2, 888, 3, '#161c22');
+      CX.fillStyle = left > .4 ? '#35e0c8' : '#ffb347';
+      CX.fillRect(56, y + h + 2, 888 * left, 3);
+    }
   }
 
-  startBtn.addEventListener('click', function () { countdown(startGame); });
-  nothingBtn.addEventListener('click', function () { answer(-1); });
+  /* ===== CH II：一个版本，三个边界 ===== */
+  function drawEdgeCase() {
+    var q = G.q; if (!q) return;
+    var lo = q.b - 22, hi = q.d + 22;
+    function X(t) { return 500 + (t - lo) / (hi - lo) * 424; }
+    box(56, 86, 372, 108, '#12171c', '#232c35');
+    tx('同一行上的这一版', 56 + 14, 108, 10, '#8b98a5', '600', FC);
+    tx('值 ' + q.val, 56 + 14, 136, 22, '#e9eff5', '800');
+    tx('生  ' + q.b, 56 + 14, 160, 10.5, '#35e0c8', '600');
+    tx('死  ' + q.d, 56 + 170, 160, 10.5, '#ff9aa2', '600');
+    tx('宽 ' + (q.d - q.b) + ' 个事务号', 56 + 14, 180, 9.5, '#5d6a76', null, FC);
+    var y = 128, bx = X(q.b), bw = X(q.d) - bx;
+    CX.strokeStyle = '#1b2229'; CX.beginPath(); CX.moveTo(480, y - 34); CX.lineTo(944, y - 34); CX.stroke();
+    box(bx, y, bw, 22, 'rgba(53,224,200,.12)', '#2f8e82');
+    txc('这一版活着', bx + bw / 2, y + 15, 10, '#7ff0e2', '600', FC);
+    txr('生 ' + q.b, bx - 6, y - 8, 9.5, '#35e0c8', '700');
+    tx('死 ' + q.d, Math.min(930, X(q.d) + 6), y - 8, 9.5, '#ff9aa2', '700');
+    CX.setLineDash([4, 4]);
+    CX.strokeStyle = '#ffb347'; CX.lineWidth = 1.6;
+    var sx = X(q.s);
+    CX.beginPath(); CX.moveTo(sx, y - 34); CX.lineTo(sx, y + 44); CX.stroke();
+    CX.setLineDash([]);
+    txc('S ' + q.s, sx, y + 60, 11, '#ffb347', '700', FC);
+    if (G.ansShow) {
+      var t = edgeTruth(q);
+      var mark = t === 'yes' ? '落在里面' : (t === 'pre' ? '还在左边' : '已经出去');
+      txc(mark, 500, 212, 10.5, t === 'yes' ? '#7ff0e2' : '#ff9aa2', '600', FC);
+    }
+    drawBand();
+  }
+
+  /* ===== CH III：两个人抢一行 ===== */
+  function drawConflict() {
+    var q = G.q; if (!q) return;
+    var tmax = q.tmax;
+    function X(t) { return 108 + (t / tmax) * 836; }
+    var badge = { RC: 'READ COMMITTED', RR: 'REPEATABLE READ', SER: 'SERIALIZABLE' };
+    box(56, 84, 92, 30, '#12171c', '#232c35');
+    txc(q.iso, 102, 104, 14, '#ffb347', '800');
+    tx('隔离级别 ' + badge[q.iso], 268, 104, 10, '#5d6a76', '600', FC);
+    for (var i = 0; i <= 4; i++) {
+      var tt = Math.round(tmax * i / 4), xx = X(tt);
+      CX.strokeStyle = '#202932'; CX.beginPath(); CX.moveTo(xx, 122); CX.lineTo(xx, 140); CX.stroke();
+      txc(String(tt), xx, 154, 9, '#3f4b57');
+    }
+    var y1 = 164, u1x = X(q.u1), c1x = X(q.c1);
+    tx('T1', 66, y1 + 20, 12, '#e9eff5', '800');
+    box(u1x, y1, c1x - u1x, 16, 'rgba(53,224,200,.16)', '#2f8e82');
+    txc('UPDATE ' + q.u1 + ' → COMMIT ' + q.c1, (u1x + c1x) / 2, y1 + 12, 9.5, '#7ff0e2', '600', FC);
+    var y2 = 190, u2x = X(q.u2);
+    tx('T2', 66, y2 + 20, 12, '#e9eff5', '800');
+    if (q.u2 < q.c1) {
+      box(u2x, y2, Math.max(6, c1x - u2x), 16, 'rgba(255,95,109,.14)', '#8c3942');
+      txc('等锁 ' + (q.c1 - q.u2), (u2x + c1x) / 2, y2 + 12, 9, '#ff9aa2', '600', FC);
+      CX.strokeStyle = '#ffb347'; CX.lineWidth = 1.4;
+      CX.beginPath(); CX.moveTo(c1x, y2 + 8); CX.lineTo(X(Math.min(tmax, q.c1 + 10)), y2 + 8); CX.stroke();
+      tx('↑ 拿到锁后按最新版本重写', Math.min(760, c1x + 6), y2 + 24, 9, '#ffb347', null, FC);
+    } else {
+      box(u2x, y2, 26, 16, 'rgba(255,179,71,.16)', '#5b4526');
+      tx('↑ 直接写', Math.min(880, u2x + 32), y2 + 12, 9.5, '#ffb347', null, FC);
+    }
+    tx('UPDATE ' + q.u2, u2x, y2 - 6, 9, '#c8d2dc', '700');
+    if (G.ansShow) {
+      var t = conflictTruth(q);
+      txc(t === 'both' ? '没撞上：两条各写各的' : (t === 'rcwait' ? '撞上了，但 RC 允许重读继续' : '撞上了，RR / SER 直接报 40001'),
+        500, 208, 10.5, t === 'e40001' ? '#ff9aa2' : '#7ff0e2', '600', FC);
+    }
+    drawBand();
+  }
+
+  /* ===== 卡片池 ===== */
+  function pwOf() { return G.pool.length > 4 ? 176 : 226; }
+  function drawPool() {
+    var n = G.pool.length;
+    if (!n) return;
+    var pw = pwOf(), total = n * pw + (n - 1) * L.pg, x0 = 500 - total / 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * (pw + L.pg), it = G.pool[i];
+      var good = G.ansShow && it.good;
+      var bad = G.ansShow && !it.good && i === G.pick;
+      var hov = !G.ansShow && i === G.hover && G.mode === 'play';
+      box(x, L.poolY, pw, L.poolH, good ? 'rgba(53,224,200,.08)' : (bad ? 'rgba(255,95,109,.09)' : (hov ? '#182028' : '#12171c')),
+        good ? '#2f8e82' : (bad ? '#8c3942' : (hov ? '#35e0c8' : '#232c35')));
+      txc(String(i + 1), x + 14, L.poolY + 18, 10, '#5d6a76');
+      var sz = it.label.length > 17 ? 11 : (it.label.length > 13 ? 12.5 : (it.label.length > 9 ? 14 : 16));
+      txc(it.label, x + pw / 2, L.poolY + 52, sz, good ? '#7ff0e2' : (bad ? '#ff9aa2' : '#e9eff5'), '700', FC);
+      if (it.sub) txc(cut(it.sub, 26), x + pw / 2, L.poolY + 76, 9.5, good ? '#a8e8df' : (bad ? '#c98d93' : '#8b98a5'), '500', FC);
+    }
+  }
+
+  function drawStat() {
+    box(36, L.statY - 26, 928, 62, 'rgba(18,23,28,.55)', '#1b2229');
+    var c1 = G.ch === 0 ? '答对进度（满 20 收章）' : '题号';
+    var v1 = G.ch === 0 ? String(Math.min(G.done, CH1_CAP)) + ' / ' + CH1_CAP : G.qIdx + ' / ' + Q_PER_CH;
+    tx(c1, 52, L.statY - 4, 11, '#5d6a76', null, FC);
+    tx(v1, 52, L.statY + 20, 20, '#e9eff5', '700');
+    tx('答错', 250, L.statY - 4, 11, '#5d6a76', null, FC);
+    tx(G.ch === 0 ? G.miss + ' / 5' : G.wrong + ' / 2', 250, L.statY + 20, 20, '#e9eff5', '700');
+    tx('本章剩', 400, L.statY - 4, 11, '#5d6a76', null, FC);
+    tx(Math.max(0, (G.tEnd - now()) / 1000).toFixed(0) + 's', 400, L.statY + 20, 20, '#e9eff5', '700');
+    tx(G.ch === 0 ? '版本' : (G.ch === 1 ? '边界' : '事务'), 560, L.statY - 4, 11, '#5d6a76', null, FC);
+    tx(G.ch === 0 ? '4 条 + 空行' : '3 卡 + 1 陷阱', 560, L.statY + 20, 16, '#8b98a5', '600', FC);
+    tx('每题', 760, L.statY - 4, 11, '#5d6a76', null, FC);
+    tx(G.ch === 0 ? '3.6s' : '9s', 760, L.statY + 20, 18, '#8b98a5', '600');
+  }
+
+  function drawLog() {
+    box(36, L.logY, 928, 84, 'rgba(18,23,28,.55)', '#1b2229');
+    tx('EVENT LOG · 刚才发生了什么', 52, L.logY + 22, 11, '#8b98a5', '600', FC);
+    var cols = { dim: '#8b98a5', acc: '#35e0c8', bad: '#ff5f6d' };
+    if (!G.log.length) tx('还没事发生。', 52, L.logY + 46, 11, '#5d6a76', null, FC);
+    for (var j = 0; j < Math.min(3, G.log.length); j++) {
+      tx(cut(G.log[j].s, 108), 52, L.logY + 46 + j * 18, 11, cols[G.log[j].c] || '#8b98a5', null, FC);
+    }
+  }
+
+  /* ===== 首屏 ===== */
+  function drawIntro() {
+    panel();
+    tx('版本可见', 60, 92, 42, '#e9eff5', '800', FC);
+    tx('一条链 · 三个边界 · 两种隔离级别', 60, 122, 13, '#35e0c8', '600', FC);
+    var lines = [
+      '同一行被改了四次，就躺着四个版本。每个写着生号与死号，上一版的死号正是下一版的生号。',
+      '快照拿自己的号码去裁：生 ≤ 快照 < 死 的那一版才看得见。左端闭、右端开，一版不剩就是空行。',
+      '两个人同时改同一行：RC 等到锁、按最新版本重写；RR / SER 直接抛 40001，整个事务重试。'
+    ];
+    for (var i = 0; i < lines.length; i++) tx(lines[i], 60, 154 + i * 24, 12.5, '#8b98a5', null, FC);
+    var chs = [
+      ['CH I', '谁可见 · VISIBLE', '58s', '竖线穿过哪一版，四卡加一个空行'],
+      ['CH II', '三个边界 · EDGE', '58s', '正好等于生、正好等于死、早于生'],
+      ['CH III', '写冲突 · CONFLICT', '58s', 'RC 等锁重写，还是 RR 报 40001']
+    ];
+    for (var j = 0; j < 3; j++) {
+      var yy0 = 238 + j * 26;
+      tx(chs[j][0], 60, yy0, 10.5, '#ffb347', '700');
+      tx(chs[j][1], 100, yy0, 12.5, '#e9eff5', '500', FC);
+      tx(chs[j][2], 300, yy0, 10.5, '#5d6a76');
+      tx(chs[j][3], 348, yy0, 11.5, '#8b98a5', null, FC);
+    }
+    var x = 600;
+    box(x - 16, 84, 356, 196, 'rgba(18,23,28,.6)', '#1b2229');
+    tx('一竖线，四条横条', x, 106, 11, '#8b98a5', '600', FC);
+    var rows = [[0, 34, 'v1'], [34, 62, 'v2'], [62, 90, 'v3'], [90, 118, 'v4']];
+    var sx2 = x + 356 * 41 / 126;
+    for (var k = 0; k < 4; k++) {
+      var yy = 122 + k * 24, bx2 = x + 356 * rows[k][0] / 126, bw2 = 356 * (rows[k][1] - rows[k][0]) / 126;
+      var hit2 = rows[k][0] <= 41 && 41 < rows[k][1];
+      box(bx2, yy, bw2, 15, hit2 ? 'rgba(53,224,200,.14)' : '#12171c', hit2 ? '#2f8e82' : '#232c35');
+      tx(rows[k][2], bx2 + 5, yy + 11, 8.5, hit2 ? '#7ff0e2' : '#5d6a76', '700');
+    }
+    CX.setLineDash([4, 4]); CX.strokeStyle = '#ffb347'; CX.lineWidth = 1.6;
+    CX.beginPath(); CX.moveTo(sx2, 114); CX.lineTo(sx2, 216); CX.stroke();
+    CX.setLineDash([]);
+    txc('S 41', sx2, 232, 10, '#ffb347', '700');
+    txc('41 落在 [34,62) → 只有 v2 看得见', x + 170, 254, 11.5, '#7ff0e2', '600', FC);
+    tx('41 落在 62 上就换成 v3（右端开）；落进 52~58 这种空洞里就是空行', x, 274, 9.5, '#5d6a76', null, FC);
+    var yy3 = 320, parts = [['谁可见 20 题', '560'], ['边界 5 题', '600'], ['写冲突 5 题', '700'], ['过三章', '1200'], ['满分', '3060']];
+    box(60, yy3, 880, 62, 'rgba(18,23,28,.45)', '#1b2229');
+    for (var m = 0; m < parts.length; m++) {
+      var px2 = 88 + m * 172;
+      txc(parts[m][0], px2 + 50, yy3 + 20, 10.5, '#5d6a76', '500', FC);
+      txc(parts[m][1], px2 + 50, yy3 + 46, 19, m === 4 ? '#ffb347' : '#e9eff5', '700');
+    }
+    var blink = (now() % 1400) < 700;
+    txc('点任意处开始', 500, 410, 15, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+    txc('键 1–5 选择 · R 重开 · 点空白处会当场提示，不让你干等', 500, 432, 10.5, '#5d6a76');
+    tx('开局就是这个：一条轴，四条版本，一条竖线', 56, 462, 10.5, '#8b98a5', '500', FC);
+    for (var q2 = 0; q2 < 4; q2++) {
+      var yy4 = 476 + q2 * 20, bx3 = 64, bw3 = 120 + q2 * 40;
+      box(bx3, yy4, bw3, 14, '#0f1418', '#1c242c');
+      tx('v' + (q2 + 1), bx3 + 6, yy4 + 10, 8.5, '#4d5a66', '700');
+      txr('死 ' + (34 + q2 * 28), bx3 + bw3 + 4, yy4 + 10, 8, '#3a4854');
+    }
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 618, 9.5, '#3a4854', '600');
+  }
+
+  function drawBrief() {
+    drawBg(); drawHud();
+    if (G.ch === 0) drawVisCase(); else if (G.ch === 1) drawEdgeCase(); else drawConflict();
+    var left = Math.max(0, (G.briefT - now()) / 1000);
+    box(0, 0, W, H, 'rgba(8,11,14,.3)', null);
+    box(276, 232, 448, 128, '#0f1418', '#232c35');
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n, 500, 268, 20, '#35e0c8', '700', FC);
+    txc(CH[G.ch].tag + '　' + CH[G.ch].sec + 's', 500, 294, 12, '#8b98a5');
+    var g = goals();
+    txc(G.ch === 0 ? '答对 18 个过章（满 ' + CH1_CAP + ' 收） · 答错 ≤ ' + g.miss
+      : '答对 ≥ ' + g.right + ' · 答错 ≤ ' + g.wrong, 500, 320, 13, '#ffb347', '500', FC);
+    txc(left > 0 ? '准备 ' + left.toFixed(1) : '开始', 500, 350, 11, '#5d6a76');
+  }
+
+  function drawCend() {
+    panel();
+    var ok = G.chPass;
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n + ' · ' + CH[G.ch].tag, 500, 108, 12, '#8b98a5', '600');
+    txc(ok ? 'CHAPTER CLEAR' : 'CHAPTER FAILED', 500, 156, 34, ok ? '#35e0c8' : '#ff5f6d', '700');
+    var g = goals(), rows = [];
+    if (G.ch === 0) rows = [['答对', G.done, g.done, '≥'], ['答错', G.miss, g.miss, '≤']];
+    else rows = [['答对', G.right, g.right, '≥'], ['答错', G.wrong, g.wrong, '≤']];
+    var y0 = 232;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], y = y0 + i * 40;
+      var pass = r[3] === '≥' ? r[1] >= r[2] : r[1] <= r[2];
+      txr(r[0], 420, y, 14, '#8b98a5', null, FC);
+      txc(String(r[1]), 500, y, 18, pass ? '#e9eff5' : '#ff5f6d', '700');
+      tx(r[3] + ' ' + r[2], 524, y, 12, '#5d6a76');
+    }
+    var yy = y0 + rows.length * 40 + 34;
+    if (!ok) txc(G.why, 500, yy, 12, '#ffb347');
+    txc(ok ? '点继续 · 下一章' : '点重试本章', 500, yy + 46, 14, ok ? '#35e0c8' : '#ffb347', '700', FC);
+    txc('SCORE ' + G.score + '   ·   R 也可', 500, yy + 80, 11, '#5d6a76');
+  }
+
+  function drawEnd() {
+    panel();
+    var r = rankOf(G.score);
+    txc('版本可见 · 三章收官', 500, 88, 11.5, '#8b98a5', '600');
+    txc(r, 500, 136, 40, r === 'GODLIKE' ? '#ffb347' : '#35e0c8', '800');
+    txc('SCORE ' + G.score, 500, 168, 15, '#e9eff5', '700');
+    var lx = 56, ly = 196;
+    tx('三章战报', lx, ly, 10.5, '#5d6a76', '600', FC);
+    for (var i = 0; i < 3; i++) {
+      var s2 = G.sum[i], ly2 = ly + 24 + i * 24;
+      tx('CH ' + ROMAN[i] + '  ' + CH[i].n, lx, ly2, 12, s2 && s2.ok ? '#7ff0e2' : '#8b98a5', '600', FC);
+      tx(s2 ? (s2.ok ? 'CLEAR' : 'FAIL') : '未战', lx + 150, ly2, 10.5, s2 ? (s2.ok ? '#35e0c8' : '#ff5f6d') : '#4d5a66', '700');
+      tx(s2 ? (i === 0 ? '答对 ' + s2.done + ' · 错 ' + s2.miss : '对 ' + s2.right + ' · 错 ' + s2.wrong) : '', lx + 216, ly2, 10, '#5d6a76');
+    }
+    tx('本机前五', lx, ly + 112, 10.5, '#5d6a76', '600', FC);
+    var runs = readRuns();
+    if (!runs.length) tx('还没有记录。', lx, ly + 136, 12, '#5d6a76');
+    for (var j = 0; j < Math.min(5, runs.length); j++) {
+      tx(runs[j].s + ' 分', lx, ly + 136 + j * 18, 11.5, j === 0 ? '#35e0c8' : '#8b98a5');
+      tx('过 ' + runs[j].ok + ' 章 · ' + rankOf(runs[j].s), lx + 70, ly + 136 + j * 18, 9.5, '#5d6a76');
+    }
+    var rx = 556;
+    box(rx - 18, 190, 412, 226, 'rgba(18,23,28,.5)', '#1b2229');
+    tx('评级阶梯 · 门槛线', rx, 212, 10.5, '#8b98a5', '600', FC);
+    for (var k = 0; k < RANKS.length; k++) {
+      var yy2 = 244 + k * 36, cur = (r === RANKS[k][1]);
+      tx(RANKS[k][1], rx, yy2, 11, cur ? '#e9eff5' : '#5d6a76', cur ? '700' : '500');
+      box(rx + 104, yy2 - 5, 210, 7, '#1a2228');
+      CX.fillStyle = cur ? '#35e0c8' : '#243039';
+      CX.fillRect(rx + 104, yy2 - 5, Math.max(4, 210 * (RANKS[k][0] / 3060)), 7);
+      txr(String(RANKS[k][0]), 934, yy2, 10, cur ? '#35e0c8' : '#4d5a66');
+    }
+    var blink = (now() % 1400) < 700;
+    txc('点再来一局 · R 也行', 500, 452, 14, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+    box(56, 484, 890, 104, 'rgba(18,23,28,.4)', '#1b2229');
+    tx('这一局记住的三条', 74, 506, 10.5, '#5d6a76', '600', FC);
+    var lessons = [
+      '① 左端闭、右端开：快照等于生号看得见，等于死号就已经看不见了。',
+      '② 同一行只可能有一版可见——链上上一版的死号就是下一版的生号，区间不重叠。',
+      '③ RC 撞锁会等、会按最新版本重写；RR / SER 撞上已提交的新版本直接 40001，整个事务重试。'
+    ];
+    for (var m = 0; m < 3; m++) tx(lessons[m], 74, 534 + m * 20, 11, '#8b98a5', null, FC);
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 614, 9.5, '#3a4854', '600');
+  }
+
+  function draw() {
+    if (G.mode === 'intro') { drawIntro(); return; }
+    if (G.mode === 'cend' || G.mode === 'cendWait') { drawCend(); return; }
+    if (G.mode === 'end') { drawEnd(); return; }
+    drawBg();
+    drawHud();
+    if (G.mode === 'brief') { drawBrief(); return; }
+    if (G.ch === 0) drawVisCase();
+    else if (G.ch === 1) drawEdgeCase();
+    else drawConflict();
+    drawPool();
+    drawStat();
+    drawLog();
+  }
+
+  /* ===== 主循环 ===== */
+  function loop() {
+    requestAnimationFrame(loop);
+    var n = now();
+
+    if (G.mode === 'brief' && n >= G.briefT) { G.mode = 'play'; }
+
+    if (G.mode === 'play') {
+      idleTick();
+      if (G.mode === 'play' && n >= G.tEnd) settle();
+      else if (G.mode === 'play' && G.bot) bot();
+    }
+
+    if (G.mode === 'resolve' && n >= G.holdEnd) {
+      if (G.ch === 0) {
+        if (G.miss >= 5 || G.done >= CH1_CAP) settle();
+        else { G.count++; nextItem(); }
+      } else {
+        if (G.wrong >= 2 || G.qIdx >= Q_PER_CH) settle();
+        else { nextItem(); }
+      }
+    }
+
+    if (G.mode === 'cend' && n >= G.holdEnd) G.mode = 'cendWait';
+
+    if (G.bot && G.mode === 'cendWait') {
+      if (!G.botNext) G.botNext = n + 600;
+      else if (n >= G.botNext) { G.botNext = 0; nextCh(); }
+    }
+
+    draw();
+  }
+
+  /* ===== 输入 ===== */
+  function toCanvas(e) {
+    var r = CV.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  function hitCard(p) {
+    var n = G.pool.length;
+    if (!n) return -1;
+    var pw = pwOf(), total = n * pw + (n - 1) * L.pg, x0 = 500 - total / 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * (pw + L.pg);
+      if (p.x >= x && p.x <= x + pw && p.y >= L.poolY && p.y <= L.poolY + L.poolH) return i;
+    }
+    return -1;
+  }
+
+  CV.addEventListener('mousemove', function (e) {
+    var p = toCanvas(e);
+    G.hover = hitCard(p);
+    CV.style.cursor = G.hover >= 0 && G.mode === 'play' ? 'pointer' : 'default';
+  });
+  CV.addEventListener('click', function (e) {
+    if (!unlock) { unlock = true; ac(); }
+    if (G.mode === 'intro') { startAll(); return; }
+    if (G.mode === 'cendWait') { nextCh(); return; }
+    if (G.mode === 'end') { startAll(); return; }
+    if (G.mode !== 'play') return;
+    var p = toCanvas(e), ki = hitCard(p);
+    if (ki >= 0) { pickOption(ki); return; }
+    sfxSkip();
+    log('这一下没点在卡上（' + Math.round(p.x) + ',' + Math.round(p.y) + '）· 卡片在下方一排', 'dim');
+  });
   document.addEventListener('keydown', function (e) {
-    if (state !== 'running') { if (e.key === 'r' || e.key === 'R') startGame(); return; }
-    if (e.key === '1' || e.key === '2' || e.key === '3') { e.preventDefault(); answer(parseInt(e.key, 10) - 1); }
-    if (e.key === '0' || e.key === 'n') { e.preventDefault(); answer(-1); }
+    if (!unlock) { unlock = true; ac(); }
+    var k = e.key;
+    if (k === 'r' || k === 'R') { startAll(); return; }
+    if (k === 'Enter' || k === ' ') {
+      if (G.mode === 'intro' || G.mode === 'end') { startAll(); return; }
+      if (G.mode === 'cendWait') { nextCh(); return; }
+    }
+    var d = parseInt(k, 10);
+    if (d >= 1 && d <= 5 && G.mode === 'play') pickOption(d - 1);
   });
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn; renderSound();
     try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
-    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+    if (soundOn) tone(700, .1, 'triangle', .06);
   });
 
-  loadBest(); renderSound(); renderRuns(readRuns());
-  versions = makeVersions(); snap = 2; snapV.textContent = '2'; renderCards(-9, '');
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  renderSound();
 
-  if (/[?&]dbg=1/.test(location.search)) {
-    window.__probe = function () {
-      return {
-        state: state, snap: snap, q: q, score: score, miss: miss, answered: answered,
-        right: answerIndex(),
-        versions: versions.map(function (v) { return v.id + '|' + v.val + '|' + v.born + '|' + v.died; }),
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
-      };
+  /* ===== 探针 ===== */
+  window.__probe = function () {
+    return {
+      mode: G.mode, ch: G.ch, score: G.score,
+      done: G.done, miss: G.miss, right: G.right, wrong: G.wrong,
+      snap: G.ch === 0 && G.q ? G.q.s : null,
+      visIdx: G.ch === 0 && G.q ? G.q.k : null,
+      edgeKind: G.ch === 1 && G.q ? edgeTruth(G.q) : null,
+      conflictKind: G.ch === 2 && G.q ? conflictTruth(G.q) : null,
+      iso: G.ch === 2 && G.q ? G.q.iso : null,
+      pool: G.pool.map(function (c) { return c.good ? 'G' : '-'; }).join(''),
+      qIdx: G.qIdx, qLeft: Math.max(0, ((G.ch === 0 ? G.t1End : G.qEnd) - now()) / 1000).toFixed(1),
+      pick: G.pick, ans: G.ansKey ? [G.ansKey] : [],
+      pass: G.chPass, why: G.why, bot: G.bot, count: G.count,
+      logHead: G.log.length ? G.log[0].s : ''
     };
-  }
+  };
+  window.__audit = function () {
+    var bad = [], tplBad = [], i, j;
+    /* CH I：九条链 */
+    for (i = 0; i < T1.length; i++) {
+      var t = T1[i], vs = [], seen = {}, okv = true, prevD = -1;
+      for (j = 0; j < 4; j++) {
+        var b = t.vs[j][0], d = t.vs[j][1];
+        if (!(b < d)) { okv = false; tplBad.push('t1:' + i + ':' + j + ':b>=d'); }
+        if (b < prevD) { okv = false; tplBad.push('t1:' + i + ':' + j + ':overlap'); }
+        prevD = d;
+        var val = 100 + ((j * 37 + i * 13) % 250);
+        if (seen[val]) { okv = false; tplBad.push('t1:' + i + ':dupval' + val); }
+        seen[val] = 1;
+        vs.push({ b: b, d: d, val: val });
+      }
+      var hit = visibleOf(vs, t.s), vcount = 0;
+      for (j = 0; j < 4; j++) if (vs[j].b <= t.s && t.s < vs[j].d) vcount++;
+      if (vcount > 1) { okv = false; tplBad.push('t1:' + i + ':multi' + vcount); }
+      if (hit !== t.k) { okv = false; tplBad.push('t1:' + i + ':k' + hit + '/' + t.k); }
+      if (!t.note || t.note.length < 6) { okv = false; tplBad.push('t1:' + i + ':note'); }
+      if (typeof t.s !== 'number') { okv = false; tplBad.push('t1:' + i + ':s'); }
+      var cards = visCards({ vs: vs, k: hit }), g = 0;
+      for (j = 0; j < cards.length; j++) if (cards[j].good) g++;
+      if (cards.length !== 5 || g !== 1) { okv = false; tplBad.push('t1:' + i + ':cards' + cards.length + '/' + g); }
+      bad.push({ c: 1, i: i, ok: okv });
+    }
+    var cov = { empty: 0, atBorn: 0, atDied: 0, inside: 0 };
+    for (i = 0; i < T1.length; i++) {
+      var vs2 = [], t2 = T1[i], j2;
+      for (j2 = 0; j2 < 4; j2++) vs2.push({ b: t2.vs[j2][0], d: t2.vs[j2][1] });
+      var k2 = visibleOf(vs2, t2.s);
+      if (k2 < 0) cov.empty++;
+      else if (t2.s === vs2[k2].b) cov.atBorn++;
+      else cov.inside++;
+      for (j2 = 0; j2 < 4; j2++) if (t2.s === vs2[j2].d) cov.atDied++;
+    }
+    if (cov.empty < 2) tplBad.push('cov:empty' + cov.empty);
+    if (cov.atBorn < 1) tplBad.push('cov:atBorn');
+    if (cov.inside < 3) tplBad.push('cov:inside');
+    if (cov.atDied < 2) tplBad.push('cov:atDied' + cov.atDied);
+
+    /* CH II：九种边界 */
+    var ek = { yes: 0, dead: 0, pre: 0, err: 0 };
+    for (i = 0; i < T2.length; i++) {
+      var e = T2[i], truth = edgeTruth(e), okE = true;
+      if (truth !== e.kind) { okE = false; tplBad.push('t2:' + i + ':kind' + truth + '/' + e.kind); }
+      if (!(e.b < e.d)) { okE = false; tplBad.push('t2:' + i + ':b>=d'); }
+      if (!e.note || e.note.length < 6) { okE = false; tplBad.push('t2:' + i + ':note'); }
+      var ec = edgeCards(e), g2 = 0, names = [];
+      for (j = 0; j < ec.length; j++) { if (ec[j].good) g2++; names.push(ec[j].label); }
+      if (ec.length !== 4 || g2 !== 1) { okE = false; tplBad.push('t2:' + i + ':cards' + ec.length + '/' + g2); }
+      var uniq = {};
+      for (j = 0; j < names.length; j++) { if (uniq[names[j]]) { okE = false; tplBad.push('t2:' + i + ':dupname'); } uniq[names[j]] = 1; }
+      if (ec[ec.length - 1].good) { okE = false; tplBad.push('t2:' + i + ':trapgood'); }
+      ek[e.kind]++;
+      bad.push({ c: 2, i: i, ok: okE });
+    }
+    if (!(ek.pre >= 2 && ek.dead >= 2 && ek.yes >= 2)) tplBad.push('t2:ek' + JSON.stringify(ek));
+
+    /* CH III：九组写冲突 */
+    var ck = { both: 0, rcwait: 0, e40001: 0, lost: 0 };
+    for (i = 0; i < T3.length; i++) {
+      var c3 = T3[i], truth3 = conflictTruth(c3), okC = true;
+      if (truth3 !== c3.kind) { okC = false; tplBad.push('t3:' + i + ':kind' + truth3 + '/' + c3.kind); }
+      if (['RC', 'RR', 'SER'].indexOf(c3.iso) < 0) { okC = false; tplBad.push('t3:' + i + ':iso'); }
+      if (!(c3.u1 < c3.c1)) { okC = false; tplBad.push('t3:' + i + ':u1'); }
+      if (!(c3.u2 > 0)) { okC = false; tplBad.push('t3:' + i + ':u2'); }
+      if (!c3.note || c3.note.length < 6) { okC = false; tplBad.push('t3:' + i + ':note'); }
+      var cc = conflictCards(c3), g3 = 0;
+      for (j = 0; j < cc.length; j++) if (cc[j].good) g3++;
+      if (cc.length !== 4 || g3 !== 1) { okC = false; tplBad.push('t3:' + i + ':cards' + cc.length + '/' + g3); }
+      if (cc[cc.length - 1].good) { okC = false; tplBad.push('t3:' + i + ':trapgood'); }
+      ck[c3.kind]++;
+      bad.push({ c: 3, i: i, ok: okC });
+    }
+    if (!(ck.both >= 3 && ck.rcwait >= 2 && ck.e40001 >= 3)) tplBad.push('t3:ck' + JSON.stringify(ck));
+
+    return {
+      total: T1.length + T2.length + T3.length,
+      bad: bad.filter(function (x) { return !x.ok; }),
+      perCh: [T1.length, T2.length, T3.length],
+      kinds: { edge: ek, conflict: ck, cov: cov },
+      tpl: T1.length + T2.length + T3.length,
+      tplBad: tplBad
+    };
+  };
+  window.__refs = function () {
+    return { SAVE_KEY: SAVE_KEY, CH1_CAP: CH1_CAP, T1: T1.length, T2: T2.length, T3: T3.length, ranks: RANKS };
+  };
+  window.__pick = function (i) { pickOption(i); return true; };
+  window.__good = function () {
+    for (var i = 0; i < G.pool.length; i++) if (G.pool[i].good) return i;
+    return -1;
+  };
+  window.__solve = function () { if (G.mode === 'intro') startAll(); G.bot = true; return true; };
+  window.__bot = function (on) { G.bot = !!on; G.botNext = 0; return G.bot; };
+  window.__jump = function (i) { beginCh(Math.max(0, Math.min(2, i | 0))); return true; };
+  window.__settle = function () { settle(); return true; };
+  window.__forceEnd = function () { endGame(); return true; };
+  window.__click = function (x, y) {
+    var r = CV.getBoundingClientRect();
+    CV.dispatchEvent(new MouseEvent('click', {
+      clientX: r.left + x * r.width / W, clientY: r.top + y * r.height / H, bubbles: true
+    }));
+    return true;
+  };
+  window.__chapterEnd = function () { return G.sum[G.ch] || { ok: false }; };
+
+  requestAnimationFrame(loop);
 })();
 </script>
-<div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 </body>
 </html>
