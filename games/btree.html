@@ -4,113 +4,50 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>B 树插位 · Pro Max</title>
-<meta name="description" content="一个页只装五个键，还得是有序的。新键从上面掉下来，你把它放到正确的缝里；页满了就得先分裂，把中间那个键提上去。">
+<meta name="description" content="三章战役：一个键该落到哪一页、页满了提谁上去、父页也满时裂几层。键有序，容量死，树高是裂出来的。">
 <meta name="theme-color" content="#0b0e11">
 <link rel="icon" href="../favicon.ico">
 <style>
   :root{
-    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --bg:#0b0e11; --panel:#12171c; --line:#232c35;
     --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
-    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    --mono:ui-monospace,"DejaVu Sans Mono","Cascadia Code",Consolas,monospace;
   }
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    background:radial-gradient(900px 520px at 80% -10%,rgba(53,224,200,.07),transparent 62%),var(--bg);
     -webkit-font-smoothing:antialiased}
-  .wrap{max-width:720px;margin:0 auto;padding:18px 18px 48px}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .wrap{max-width:1030px;margin:0 auto;padding:16px 16px 40px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 12px;flex-wrap:wrap}
   .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
   .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
-    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+    background:#161c22;border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
   .brand-name{font-weight:600;letter-spacing:.4px}
   .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
     border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
   .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
   .nav a{color:var(--dim);text-decoration:none}
   .nav a:hover{color:var(--ink)}
-
-  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
-  h1 em{font-style:normal;color:var(--accent)}
-  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
-  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
-
-  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
-  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
-  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
-  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
-  .chip.warn b{color:var(--accent-2)}
-  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
-  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
-
-  .stage{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 14px 18px}
-  .incoming{text-align:center;margin-bottom:12px}
-  .incoming .k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim)}
-  .incoming .v{font-family:var(--mono);font-size:40px;line-height:1.1;color:var(--accent);letter-spacing:.04em}
-  .incoming .v.wait{color:var(--accent-2);font-size:15px;letter-spacing:.1em}
-
-  .parentbar{font-family:var(--mono);font-size:11px;color:var(--dim);margin:0 0 12px;text-align:center;min-height:16px}
-  .parentbar b{color:var(--accent-2)}
-
-  .page{display:flex;align-items:stretch;justify-content:center;gap:0;margin:0 auto}
-  .gap{width:34px;cursor:pointer;border-radius:6px;position:relative;flex:0 0 auto;
-    background:transparent;transition:background .1s}
-  .gap:hover{background:rgba(53,224,200,.14)}
-  .gap::after{content:"";position:absolute;inset:12px 50% 12px 50%;width:2px;background:#33414c;border-radius:2px;transition:background .1s}
-  .gap:hover::after{background:var(--accent)}
-  .gap::before{content:"+";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--mono);font-size:14px;color:#3a4854;line-height:1;transition:color .1s}
-  .gap:hover::before{color:var(--accent)}
-  .gap.bad{background:rgba(255,95,109,.18);animation:shk .22s}
-  .gap.ok{background:rgba(53,224,200,.2)}
-  .slot{flex:1 1 0;min-width:44px;height:74px;border:1px solid var(--line);border-radius:10px;
-    background:var(--panel-2);display:grid;place-items:center;margin:0 0;position:relative}
-  .slot .num{font-family:var(--mono);font-size:22px;color:var(--ink)}
-  .slot.filled{border-color:#24524c;background:#10211f}
-  .slot.filled .num{color:var(--accent)}
-  .slot.empty{border-style:dashed;opacity:.5}
-  .slot.hot{border-color:var(--accent)}
-  @keyframes shk{0%{transform:translateX(-4px)}50%{transform:translateX(4px)}100%{transform:none}}
-
-  .splitbar{margin-top:16px;text-align:center}
-  .btn{appearance:none;border:1px solid #4a3a1d;background:#1c1710;color:var(--accent-2);
-    border-radius:10px;padding:9px 18px;font-size:13.5px;cursor:pointer;font-family:inherit;letter-spacing:.06em}
-  .btn:disabled{opacity:.3;cursor:default}
-  .btn.ready{border-color:var(--accent-2);box-shadow:0 0 0 1px rgba(255,179,71,.3) inset}
-  .btn.go{border-color:#2e3b46;background:var(--panel-2);color:var(--ink)}
-
-  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.9);
-    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
-  .overlay.hide{display:none}
-  .ov-in{max-width:430px}
-  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
-  .ov-h{font-size:19px;margin:0 0 6px}
-  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.6}
-  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
-  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
-  .btn2{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
-    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
-  .btn2:hover{border-color:var(--accent);color:var(--accent)}
-
-  .runs{margin-top:22px}
-  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
-  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
-    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
-  .run b{color:var(--ink)}
-  .run.hi b{color:var(--accent)}
-
-  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  canvas{display:block;width:min(1000px,100vw,calc((100vh - 30px) * 1.5625));height:auto;
+    aspect-ratio:1000/640;max-width:100%;margin:0 auto;border-radius:14px;
+    border:1px solid var(--line);background:#0a0d10;touch-action:manipulation}
+  .tip{max-width:1000px;margin:10px auto 0;font-family:var(--mono);font-size:12px;color:var(--dim);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .tip .m{color:#6b7884}
+  @media (min-width:900px){ .tip .m{display:none} }
+  .craft{max-width:1000px;margin:26px auto 0;border-top:1px solid var(--line);padding-top:18px}
   .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
   .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
   .craft p b{color:var(--ink);font-weight:500}
   .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
-  @media (max-width:520px){.gap{width:22px} .slot{height:60px} .slot .num{font-size:18px}}
+  .foot{max-width:1000px;margin:22px auto 0;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#3a4854}
 </style>
 
 <link rel="canonical" href="https://medianigray.github.io/paly/games/btree.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
 <meta property="og:title" content="B 树插位 · Pro Max">
-<meta property="og:description" content="一个页只装五个键，还得是有序的。新键从上面掉下来，你把它放到正确的缝里；页满了就得先分裂，把中间那个键提上去。">
+<meta property="og:description" content="三章战役：落位、提谁上去、裂几层。键有序，容量死，树高是裂出来的。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/btree.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
@@ -118,7 +55,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="B 树插位 · Pro Max">
-<meta name="twitter:description" content="一个页只装五个键，还得是有序的。新键从上面掉下来，你把它放到正确的缝里；页满了就得先分裂，把中间那个键提上去。">
+<meta name="twitter:description" content="三章战役：落位、提谁上去、裂几层。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
 </head>
@@ -139,96 +76,93 @@
     </nav>
   </header>
 
-  <h1>B 树插位 <em>· split</em></h1>
-  <p class="goal"><b>目标</b>一个页只装五个键，而且必须一直有序。新键从上面掉下来，你把它放进正确的缝里（缝在格子和格子之间）。五个格子满了就不能再插，得先分裂：把中间那个键提到上层，页让出左半，再接着插。六十秒里插对和分裂赚到的分就是成绩，错满六次结束。</p>
+  <canvas id="cv" width="1000" height="640" aria-label="B 树插位：落位、提谁上去、裂几层"></canvas>
 
-  <div class="bar">
-    <span class="chip">得分<b id="hScore">0</b></span>
-    <span class="chip">插入<b id="hIns">0</b></span>
-    <span class="chip warn">分裂<b id="hSplit">0</b></span>
-    <span class="chip warn">错<b id="hMiss">0</b></span>
-  </div>
-  <div class="timebar"><i id="timeFill"></i></div>
-
-  <div class="stage">
-    <div class="incoming">
-      <div class="k">待插入 · KEY</div>
-      <div class="v" id="keyV">—</div>
-    </div>
-    <div class="parentbar" id="parentBar"></div>
-    <div class="page" id="page"></div>
-    <div class="splitbar">
-      <button class="btn" id="splitBtn" type="button" disabled>分裂 · 把中间的提上去</button>
-    </div>
-
-    <div class="overlay" id="overlay">
-      <div class="ov-in">
-        <p class="ov-k" id="ovK">SQLITE · IDLE</p>
-        <h2 class="ov-h" id="ovH">一个页，五个键</h2>
-        <p class="ov-p" id="ovP">缝在格子之间。放错就会破坏顺序，页就废了。</p>
-        <div class="ov-rank" id="ovRank"></div>
-        <div class="ov-nums" id="ovNums"></div>
-        <button class="btn2" id="startBtn" type="button">开始</button>
-      </div>
-    </div>
-  </div>
-
-  <section class="runs" aria-label="本机前五">
-    <h3>本机前五 · 得分</h3>
-    <div id="runs"></div>
-  </section>
+  <p class="tip">
+    <span>点页或点卡片 · 键 1–4 选择 · R 重开</span>
+    <span class="m">手机上是缩小版：要看清请横屏，或换电脑</span>
+  </p>
 
   <section class="craft">
     <h3>这一关怎么来的 · 可照搬</h3>
-    <p><b>机制</b>：SQLite 的索引是 B 树，每个页只装固定个数的键，页里的键必须有序；页满了就把中间键提到父页、页一分为二。这是它唯一不能省的因果——数据量一大，不分裂就没有查询。</p>
-    <p><b>为什么这么玩</b>：只留两个动作：把键放进对的缝、页满了点分裂。前一个动作考你有没有看懂顺序，后一个动作考你有没有注意到“已经塞不下了”。第一版我让放错也能塞进去，只是扣分，结果玩家根本不知道错在哪；改成放错就丢掉这个键，页立刻看得出被谁弄坏了。</p>
-    <p><b>搬到别的题目</b>：凡是“有序 + 有容量上限 + 满了要分级”的东西都能照抄：书架排书、货架补货、值班表排班、索引目录、成绩排名表、代码里的有序数组扩容。骨架都是“找一个缝 + 到顶就分层”。</p>
+    <p><b>机制</b>：一个页只装五个键，页里的键必须一直有序。新键进来先按根页里的键分流，落到唯一该落的那一页；那一页满了就装不下第六个，只能裂：六个键排好，第三个提上去，左边留两个、右边留三个。提上去的键又占父页一格——父页也满了，就往上传，传穿根页，树高才长一层。</p>
+    <p><b>为什么分三章</b>：落位章只问一件事——这个键归哪一页。根页的三个键把键值空间切成四段，段边界就画在连线上；页里到底有没有它，程序自己告诉你（命中或未命中），你只负责选对页。提升章把「满没满」当成判断题：只有装满五格才裂，四个键进来一个变五个，还是不许裂——这是新手最容易抢答错的地方。裂层章一次给父亲和儿子两级，问这一次插入会裂几层：子页裂、父页还装得下就是一层；父页本来也满，提上来那一格把父页顶破，才是两层、树高才加一。</p>
+    <p><b>搬到别的题目</b>：凡是「有序 + 容量上限 + 满了要分层」的东西都能照抄：索引页、书架分层、货架补货、目录分卷、成绩分段表、日志分段归档。骨架都是「按边界找一个落点 + 到顶就分层」。</p>
+    <p>招牌四词里的 <b>PRO MAX</b> 在这一页的兑现方式：三章各带独立目标与失败态，二十七套局面（九棵树的分流、九种页状态、九种两级局面），逐章达标才进下一章。</p>
     <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
   </section>
 
+  <div class="foot">© 2026 MedianiGray · paly</div>
 </div>
 
 <script>
 (function () {
   'use strict';
 
-  var DURATION = 60000;
-  var MAX_MISS = 6;
-  var CAP = 5;         // 一个页最多五个键
-  var KEEP = 2;        // 分裂后页留下左半几个
+  var CV = document.getElementById('cv'), CX = CV.getContext('2d');
+  var W = 1000, H = 640;
+  var F = 'ui-monospace,"DejaVu Sans Mono",Consolas,monospace';
+  var FC = '"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif';
 
+  var CAP = 5;
+  var CH1_CAP = 20;
+  var Q_PER_CH = 5;
+  var Q_SEC = 9;
+  var T1_SEC = 3.2;
+
+  var CH = [
+    { n: '落位', tag: 'ROUTE', sec: 58, goal: { done: 18, miss: 2 }, hint: '根页三个键把空间切成四段：比它们小、夹在中间、比它们大。段边界就写在连线上。' },
+    { n: '提升', tag: 'PROMOTE', sec: 58, goal: { right: 4, wrong: 1 }, hint: '装满五格才裂。六个键排序后提第三个：左边留两个，右边留三个。' },
+    { n: '裂层', tag: 'CASCADE', sec: 58, goal: { right: 4, wrong: 1 }, hint: '子页裂一层；提上去那键把父页顶破，才是第二层，树高加一。' }
+  ];
+  var ROMAN = ['I', 'II', 'III'];
+
+  /* ===== 九棵树的分流参数 ===== */
+  var T1 = [];
+  (function () {
+    for (var i = 0; i < 9; i++) T1.push({ seed: 1200 + i * 211, hit: (i % 2 === 0) });
+  })();
+
+  /* ===== 九种页状态：装着的键 + 要插的键 ===== */
+  var T2 = [
+    { keys: [12, 27, 41, 55, 68], ins: 33, note: '五格已满，插 33：六键排成 12,27,33,41,55,68，提第三个 33 上去，左留 12,27，右留 41,55,68。' },
+    { keys: [12, 27, 41, 55, 68], ins: 80, note: '五格已满，插最大 80：六键是 12,27,41,55,68,80，第三个 41 上提，左留 12,27，右留 55,68,80。' },
+    { keys: [12, 27, 41, 55], ins: 33, note: '只装了四格，还没满：插 33 直接落到第 3 格，一个键都不提，页变五格。' },
+    { keys: [12, 27, 41, 55, 68], ins: 27, note: '27 已经在页里，唯一索引不收重复键：报错，页一个键不动，也不裂。' },
+    { keys: [8, 19, 30, 47, 60], ins: 5, note: '五格满，插最小的 5：六键 5,8,19,30,47,60，第三个 19 上提，左留 5,8，右留 30,47,60。' },
+    { keys: [8, 19, 30, 47], ins: 52, note: '四格未满，插最大的 52：落到第五格，页变五格，树高不变。' },
+    { keys: [15, 24, 38, 49, 66], ins: 24, note: '24 已在页里：唯一索引报错，不裂、不插，页保持五格。' },
+    { keys: [15, 24, 38, 49, 66], ins: 58, note: '五格满，插 58：六键 15,24,38,49,58,66，第三个 38 上提，左留 15,24，右留 49,58,66。' },
+    { keys: [9, 22, 35, 51], ins: 18, note: '四格未满，插 18：落在 9 和 22 之间，变五格 9,18,22,35,51，不裂。' }
+  ];
+
+  /* ===== 九种两级局面：父页 + 一个子页 ===== */
+  var T3 = [
+    { root: [41], keys: [12, 27, 41, 55, 68], ins: 33, note: '父页只有一格，子页满：子裂提 33，父页变两格，还装得下——只裂一层。' },
+    { root: [20, 41, 63, 79], keys: [12, 27, 41, 55, 68], ins: 33, note: '父页四格，子页满：提 33 上去变五格，正好装满，仍是一层。' },
+    { root: [20, 41, 63, 79, 90], keys: [12, 27, 41, 55, 68], ins: 33, note: '父页已满五格，子页也满：提 33 进来要挤成六格，父页自己再裂——两层，树高加一。' },
+    { root: [20, 41, 63, 79], keys: [12, 27, 55], ins: 33, note: '子页只有三格，插 33 就落进去，一层都不裂。' },
+    { root: [20, 41, 63, 79], keys: [12, 27, 41, 55], ins: 33, note: '子页四格，插 33 变五格，装得下，不裂。' },
+    { root: [20, 41, 63, 79, 90], keys: [12, 27, 41, 55], ins: 33, note: '父页虽然满，但子页没满：这次插入不产生上提，父页一动没动——不裂。' },
+    { root: [20, 41, 63], keys: [12, 27, 41, 55, 68], ins: 33, note: '父页三格，提上 33 变四格，装得下——一层。' },
+    { root: [20, 41, 63, 79], keys: [12, 27, 41, 55, 68], ins: 27, note: '27 已在子页里：唯一索引报错，子页不裂，父页也不动。' },
+    { root: [20, 41, 63, 79, 90], keys: [12, 27, 41, 55], ins: 27, note: '重复键 27 已在子页：报错。父页满不等于这次要裂——没有上提就没有裂。' }
+  ];
+
+  var SAVE_KEY = 'paly.btree.runs';
   var BEST_KEY = 'paly.btree.best';
-  var RUNS_KEY = 'paly.btree.runs';
   var SOUND_KEY = 'paly.btree.sound';
 
-  var pageEl = document.getElementById('page');
-  var parentBar = document.getElementById('parentBar');
-  var keyV = document.getElementById('keyV');
-  var splitBtn = document.getElementById('splitBtn');
-  var overlay = document.getElementById('overlay');
-  var startBtn = document.getElementById('startBtn');
-  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'),
-      ovP = document.getElementById('ovP'), ovRank = document.getElementById('ovRank'),
-      ovNums = document.getElementById('ovNums');
-  var hScore = document.getElementById('hScore'), hIns = document.getElementById('hIns'),
-      hSplit = document.getElementById('hSplit'), hMiss = document.getElementById('hMiss');
-  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
   var soundBtn = document.getElementById('soundBtn');
-
-  var state = 'idle';
-  var keys = [];           // 当前页里的键，始终有序
-  var parents = [];        // 上提的键
-  var curKey = null;       // 待插入的键
-  var score = 0, ins = 0, splits = 0, miss = 0;
-  var t0 = 0, raf = 0;
-  var best = 0;
-
-  /* ---------- 音效 ---------- */
-  var AC = null, soundOn = true;
+  var AC = null, soundOn = true, unlock = false;
   try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
   function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
   function ac() {
-    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (!AC) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      AC = new C(); unlock = true;
+    }
     if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
     return AC;
   }
@@ -241,204 +175,19 @@
     o.frequency.setValueAtTime(freq, t);
     if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(a.destination);
     o.start(t); o.stop(t + dur + 0.02);
   }
-  function sfxIns() { tone(640, 0.06, 'triangle', 0.055, 0, 760); }
-  function sfxBad() { tone(210, 0.17, 'sawtooth', 0.08, 0, 120); 
-    spawnparts(fxX(), fxY(), '#ff5f6d', 10);
-    shakeScreen();
-  }
-  function sfxSplit() { tone(420, 0.1, 'triangle', 0.055); tone(640, 0.12, 'triangle', 0.05, 0.1); 
-    spawnparts(fxX(), fxY(), '#35e0c8', 12);
-  }
-  function sfxStart() { tone(500, 0.09, 'triangle', 0.05); tone(760, 0.1, 'triangle', 0.05, 0.09); }
-  function sfxOver2(good) {
-    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
-    else { tone(280, 0.3, 'sawtooth', 0.08); tone(170, 0.34, 'square', 0.05, 0.1); }
+  function sfxGood() { tone(700, .09, 'triangle', .05, 0, 900); }
+  function sfxBad() { tone(200, .18, 'sawtooth', .07, 0, 120); }
+  function sfxStart() { tone(420, .09, 'triangle', .05); tone(660, .1, 'triangle', .05, .09); }
+  function sfxChapter(ok) {
+    if (ok) { tone(700, .12, 'sine', .07); tone(980, .14, 'sine', .06, .1); }
+    else { tone(300, .24, 'sawtooth', .07); tone(190, .28, 'square', .05, .09); }
   }
 
-  /* ---------- 存档 ---------- */
-  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
-  function saveBest() {
-    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
-    return false;
-  }
-  function readRuns() {
-    var arr;
-    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
-    if (!Array.isArray(arr)) return [];
-    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
-      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
-  }
-  function pushRun(run) {
-    var list = readRuns(); list.push(run);
-    list.sort(function (a, b) { return b.d - a.d; });
-    list = list.slice(0, 5);
-    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
-    return list;
-  }
-  function renderRuns(list, hiId) {
-    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
-    var h = '';
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 分</span>' +
-        '<span>插入 ' + r.i + ' · 分裂 ' + r.s + ' · 错 ' + r.m + '</span></p>';
-    }
-    runsEl.innerHTML = h;
-  }
-  function rankOf(n) {
-    if (n >= 130) return 'GODLIKE';
-    if (n >= 110) return 'INVINCIBLE';
-    if (n >= 85) return 'STRONG';
-    if (n >= 60) return 'SOLID';
-    return 'WARMUP';
-  }
-
-  /* ---------- 键生成 ---------- */
-  function nextKey() {
-    var k, tries = 0;
-    do {
-      k = 1 + Math.floor(Math.random() * 98);
-      tries++;
-    } while (keys.indexOf(k) >= 0 && tries < 200);
-    return k;
-  }
-
-  function render() {
-    keyV.textContent = curKey === null ? '—' : String(curKey);
-    keyV.className = 'v' + (keys.length >= CAP ? ' wait' : '');
-    parentBar.innerHTML = parents.length
-      ? '父层 · 上提 ' + parents.length + ' 个 · 最近 <b>' + parents.slice(-5).join(' · ') + '</b>'
-      : '父层 · 还是空的';
-
-    var full = keys.length >= CAP;
-    splitBtn.disabled = !(full && curKey !== null);
-    splitBtn.className = 'btn' + (full && curKey !== null ? ' ready' : '');
-
-    pageEl.innerHTML = '';
-    for (var g = 0; g <= CAP; g++) {
-      var gap = document.createElement('div');
-      gap.className = 'gap';
-      if (g <= keys.length) {
-        (function (idx) { gap.addEventListener('click', function () { place(idx); }); })(g);
-      } else {
-        gap.style.pointerEvents = 'none';
-        gap.style.opacity = '.2';
-      }
-      pageEl.appendChild(gap);
-      if (g < CAP) {
-        var slot = document.createElement('div');
-        if (g < keys.length) {
-          slot.className = 'slot filled';
-          slot.innerHTML = '<div class="num">' + keys[g] + '</div>';
-        } else {
-          slot.className = 'slot empty';
-          slot.innerHTML = '<div class="num">·</div>';
-        }
-        pageEl.appendChild(slot);
-      }
-    }
-  }
-
-  function flashGap(idx, cls) {
-    var gaps = pageEl.querySelectorAll('.gap');
-    if (!gaps[idx]) return;
-    gaps[idx].classList.add(cls);
-    setTimeout(function () { if (gaps[idx]) gaps[idx].classList.remove(cls); }, 260);
-  }
-
-  function place(idx) {
-    if (state !== 'running' || curKey === null) return;
-    if (keys.length >= CAP) { // 满了必须分裂，插不进去
-      flashGap(idx, 'bad');
-      sfxBad();
-      miss += 1; hMiss.textContent = String(miss);
-      if (miss >= MAX_MISS) endGame(false);
-      return;
-    }
-    var ok = (idx === 0 || keys[idx - 1] < curKey) && (idx === keys.length || curKey < keys[idx]);
-    if (!ok) {
-      miss += 1; hMiss.textContent = String(miss);
-      sfxBad();
-      curKey = nextKey();          // 这个键放坏了，换一个
-      render();
-      flashGap(idx, 'bad');
-      if (miss >= MAX_MISS) { setTimeout(function(){ endGame(false); }, 260); return; }
-      return;
-    }
-    keys.splice(idx, 0, curKey);
-    ins += 1; score += 1;
-    hIns.textContent = String(ins); hScore.textContent = String(score);
-    sfxIns();
-    curKey = nextKey();
-    render();
-    flashGap(idx, 'ok');
-  }
-
-  function doSplit() {
-    if (state !== 'running') return;
-    if (keys.length < CAP || curKey === null) return;
-    var mid = Math.floor(keys.length / 2);        // 第 3 个（索引 2）上提
-    parents.push(keys[mid]);
-    keys = keys.slice(0, KEEP);                    // 页只留左半
-    splits += 1; score += 2;
-    hSplit.textContent = String(splits); hScore.textContent = String(score);
-    sfxSplit();
-    render();
-  }
-
-  function loop() {
-    if (state !== 'running') return;
-    var el = performance.now() - t0;
-    var p = Math.min(1, el / DURATION);
-    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
-    if (el >= DURATION) { endGame(true); return; }
-    raf = requestAnimationFrame(loop);
-  }
-
-  function startGame() {
-    state = 'running';
-    keys = []; parents = [];
-    score = 0; ins = 0; splits = 0; miss = 0;
-    hScore.textContent = '0'; hIns.textContent = '0'; hSplit.textContent = '0'; hMiss.textContent = '0';
-    curKey = nextKey();
-    // 开局先给两个键，让玩家有事可做
-    keys.push(nextKey()); keys.sort(function (a, b) { return a - b; });
-    keys.push(nextKey()); keys.sort(function (a, b) { return a - b; });
-    render();
-    overlay.classList.add('hide');
-    ovRank.textContent = ''; ovNums.textContent = '';
-    t0 = performance.now();
-    sfxStart();
-    if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(loop);
-  }
-
-  function endGame(timeUp) {
-    if (state !== 'running') return;
-    state = 'over';
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    var rank = rankOf(score);
-    var isBest = saveBest();
-    var run = { d: score, i: ins, s: splits, m: miss, id: 'r' + Date.now() };
-    var list = pushRun(run);
-    renderRuns(list, run.id);
-    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
-    ovNums.textContent = '得分 ' + score + ' · 插入 ' + ins + ' · 分裂 ' + splits + ' · 错 ' + miss;
-    ovK.textContent = timeUp ? 'SQLITE · 60 秒到' : 'SQLITE · 错满六次';
-    ovH.textContent = timeUp ? '时间到，页停在这里' : '顺序坏了太多次';
-    ovP.textContent = '评级看得分（插入 +1，分裂 +2）：130 分是分界线。';
-    startBtn.textContent = '再来一局';
-    overlay.classList.remove('hide');
-    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
-  }
-
-
-  /* ===== 统一反馈内核：起跑倒计时 + 粒子 + 震屏 ===== */
   var __fxHost = null;
   function fxLayer() {
     if (!__fxHost) {
@@ -451,79 +200,913 @@
     }
     return __fxHost;
   }
-  function fxX() { return Math.round(window.innerWidth / 2); }
-  function fxY() { return Math.round(window.innerHeight * 0.42); }
-  function spawnparts(x, y, color, count) {
-    var host = fxLayer(), n = count || 10;
+  function spawnParts(x, y, color, count) {
+    var r = CV.getBoundingClientRect(), host = fxLayer(), n = count || 10;
     for (var i = 0; i < n; i++) {
       var p = document.createElement('i');
-      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
-      var dist = 24 + Math.random() * 46;
-      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .52s cubic-bezier(.2,.7,.3,1),opacity .52s linear';
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.8;
+      var dist = 22 + Math.random() * 46;
+      p.style.cssText = 'position:absolute;left:' + (r.left + x * r.width / W) + 'px;top:' + (r.top + y * r.height / H) + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s linear';
       host.appendChild(p);
       (function (el, dx, dy) {
         requestAnimationFrame(function () {
           el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
           el.style.opacity = '0';
         });
-        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 720);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
       })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
     }
   }
+  function burst(x, y, color) { spawnParts(x, y, color, 14); spawnParts(x, y, '#ffffff', 4); }
   function shakeScreen() {
     document.body.classList.remove('fxShake');
     void document.body.offsetWidth;
     document.body.classList.add('fxShake');
     setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
   }
-  function countdown(then) {
-    var cd = document.createElement('div');
-    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
-    document.body.appendChild(cd);
-    var n = 3;
-    cd.textContent = '3';
-    if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-    var iv = setInterval(function () {
-      n -= 1;
-      if (n > 0) {
-        cd.textContent = String(n);
-        if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-      } else {
-        clearInterval(iv);
-        cd.textContent = 'GO';
-        if (typeof tone === 'function') tone(920, 0.14, 'triangle', 0.06);
-        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
-      }
-    }, 480);
+
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.s === 'number'; })
+      .sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.s - a.s; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function rankOf(s) {
+    if (s >= 2500) return 'GODLIKE';
+    if (s >= 1900) return 'INVINCIBLE';
+    if (s >= 1200) return 'SUPREME';
+    if (s >= 500) return 'BROKEN';
+    return 'BLANK';
+  }
+  var RANKS = [[2500, 'GODLIKE'], [1900, 'INVINCIBLE'], [1200, 'SUPREME'], [500, 'BROKEN'], [0, 'BLANK']];
+
+  function now() { return performance.now(); }
+
+  var G = {
+    mode: 'intro', ch: 0,
+    tEnd: 0, briefT: 0, holdEnd: 0, qEnd: 0, t1End: 0,
+    score: 0, done: 0, miss: 0, right: 0, wrong: 0,
+    tree: null, q: null, pool: [], tpl1: 0, tpl2: 0, tpl3: 0, qIdx: 0,
+    ansKey: '', pick: -1, ansShow: false, chPass: false, why: '',
+    clock: 40, count: 0, round: 0, sum: [null, null, null], bot: false, botT: 0, botNext: 0, hover: -1, log: []
+  };
+
+  function log(s, c) {
+    var t = now(), h = G.log[0];
+    if (h && h.s === s && t - h.at < 1600) { h.at = t; return; }
+    G.log.unshift({ s: s, c: c || 'dim', at: t });
+    if (G.log.length > 5) G.log.pop();
   }
 
-  startBtn.addEventListener('click', function () { countdown(startGame); });
-  splitBtn.addEventListener('click', doSplit);
+  function tx(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'left';
+    CX.fillText(s, x, y);
+  }
+  function txr(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'right';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function txc(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'center';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function box(x, y, w, h, fill, stroke) {
+    CX.fillStyle = fill; CX.fillRect(x, y, w, h);
+    if (stroke) { CX.strokeStyle = stroke; CX.lineWidth = 1; CX.strokeRect(x + .5, y + .5, w - 1, h - 1); }
+  }
+  function panel() {
+    CX.fillStyle = '#080b0e'; CX.fillRect(0, 0, W, H);
+    for (var y = 0; y < H; y += 4) {
+      CX.fillStyle = 'rgba(255,255,255,.012)'; CX.fillRect(0, y, W, 1);
+    }
+  }
+
+  /* ===== 布局 ===== */
+  var L = {
+    rootY: 84, rootH: 58, rootW: 340,
+    childY: 236, childH: 78, cw: 212, cg: 14, cx0: 56,
+    pageY: 100, pageH: 84, pageW: 700, pageX: 130,
+    upY: 88, upH: 52, upW: 500, upX: 250,
+    subY: 196, subH: 66, subW: 560, subX: 250,
+    poolY: 306, poolH: 112, pg: 10,
+    statY: 452
+  };
+  function childPos(i) { return { x: L.cx0 + i * (L.cw + L.cg), y: L.childY, w: L.cw, h: L.childH }; }
+  function pwOf() { return G.pool.length > 4 ? 176 : 226; }
+
+  /* ===== 生成与判定 ===== */
+  function lcg(seed) {
+    var s = seed % 2147483647; if (s <= 0) s += 2147483646;
+    return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  }
+  function pageOf(root, key) {
+    for (var i = 0; i < root.length; i++) if (key < root[i]) return i;
+    return root.length;
+  }
+  function genTree(tpl) {
+    var rnd = lcg(tpl.seed + G.clock * 7 + G.count * 13), root = [], pages = [], i, j, guard = 0;
+    do {
+      root = [];
+      while (root.length < 3) {
+        var k = 12 + (rnd() * 76 | 0);
+        if (root.indexOf(k) < 0) root.push(k);
+      }
+      root.sort(function (a, b) { return a - b; });
+      guard++;
+      if (guard > 90) { root = [24, 47, 68]; }
+    } while (guard <= 90 && (root[0] < 20 || root[1] - root[0] < 12 || root[2] - root[1] < 12 || 88 - root[2] < 12));
+    var bounds = [[6, root[0] - 1], [root[0] + 1, root[1] - 1], [root[1] + 1, root[2] - 1], [root[2] + 1, 94]];
+    for (i = 0; i < 4; i++) {
+      var lo = bounds[i][0], hi = bounds[i][1], ps = [], g2 = 0;
+      while (ps.length < 2 && g2 < 60) {
+        var v = lo + (rnd() * (hi - lo + 1) | 0);
+        if (v >= lo && v <= hi && ps.indexOf(v) < 0) ps.push(v);
+        g2++;
+      }
+      if (ps.length < 2) {
+        ps = [lo, hi > lo ? lo + 1 : hi];
+      }
+      ps.sort(function (a, b) { return a - b; });
+      pages.push(ps);
+    }
+    var j2 = rnd() * 4 | 0, key2, tried = 0;
+    if (tpl.hit) {
+      key2 = pages[j2][rnd() * 2 | 0];
+    } else {
+      var lo2 = bounds[j2][0], hi2 = bounds[j2][1];
+      key2 = lo2 + (rnd() * (hi2 - lo2 + 1) | 0);
+      while (pages[j2].indexOf(key2) >= 0 && tried < 90) { key2 = lo2 + (rnd() * (hi2 - lo2 + 1) | 0); tried++; }
+      if (pages[j2].indexOf(key2) >= 0) { key2 = lo2; while (pages[j2].indexOf(key2) >= 0 && key2 < hi2) key2++; }
+    }
+    return { root: root, pages: pages, ins: key2, j: pageOf(root, key2), hit: pages[pageOf(root, key2)].indexOf(key2) >= 0, bounds: bounds };
+  }
+
+  function packTruth(q) {
+    var ks = q.keys.slice(), dup = ks.indexOf(q.ins) >= 0;
+    if (dup) return { kind: 'dup', text: '唯一索引不收重复键：报错，页不动' };
+    if (ks.length < CAP) {
+      var pos = 0; while (pos < ks.length && ks[pos] < q.ins) pos++;
+      return { kind: 'insert', pos: pos, text: '没满，有序插到第 ' + (pos + 1) + ' 格，不裂' };
+    }
+    var six = ks.concat(q.ins).sort(function (a, b) { return a - b; });
+    var mid = six[2], left = [six[0], six[1]], right = [six[3], six[4], six[5]];
+    return { kind: 'split', mid: mid, left: left, right: right,
+      text: '提 ' + mid + ' 上去 · 左 ' + left.join(',') + ' 右 ' + right.join(',') };
+  }
+  function packCards(q) {
+    var t = packTruth(q), out = [], six;
+    if (t.kind === 'dup') {
+      out.push({ label: '报错', sub: '唯一索引不收这个键', good: true });
+      out.push({ label: '提 ' + q.keys[2] + ' 上去', sub: '左二右三', good: false });
+      out.push({ label: '塞进空格', sub: '页变六格', good: false });
+      out.push({ label: '提 ' + q.keys[1] + ' 上去', sub: '左留一格', good: false });
+      return out;
+    }
+    if (t.kind === 'insert') {
+      out.push({ label: '不裂 · 落到第 ' + (t.pos + 1) + ' 格', sub: '还差一格才满', good: true });
+      out.push({ label: '提 ' + q.keys[1] + ' 上去', sub: '先裂再插', good: false });
+      out.push({ label: '提 ' + q.keys[2] + ' 上去', sub: '左二右三', good: false });
+      out.push({ label: '报错', sub: '已经满五格', good: false });
+      return out;
+    }
+    six = q.keys.concat(q.ins).sort(function (a, b) { return a - b; });
+    out.push({ label: '提 ' + t.mid + ' 上去', sub: '左 ' + t.left.join(',') + ' · 右 ' + t.right.join(','), good: true });
+    out.push({ label: '提 ' + six[1] + ' 上去', sub: '左留一格', good: false });
+    out.push({ label: '提 ' + six[3] + ' 上去', sub: '左三右二', good: false });
+    out.push({ label: '不裂', sub: '塞进第六格', good: false });
+    return out;
+  }
+  function cascadeTruth(q) {
+    var ks = q.keys.slice(), root = q.root.slice(), dup = ks.indexOf(q.ins) >= 0;
+    if (dup) return { kind: 'dup', lv: 0, text: '重复键：唯一索引报错，一层都不裂' };
+    if (ks.length < CAP) return { kind: 'none', lv: 0, text: '子页还有空位：这次插入落进去，一层都不裂' };
+    var six = ks.concat(q.ins).sort(function (a, b) { return a - b; });
+    var rootAfter = root.concat([six[2]]).sort(function (a, b) { return a - b; });
+    var lv = rootAfter.length > CAP ? 2 : 1;
+    return { kind: 'split', lv: lv, mid: six[2], rootAfter: rootAfter,
+      text: '子页裂，提 ' + six[2] + ' 上去；父页变 ' + rootAfter.length + ' 格' + (lv === 2 ? '，超五格再裂 → 树高加一' : '，装得下') };
+  }
+  function cascadeCards(q) {
+    var t = cascadeTruth(q), out = [];
+    if (t.kind === 'dup') {
+      out.push({ label: '报错', sub: '唯一索引不收这个键', good: true });
+      out.push({ label: '裂 1 层', sub: '子页满就裂', good: false });
+      out.push({ label: '裂 2 层', sub: '父页满就跟着裂', good: false });
+      out.push({ label: '不裂', sub: '直接塞进子页', good: false });
+      return out;
+    }
+    if (t.kind === 'none') {
+      out.push({ label: '不裂', sub: '子页还有空位', good: true });
+      out.push({ label: '裂 1 层', sub: '子页满就裂', good: false });
+      out.push({ label: '裂 2 层', sub: '父页满就跟着裂', good: false });
+      out.push({ label: '报错', sub: '父页满了', good: false });
+      return out;
+    }
+    if (t.lv === 1) {
+      out.push({ label: '裂 1 层', sub: '子页裂，父页还装得下', good: true });
+      out.push({ label: '裂 2 层', sub: '提上去把父页顶破', good: false });
+      out.push({ label: '不裂', sub: '子页自己消化', good: false });
+      out.push({ label: '报错', sub: '唯一索引冲突', good: false });
+    } else {
+      out.push({ label: '裂 2 层', sub: '父页也裂，树高加一', good: true });
+      out.push({ label: '裂 1 层', sub: '父页五格刚好装得下', good: false });
+      out.push({ label: '不裂', sub: '父页自己消化', good: false });
+      out.push({ label: '报错', sub: '键超出范围', good: false });
+    }
+    return out;
+  }
+
+  function nextItem() {
+    if (G.ch === 0) {
+      G.tree = genTree(T1[(G.tpl1 + G.count) % T1.length]);
+      G.ansKey = 'page:' + G.tree.j;
+      G.pool = [];
+      G.t1End = now() + T1_SEC * 1000;
+    } else if (G.ch === 1) {
+      var q = T2[(G.tpl2 + G.qIdx) % T2.length];
+      G.q = q;
+      G.pool = packCards(q);
+      G.pool.sort(function () { return Math.random() - 0.5; });
+      G.ansKey = packTruth(q).text;
+      G.qIdx++;
+      G.qEnd = now() + Q_SEC * 1000;
+      G.mode = 'play';
+    } else {
+      var q3 = T3[(G.tpl3 + G.qIdx) % T3.length];
+      G.q = q3;
+      G.pool = cascadeCards(q3);
+      G.pool.sort(function () { return Math.random() - 0.5; });
+      G.ansKey = cascadeTruth(q3).text;
+      G.qIdx++;
+      G.qEnd = now() + Q_SEC * 1000;
+      G.mode = 'play';
+    }
+    G.pick = -1; G.ansShow = false;
+  }
+
+  function beginCh(i) {
+    G.ch = i;
+    G.done = 0; G.miss = 0; G.right = 0; G.wrong = 0;
+    G.qIdx = 0; G.pick = -1; G.ansShow = false;
+    G.log = []; G.ansKey = '';
+    G.tpl1 = Math.random() * 9 | 0;
+    G.tpl2 = Math.random() * 9 | 0;
+    G.tpl3 = Math.random() * 9 | 0;
+    G.count = 0;
+    if (i === 0) G.clock = 40 + (Math.random() * 20 | 0);
+    nextItem();
+    G.briefT = now() + 1400;
+    G.tEnd = now() + CH[i].sec * 1000;
+    G.mode = 'brief';
+    sfxStart();
+  }
+  function startAll() { G.score = 0; G.sum = [null, null, null]; G.round = 0; beginCh(0); }
+
+  function goals() { return CH[G.ch].goal; }
+  function checkGoals() {
+    var g = goals();
+    if (G.ch === 0) return G.done >= g.done && G.miss <= g.miss;
+    return G.right >= g.right && G.wrong <= g.wrong;
+  }
+  function missed() {
+    var g = goals(), a = [];
+    if (G.ch === 0) {
+      if (G.done < g.done) a.push('落位 ' + G.done + '/' + g.done);
+      if (G.miss > g.miss) a.push('选错 ' + G.miss + '>' + g.miss);
+    } else {
+      if (G.right < g.right) a.push('答对 ' + G.right + '/' + g.right);
+      if (G.wrong > g.wrong) a.push('答错 ' + G.wrong + '>' + g.wrong);
+    }
+    return a.join(' · ');
+  }
+  function settle() {
+    var ok = checkGoals();
+    G.chPass = ok;
+    G.sum[G.ch] = { done: G.done, miss: G.miss, right: G.right, wrong: G.wrong, ok: ok };
+    G.why = ok ? '' : missed();
+    G.mode = 'cend';
+    G.holdEnd = now() + 3200;
+    G.score += ok ? 400 : 0;
+    sfxChapter(ok);
+  }
+  function nextCh() {
+    if (!G.chPass) { beginCh(G.ch); return; }
+    if (G.ch >= 2) { endGame(); return; }
+    beginCh(G.ch + 1);
+  }
+  function endGame() {
+    G.mode = 'end';
+    pushRun({ s: G.score, ok: G.sum.filter(function (x) { return x && x.ok; }).length, id: 'b' + Date.now() });
+    var best = 0;
+    try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+    if (G.score > best) { try { localStorage.setItem(BEST_KEY, String(G.score)); } catch (e) {} }
+  }
+
+  function pickPage(j) {
+    if (G.mode !== 'play' || G.ch !== 0 || G.ansShow) return;
+    var tr = G.tree;
+    if (!tr || j < 0 || j > 3) return;
+    G.pick = j; G.ansShow = true;
+    if (j === tr.j) {
+      G.done++; G.score += 28;
+      var p0 = childPos(j);
+      burst(p0.x + p0.w / 2, L.childY + 24, '#35e0c8');
+      sfxGood();
+      log(tr.hit ? '键 ' + tr.ins + ' 命中 · 第 ' + (j + 1) + ' 页里就有它' : '键 ' + tr.ins + ' 未命中 · 按边界落在第 ' + (j + 1) + ' 页', 'acc');
+      G.clock += 3;
+    } else {
+      G.miss++; G.score = Math.max(0, G.score - 12);
+      sfxBad(); shakeScreen();
+      log('选错页：键 ' + tr.ins + ' 该走第 ' + (tr.j + 1) + ' 页', 'bad');
+    }
+    G.holdEnd = now() + 780;
+  }
+
+  function pickCard(i) {
+    if (G.mode !== 'play' || G.ansShow) return;
+    if (i < 0 || i >= G.pool.length) return;
+    var c = G.pool[i];
+    G.pick = i;
+    if (c.good) {
+      G.right++; G.score += (G.ch === 1 ? 120 : 140);
+      burst(500, 260, '#ffb347');
+      sfxGood();
+      log('答对 · ' + G.ansKey, 'acc');
+    } else {
+      G.wrong++; G.score = Math.max(0, G.score - (G.ch === 1 ? 60 : 70));
+      sfxBad(); shakeScreen();
+      log('答错 · 应为：' + G.ansKey, 'bad');
+    }
+    G.ansShow = true;
+    G.mode = 'resolve';
+    G.holdEnd = now() + 1300;
+  }
+
+  function bot() {
+    var n = now();
+    if (n < G.botT) return;
+    G.botT = n + 620;
+    if (G.mode !== 'play') return;
+    if (G.ch === 0) { pickPage(G.tree ? G.tree.j : -1); return; }
+    for (var i = 0; i < G.pool.length; i++) if (G.pool[i].good) { pickCard(i); return; }
+  }
+
+  /* ===== 绘制 ===== */
+  function drawBg() {
+    CX.fillStyle = '#0b0e11'; CX.fillRect(0, 0, W, H);
+    CX.strokeStyle = 'rgba(255,255,255,.025)'; CX.lineWidth = 1;
+    for (var x = 0; x < W; x += 24) { CX.beginPath(); CX.moveTo(x, 0); CX.lineTo(x, H); CX.stroke(); }
+    for (var y = 0; y < H; y += 24) { CX.beginPath(); CX.moveTo(0, y); CX.lineTo(W, y); CX.stroke(); }
+  }
+
+  function drawHud() {
+    var ch = CH[G.ch];
+    tx('CH ' + ROMAN[G.ch] + ' · ' + ch.n + ' ' + ch.tag, 40, 40, 13, '#8b98a5', '600');
+    for (var i = 0; i < 3; i++) {
+      CX.beginPath(); CX.arc(272 + i * 16, 36, 4, 0, Math.PI * 2);
+      CX.fillStyle = G.sum[i] ? (G.sum[i].ok ? '#35e0c8' : '#ff5f6d') : (i <= G.ch ? '#ffb347' : '#232c35');
+      CX.fill();
+    }
+    var p = 0;
+    if (G.mode === 'play' || G.mode === 'brief' || G.mode === 'resolve') {
+      p = Math.max(0, Math.min(1, (G.tEnd - now()) / (ch.sec * 1000)));
+    }
+    box(640, 52, 318, 6, '#12171c', '#1b2229');
+    CX.fillStyle = p > .35 ? '#35e0c8' : '#ffb347';
+    CX.fillRect(641, 53, Math.max(0, 316 * p), 4);
+    txr(Math.max(0, (G.tEnd - now()) / 1000).toFixed(1) + 's', 958, 76, 11, '#8b98a5');
+    txr('SCORE ' + G.score, 958, 40, 15, '#e9eff5', '700');
+  }
+
+  function cellsRow(x, y, w, h, vals, cap, keyColor) {
+    var cw = w / cap, i;
+    box(x, y, w, h, '#12171c', '#232c35');
+    for (i = 0; i < cap; i++) {
+      var cx = x + i * cw;
+      CX.strokeStyle = '#1b2229'; CX.lineWidth = 1;
+      CX.strokeRect(cx + .5, y + .5, cw - 1, h - 1);
+      if (i < vals.length) {
+        txc(String(vals[i]), cx + cw / 2, y + h / 2 + 9, vals.length > 4 ? 19 : 22, keyColor || '#e9eff5', '700');
+      } else {
+        txc('·', cx + cw / 2, y + h / 2 + 6, 16, '#2f3944');
+      }
+    }
+  }
+
+  function rangeLabel(root, j) {
+    if (j === 0) return '< ' + root[0];
+    if (j === 3) return '> ' + root[root.length - 1];
+    return root[j - 1] + ' – ' + root[j];
+  }
+
+  function drawTree() {
+    var tr = G.tree; if (!tr) return;
+    var root = tr.root, j;
+    var rx = 500 - L.rootW / 2;
+    cellsRow(rx, L.rootY, L.rootW, L.rootH, root, CAP, '#e9eff5');
+    txc('ROOT · 根页（' + root.length + '/5）', 500, L.rootY - 8, 10, '#5d6a76');
+
+    box(58, L.rootY, 128, L.rootH, '#1a1510', '#3a2f1c');
+    tx('新键', 74, L.rootY + 22, 11, '#ffb347', '600');
+    txc(String(tr.ins), 122, L.rootY + 46, 24, '#ffb347', '800');
+
+    for (j = 0; j < 4; j++) {
+      var cp = childPos(j);
+      var isAns = G.ansShow && j === tr.j;
+      var isPick = G.ansShow && j === G.pick;
+      var stroke = isAns ? '#35e0c8' : (isPick ? '#ff5f6d' : (G.ansShow ? '#2a3742' : '#3a4652'));
+      CX.strokeStyle = stroke;
+      CX.lineWidth = (isAns || isPick) ? 3 : 1.4;
+      CX.beginPath();
+      CX.moveTo(500, L.rootY + L.rootH);
+      CX.lineTo(500, 200);
+      CX.lineTo(cp.x + cp.w / 2, 200);
+      CX.lineTo(cp.x + cp.w / 2, cp.y);
+      CX.stroke();
+
+      cellsRow(cp.x, cp.y, cp.w, cp.h, tr.pages[j], CAP, isAns ? '#7ff0e2' : '#c8d2dc');
+      txc(rangeLabel(root, j), cp.x + 12, cp.y - 9, 9.5, isAns ? '#35e0c8' : '#5d6a76', '600');
+      txc('页 ' + (j + 1), cp.x + cp.w / 2, cp.y + cp.h + 16, 10, '#4d5a66');
+    }
+
+    if (G.ansShow) {
+      var okPick = G.pick === tr.j;
+      var y = 344;
+      box(60, y, 880, 50, okPick ? 'rgba(53,224,200,.07)' : 'rgba(255,95,109,.07)', okPick ? '#1e4a45' : '#3d2226');
+      txc(okPick ? '对' : '错', 92, y + 31, 16, okPick ? '#35e0c8' : '#ff5f6d', '800', FC);
+      tx('键 ' + tr.ins + ' 按根页边界只可能落到第 ' + (tr.j + 1) + ' 页（' + rangeLabel(root, tr.j) + '）；该页' +
+        (tr.hit ? '里已经有它 → 命中' : '里没有它 → 未命中，真插入时它才占一格'), 118, y + 23, 12.5, '#8b98a5', null, FC);
+      tx('证据就在这条线上：根页三个键把键值切成四段，键落在哪段就归哪页', 500, 412, 9.5, '#4d5a66');
+    } else {
+      box(60, 368, 880, 50, 'rgba(255,179,71,.04)', '#2a2416');
+      txc('键 ' + tr.ins + ' 归第几页？点一页作答', 500, 392, 15, '#ffb347', '700', FC);
+      txc('四段边界：' + rangeLabel(root, 0) + ' ｜ ' + rangeLabel(root, 1) + ' ｜ ' + rangeLabel(root, 2) + ' ｜ ' + rangeLabel(root, 3), 500, 412, 10.5, '#5d6a76');
+    }
+  }
+
+  function drawPageCase() {
+    var q = G.q; if (!q) return;
+    var y = L.pageY;
+    tx('页里的键（' + q.keys.length + '/5）', L.pageX, y - 10, 10, '#5d6a76');
+    cellsRow(L.pageX, y, L.pageW, L.pageH, q.keys, CAP, '#e9eff5');
+    var bx = L.pageX + L.pageW + 14;
+    box(bx, y + 14, 96, 56, '#1a1510', '#3a2f1c');
+    tx('+', bx + 8, y + 34, 10, '#8b98a5');
+    txc(String(q.ins), bx + 52, y + 48, 22, '#ffb347', '800');
+    tx('要插的键', bx, y + 90, 10, '#5d6a76');
+    if (G.ansShow) {
+      var t = packTruth(q);
+      tx(t.text, 130, 246, 14, t.kind === 'dup' ? '#ff9aa2' : '#7ff0e2', '600', FC);
+      if (t.kind === 'split') {
+        tx('六个键排好：' + q.keys.concat(q.ins).sort(function (a, b) { return a - b; }).join(','), 130, 274, 11, '#5d6a76');
+      }
+    } else {
+      txc('装满五格了吗？插 ' + q.ins + ' 之后会怎样——点一张卡', 500, 248, 15, '#ffb347', '700', FC);
+      txc('满 5 格才裂；裂的时候六个键排好，提第三个上去', 500, 274, 11.5, '#5d6a76');
+    }
+  }
+
+  function drawCascadeCase() {
+    var q = G.q; if (!q) return;
+    cellsRow(L.upX, L.upY, L.upW, L.upH, q.root, CAP, '#dfe7ee');
+    txc('父页（' + q.root.length + '/5）', 500, L.upY - 8, 10, '#5d6a76');
+    CX.strokeStyle = '#3a4652'; CX.lineWidth = 1.4;
+    CX.beginPath();
+    CX.moveTo(500, L.upY + L.upH);
+    CX.lineTo(500, 170);
+    CX.lineTo(L.subX + L.subW / 2, 170);
+    CX.lineTo(L.subX + L.subW / 2, L.subY);
+    CX.stroke();
+    cellsRow(L.subX, L.subY, L.subW, L.subH, q.keys, CAP, '#c8d2dc');
+    txr('子页（' + q.keys.length + '/5）', L.subX + L.subW - 6, L.subY - 8, 10, '#5d6a76');
+    box(L.subX - 132, L.subY + 6, 108, 52, '#1a1510', '#3a2f1c');
+    tx('+', L.subX - 118, L.subY + 26, 10, '#8b98a5');
+    txc(String(q.ins), L.subX - 70, L.subY + 42, 22, '#ffb347', '800');
+    txc('→', L.subX - 14, L.subY + 40, 14, '#6b7884');
+    if (G.ansShow) {
+      var t = cascadeTruth(q);
+      tx(t.text, 120, 292, 13, t.kind === 'dup' ? '#ff9aa2' : (t.lv === 2 ? '#ffb347' : '#7ff0e2'), '600', FC);
+    } else {
+      txc('这一次插入，会裂几层——点一张卡', 500, 292, 15, '#ffb347', '700', FC);
+    }
+  }
+
+  function drawPool() {
+    var n = G.pool.length;
+    if (!n) return;
+    var pw = pwOf(), total = n * pw + (n - 1) * L.pg, x0 = 500 - total / 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * (pw + L.pg), it = G.pool[i];
+      var good = G.ansShow && it.good;
+      var bad = G.ansShow && !it.good && i === G.pick;
+      var hov = !G.ansShow && i === G.hover && G.mode === 'play';
+      box(x, L.poolY, pw, L.poolH, good ? 'rgba(53,224,200,.08)' : (bad ? 'rgba(255,95,109,.09)' : (hov ? '#182028' : '#12171c')),
+        good ? '#2f8e82' : (bad ? '#8c3942' : (hov ? '#35e0c8' : '#232c35')));
+      txc(String(i + 1), x + 14, L.poolY + 20, 10, '#5d6a76');
+      txc(it.label, x + pw / 2, L.poolY + 58, it.label.length > 9 ? 15 : 17, good ? '#7ff0e2' : (bad ? '#ff9aa2' : '#e9eff5'), '700', FC);
+      if (it.sub) txc(it.sub, x + pw / 2, L.poolY + 84, 11.5, good ? '#a8e8df' : (bad ? '#c98d93' : '#8b98a5'), '500', FC);
+    }
+  }
+
+  function drawStat() {
+    box(36, L.statY - 26, 928, 62, 'rgba(18,23,28,.55)', '#1b2229');
+    tx(G.ch === 0 ? '落位进度（满 20 收章）' : '题号', 52, L.statY - 4, 11, '#5d6a76');
+    tx(G.ch === 0 ? String(Math.min(G.done, CH1_CAP)) + ' / ' + CH1_CAP : G.qIdx + ' / ' + Q_PER_CH, 52, L.statY + 20, 20, '#e9eff5', '700');
+    tx(G.ch === 0 ? '选错' : '答错', 250, L.statY - 4, 11, '#5d6a76');
+    tx(G.ch === 0 ? G.miss + ' / 5' : G.wrong + ' / 2', 250, L.statY + 20, 20, '#e9eff5', '700');
+    tx('本章剩', 400, L.statY - 4, 11, '#5d6a76');
+    tx(Math.max(0, (G.tEnd - now()) / 1000).toFixed(0) + 's', 400, L.statY + 20, 20, '#e9eff5', '700');
+    tx('键值域', 560, L.statY - 4, 11, '#5d6a76');
+    tx('6 – 94', 560, L.statY + 20, 18, '#8b98a5', '600');
+    tx('每页容量', 720, L.statY - 4, 11, '#5d6a76');
+    tx('5 键', 720, L.statY + 20, 18, '#8b98a5', '600');
+  }
+
+  function drawLog() {
+    box(36, 500, 928, 84, 'rgba(18,23,28,.55)', '#1b2229');
+    tx('EVENT LOG · 刚才发生了什么', 52, 522, 11, '#8b98a5', '600');
+    var cols = { dim: '#8b98a5', acc: '#35e0c8', bad: '#ff5f6d' };
+    if (!G.log.length) tx('还没事发生。', 52, 546, 11, '#5d6a76');
+    for (var j = 0; j < Math.min(3, G.log.length); j++) {
+      tx(G.log[j].s, 52, 546 + j * 18, 11, cols[G.log[j].c] || '#8b98a5');
+    }
+  }
+
+  function chips(x, y, w, h, vals, keyColor) {
+    var n = vals.length || 1, cw = w / n, i;
+    box(x, y, w, h, '#12171c', '#232c35');
+    for (i = 0; i < n; i++) {
+      var cx = x + i * cw;
+      CX.strokeStyle = '#1b2229'; CX.lineWidth = 1;
+      CX.strokeRect(cx + .5, y + .5, cw - 1, h - 1);
+      if (i < vals.length) txc(String(vals[i]), cx + cw / 2, y + h / 2 + 7, 18, keyColor || '#e9eff5', '700');
+    }
+  }
+
+  function drawIntro() {
+    panel();
+    tx('B 树插位', 60, 92, 44, '#e9eff5', '800', FC);
+    tx('一页五格 · 有序 · 满了就裂', 60, 122, 13, '#35e0c8', '600');
+    var lines = [
+      '每页只装五个键，键必须一直有序。新键从根页按边界分流，只可能落到一页。',
+      '那一页装满五个就塞不进第六个：六个键排好，第三个提上去，左二右三。',
+      '提上去的键又占父页一格。父页本来也满，顶破它才往上裂，树高才加一。'
+    ];
+    for (var i = 0; i < lines.length; i++) tx(lines[i], 60, 154 + i * 24, 13, '#8b98a5', null, FC);
+    var chs = [
+      ['CH I', '落位 · ROUTE', '58s', '根页三键切四段，选对那一页'],
+      ['CH II', '提升 · PROMOTE', '58s', '六个键排好，提第三个上去'],
+      ['CH III', '裂层 · CASCADE', '58s', '子页裂一层，父页顶破才是两层']
+    ];
+    for (var j = 0; j < 3; j++) {
+      var yy0 = 240 + j * 28;
+      tx(chs[j][0], 60, yy0, 11, '#ffb347', '700');
+      tx(chs[j][1], 104, yy0, 13, '#e9eff5', '500', FC);
+      tx(chs[j][2], 296, yy0, 10.5, '#5d6a76');
+      tx(chs[j][3], 348, yy0, 11.5, '#8b98a5', null, FC);
+    }
+    /* 右栏：满格 → 分裂 */
+    var x = 600;
+    box(x - 16, 84, 356, 214, 'rgba(18,23,28,.6)', '#1b2229');
+    tx('五个格子，第六个就进不来', x, 106, 11, '#8b98a5', '600', FC);
+    cellsRow(x, 116, 268, 42, [15, 24, 38, 49, 66], CAP);
+    tx('装满 5 格', x, 176, 10, '#5d6a76');
+    tx('＋', x + 274, 146, 15, '#ffb347', '700');
+    txc('58', x + 306, 146, 15, '#ffb347', '700');
+    tx('六个键排序 → 提第三个', x, 198, 11, '#35e0c8', '600', FC);
+    chips(x, 208, 138, 38, [15, 24], '#7ff0e2');
+    chips(x + 146, 208, 186, 38, [38, 49, 58, 66], '#c8d2dc');
+    txc('左半 2 键', x + 69, 266, 10, '#5d6a76');
+    txc('右半 4 键', x + 239, 266, 10, '#5d6a76');
+    txr('右多半格，是因为新键也进来了', x + 316, 286, 9.5, '#4d5a66');
+    /* 满分 */
+    var yy = 322, parts = [['落位 20 题', '560'], ['提升 5 题', '600'], ['裂层 5 题', '700'], ['过三章', '1200'], ['满分', '3060']];
+    box(60, yy, 880, 62, 'rgba(18,23,28,.45)', '#1b2229');
+    for (var k = 0; k < parts.length; k++) {
+      var px = 88 + k * 172;
+      txc(parts[k][0], px + 50, yy + 20, 10.5, '#5d6a76', '500', FC);
+      txc(parts[k][1], px + 50, yy + 46, 19, k === 4 ? '#ffb347' : '#e9eff5', '700');
+    }
+    var blink = (now() % 1400) < 700;
+    txc('点任意处开始', 500, 412, 15, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+    txc('键 1–4 选择 · R 重开', 500, 434, 10.5, '#5d6a76');
+    /* 开局的样子 */
+    tx('开局就是这个形状：根页三键，四页各两键', 60, 464, 10.5, '#8b98a5', '500', FC);
+    var root = [22, 41, 72], pages = [[9, 18], [27, 33], [58, 64], [81, 86]];
+    cellsRow(350, 476, 300, 40, root, CAP, '#dfe7ee');
+    for (var m = 0; m < 4; m++) {
+      var cw2 = 196, g2 = 20, x2 = 76 + m * (cw2 + g2);
+      CX.strokeStyle = '#2a3742'; CX.lineWidth = 1;
+      CX.beginPath(); CX.moveTo(500, 516); CX.lineTo(500, 528); CX.lineTo(x2 + cw2 / 2, 528); CX.lineTo(x2 + cw2 / 2, 536); CX.stroke();
+      cellsRow(x2, 536, cw2, 44, pages[m], CAP, '#c8d2dc');
+      txc('页 ' + (m + 1), x2 + cw2 / 2, 596, 9.5, '#4d5a66');
+    }
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 618, 9.5, '#3a4854', '600');
+  }
+
+  function drawBrief() {
+    drawBg(); drawHud();
+    if (G.ch === 0) drawTree(); else if (G.ch === 1) drawPageCase(); else drawCascadeCase();
+    var left = Math.max(0, (G.briefT - now()) / 1000);
+    box(0, 0, W, H, 'rgba(8,11,14,.3)', null);
+    box(276, 232, 448, 128, '#0f1418', '#232c35');
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n, 500, 268, 20, '#35e0c8', '700', FC);
+    txc(CH[G.ch].tag + '　' + CH[G.ch].sec + 's', 500, 294, 12, '#8b98a5');
+    var g = goals();
+    txc(G.ch === 0 ? '落位 18 个过章（满 ' + CH1_CAP + ' 收） · 选错 ≤ ' + g.miss
+      : '答对 ≥ ' + g.right + ' · 答错 ≤ ' + g.wrong, 500, 320, 13, '#ffb347', '500', FC);
+    txc(left > 0 ? '准备 ' + left.toFixed(1) : '开始', 500, 350, 11, '#5d6a76');
+  }
+
+  function drawCend() {
+    panel();
+    var ok = G.chPass;
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n + ' · ' + CH[G.ch].tag, 500, 108, 12, '#8b98a5', '600');
+    txc(ok ? 'CHAPTER CLEAR' : 'CHAPTER FAILED', 500, 156, 34, ok ? '#35e0c8' : '#ff5f6d', '700');
+    var g = goals(), rows = [];
+    if (G.ch === 0) rows = [['落位', G.done, g.done, '≥'], ['选错', G.miss, g.miss, '≤']];
+    else rows = [['答对', G.right, g.right, '≥'], ['答错', G.wrong, g.wrong, '≤']];
+    var y0 = 232;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], y = y0 + i * 40;
+      var pass = r[3] === '≥' ? r[1] >= r[2] : r[1] <= r[2];
+      txr(r[0], 420, y, 14, '#8b98a5');
+      txc(String(r[1]), 500, y, 18, pass ? '#e9eff5' : '#ff5f6d', '700');
+      tx(r[3] + ' ' + r[2], 524, y, 12, '#5d6a76');
+    }
+    var yy = y0 + rows.length * 40 + 34;
+    if (!ok) txc(G.why, 500, yy, 12, '#ffb347');
+    txc(ok ? '点继续 · 下一章' : '点重试本章', 500, yy + 46, 14, ok ? '#35e0c8' : '#ffb347', '700', FC);
+    txc('SCORE ' + G.score + '   ·   R 也可', 500, yy + 80, 11, '#5d6a76');
+  }
+
+  function drawEnd() {
+    panel();
+    var r = rankOf(G.score);
+    txc('B 树插位 · 三章收官', 500, 88, 11.5, '#8b98a5', '600');
+    txc(r, 500, 136, 40, r === 'GODLIKE' ? '#ffb347' : '#35e0c8', '800');
+    txc('SCORE ' + G.score, 500, 168, 15, '#e9eff5', '700');
+    /* 左栏：战报 + 本机前五 */
+    var lx = 56, ly = 196;
+    tx('三章战报', lx, ly, 10.5, '#5d6a76', '600');
+    for (var i = 0; i < 3; i++) {
+      var s2 = G.sum[i], ly2 = ly + 24 + i * 24;
+      tx('CH ' + ROMAN[i] + '  ' + CH[i].n, lx, ly2, 12, s2 && s2.ok ? '#7ff0e2' : '#8b98a5', '600', FC);
+      tx(s2 ? (s2.ok ? 'CLEAR' : 'FAIL') : '未战', lx + 150, ly2, 10.5, s2 ? (s2.ok ? '#35e0c8' : '#ff5f6d') : '#4d5a66', '700');
+      tx(s2 ? (i === 0 ? '落位 ' + s2.done + ' · 错 ' + s2.miss : '对 ' + s2.right + ' · 错 ' + s2.wrong) : '', lx + 216, ly2, 10, '#5d6a76');
+    }
+    tx('本机前五', lx, ly + 112, 10.5, '#5d6a76', '600');
+    var runs = readRuns();
+    if (!runs.length) tx('还没有记录。', lx, ly + 136, 12, '#5d6a76');
+    for (var j = 0; j < Math.min(5, runs.length); j++) {
+      tx(runs[j].s + ' 分', lx, ly + 136 + j * 18, 11.5, j === 0 ? '#35e0c8' : '#8b98a5');
+      tx('过 ' + runs[j].ok + ' 章 · ' + rankOf(runs[j].s), lx + 70, ly + 136 + j * 18, 9.5, '#5d6a76');
+    }
+    /* 右栏：评级阶梯（名 / 条 / 门槛 同一行） */
+    var rx = 556;
+    box(rx - 18, 190, 412, 226, 'rgba(18,23,28,.5)', '#1b2229');
+    tx('评级阶梯 · 门槛线', rx, 212, 10.5, '#8b98a5', '600', FC);
+    for (var k = 0; k < RANKS.length; k++) {
+      var yy2 = 244 + k * 36, cur = (r === RANKS[k][1]);
+      tx(RANKS[k][1], rx, yy2, 11, cur ? '#e9eff5' : '#5d6a76', cur ? '700' : '500');
+      box(rx + 104, yy2 - 5, 210, 7, '#1a2228');
+      CX.fillStyle = cur ? '#35e0c8' : '#243039';
+      CX.fillRect(rx + 104, yy2 - 5, Math.max(4, 210 * (RANKS[k][0] / 3060)), 7);
+      txr(String(RANKS[k][0]), 934, yy2, 10, cur ? '#35e0c8' : '#4d5a66');
+    }
+    var blink = (now() % 1400) < 700;
+    txc('点再来一局 · R 也行', 500, 452, 14, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+    /* 三条判据 */
+    box(56, 484, 890, 104, 'rgba(18,23,28,.4)', '#1b2229');
+    tx('这一局记住的三条', 74, 506, 10.5, '#5d6a76', '600', FC);
+    var lessons = [
+      '① 满 5 格才裂。4 格插一个只是变 5 格——看见格子多就喊裂，是最常见的错。',
+      '② 裂的时候提的是六个键里的第三个：左留两个、右留三个，新键在右或左都按值排。',
+      '③ 父页满了才会跟着裂，树高也只在这时候加一；父页满但子页没满，一层都不裂。'
+    ];
+    for (var m = 0; m < 3; m++) tx(lessons[m], 74, 534 + m * 20, 11.5, '#8b98a5', null, FC);
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 614, 9.5, '#3a4854', '600');
+  }
+
+  function draw() {
+    if (G.mode === 'intro') { drawIntro(); return; }
+    if (G.mode === 'cend' || G.mode === 'cendWait') { drawCend(); return; }
+    if (G.mode === 'end') { drawEnd(); return; }
+    drawBg();
+    drawHud();
+    if (G.mode === 'brief') { drawBrief(); return; }
+    if (G.ch === 0) drawTree();
+    else if (G.ch === 1) drawPageCase();
+    else drawCascadeCase();
+    if (G.ch > 0) drawPool();
+    drawStat();
+    drawLog();
+  }
+
+  /* ===== 主循环 ===== */
+  function loop() {
+    requestAnimationFrame(loop);
+    var n = now();
+
+    if (G.mode === 'brief' && n >= G.briefT) { G.mode = 'play'; }
+
+    if (G.mode === 'play') {
+      if (G.ch === 0 && !G.ansShow && n >= G.t1End) {
+        G.ansShow = true;
+        G.miss++; G.score = Math.max(0, G.score - 6);
+        sfxBad(); shakeScreen();
+        log('超时 · 键 ' + G.tree.ins + ' 该走第 ' + (G.tree.j + 1) + ' 页', 'bad');
+        G.holdEnd = n + 900;
+      }
+      if (n >= G.tEnd) { settle(); }
+      else if (G.bot) bot();
+    }
+
+    if (G.mode === 'play' && G.ch === 0 && G.ansShow && n >= G.holdEnd) {
+      if (G.miss >= 5 || G.done >= CH1_CAP) settle();
+      else { G.count++; nextItem(); }
+    }
+
+    if (G.mode === 'resolve' && n >= G.holdEnd) {
+      if (G.wrong >= 2 || G.qIdx >= Q_PER_CH) { settle(); }
+      else { nextItem(); G.mode = 'play'; }
+    }
+
+    if (G.mode === 'cend' && n >= G.holdEnd) G.mode = 'cendWait';
+
+    if (G.bot && G.mode === 'cendWait') {
+      if (!G.botNext) G.botNext = n + 600;
+      else if (n >= G.botNext) { G.botNext = 0; nextCh(); }
+    }
+
+    draw();
+  }
+
+  /* ===== 输入 ===== */
+  function toCanvas(e) {
+    var r = CV.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  function hitChild(p) {
+    for (var i = 0; i < 4; i++) {
+      var q = childPos(i);
+      if (p.x >= q.x && p.x <= q.x + q.w && p.y >= q.y && p.y <= q.y + q.h) return i;
+    }
+    return -1;
+  }
+  function hitCard(p) {
+    var n = G.pool.length;
+    if (!n || G.ch === 0) return -1;
+    var pw = pwOf(), total = n * pw + (n - 1) * L.pg, x0 = 500 - total / 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * (pw + L.pg);
+      if (p.x >= x && p.x <= x + pw && p.y >= L.poolY && p.y <= L.poolY + L.poolH) return i;
+    }
+    return -1;
+  }
+
+  CV.addEventListener('mousemove', function (e) {
+    var p = toCanvas(e);
+    G.hover = G.ch === 0 ? hitChild(p) : hitCard(p);
+    CV.style.cursor = G.hover >= 0 && G.mode === 'play' ? 'pointer' : 'default';
+  });
+  CV.addEventListener('click', function (e) {
+    if (G.mode === 'intro') { startAll(); return; }
+    if (G.mode === 'cendWait') { nextCh(); return; }
+    if (G.mode === 'end') { startAll(); return; }
+    if (G.mode !== 'play') return;
+    var p = toCanvas(e);
+    if (G.ch === 0) { var ci = hitChild(p); if (ci >= 0) pickPage(ci); }
+    else { var ki = hitCard(p); if (ki >= 0) pickCard(ki); }
+  });
   document.addEventListener('keydown', function (e) {
-    if (state !== 'running') { if (e.key === 'r' || e.key === 'R') startGame(); return; }
-    if (e.key === 's' || e.key === 'S') { e.preventDefault(); doSplit(); }
+    var k = e.key;
+    if (k === 'r' || k === 'R') { startAll(); return; }
+    if (k === 'Enter' || k === ' ') {
+      if (G.mode === 'intro' || G.mode === 'end') { startAll(); return; }
+      if (G.mode === 'cendWait') { nextCh(); return; }
+    }
+    var d = parseInt(k, 10);
+    if (d >= 1 && d <= 4 && G.mode === 'play' && G.ch > 0) pickCard(d - 1);
   });
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn; renderSound();
     try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
-    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+    if (soundOn) tone(700, .1, 'triangle', .06);
   });
 
-  loadBest(); renderSound(); renderRuns(readRuns());
-  keys = [14, 39]; parents = []; curKey = 57; render();
+  renderSound();
 
-  if (/[?&]dbg=1/.test(location.search)) {
-    window.__probe = function () {
-      return {
-        state: state, keys: keys.slice(), parents: parents.slice(), key: curKey,
-        score: score, ins: ins, splits: splits, miss: miss,
-        gaps: keys.length + 1, full: keys.length >= CAP,
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
-      };
+  /* ===== 探针 ===== */
+  window.__probe = function () {
+    return {
+      mode: G.mode, ch: G.ch, score: G.score,
+      done: G.done, miss: G.miss, right: G.right, wrong: G.wrong,
+      tree: G.tree ? { root: G.tree.root, pages: G.tree.pages, ins: G.tree.ins, j: G.tree.j, hit: G.tree.hit } : null,
+      q: G.q ? { keys: G.q.keys, ins: G.q.ins, root: G.q.root || null } : null,
+      pool: G.pool.map(function (c) { return c.good ? 'G' : '-'; }).join(''),
+      qIdx: G.qIdx, qLeft: Math.max(0, (G.qEnd - now()) / 1000).toFixed(1),
+      pick: G.pick, ans: G.ansKey ? [G.ansKey] : [],
+      pass: G.chPass, why: G.why, bot: G.bot, count: G.count
     };
-  }
+  };
+  window.__audit = function () {
+    var bad = [], tplBad = [], perCh = [T1.length, T2.length, T3.length];
+    var i, j, k, saved = G.clock, savedCount = G.count;
+    G.clock = 40; G.count = 0;
+    for (i = 0; i < T1.length; i++) {
+      var tr = genTree(T1[i]), root = tr.root;
+      for (j = 1; j < root.length; j++) if (root[j] <= root[j - 1]) tplBad.push('t1:' + i + ':root-order');
+      for (j = 0; j < 4; j++) {
+        var ps = tr.pages[j], rg = tr.bounds[j];
+        if (ps.length !== 2) tplBad.push('t1:' + i + ':n' + j);
+        for (k = 1; k < ps.length; k++) if (ps[k] <= ps[k - 1]) tplBad.push('t1:' + i + ':order' + j);
+        for (k = 0; k < ps.length; k++) {
+          if (ps[k] < rg[0] || ps[k] > rg[1]) tplBad.push('t1:' + i + ':range' + j);
+          if (ps[k] === root[0] || ps[k] === root[1] || ps[k] === root[2]) tplBad.push('t1:' + i + ':eq-root' + j);
+        }
+      }
+      var jj = pageOf(root, tr.ins), hit2 = tr.pages[jj].indexOf(tr.ins) >= 0;
+      if (jj !== tr.j) tplBad.push('t1:' + i + ':page');
+      if (hit2 !== tr.hit) tplBad.push('t1:' + i + ':hit');
+      if (tr.ins < 6 || tr.ins > 94) tplBad.push('t1:' + i + ':key');
+      var elsewhere = false;
+      for (j = 0; j < 4; j++) if (j !== jj) for (k = 0; k < tr.pages[j].length; k++) if (tr.pages[j][k] === tr.ins) elsewhere = true;
+      if (elsewhere) tplBad.push('t1:' + i + ':dup-elsewhere');
+      bad.push({ c: 1, i: i, ok: jj >= 0 && jj <= 3 && !elsewhere });
+    }
+    for (i = 0; i < T2.length; i++) {
+      var q = T2[i], t = packTruth(q), cs = packCards(q), g2 = 0;
+      for (j = 0; j < cs.length; j++) if (cs[j].good) g2++;
+      if (g2 !== 1) tplBad.push('t2:' + i + ':good-count' + g2);
+      if (cs.length !== 4) tplBad.push('t2:' + i + ':cards');
+      if (!q.note || q.note.length < 10) tplBad.push('t2:' + i + ':note');
+      if (t.kind === 'split') {
+        if (t.left.length !== 2 || t.right.length !== 3) tplBad.push('t2:' + i + ':halves');
+        if (t.left[t.left.length - 1] >= t.mid || t.mid >= t.right[0]) tplBad.push('t2:' + i + ':ordermid');
+        if (t.left.concat([t.mid], t.right).join(',') !== q.keys.concat(q.ins).sort(function (a, b) { return a - b; }).join(',')) tplBad.push('t2:' + i + ':unchanged');
+      }
+      if (t.kind === 'insert' && (t.pos > 4 || t.pos < 0)) tplBad.push('t2:' + i + ':pos');
+      bad.push({ c: 2, i: i, ok: g2 === 1 });
+    }
+    for (i = 0; i < T3.length; i++) {
+      var q3 = T3[i], t3 = cascadeTruth(q3), cs3 = cascadeCards(q3), g3 = 0, dupc = 0;
+      for (j = 0; j < cs3.length; j++) if (cs3[j].good) g3++;
+      if (g3 !== 1) tplBad.push('t3:' + i + ':good-count' + g3);
+      if (cs3.length !== 4) tplBad.push('t3:' + i + ':cards');
+      if (!q3.note || q3.note.length < 10) tplBad.push('t3:' + i + ':note');
+      for (j = 0; j < q3.root.length; j++) if (q3.root[j] <= (j ? q3.root[j - 1] : -1)) tplBad.push('t3:' + i + ':root-order');
+      for (j = 0; j < q3.keys.length; j++) {
+        if (q3.keys[j] <= (j ? q3.keys[j - 1] : -1)) tplBad.push('t3:' + i + ':key-order');
+        if (q3.keys[j] === q3.ins) dupc++;
+      }
+      if (t3.kind === 'split') {
+        var ra = q3.root.concat([t3.mid]).sort(function (a, b) { return a - b; });
+        var lv2 = ra.length > CAP ? 2 : 1;
+        if (lv2 !== t3.lv) tplBad.push('t3:' + i + ':lv');
+        if (t3.rootAfter.length !== ra.length) tplBad.push('t3:' + i + ':after');
+      }
+      if (t3.kind === 'dup' && dupc !== 1) tplBad.push('t3:' + i + ':dupcase');
+      bad.push({ c: 3, i: i, ok: g3 === 1 });
+    }
+    G.clock = saved; G.count = savedCount;
+    var total = T1.length + T2.length + T3.length;
+    return { total: total, bad: bad.filter(function (x) { return !x.ok; }), tpl: total, tplBad: tplBad, perCh: perCh };
+  };
+  window.__refs = function () { return { SAVE_KEY: SAVE_KEY, CH1_CAP: CH1_CAP, T2: T2.length, T3: T3.length, ranks: RANKS }; };
+  window.__pick = function (i) { if (G.ch === 0) pickPage(i); else pickCard(i); return true; };
+  window.__good = function () {
+    if (G.ch === 0) return G.tree ? G.tree.j : -1;
+    for (var i = 0; i < G.pool.length; i++) if (G.pool[i].good) return i;
+    return -1;
+  };
+  window.__solve = function () { if (G.mode === 'intro') startAll(); G.bot = true; return true; };
+  window.__bot = function (on) { G.bot = !!on; G.botNext = 0; return G.bot; };
+  window.__jump = function (i) { beginCh(Math.max(0, Math.min(2, i | 0))); return true; };
+  window.__settle = function () { settle(); return true; };
+  window.__forceEnd = function () { endGame(); return true; };
+  window.__click = function (x, y) {
+    var r = CV.getBoundingClientRect();
+    CV.dispatchEvent(new MouseEvent('click', {
+      clientX: r.left + x * r.width / W, clientY: r.top + y * r.height / H, bubbles: true
+    }));
+    return true;
+  };
+  window.__chapterEnd = function () { return G.sum[G.ch] || { ok: false }; };
+
+  requestAnimationFrame(loop);
 })();
 </script>
-<div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 </body>
 </html>

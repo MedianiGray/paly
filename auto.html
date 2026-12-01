@@ -285,34 +285,19 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
       }
     },
     {
-      key: 'btree', name: 'B 树插位', file: 'games/btree.html', ttl: 70000, group: '十根柱子', dbg: true,
+      key: 'btree', name: 'B 树插位', file: 'games/btree.html', ttl: 120000, group: '十根柱子', dbg: true,
       drive: function (w) {
-        poller(w, 130, function (w, p) {
-          if (p.full) {
-            var sb = w.document.getElementById('splitBtn');
-            if (sb) sb.click();
-            return;
-          }
-          var gi = 0;
-          for (var i = 0; i < p.keys.length; i++) { if (p.key > p.keys[i]) gi = i + 1; }
-          var gs = q('#page .gap', w.document);
-          if (gs[gi]) gs[gi].click();
+        var started = false;
+        poller(w, 1200, function (w, p) {
+          if (!p) return;
+          if (p.mode === 'intro' && !started && w.__solve) { w.__solve(); started = true; return; }
+          if (w.__bot) w.__bot(true);
         });
-      }
-    },
-    {
-      key: 'pg', name: '版本可见', file: 'games/pg.html', ttl: 70000, group: '十根柱子', dbg: true,
-      drive: function (w) {
-        poller(w, 90, function (w, p) {
-          if (p.right === -1) {
-            var nb = w.document.getElementById('nothingBtn');
-            if (nb) nb.click();
-            return;
-          }
-          if (p.right == null || p.right < 0) return;
-          var cs = q('#cards .vcard', w.document);
-          if (cs[p.right]) cs[p.right].click();
-        });
+      },
+      done: function (w) { var p = w.__probe ? w.__probe() : null; return !!(p && p.mode === 'end'); },
+      ev: function (w) {
+        var p = w.__probe ? w.__probe() : null;
+        return '得分 ' + (p ? p.score : '—') + ' · 章 ' + (p ? p.ch + 1 : '—') + ' · 本机榜 ' + runs(w, 'btree') + ' 条';
       }
     },
     {
