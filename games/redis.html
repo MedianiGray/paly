@@ -4,109 +4,50 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>缓存倒计时 · Pro Max</title>
-<meta name="description" content="九个缓存槽，每个键有自己的倒计时。过期前点掉是命中，过期没点是丢失。">
+<meta name="description" content="三章战役：谁先过期、读一次才发现它死了、内存满了按哪条策略淘汰。TTL 是秒，惰性删除是读到才删，淘汰策略有没有 TTL 是关键。">
 <meta name="theme-color" content="#0b0e11">
 <link rel="icon" href="../favicon.ico">
 <style>
   :root{
-    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
-    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347;
-    --bad:#ff5f6d;
-    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    --bg:#0b0e11; --panel:#12171c; --line:#232c35;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"DejaVu Sans Mono","Cascadia Code",Consolas,monospace;
   }
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-    background:radial-gradient(900px 520px at 80% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    background:radial-gradient(900px 520px at 80% -10%,rgba(53,224,200,.07),transparent 62%),var(--bg);
     -webkit-font-smoothing:antialiased}
-  .wrap{max-width:720px;margin:0 auto;padding:18px 18px 48px}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .wrap{max-width:1030px;margin:0 auto;padding:16px 16px 40px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 12px;flex-wrap:wrap}
   .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
   .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
-    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+    background:#161c22;border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
   .brand-name{font-weight:600;letter-spacing:.4px}
   .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
     border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
-  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim)}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
   .nav a{color:var(--dim);text-decoration:none}
   .nav a:hover{color:var(--ink)}
-
-  h1{font-size:clamp(26px,6vw,40px);margin:10px 0 6px;letter-spacing:-.4px}
-  h1 em{font-style:normal;color:var(--accent)}
-  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:640px}
-  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
-
-  .hud{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:7px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--dim)}
-  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
-  .chip.hot{border-color:#3a2f1c;color:var(--accent-2)}
-  .miss-chip b{color:var(--accent)}
-  .miss-chip b.on{color:var(--bad)}
-
-  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
-  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s linear}
-
-  .stage{position:relative}
-  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;
-    background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
-  .board.shake{animation:shk .28s ease-out}
-  @keyframes shk{0%{transform:translateX(calc(var(--amp,3px) * -1))}
-    25%{transform:translateX(var(--amp,3px))}50%{transform:translateX(calc(var(--amp,3px) * -.6))}
-    75%{transform:translateX(calc(var(--amp,3px) * .4))}100%{transform:translateX(0)}}
-
-  .slot{position:relative;height:86px;border-radius:11px;border:1px solid var(--line);
-    background:#0e1317;cursor:pointer;overflow:hidden;user-select:none;
-    display:flex;flex-direction:column;justify-content:flex-end;padding:8px 9px;transition:border-color .12s}
-  .slot.live{border-color:#28323c}
-  .slot.live.warn{border-color:#5a2a2f;background:#140f10}
-  .slot.live.warn .bar{background:var(--bad)}
-  .slot.hot{border-color:#4a3a1d;background:#171208}
-  .slot.cooldown{border-color:#1b2229;background:#0b0f12;cursor:default}
-  .slot.gone{border-color:#3a1d21;background:#150c0e}
-  .slot .kn{font-family:var(--mono);font-size:12.5px;letter-spacing:.06em;color:var(--ink);z-index:1}
-  .slot.hot .kn{color:var(--accent-2)}
-  .slot .tl{position:absolute;left:0;bottom:0;height:100%;width:100%;transform-origin:bottom;
-    background:linear-gradient(180deg,transparent,rgba(53,224,200,.10));}
-  .slot .bar{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--accent);transform-origin:left;z-index:1}
-  .slot.hot .bar{background:var(--accent-2)}
-  .slot.gone .bar{background:var(--bad)}
-  .slot .star{position:absolute;top:7px;right:8px;font-family:var(--mono);font-size:10px;color:var(--accent-2);letter-spacing:.1em}
-  .fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-
-  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.86);
-    border-radius:16px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
-  .overlay.hide{display:none}
-  .ov-in{max-width:420px}
-  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
-  .ov-h{font-size:20px;margin:0 0 6px}
-  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px}
-  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
-  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
-  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
-    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
-  .btn:hover{border-color:var(--accent);color:var(--accent)}
-  .btn.ghost{background:transparent}
-
-  .runs{margin-top:22px}
-  .runs h3{font-size:14px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
-  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
-    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
-  .run b{color:var(--ink)}
-  .run.hi b{color:var(--accent)}
-  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  canvas{display:block;width:min(1000px,100vw,calc((100vh - 30px) * 1.5625));height:auto;
+    aspect-ratio:1000/640;max-width:100%;margin:0 auto;border-radius:14px;
+    border:1px solid var(--line);background:#0a0d10;touch-action:manipulation}
+  .tip{max-width:1000px;margin:10px auto 0;font-family:var(--mono);font-size:12px;color:var(--dim);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .tip .m{color:#6b7884}
+  @media (min-width:900px){ .tip .m{display:none} }
+  .craft{max-width:1000px;margin:26px auto 0;border-top:1px solid var(--line);padding-top:18px}
   .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
   .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
   .craft p b{color:var(--ink);font-weight:500}
   .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
-  .craft a:hover{border-bottom-color:var(--accent)}
-  @media (max-width:520px){.slot{height:74px}}
+  .foot{max-width:1000px;margin:22px auto 0;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#3a4854}
 </style>
 
 <link rel="canonical" href="https://medianigray.github.io/paly/games/redis.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
 <meta property="og:title" content="缓存倒计时 · Pro Max">
-<meta property="og:description" content="九个缓存槽，每个键有自己的倒计时。过期前点掉是命中，过期没点是丢失。">
+<meta property="og:description" content="三章战役：谁先过期、读一次才发现它死了、内存满了按哪条策略淘汰。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/redis.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
@@ -114,7 +55,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="缓存倒计时 · Pro Max">
-<meta name="twitter:description" content="九个缓存槽，每个键有自己的倒计时。过期前点掉是命中，过期没点是丢失。">
+<meta name="twitter:description" content="三章战役：谁先过期、惰性删除、淘汰策略。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
 </head>
@@ -135,96 +76,111 @@
     </nav>
   </header>
 
-  <h1>缓存倒计时 <em>· TTL</em></h1>
-  <p class="goal"><b>目标</b>九个槽各有一个键，每个键都有倒计时。在它到底之前点掉，算一次命中；拖过期，算一次丢失。丢满八次这局就结束。金色是热点键，倒计时更短，点中算三分——贪它就是拿命换分。</p>
+  <canvas id="cv" width="1000" height="640" aria-label="缓存倒计时：谁先过期、惰性删除、淘汰策略"></canvas>
 
-  <div class="hud">
-    <span class="chip">分数<b id="hScore">0</b></span>
-    <span class="chip">命中<b id="hHits">0</b></span>
-    <span class="chip hot">热点<b id="hHot">0</b></span>
-    <span class="chip miss-chip">还能丢<b id="hMiss" class="on">8</b></span>
-  </div>
-  <div class="timebar"><i id="timeFill"></i></div>
-
-  <div class="stage">
-    <div class="board" id="board"></div>
-    <canvas class="fx" id="fx"></canvas>
-    <div class="overlay" id="overlay">
-      <div class="ov-in">
-        <p class="ov-k" id="ovK">CACHE · WARMUP</p>
-        <h2 class="ov-h" id="ovH">九个键已经在倒计时</h2>
-        <p class="ov-p" id="ovP">点开始，60 秒。别让任何一个键冷掉。</p>
-        <div class="ov-rank" id="ovRank"></div>
-        <div class="ov-nums" id="ovNums"></div>
-        <button class="btn" id="startBtn" type="button">开始</button>
-      </div>
-    </div>
-  </div>
-
-  <section class="runs" aria-label="本机前五">
-    <h3>本机前五 · 分数</h3>
-    <div id="runs"></div>
-  </section>
+  <p class="tip">
+    <span>点键格或点卡片 · 键 1–5 选择 · R 重开</span>
+    <span class="m">手机上是缩小版：要看清请横屏，或换电脑</span>
+  </p>
 
   <section class="craft">
     <h3>这一关怎么来的 · 可照搬</h3>
-    <p><b>机制</b>：Redis 删键只有一条路：TTL 到点，它自己消失。没有第二条路径能让一个过期的键继续存在——过期淘汰是它不可省的因果。</p>
-    <p><b>为什么这么玩</b>：把这根因果变成“每秒都在发生”的节拍：九个槽按槽位错开，平均 0.8 秒到期一个；玩家唯一的动作就是抢在到期前点掉。第一版九槽同时倒计时，5 秒丢满，改成错峰才立住。评级线 105 分是模拟跑出来的：0.55 秒一击、60 秒 78 命中。</p>
-    <p><b>搬到别的题目</b>：换成任一“到点即失效”的规则都能照抄：令牌过期、优惠券失效、值班交接、作业迟交、试用期结束。动作永远是“在失效前处理掉”，失败永远是“攒够几次没处理”——机制换了，骨架不用换。</p>
+    <p><b>机制</b>：Redis 的键不是「写进去就一直躺着」。每个键可能带一条 <b>TTL</b>，到点就该消失；可它消失的方式有两种——有人读到它时才删（惰性删除），和后台每隔一段时间抽查一批（定期删除）。这页把这件事拆成三层：比 ttl 谁先到点、读一次才知道它已经死了、内存满了按策略挑一个扔。</p>
+    <p><b>为什么分三章</b>：判活章只练一件事——在一排键里挑出 ttl 最小的那个（写得最晚、名字看起来最重要，都不是理由）。读值章考那个最容易混的地方：<b>过期不等于已删</b>。ttl 已经是负数的键仍占着内存，直到有人读它才被当场删掉，而这一次读拿到的是 nil；反过来它还剩下两秒，读到的就是真值。淘汰章把 <code>maxmemory-policy</code> 的真分歧摆出来：<b>allkeys-*</b> 管所有键，<b>volatile-*</b> 只碰带 TTL 的——要是一个键都没设过期，volatile 什么也淘汰不了，只能报错。</p>
+    <p><b>搬到别的题目</b>：凡是「有过期时间 + 空间有限 + 满了要挑一个扔」的系统都能照抄：浏览器缓存、CDN 边缘节点、DNS 记录、会话存储、消息队列里滞留的消息、Kubernetes 的 Pod 驱逐。</p>
+    <p>招牌四词里的 <b>PRO MAX</b> 在这一页的兑现方式：三章各带独立目标与失败态，二十七套局面（九组键分布 + 九种读值局面 + 九种淘汰策略局面），逐章达标才进下一章。</p>
     <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
   </section>
 
+  <div class="foot">© 2026 MedianiGray · paly</div>
 </div>
 
 <script>
 (function () {
   'use strict';
 
-  var SLOTS = 9;
-  var DURATION = 60000;     // 一局 60 秒
-  var MAX_MISS = 8;
-  var COOLDOWN = 300;       // 槽清空后多久补新键
+  var CV = document.getElementById('cv'), CX = CV.getContext('2d');
+  var W = 1000, H = 640;
+  var F = 'ui-monospace,"DejaVu Sans Mono",Consolas,monospace';
+  var FC = '"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif';
 
+  var CH1_CAP = 20;
+  var Q_PER_CH = 5;
+  var Q_SEC = 9;
+  var T1_SEC = 3.2;
+
+  var CH = [
+    { n: '判活', tag: 'EXPIRY', sec: 58, goal: { done: 18, miss: 2 }, hint: '只比 ttl= 那一串数：谁先到 0，谁先消失。' },
+    { n: '读值', tag: 'LAZY', sec: 58, goal: { right: 4, wrong: 1 }, hint: '过期不等于已删：读到过期键才当场删，这一次读拿不到旧值。' },
+    { n: '淘汰', tag: 'POLICY', sec: 58, goal: { right: 4, wrong: 1 }, hint: 'volatile-* 只在带 TTL 的键里挑；一个都没有，就只能报错。' }
+  ];
+  var ROMAN = ['I', 'II', 'III'];
+
+  /* ===== 九组键分布：个数与 ttl 跨度 ===== */
+  var T1 = [];
+  (function () {
+    for (var i = 0; i < 9; i++) {
+      T1.push({ n: (i % 3 === 2) ? 6 : 5, spread: 34 + i * 6, seed: 2000 + i * 137 });
+    }
+  })();
+
+  /* ===== 九种读值局面 ===== */
+  var T2 = [
+    { k: 'user:12', ttl: 38, val: '"alice"', cmd: 'GET user:12', ans: 'val',
+      note: '还剩 38 秒，它活着：这次读拿到真值，而且这次读不会改它的 TTL。' },
+    { k: 'sess:8f', ttl: -4, val: '"node-3"', cmd: 'GET sess:8f', ans: 'nil-del',
+      note: '过期 4 秒，但没人碰过它：这一次 GET 触发惰性删除，先删、再返回 nil。' },
+    { k: 'rate:10.0.0.3', ttl: -12, val: '41', cmd: 'TTL rate:10.0.0.3', ans: '-2',
+      note: '问的是 TTL 不是值：键已经过期，回 -2，意思是这个键不存在。' },
+    { k: 'cart:7', ttl: 2, val: '"3 件"', cmd: 'GET cart:7', ans: 'val',
+      note: '只剩 2 秒也是活着：还能读出真值，两秒之后才轮到它。' },
+    { k: 'lock:job', ttl: -1, val: '"worker-1"', cmd: 'GET lock:job', ans: 'nil-del',
+      note: '过期 1 秒：刚越过线，惰性删除在这一刻生效，返回 nil。' },
+    { k: 'feed:u9', ttl: 0, val: '"42 items"', cmd: 'GET feed:u9', ans: 'nil-del',
+      note: 'ttl 归零就是过期：0 不是「还有 0 秒可用」，而是「时候到了」。' },
+    { k: 'hot:42', ttl: -2, val: '"v2"', cmd: 'EXPIRE hot:42 -1 之后 GET hot:42', ans: 'nil-del',
+      note: 'TTL 设成负数等于立刻过期：下一条 GET 读到 nil，这个键同时被删掉。' },
+    { k: 'tmp:a', ttl: 180, val: '"b64"', cmd: 'GET tmp:a', ans: 'val',
+      note: '还有三分钟：这次读既拿到真值，也不会把它删掉。' },
+    { k: 'job:9', ttl: -30, val: '"done"', cmd: 'TTL job:9', ans: '-2',
+      note: '过期半分钟：TTL 命令回 -2；要拿 -1，得是「存在但没设过期」的键。' }
+  ];
+
+  /* ===== 九种淘汰策略局面（ttl: 0 = 没设过期） ===== */
+  var T3 = [
+    { policy: 'allkeys-lru', keys: [{ k: 'a:cfg', ttl: 0, idle: 40 }, { k: 'b:tmp', ttl: 600, idle: 12 }, { k: 'c:hit', ttl: 0, idle: 8 }, { k: 'd:sess', ttl: 120, idle: 25 }],
+      note: 'allkeys-lru 管所有键：不管带不带 TTL，空闲最久的 a:cfg（40 秒）被淘汰。' },
+    { policy: 'volatile-lru', keys: [{ k: 'a:cfg', ttl: 0, idle: 40 }, { k: 'b:tmp', ttl: 600, idle: 12 }, { k: 'c:hit', ttl: 0, idle: 8 }, { k: 'd:sess', ttl: 120, idle: 25 }],
+      note: 'volatile-lru 只碰带 TTL 的：a:cfg 空闲最久，但它没 TTL，动不了；带 TTL 的两个里挑空闲更久的 d:sess。' },
+    { policy: 'volatile-ttl', keys: [{ k: 'a:cfg', ttl: 0, idle: 40 }, { k: 'b:tmp', ttl: 600, idle: 12 }, { k: 'c:hit', ttl: 0, idle: 8 }, { k: 'd:sess', ttl: 120, idle: 25 }],
+      note: 'volatile-ttl 挑最快到期的：带 TTL 的两个是 600 和 120，d:sess 先到点。' },
+    { policy: 'noeviction', keys: [{ k: 'a:cfg', ttl: 0, idle: 40 }, { k: 'b:tmp', ttl: 600, idle: 12 }, { k: 'c:hit', ttl: 0, idle: 8 }, { k: 'd:sess', ttl: 120, idle: 25 }],
+      note: 'noeviction 谁都不淘汰：写满之后新的写入直接报错，一个键都不动。' },
+    { policy: 'volatile-lru', keys: [{ k: 'a:cfg', ttl: 0, idle: 61 }, { k: 'b:meta', ttl: 0, idle: 44 }, { k: 'c:idx', ttl: 0, idle: 9 }, { k: 'd:log', ttl: 0, idle: 3 }],
+      note: '四个键全都没设过期：volatile-lru 一个都碰不了，只能报错——这是最常见的翻车点。' },
+    { policy: 'allkeys-lru', keys: [{ k: 'q:1', ttl: 0, idle: 7 }, { k: 'q:2', ttl: 900, idle: 55 }, { k: 'q:3', ttl: 0, idle: 31 }, { k: 'q:4', ttl: 45, idle: 19 }],
+      note: 'allkeys-lru 只认空闲时间：q:2 空闲 55 秒，哪怕它 TTL 还有 900 秒，也先被淘汰。' },
+    { policy: 'volatile-ttl', keys: [{ k: 'n:1', ttl: 0, idle: 5 }, { k: 'n:2', ttl: 0, idle: 62 }, { k: 'n:3', ttl: 30, idle: 2 }, { k: 'n:4', ttl: 0, idle: 18 }],
+      note: '只有一个键带 TTL（n:3，30 秒）：volatile-ttl 没有别的选择，只能淘汰它。' },
+    { policy: 'allkeys-lru', keys: [{ k: 'w:a', ttl: 120, idle: 47 }, { k: 'w:b', ttl: 0, idle: 6 }, { k: 'w:c', ttl: 7200, idle: 39 }, { k: 'w:d', ttl: 0, idle: 22 }],
+      note: 'allkeys-lru 里空闲最久的是 w:a（47 秒），TTL 长短不参与这次判定。' },
+    { policy: 'volatile-lru', keys: [{ k: 'p:x', ttl: 0, idle: 58 }, { k: 'p:y', ttl: 88, idle: 41 }, { k: 'p:z', ttl: 240, idle: 30 }, { k: 'p:w', ttl: 0, idle: 11 }],
+      note: '带 TTL 的只有 p:y 和 p:z，其中 p:y 空闲 41 秒更久，淘汰它；p:x 空闲 58 秒没 TTL，碰不到。' }
+  ];
+
+  var SAVE_KEY = 'paly.redis.runs';
   var BEST_KEY = 'paly.redis.best';
-  var RUNS_KEY = 'paly.redis.runs';
   var SOUND_KEY = 'paly.redis.sound';
 
-  var board = document.getElementById('board');
-  var fx = document.getElementById('fx');
-  var ctx = fx.getContext('2d');
-  var overlay = document.getElementById('overlay');
-  var startBtn = document.getElementById('startBtn');
-  var ovK = document.getElementById('ovK');
-  var ovH = document.getElementById('ovH');
-  var ovP = document.getElementById('ovP');
-  var ovRank = document.getElementById('ovRank');
-  var ovNums = document.getElementById('ovNums');
-  var hScore = document.getElementById('hScore');
-  var hHits = document.getElementById('hHits');
-  var hHot = document.getElementById('hHot');
-  var hMiss = document.getElementById('hMiss');
-  var timeFill = document.getElementById('timeFill');
-  var runsEl = document.getElementById('runs');
   var soundBtn = document.getElementById('soundBtn');
-
-  var slots = [];
-  var state = 'idle';       // idle | running | over
-  var score = 0, hits = 0, hotHits = 0, miss = 0;
-  var t0 = 0, raf = 0, lastT = 0;
-  var parts = [];
-  var cw = 0, ch = 0;
-  var best = 0;
-  var shakeUntil = 0;
-
-  /* ---------- 音效 ---------- */
-  var AC = null, soundOn = true;
+  var AC = null, soundOn = true, unlock = false;
   try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
   function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
   function ac() {
     if (!AC) {
       var C = window.AudioContext || window.webkitAudioContext;
       if (!C) return null;
-      AC = new C();
+      AC = new C(); unlock = true;
     }
     if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
     return AC;
@@ -232,292 +188,26 @@
   function tone(freq, dur, type, vol, delay, glideTo) {
     if (!soundOn) return;
     var a = ac(); if (!a) return;
-    var t0s = a.currentTime + (delay || 0);
+    var t = a.currentTime + (delay || 0);
     var o = a.createOscillator(), g = a.createGain();
     o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, t0s);
-    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t0s + dur);
-    g.gain.setValueAtTime(0, t0s);
-    g.gain.linearRampToValueAtTime(vol || 0.06, t0s + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0s + dur);
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(a.destination);
-    o.start(t0s); o.stop(t0s + dur + 0.02);
+    o.start(t); o.stop(t + dur + 0.02);
   }
-  function sfxHit() { tone(760, 0.07, 'triangle', 0.06, 0, 980); 
-    spawnparts(fxX(), fxY(), '#35e0c8', 12);
-  }
-  function sfxHot() { tone(1040, 0.08, 'square', 0.05, 0, 1380); tone(1560, 0.07, 'sine', 0.045, 0.04); }
-  function sfxMiss() { tone(200, 0.22, 'sawtooth', 0.09, 0, 96); tone(140, 0.2, 'square', 0.05, 0.05, 80); 
-    spawnparts(fxX(), fxY(), '#ff5f6d', 10);
-    shakeScreen();
-  }
-  function sfxTick() { tone(560, 0.03, 'square', 0.02); }
-  function sfxStart() { tone(420, 0.1, 'triangle', 0.05); tone(640, 0.1, 'triangle', 0.05, 0.1); tone(880, 0.12, 'triangle', 0.05, 0.2); }
-  function sfxOver(won) {
-    if (won) { tone(880, 0.14, 'sine', 0.09); tone(1180, 0.16, 'sine', 0.08, 0.12); tone(1480, 0.2, 'sine', 0.07, 0.26); }
-    else { tone(300, 0.3, 'sawtooth', 0.08); tone(180, 0.36, 'square', 0.05, 0.1); }
+  function sfxGood() { tone(700, .09, 'triangle', .05, 0, 900); }
+  function sfxBad() { tone(200, .18, 'sawtooth', .07, 0, 120); }
+  function sfxStart() { tone(420, .09, 'triangle', .05); tone(660, .1, 'triangle', .05, .09); }
+  function sfxTick() { tone(520, .025, 'square', .018); }
+  function sfxChapter(ok) {
+    if (ok) { tone(700, .12, 'sine', .07); tone(980, .14, 'sine', .06, .1); }
+    else { tone(300, .24, 'sawtooth', .07); tone(190, .28, 'square', .05, .09); }
   }
 
-  /* ---------- 存档 ---------- */
-  function loadBest() {
-    try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; }
-  }
-  function saveBest() {
-    if (score > best) {
-      best = score;
-      try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
-      return true;
-    }
-    return false;
-  }
-  function readRuns() {
-    var arr;
-    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
-    if (!Array.isArray(arr)) return [];
-    return arr.filter(function (x) { return x && typeof x.s === 'number'; })
-      .sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
-  }
-  function pushRun(run) {
-    var list = readRuns();
-    list.push(run);
-    list.sort(function (a, b) { return b.s - a.s; });
-    list = list.slice(0, 5);
-    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
-    return list;
-  }
-  function renderRuns(list, hiId) {
-    if (!list.length) {
-      runsEl.innerHTML = '<p class="run">还没有记录，这一局就是第一条。</p>';
-      return;
-    }
-    var html = '';
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      html += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.s + '</b> 分</span>' +
-        '<span>命中 ' + r.h + ' · 热点 ' + r.hot + ' · 丢 ' + r.m + '</span></p>';
-    }
-    runsEl.innerHTML = html;
-  }
-
-  /* ---------- 评级 ---------- */
-  function rankOf(s) {
-    if (s >= 105) return 'GODLIKE';
-    if (s >= 82) return 'INVINCIBLE';
-    if (s >= 62) return 'STRONG';
-    if (s >= 42) return 'SOLID';
-    return 'WARMUP';
-  }
-
-  /* ---------- 画布 ---------- */
-  function sizeFx() {
-    var r = board.getBoundingClientRect();
-    cw = r.width; ch = r.height;
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
-    fx.width = Math.round(cw * dpr);
-    fx.height = Math.round(ch * dpr);
-    fx.style.width = cw + 'px';
-    fx.style.height = ch + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  function burst(x, y, n, a, b, power) {
-    for (var i = 0; i < n; i++) {
-      var ang = Math.random() * Math.PI * 2, sp = (0.6 + Math.random() * 1.4) * (power || 30) / 60;
-      parts.push({
-        x: x, y: y, vx: Math.cos(ang) * sp * 1000, vy: Math.sin(ang) * sp * 1000 - 5,
-        life: 0.35 + Math.random() * 0.4, age: 0, col: Math.random() < 0.5 ? a : b, r: 1.4 + Math.random() * 1.8
-      });
-    }
-  }
-  function drawParts(dt) {
-    ctx.clearRect(0, 0, cw, ch);
-    for (var i = parts.length - 1; i >= 0; i--) {
-      var p = parts[i];
-      p.age += dt;
-      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt;
-      var k = 1 - p.age / p.life;
-      if (k <= 0) { parts.splice(i, 1); continue; }
-      ctx.globalAlpha = k;
-      ctx.fillStyle = p.col;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * k + 0.4, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-  function shakeBoard(amp) {
-    board.style.setProperty('--amp', (amp || 3) + 'px');
-    board.classList.remove('shake');
-    void board.offsetWidth;
-    board.classList.add('shake');
-    clearTimeout(shakeBoard.tm);
-    shakeBoard.tm = setTimeout(function () { board.classList.remove('shake'); }, 300);
-  }
-
-  /* ---------- 槽 ---------- */
-  var KEY_POOL = ['u:12', 's:8f', 'c:01', 'q:7a', 't:33', 'p:9d', 'r:44', 'b:5e', 'k:21', 'm:60', 'j:0c', 'n:af'];
-
-  function buildBoard() {
-    board.innerHTML = '';
-    slots = [];
-    for (var i = 0; i < SLOTS; i++) {
-      var el = document.createElement('div');
-      el.className = 'slot cooldown';
-      el.setAttribute('data-i', String(i));
-      el.innerHTML = '<span class="star"></span><span class="kn"></span><span class="tl"></span><span class="bar"></span>';
-      board.appendChild(el);
-      slots.push({ i: i, el: el, kn: el.querySelector('.kn'), bar: el.querySelector('.bar'),
-        star: el.querySelector('.star'), state: 'cooldown', born: 0, ttl: 0, hot: false, cdUntil: 0, first: true });
-      el.addEventListener('click', onSlotClick(i));
-    }
-    sizeFx();
-  }
-
-  function diff() {
-    var p = Math.min(1, (performance.now() - t0) / DURATION);
-    return p;
-  }
-  function spawn(s) {
-    var p = state === 'running' ? diff() : 0;
-    var baseMin = 9.2 - 3.0 * p;
-    var baseMax = 11.8 - 3.6 * p;
-    var hot = Math.random() < (0.09 + 0.16 * p);
-    var ttl = (baseMin + Math.random() * (baseMax - baseMin));
-    if (hot) ttl *= 0.72;
-    s.ttl = ttl * 1000;
-    // 第一轮九个槽按槽位把到期时间铺开（大约每 0.8 秒走一个），
-    // 而不是九个一起开始倒计时——否则开局几秒内会一口气到期一片
-    var preAge = s.first ? (s.ttl * (0.5 - 0.0625 * s.i)) : 0;
-    s.first = false;
-    s.born = performance.now() - preAge;
-    s.hot = hot;
-    s.state = 'live';
-    s.el.className = 'slot live' + (hot ? ' hot' : '');
-    s.kn.textContent = KEY_POOL[Math.floor(Math.random() * KEY_POOL.length)];
-    s.star.textContent = hot ? 'HOT ×3' : '';
-    s.bar.style.transform = 'scaleX(1)';
-  }
-
-  function onSlotClick(i) {
-    return function () {
-      var s = slots[i];
-      if (state !== 'running' || s.state !== 'live') return;
-      var now = performance.now();
-      var left = s.ttl - (now - s.born);
-      if (left <= 0) return;   // 已过期那一下不算，交给 tick 判 miss
-      var val = s.hot ? 3 : 1;
-      score += val; hits += 1;
-      if (s.hot) hotHits += 1;
-      renderHud();
-      var p = slotCenter(i);
-      if (s.hot) { sfxHot(); burst(p.x, p.y, 14, '#ffb347', '#ffe0a3', 46); shakeBoard(3.2); }
-      else { sfxHit(); burst(p.x, p.y, 8, '#35e0c8', '#9df3e6', 32); }
-      s.state = 'cooldown';
-      s.cdUntil = now + COOLDOWN;
-      s.el.className = 'slot cooldown';
-      s.kn.textContent = ''; s.star.textContent = '';
-      s.el.style.transform = 'scale(.96)';
-      setTimeout(function () { s.el.style.transform = ''; }, 140);
-    };
-  }
-
-  function slotCenter(i) {
-    var r = slots[i].el.getBoundingClientRect();
-    var br = board.getBoundingClientRect();
-    return { x: r.left - br.left + r.width / 2, y: r.top - br.top + r.height / 2 };
-  }
-
-  function loseSlot(s) {
-    miss += 1;
-    s.state = 'gone';
-    s.el.className = 'slot gone';
-    s.bar.style.transform = 'scaleX(0)';
-    sfxMiss();
-    var p = slotCenter(s.i);
-    burst(p.x, p.y, 10, '#ff5f6d', '#8a2c34', 30);
-    shakeBoard(4.6);
-    renderHud();
-    s.cdUntil = performance.now() + COOLDOWN + 160;
-    if (miss >= MAX_MISS) endGame(false);
-  }
-
-  function renderHud() {
-    hScore.textContent = String(score);
-    hHits.textContent = String(hits);
-    hHot.textContent = String(hotHits);
-    var left = MAX_MISS - miss;
-    hMiss.textContent = String(Math.max(0, left));
-    hMiss.className = left <= 3 ? 'on' : '';
-  }
-
-  /* ---------- 主循环 ---------- */
-  function loop(ts) {
-    if (state !== 'running') return;
-    var dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
-    lastT = ts;
-    var now = performance.now();
-    var el = now - t0;
-    var frac = Math.max(0, 1 - el / DURATION);
-    timeFill.style.width = (frac * 100).toFixed(2) + '%';
-
-    for (var i = 0; i < slots.length; i++) {
-      var s = slots[i];
-      if (s.state === 'live') {
-        var left = s.ttl - (now - s.born);
-        var k = Math.max(0, Math.min(1, left / s.ttl));
-        s.bar.style.transform = 'scaleX(' + k.toFixed(3) + ')';
-        if (left <= 0) loseSlot(s);
-        else if (left < 480) s.el.classList.add('warn');
-        else s.el.classList.remove('warn');
-      } else if (s.state !== 'live' && now >= s.cdUntil) {
-        spawn(s);
-      }
-    }
-    drawParts(dt);
-    if (el >= DURATION) { endGame(true); return; }
-    raf = requestAnimationFrame(loop);
-  }
-
-  function startGame() {
-    state = 'running';
-    score = 0; hits = 0; hotHits = 0; miss = 0;
-    parts = [];
-    renderHud();
-    overlay.classList.add('hide');
-    ovRank.textContent = ''; ovNums.textContent = '';
-    t0 = performance.now();
-    lastT = 0;
-    for (var i = 0; i < slots.length; i++) {
-      slots[i].state = 'cooldown';
-      slots[i].first = true;
-      slots[i].cdUntil = performance.now() + 120 + i * 90;
-      slots[i].el.className = 'slot cooldown';
-      slots[i].kn.textContent = '';
-      slots[i].star.textContent = '';
-      slots[i].bar.style.transform = 'scaleX(1)';
-    }
-    sfxStart();
-    if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(loop);
-  }
-
-  function endGame(timeUp) {
-    state = 'over';
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    var rank = rankOf(score);
-    var isBest = saveBest();
-    var run = { s: score, h: hits, hot: hotHits, m: miss, id: 'r' + Date.now() };
-    var list = pushRun(run);
-    renderRuns(list, run.id);
-    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
-    ovNums.textContent = '分数 ' + score + ' · 命中 ' + hits + ' · 热点 ' + hotHits + ' · 丢失 ' + miss;
-    ovK.textContent = timeUp ? 'CACHE · 60 秒到' : 'CACHE · 丢满八次';
-    ovH.textContent = timeUp ? '时间到，池子清点完了' : '键冷太多次，这局提前收摊';
-    ovP.textContent = '评级看总分：热点一分顶三分，所以 105 分是分界线。';
-    startBtn.textContent = '再来一局';
-    overlay.classList.remove('hide');
-    sfxOver(rank === 'GODLIKE' || rank === 'INVINCIBLE');
-  }
-
-
-  /* ===== 统一反馈内核：起跑倒计时 + 粒子 + 震屏 ===== */
   var __fxHost = null;
   function fxLayer() {
     if (!__fxHost) {
@@ -530,83 +220,928 @@
     }
     return __fxHost;
   }
-  function fxX() { return Math.round(window.innerWidth / 2); }
-  function fxY() { return Math.round(window.innerHeight * 0.42); }
-  function spawnparts(x, y, color, count) {
-    var host = fxLayer(), n = count || 10;
+  function spawnParts(x, y, color, count) {
+    var r = CV.getBoundingClientRect(), host = fxLayer(), n = count || 10;
     for (var i = 0; i < n; i++) {
       var p = document.createElement('i');
-      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
-      var dist = 24 + Math.random() * 46;
-      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .52s cubic-bezier(.2,.7,.3,1),opacity .52s linear';
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.8;
+      var dist = 22 + Math.random() * 46;
+      p.style.cssText = 'position:absolute;left:' + (r.left + x * r.width / W) + 'px;top:' + (r.top + y * r.height / H) + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s linear';
       host.appendChild(p);
       (function (el, dx, dy) {
         requestAnimationFrame(function () {
           el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
           el.style.opacity = '0';
         });
-        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 720);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
       })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
     }
   }
+  function burst(x, y, color) { spawnParts(x, y, color, 14); spawnParts(x, y, '#ffffff', 4); }
   function shakeScreen() {
     document.body.classList.remove('fxShake');
     void document.body.offsetWidth;
     document.body.classList.add('fxShake');
     setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
   }
-  function countdown(then) {
-    var cd = document.createElement('div');
-    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
-    document.body.appendChild(cd);
-    var n = 3;
-    cd.textContent = '3';
-    if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-    var iv = setInterval(function () {
-      n -= 1;
-      if (n > 0) {
-        cd.textContent = String(n);
-        if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-      } else {
-        clearInterval(iv);
-        cd.textContent = 'GO';
-        if (typeof tone === 'function') tone(920, 0.14, 'triangle', 0.06);
-        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
-      }
-    }, 480);
+
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.s === 'number'; })
+      .sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.s - a.s; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function rankOf(s) {
+    if (s >= 2500) return 'GODLIKE';
+    if (s >= 1900) return 'INVINCIBLE';
+    if (s >= 1200) return 'SUPREME';
+    if (s >= 500) return 'BROKEN';
+    return 'BLANK';
+  }
+  var RANKS = [[2500, 'GODLIKE'], [1900, 'INVINCIBLE'], [1200, 'SUPREME'], [500, 'BROKEN'], [0, 'BLANK']];
+
+  function now() { return performance.now(); }
+
+  var G = {
+    mode: 'intro', ch: 0,
+    tEnd: 0, briefT: 0, holdEnd: 0, qEnd: 0, t1End: 0, tickT: 0,
+    score: 0, done: 0, miss: 0, right: 0, wrong: 0,
+    keys: [], pool: [], q: null, tpl1: 0, tpl2: 0, tpl3: 0, qIdx: 0, round: 0, count: 0,
+    ansKey: '', victim: -1,
+    pick: -1, ansShow: false, chPass: false, why: '',
+    sum: [null, null, null], bot: false, botT: 0, botNext: 0, hover: -1, log: []
+  };
+
+  function log(s, c) {
+    var t = now(), h = G.log[0];
+    if (h && h.s === s && t - h.at < 1600) { h.at = t; return; }
+    G.log.unshift({ s: s, c: c || 'dim', at: t });
+    if (G.log.length > 5) G.log.pop();
   }
 
-  startBtn.addEventListener('click', function () { countdown(startGame); });
+  function tx(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'left';
+    CX.fillText(s, x, y);
+  }
+  function txr(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'right';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function txc(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'center';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function box(x, y, w, h, fill, stroke) {
+    CX.fillStyle = fill; CX.fillRect(x, y, w, h);
+    if (stroke) { CX.strokeStyle = stroke; CX.lineWidth = 1; CX.strokeRect(x + .5, y + .5, w - 1, h - 1); }
+  }
+  function panel() {
+    CX.fillStyle = '#080b0e'; CX.fillRect(0, 0, W, H);
+    for (var y = 0; y < H; y += 4) {
+      CX.fillStyle = 'rgba(255,255,255,.012)'; CX.fillRect(0, y, W, 1);
+    }
+  }
+
+  var L = {
+    keyY: 84, keyH: 108, kw3: 300, kw4: 220, kw5: 176, kw6: 148, kg4: 14, kg5: 10, kg6: 8,
+    readY: 214, readH: 74,
+    poolY: 300, poolH: 116, pg: 10,
+    statY: 452
+  };
+
+  function kw() {
+    var n = G.keys.length;
+    if (G.ch === 1) return 430;
+    if (n <= 3) return L.kw3;
+    if (n === 4) return L.kw4;
+    if (n === 5) return L.kw5;
+    return L.kw6;
+  }
+  function kgap() { return G.keys.length >= 6 ? L.kg6 : (G.keys.length === 5 ? L.kg5 : L.kg4); }
+  function kx0() { if (G.ch === 1) return 70; return 500 - (G.keys.length * kw() + (G.keys.length - 1) * kgap()) / 2; }
+  function kpos(i) { return { x: kx0() + i * (kw() + kgap()), y: L.keyY, w: kw(), h: L.keyH }; }
+
+  /* ===== 生成与判定 ===== */
+  function lcg(seed) {
+    var s = seed % 2147483647; if (s <= 0) s += 2147483646;
+    return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  }
+  var NAMES = ['user', 'sess', 'cart', 'feed', 'job', 'tmp', 'hot', 'rate', 'cfg', 'idx', 'log', 'lock', 'img', 'meta'];
+
+  function genKeys(tpl) {
+    var rnd = lcg(tpl.seed + G.qIdx * 7 + G.round * 3);
+    var out = [], names = [], i, j, nm, tt;
+    while (out.length < tpl.n) {
+      nm = NAMES[(rnd() * NAMES.length) | 0] + ':' + (1 + (rnd() * 88 | 0));
+      tt = 4 + (rnd() * tpl.spread | 0);
+      if (names.indexOf(nm) >= 0) continue;
+      names.push(nm);
+      out.push({ k: nm, ttl: tt });
+    }
+    // ttl 互不相同
+    for (i = 0; i < out.length; i++) {
+      for (j = 0; j < i; j++) {
+        if (out[i].ttl === out[j].ttl) { out[i].ttl -= (j + 1); }
+        for (var j2 = 0; j2 < i; j2++) if (out[i].ttl === out[j2].ttl) out[i].ttl -= 2;
+      }
+    }
+    // 最小唯一
+    var m = firstIdx(out);
+    for (i = 0; i < out.length; i++) if (i !== m && out[i].ttl <= out[m].ttl) out[i].ttl = out[m].ttl + 2 + i;
+    return out;
+  }
+  function firstIdx(ks) {
+    var m = 0;
+    for (var i = 1; i < ks.length; i++) if (ks[i].ttl < ks[m].ttl) m = i;
+    return m;
+  }
+  function policyVictim(ks, policy) {
+    var i, best = -1;
+    if (policy === 'noeviction') return -1;
+    for (i = 0; i < ks.length; i++) {
+      var has = policy.indexOf('volatile') === 0 ? ks[i].ttl > 0 : true;
+      if (!has) continue;
+      if (policy === 'volatile-ttl') {
+        if (best < 0 || ks[i].ttl < ks[best].ttl) best = i;
+      } else {
+        if (best < 0 || ks[i].idle > ks[best].idle) best = i;
+      }
+    }
+    return best;
+  }
+  function readCards(q) {
+    var isGet = q.cmd.indexOf('GET') >= 0;
+    var live = q.ttl > 0;
+    var good = isGet ? (live ? 'val' : 'nil-del') : (live ? 'ttl' : '-2');
+    var raw;
+    if (isGet) {
+      raw = [
+        { l: '返回 ' + q.val + '——它还没过期', k: 'val' },
+        { l: 'nil，并且当场把这个键删掉', k: 'nil-del' },
+        { l: 'nil，但键继续留在表里', k: 'nil' },
+        { l: '直接报错，命令不执行', k: 'err' }
+      ];
+    } else {
+      raw = [
+        { l: '返回 ' + Math.max(0, q.ttl) + '——剩余秒数', k: 'ttl' },
+        { l: '返回 -2——这个键不存在', k: '-2' },
+        { l: '返回 -1——存在但没设过期', k: '-1' },
+        { l: '直接报错，命令不执行', k: 'err' }
+      ];
+    }
+    return raw.map(function (c) { return { label: c.l, good: c.k === good, key: c.k }; });
+  }
+
+  function buildKeys() {
+    G.keys = genKeys(T1[G.tpl1]);
+    G.pool = [];
+    G.ansShow = false; G.pick = -1;
+    G.t1End = now() + T1_SEC * 1000;
+    G.tickT = now() + 1000;
+    G.victim = firstIdx(G.keys);
+    G.ansKey = 'k:' + G.keys[G.victim].k;
+  }
+
+  function nextQ() {
+    if (G.ch === 1) {
+      var q = T2[(G.tpl2 + G.qIdx) % T2.length];
+      G.q = q;
+      G.keys = [{ k: q.k, ttl: q.ttl, val: q.val }];
+      var live = q.ttl > 0, isGet = q.cmd.indexOf('GET') >= 0;
+      G.ansKey = isGet ? (live ? 'val' : 'nil-del') : (live ? 'ttl' : '-2');
+      G.victim = 0;
+      G.pool = readCards(q);
+    } else {
+      var q3 = T3[(G.tpl3 + G.qIdx) % T3.length];
+      G.q = q3;
+      G.keys = q3.keys.map(function (x) { return { k: x.k, ttl: x.ttl, idle: x.idle }; });
+      var vi = policyVictim(G.keys, q3.policy);
+      G.victim = vi;
+      G.ansKey = vi < 0 ? 'oom' : 'k:' + G.keys[vi].k;
+      G.pool = G.keys.map(function (f, k) { return { label: '淘汰 ' + f.k, good: k === vi, key: 'k:' + f.k }; });
+      G.pool.push({ label: '报错，一个都不淘汰', good: vi < 0, key: 'oom' });
+    }
+    G.qIdx++;
+    G.qEnd = now() + Q_SEC * 1000;
+    G.pick = -1; G.ansShow = false;
+    G.pool.sort(function () { return Math.random() - 0.5; });
+  }
+
+  function beginCh(i) {
+    G.ch = i;
+    G.done = 0; G.miss = 0; G.right = 0; G.wrong = 0;
+    G.qIdx = 0; G.pick = -1; G.ansShow = false;
+    G.log = []; G.ansKey = ''; G.victim = -1;
+    G.tpl1 = Math.random() * 9 | 0;
+    G.tpl2 = Math.random() * 9 | 0;
+    G.tpl3 = Math.random() * 9 | 0;
+    if (i === 0) { buildKeys(); }
+    else { nextQ(); }
+    G.briefT = now() + 1400;
+    G.tEnd = now() + CH[i].sec * 1000;
+    G.mode = 'brief';
+    sfxStart();
+  }
+  function startAll() { G.score = 0; G.count = 0; G.sum = [null, null, null]; beginCh(0); }
+
+  function goals() { return CH[G.ch].goal; }
+  function checkGoals() {
+    var g = goals();
+    if (G.ch === 0) return G.done >= g.done && G.miss <= g.miss;
+    return G.right >= g.right && G.wrong <= g.wrong;
+  }
+  function missed() {
+    var g = goals(), a = [];
+    if (G.ch === 0) {
+      if (G.done < g.done) a.push('判活 ' + G.done + '/' + g.done);
+      if (G.miss > g.miss) a.push('误判 ' + G.miss + '>' + g.miss);
+    } else {
+      if (G.right < g.right) a.push('答对 ' + G.right + '/' + g.right);
+      if (G.wrong > g.wrong) a.push('答错 ' + G.wrong + '>' + g.wrong);
+    }
+    return a.join(' · ');
+  }
+  function settle() {
+    var ok = checkGoals();
+    G.chPass = ok;
+    G.sum[G.ch] = { done: G.done, miss: G.miss, right: G.right, wrong: G.wrong, ok: ok };
+    G.why = ok ? '' : missed();
+    G.mode = 'cend';
+    G.holdEnd = now() + 3200;
+    G.score += ok ? 400 : 0;
+    sfxChapter(ok);
+  }
+  function nextCh() {
+    if (!G.chPass) { beginCh(G.ch); return; }
+    if (G.ch >= 2) { endGame(); return; }
+    beginCh(G.ch + 1);
+  }
+  function endGame() {
+    G.mode = 'end';
+    pushRun({ s: G.score, ok: G.sum.filter(function (x) { return x && x.ok; }).length, id: 'r' + Date.now() });
+    var best = 0;
+    try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+    if (G.score > best) { try { localStorage.setItem(BEST_KEY, String(G.score)); } catch (e) {} }
+  }
+
+  function qLabel() {
+    if (G.ch === 1) {
+      var m = { val: '返回旧值', 'nil-del': 'nil 并当场删除', ttl: '返回剩余秒数', '-2': '返回 -2' };
+      return m[G.ansKey] || G.ansKey;
+    }
+    return G.victim < 0 ? '报错不淘汰' : '淘汰 ' + G.keys[G.victim].k;
+  }
+
+  function pickCard(i) {
+    if (G.mode !== 'play' || G.ansShow) return;
+    if (G.ch === 0) {
+      if (!G.keys.length || i < 0 || i >= G.keys.length) return;
+      var fi = firstIdx(G.keys), best = G.keys[fi];
+      G.pick = i; G.ansShow = true;
+      if (i === fi) {
+        G.done++; G.score += 28;
+        var q0 = kpos(i);
+        burst(q0.x + q0.w / 2, L.keyY + 40, '#35e0c8');
+        sfxGood();
+        log(best.k + ' 先到点 · ttl=' + best.ttl + ' 全场最小', 'acc');
+      } else {
+        G.miss++; G.score = Math.max(0, G.score - 12);
+        sfxBad(); shakeScreen();
+        log('误判：先到点的是 ttl=' + best.ttl + ' 的 ' + best.k, 'bad');
+      }
+      G.holdEnd = now() + 760;
+      return;
+    }
+    if (i < 0 || i >= G.pool.length) return;
+    var c = G.pool[i];
+    G.pick = i;
+    if (c.good) {
+      G.right++; G.score += (G.ch === 1 ? 120 : 140);
+      burst(500, 280, '#ffb347');
+      sfxGood();
+      log('答对 · ' + qLabel(), 'acc');
+    } else {
+      G.wrong++; G.score = Math.max(0, G.score - (G.ch === 1 ? 60 : 70));
+      sfxBad(); shakeScreen();
+      log('答错 · 应为 ' + qLabel(), 'bad');
+    }
+    G.ansShow = true;
+    G.mode = 'resolve';
+    G.holdEnd = now() + 1300;
+  }
+
+  function bot() {
+    var n = now();
+    if (n < G.botT) return;
+    G.botT = n + 620;
+    if (G.mode !== 'play') return;
+    if (G.ch === 0) { pickCard(firstIdx(G.keys)); return; }
+    for (var i = 0; i < G.pool.length; i++) if (G.pool[i].good) { pickCard(i); return; }
+  }
+
+  /* ===== 绘制 ===== */
+  function drawBg() {
+    CX.fillStyle = '#0b0e11'; CX.fillRect(0, 0, W, H);
+    CX.strokeStyle = 'rgba(255,255,255,.025)'; CX.lineWidth = 1;
+    for (var x = 0; x < W; x += 24) { CX.beginPath(); CX.moveTo(x, 0); CX.lineTo(x, H); CX.stroke(); }
+    for (var y = 0; y < H; y += 24) { CX.beginPath(); CX.moveTo(0, y); CX.lineTo(W, y); CX.stroke(); }
+  }
+
+  function drawHud() {
+    var ch = CH[G.ch];
+    tx('CH ' + ROMAN[G.ch] + ' · ' + ch.n + ' ' + ch.tag, 40, 40, 13, '#8b98a5', '600');
+    for (var i = 0; i < 3; i++) {
+      CX.beginPath(); CX.arc(300 + i * 16, 36, 4, 0, Math.PI * 2);
+      CX.fillStyle = G.sum[i] ? (G.sum[i].ok ? '#35e0c8' : '#ff5f6d') : (i <= G.ch ? '#ffb347' : '#232c35');
+      CX.fill();
+    }
+    var p = 0;
+    if (G.mode === 'play' || G.mode === 'brief' || G.mode === 'resolve') {
+      p = Math.max(0, Math.min(1, (G.tEnd - now()) / (ch.sec * 1000)));
+    }
+    box(640, 52, 318, 6, '#12171c', '#1b2229');
+    CX.fillStyle = p > .35 ? '#35e0c8' : '#ffb347';
+    CX.fillRect(641, 53, Math.max(0, 316 * p), 4);
+    txr(Math.max(0, (G.tEnd - now()) / 1000).toFixed(1) + 's', 958, 76, 11, '#8b98a5');
+    txr('SCORE ' + G.score, 958, 40, 15, '#e9eff5', '700');
+  }
+
+  function drawKeys() {
+    var n = G.keys.length;
+    if (!n) return;
+    var label = G.ch === 0 ? 'KEYS · ' + n + ' 个键，各带一条 TTL'
+      : (G.ch === 1 ? 'TARGET KEY · 就这一个键' : 'KEYS · ' + n + ' 个键，淘汰之前');
+    tx(label, 36, L.keyY - 8, 11, '#8b98a5', '600');
+    var tmin = 1e9, tmax = -1e9, i;
+    for (i = 0; i < n; i++) { if (G.keys[i].ttl < tmin) tmin = G.keys[i].ttl; if (G.keys[i].ttl > tmax) tmax = G.keys[i].ttl; }
+    for (i = 0; i < n; i++) {
+      var f = G.keys[i], q = kpos(i), x = q.x, y = q.y, w = q.w, h = q.h;
+      var hv = G.hover === i && G.mode === 'play' && !G.ansShow && G.ch !== 1;
+      var isFirst = G.ch === 0 && G.ansShow && i === G.victim;
+      var isVic = G.ch === 2 && G.ansShow && i === G.victim;
+      var isPick = G.ansShow && G.pick === i;
+      var mark = isFirst || isVic;
+      box(x, y, w, h,
+        (isPick && !mark) ? 'rgba(255,95,109,.12)' : (mark ? 'rgba(53,224,200,.1)' : (hv ? '#18212a' : '#12171c')),
+        (isPick && !mark) ? '#ff5f6d' : (mark ? '#35e0c8' : (hv ? '#35e0c8' : '#232c35')));
+      tx('键 ' + (i + 1), x + 10, y + 18, 10, '#5d6a76', '600');
+
+      var fs = 13, nm = f.k;
+      CX.font = '700 ' + fs + 'px ' + F;
+      while (CX.measureText(nm).width > w - 20 && fs > 9) { fs -= .5; CX.font = '700 ' + fs + 'px ' + F; }
+      tx(nm, x + 10, y + 44, fs, mark ? '#7ff0e2' : '#e9eff5', '700');
+
+      if (G.ch === 0) {
+        var tcol = f.ttl <= 0 ? '#ff8f98' : (f.ttl === tmin ? '#ff8f98' : '#8b98a5');
+        tx('ttl=' + f.ttl + 's', x + 10, y + 66, 12, tcol, f.ttl === tmin ? '700' : null);
+        var lo = Math.min(0, tmin), span = Math.max(1, tmax - lo);
+        var bl = Math.max(6, Math.min(w - 24, (w - 24) * (f.ttl - lo) / span));
+        box(x + 12, y + h - 22, w - 24, 5, '#1a2129', null);
+        box(x + 12, y + h - 22, bl, 5, f.ttl === tmin ? '#ff5f6d' : '#35e0c8', null);
+        txr(f.ttl === tmin ? '先死' : (f.ttl === tmax ? '最晚' : ''), x + w - 12, y + h - 27, 9,
+          f.ttl === tmin ? '#ff8f98' : '#5d6a76', '600');
+      } else if (G.ch === 1) {
+        tx(f.ttl > 0 ? '活着 · 还剩 ' + f.ttl + 's' : '已过期 ' + (-f.ttl) + 's · 没人删过',
+          x + 10, y + 70, 12, f.ttl > 0 ? '#35e0c8' : '#ff8f98', '700');
+        var rt = Math.min(1, Math.max(0, f.ttl / 60));
+        box(x + 12, y + h - 22, w - 24, 5, '#1a2129', null);
+        box(x + 12, y + h - 22, Math.max(4, (w - 24) * rt), 5, f.ttl > 0 ? '#35e0c8' : '#ff5f6d', null);
+      } else {
+        tx(f.ttl > 0 ? ('ttl=' + f.ttl + 's') : 'ttl=无（永久）', x + 10, y + 64, 11.5,
+          f.ttl > 0 ? '#8b98a5' : '#6b7a86');
+        tx('idle=' + f.idle + 's', x + 10, y + 84, 11.5, '#8b98a5');
+        txr(f.ttl > 0 ? 'volatile 可见' : 'volatile 碰不到', x + w - 12, y + h - 12, 9,
+          f.ttl > 0 ? '#35e0c8' : '#5d6a76', '600');
+      }
+    }
+    if (G.ch === 1 && G.keys.length) drawKeyFacts();
+  }
+
+  function drawKeyFacts() {
+    var f = G.keys[0], live = f.ttl > 0;
+    var x = 520, y = L.keyY, w = 438, h = L.keyH;
+    box(x, y, w, h, 'rgba(18,23,28,.5)', '#1b2229');
+    tx('这个键现在同时是两件事', x + 14, y + 22, 11, '#8b98a5', '600');
+    tx('① 值还在表里：' + f.val + ' —— 内存没释放', x + 14, y + 46, 11.5,
+      '#8b98a5');
+    tx('② 过期时刻' + (live ? '还没到：还剩 ' + f.ttl + ' 秒' : '已经过去 ' + (-f.ttl) + ' 秒'),
+      x + 14, y + 66, 11.5, live ? '#35e0c8' : '#ff8f98', '600');
+    // 迷你时间线：过期点相对「现在」的位置
+    var lx = x + 14, lw = w - 28, ly = y + h - 26;
+    var t = Math.min(1, Math.max(0, live ? (1 - Math.min(1, f.ttl / 60)) : 1));
+    box(lx, ly, lw, 3, '#1a2129', null);
+    box(lx, ly, Math.max(4, lw * t), 3, live ? '#35e0c8' : '#ff5f6d', null);
+    CX.beginPath(); CX.arc(lx + lw * t, ly + 1.5, 4, 0, Math.PI * 2);
+    CX.fillStyle = live ? '#35e0c8' : '#ff5f6d'; CX.fill();
+    txr('过期点', lx + lw, ly - 6, 9, '#5d6a76', '600');
+    txr(live ? '读它 → 拿到真值' : '读它 → 当场删 → 返回 nil', lx + lw, y + h - 6, 9.5,
+      live ? '#35e0c8' : '#ff8f98', '600');
+  }
+
+  function drawRead() {
+    box(36, L.readY, 928, L.readH, 'rgba(18,23,28,.55)', '#1b2229');
+    if (G.ch === 0) {
+      tx('这一排里，哪个键先消失？', 52, L.readY + 30, 14, '#e9eff5', '500', FC);
+      tx(CH[0].hint + '　判对 +28，误判 −12。', 52, L.readY + 54, 12, '#8b98a5', null, FC);
+    } else if (G.ch === 1) {
+      tx(G.q.cmd, 52, L.readY + 30, 14.5, '#ffb347', '700');
+      tx(G.ansShow ? G.q.note : (G.q.ttl > 0
+          ? '它还活着：还剩 ' + G.q.ttl + ' 秒 —— 这一读会拿到什么？'
+          : '它已过期 ' + (-G.q.ttl) + ' 秒，可还占着内存 —— 这一读会发生什么？'),
+        52, L.readY + 54, 12, G.ansShow ? '#ffb347' : '#8b98a5', null, FC);
+      tx('第 ' + G.qIdx + ' / ' + Q_PER_CH + ' 题 · 剩 ' + Math.max(0, (G.qEnd - now()) / 1000).toFixed(0) + ' 秒　答对 +120 / 错 −60',
+        620, L.readY + 30, 11, '#5d6a76');
+    } else {
+      CX.font = '500 14px ' + FC;
+      var tw1 = CX.measureText('内存满了，策略是 ').width;
+      tx('内存满了，策略是 ', 52, L.readY + 30, 14, '#e9eff5', '500', FC);
+      var pxv = 52 + tw1;
+      CX.font = '700 14px ' + F;
+      var pwv = CX.measureText(G.q.policy).width;
+      tx(G.q.policy, pxv, L.readY + 30, 14, '#ffb347', '700');
+      tx('：淘汰谁？', pxv + pwv, L.readY + 30, 14, '#e9eff5', '500', FC);
+      tx(G.ansShow ? G.q.note : (G.q.policy.indexOf('volatile') === 0
+          ? 'volatile-* 只在带 TTL 的键里挑；一个都没有，就只能报错。'
+          : 'allkeys-* 管所有键，只看空闲时间，不看 TTL 长短。'),
+        52, L.readY + 54, 12, G.ansShow ? '#ffb347' : '#8b98a5', null, FC);
+      tx('第 ' + G.qIdx + ' / ' + Q_PER_CH + ' 题 · 剩 ' + Math.max(0, (G.qEnd - now()) / 1000).toFixed(0) + ' 秒　答对 +140 / 错 −70',
+        620, L.readY + 30, 11, '#5d6a76');
+    }
+  }
+
+  function drawAxis() {
+    var n = G.keys.length;
+    if (!n) return;
+    var tmin = 1e9, tmax = -1e9, i;
+    for (i = 0; i < n; i++) { if (G.keys[i].ttl < tmin) tmin = G.keys[i].ttl; if (G.keys[i].ttl > tmax) tmax = G.keys[i].ttl; }
+    var lo = Math.min(0, tmin), span = Math.max(1, tmax - lo);
+    var ax = 96, aw = 830, ay = 372;
+    box(36, 296, 928, 128, 'rgba(18,23,28,.45)', '#1b2229');
+    tx('TTL 时间轴 · 点越靠左，越早到点', 52, 316, 10, '#5d6a76', '600');
+    tx('现在', ax - 4, ay - 18, 9.5, '#3f4d59');
+    txr('最晚', ax + aw, ay - 18, 9.5, '#3f4d59');
+    CX.strokeStyle = '#26313b'; CX.lineWidth = 2;
+    CX.beginPath(); CX.moveTo(ax, ay); CX.lineTo(ax + aw, ay); CX.stroke();
+    CX.beginPath(); CX.arc(ax, ay, 3, 0, Math.PI * 2); CX.fillStyle = '#3f4d59'; CX.fill();
+
+    for (i = 0; i < n; i++) {
+      var f = G.keys[i];
+      var px = ax + aw * (f.ttl - lo) / span;
+      var isFirst = G.ansShow && i === G.victim;
+      var isPick = G.ansShow && G.pick === i;
+      var hot = isFirst || isPick;
+      CX.beginPath(); CX.arc(px, ay, hot ? 11 : 9, 0, Math.PI * 2);
+      CX.fillStyle = isFirst ? '#ff5f6d' : (isPick ? '#ff5f6d' : '#1b3b3a');
+      CX.strokeStyle = isFirst ? '#ff5f6d' : '#35e0c8'; CX.lineWidth = 1.5;
+      CX.globalAlpha = hot ? 1 : .8; CX.fill(); CX.stroke(); CX.globalAlpha = 1;
+      txc(String(i + 1), px, ay + 3.5, 10, isFirst ? '#ffffff' : '#cfe9e4', '700');
+      if (isFirst) txc('先死', px, ay - 20, 10, '#ff8f98', '700');
+    }
+    tx('判定之后，正确的那点会标红——这是这一题唯一对得上的证据', 52, 406, 9.5, '#5d6a76');
+  }
+
+  function pwOf() { return G.pool.length > 4 ? 176 : 226; }
+
+  function drawPool() {
+    var n = G.pool.length;
+    if (!n) return;
+    var pw = pwOf();
+    var total = n * pw + (n - 1) * L.pg;
+    var x0 = 500 - total / 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * (pw + L.pg), y = L.poolY;
+      var c = G.pool[i];
+      var hv = G.hover === i && G.mode === 'play';
+      var good = G.ansShow && c.good;
+      var badPick = G.ansShow && G.pick === i && !c.good;
+      box(x, y, pw, L.poolH,
+        good ? 'rgba(53,224,200,.1)' : (badPick ? 'rgba(255,95,109,.12)' : (hv ? '#18212a' : '#12171c')),
+        good ? '#35e0c8' : (badPick ? '#ff5f6d' : (hv ? '#35e0c8' : '#232c35')));
+      tx(String(i + 1), x + 9, y + 18, 10, '#5d6a76', '600');
+      var lab = c.label, fsz = 12.5;
+      CX.font = '500 ' + fsz + 'px ' + FC;
+      while (CX.measureText(lab).width > pw - 20 && fsz > 8.5) {
+        fsz -= 0.5; CX.font = '500 ' + fsz + 'px ' + FC;
+      }
+      tx(c.label, x + 10, y + 56, fsz, '#e9eff5', '500', FC);
+      tx('按键 ' + (i + 1), x + 10, y + L.poolH - 14, 10, '#5d6a76');
+    }
+  }
+
+  function drawStat() {
+    var rows;
+    if (G.ch === 0) rows = [['判活', G.done, '≥18', G.done >= 18 ? '#35e0c8' : '#e9eff5'], ['误判', G.miss, '≤2', G.miss > 2 ? '#ff5f6d' : '#e9eff5']];
+    else rows = [['答对', G.right, '≥4', G.right >= 4 ? '#35e0c8' : '#e9eff5'], ['答错', G.wrong, '≤1', G.wrong > 1 ? '#ff5f6d' : '#e9eff5']];
+    for (var i = 0; i < 2; i++) {
+      var x = 40 + i * 180;
+      tx(rows[i][0], x, L.statY, 11, '#5d6a76');
+      tx(String(rows[i][1]), x, L.statY + 24, 20, rows[i][3], '700');
+      tx(rows[i][2], x + 34, L.statY + 24, 9, '#5d6a76');
+    }
+    tx(G.ch === 0 ? '进度（满 20 收章）' : '题号', 400, L.statY, 11, '#5d6a76');
+    tx(G.ch === 0 ? String(Math.min(G.done, CH1_CAP)) + ' / ' + CH1_CAP : G.qIdx + ' / ' + Q_PER_CH,
+      400, L.statY + 24, 20, '#e9eff5', '700');
+    tx('剩余', 700, L.statY, 11, '#5d6a76');
+    tx(Math.max(0, (G.tEnd - now()) / 1000).toFixed(0) + 's', 700, L.statY + 24, 20, '#e9eff5', '700');
+  }
+
+  function drawLog() {
+    box(36, 500, 928, 84, 'rgba(18,23,28,.55)', '#1b2229');
+    tx('EVENT LOG · 刚才发生了什么', 52, 522, 11, '#8b98a5', '600');
+    var cols = { dim: '#8b98a5', acc: '#35e0c8', bad: '#ff5f6d' };
+    if (!G.log.length) tx('还没事发生。', 52, 546, 11, '#5d6a76');
+    for (var j = 0; j < Math.min(3, G.log.length); j++) {
+      tx(G.log[j].s, 52, 546 + j * 18, 11, cols[G.log[j].c] || '#8b98a5');
+    }
+  }
+
+  function drawIntro() {
+    panel();
+    var y0 = 132;
+    tx('缓存倒计时', 60, y0, 46, '#e9eff5', '800', FC);
+    tx('REDIS · TTL 到点，键就该消失', 60, y0 + 30, 13, '#35e0c8', '600');
+    var lines = [
+      '每个键可能带一条 TTL。到点之后，它不会立刻从内存里消失。',
+      '你读到它时才发现它已经死了：当场删掉，这一次读拿到 nil。',
+      '内存满了要挑一个扔时，看策略：volatile-* 只碰带 TTL 的键。'
+    ];
+    for (var i = 0; i < lines.length; i++) tx(lines[i], 60, y0 + 64 + i * 24, 13.5, '#8b98a5', null, FC);
+    var chs = [
+      ['CH I', '判活 · EXPIRY', '58s', '一排键里挑出 ttl 最小的那个'],
+      ['CH II', '读值 · LAZY', '58s', '过期不等于已删，读到才删'],
+      ['CH III', '淘汰 · POLICY', '58s', 'volatile 碰不到没 TTL 的键']
+    ];
+    for (var j = 0; j < 3; j++) {
+      tx(chs[j][0], 60, y0 + 152 + j * 30, 11, '#ffb347', '700');
+      tx(chs[j][1], 104, y0 + 152 + j * 30, 13, '#e9eff5', '500', FC);
+      tx(chs[j][2], 300, y0 + 152 + j * 30, 11, '#5d6a76');
+      tx(chs[j][3], 362, y0 + 152 + j * 30, 12, '#8b98a5', null, FC);
+    }
+    var blink = (now() % 1400) < 700;
+    txc('点任意处开始', 500, y0 + 286, 15, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+    txc('键 1–5 选择 · R 重开', 500, y0 + 314, 11, '#5d6a76');
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 610, 10, '#3a4854', '600');
+
+    // 右栏：一个键的寿命示意
+    var sx = 640, sw = 318;
+    tx('TTL 就是寿命', sx, 170, 10, '#5d6a76', '600');
+    var demo = [['user:12', 70], ['sess:8f', 40], ['hot:42', 6]];
+    for (var k2 = 0; k2 < demo.length; k2++) {
+      var dy = 182 + k2 * 44, tt = demo[k2][1], dead = k2 === 2;
+      box(sx, dy, sw, 34, '#12171c', dead ? '#4a2126' : '#232c35');
+      tx(demo[k2][0], sx + 10, dy + 15, 11.5, '#e9eff5', '700');
+      txr('ttl=' + tt, sx + sw - 10, dy + 15, 10.5, dead ? '#ff8f98' : '#8b98a5', '600');
+      box(sx + 10, dy + 23, sw - 20, 4, '#1a2129', null);
+      box(sx + 10, dy + 23, Math.max(4, (sw - 20) * tt / 70), 4, dead ? '#ff5f6d' : '#35e0c8', null);
+    }
+    tx('先到点的是数字最小的那个，', sx, 322, 11, '#8b98a5', null, FC);
+    tx('不是名字看起来最重要的那个。', sx, 342, 11, '#8b98a5', null, FC);
+
+    // 底部：满分怎么算出来的
+    tx('满分是这样算出来的', 60, 512, 9.5, '#5d6a76', '600');
+    var parts = [['判活', '20 × 28', '560'], ['读值', '5 × 120', '600'], ['淘汰', '5 × 140', '700'], ['过章', '3 × 400', '1200'], ['满分', '五项之和', '3060']];
+    for (var p2 = 0; p2 < parts.length; p2++) {
+      var bx = 60 + p2 * 180, last = p2 === 4;
+      box(bx, 522, 168, 58, last ? 'rgba(53,224,200,.07)' : '#10151a', last ? '#2b5b56' : '#1b2229');
+      tx(parts[p2][0], bx + 12, 541, 10, '#8b98a5');
+      tx(parts[p2][1], bx + 12, 557, 9.5, '#5d6a76');
+      txr(parts[p2][2], bx + 156, 568, last ? 21 : 17, last ? '#35e0c8' : '#e9eff5', '700');
+    }
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 606, 10, '#3a4854', '600');
+  }
+
+  function drawBrief() {
+    drawBg(); drawHud(); drawKeys();
+    var left = Math.max(0, (G.briefT - now()) / 1000);
+    box(0, 0, W, H, 'rgba(8,11,14,.3)', null);
+    box(276, 232, 448, 128, '#0f1418', '#232c35');
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n, 500, 268, 20, '#35e0c8', '700', FC);
+    txc(CH[G.ch].tag + '　' + CH[G.ch].sec + 's', 500, 294, 12, '#8b98a5');
+    var g = goals();
+    txc(G.ch === 0 ? '判对 18 个过章（满 ' + CH1_CAP + ' 收） · 误判 ≤ ' + g.miss
+      : '答对 ≥ ' + g.right + ' · 答错 ≤ ' + g.wrong, 500, 320, 13, '#ffb347', '500', FC);
+    txc(left > 0 ? '准备 ' + left.toFixed(1) : '开始', 500, 350, 11, '#5d6a76');
+  }
+
+  function drawCend() {
+    panel();
+    var ok = G.chPass, ch = CH[G.ch], g = goals();
+    var LESSON = [
+      'ttl 是秒，谁小谁先死；名字和写入顺序都不参与判定。',
+      '过期只是「该消失了」，真正删掉要等一次访问。',
+      'allkeys 管全部键，volatile 只管带 TTL 的；没得选就报错。'
+    ];
+    var RULES = [
+      ['20 个判定里认对 18 个', '误判最多 2 次', '错 5 次或满 20 个就收章'],
+      ['5 题里答对 4 题', '答错最多 1 次', '每题 9 秒，超时按答错'],
+      ['5 题里答对 4 题', '答错最多 1 次', '每题 9 秒，超时按答错']
+    ];
+    tx('CH ' + ROMAN[G.ch] + ' · ' + ch.n + ' · ' + ch.tag, 40, 56, 11.5, '#8b98a5', '600');
+    for (var k = 0; k < 3; k++) {
+      CX.beginPath(); CX.arc(272 + k * 16, 52, 4, 0, Math.PI * 2);
+      CX.fillStyle = G.sum[k] ? (G.sum[k].ok ? '#35e0c8' : '#ff5f6d') : (k === G.ch ? '#ffb347' : '#232c35');
+      CX.fill();
+    }
+    tx(ok ? 'CHAPTER CLEAR' : 'CHAPTER FAILED', 40, 126, 31, ok ? '#35e0c8' : '#ff5f6d', '700');
+
+    var rows = G.ch === 0 ? [['判活', G.done, '≥ ' + g.done], ['误判', G.miss, '≤ ' + g.miss]]
+      : [['答对', G.right, '≥ ' + g.right], ['答错', G.wrong, '≤ ' + g.wrong]];
+    for (var i = 0; i < 2; i++) {
+      var r = rows[i], y = 186 + i * 56;
+      var pass2 = i === 0 ? (G.ch === 0 ? G.done >= g.done : G.right >= g.right) : (G.ch === 0 ? G.miss <= g.miss : G.wrong <= g.wrong);
+      tx(r[0], 40, y, 11.5, '#5d6a76');
+      tx(String(r[1]), 40, y + 30, 25, pass2 ? '#e9eff5' : '#ff5f6d', '700');
+      tx(r[2], 104, y + 30, 11, '#5d6a76');
+    }
+    CX.strokeStyle = '#1b2229'; CX.lineWidth = 1;
+    CX.beginPath(); CX.moveTo(40, 318); CX.lineTo(500, 318); CX.stroke();
+    if (!ok) tx('差在哪：' + G.why, 40, 344, 12, '#ffb347');
+    else tx(ok ? '这一章收下了。' : '', 40, 344, 12, '#8b98a5');
+    tx('顺手带走一句', 40, 376, 10, '#5d6a76', '600');
+    tx(LESSON[G.ch], 40, 398, 12, '#e9eff5', null, FC);
+
+    box(540, 118, 418, 268, 'rgba(18,23,28,.5)', '#1b2229');
+    tx('这一章怎么算过', 556, 140, 10.5, '#5d6a76', '600');
+    for (var j = 0; j < 3; j++) {
+      tx('· ' + RULES[G.ch][j], 556, 174 + j * 26, 12, '#8b98a5', null, FC);
+    }
+    CX.strokeStyle = '#1b2229';
+    CX.beginPath(); CX.moveTo(556, 252); CX.lineTo(942, 252); CX.stroke();
+    tx('整章计时 ' + CH[G.ch].sec + ' 秒', 556, 274, 10.5, '#5d6a76', '600');
+    tx('时间到就直接结算，没打完的题不算对', 556, 296, 11, '#8b98a5', null, FC);
+    tx('每认对一次 ' + (G.ch === 0 ? '+28' : (G.ch === 1 ? '+120' : '+140')) + '，每次错 ' +
+      (G.ch === 0 ? '−12' : (G.ch === 1 ? '−60' : '−70')), 556, 320, 11, '#8b98a5', null, FC);
+
+    var blink = (now() % 1400) < 700;
+    txc(ok ? '点继续 · 下一章' : '点重试本章', 500, 470, 15, ok ? (blink ? '#35e0c8' : '#2b6b62') : (blink ? '#ffb347' : '#7d5a26'), '700', FC);
+    txc('SCORE ' + G.score + '   ·   R 也可', 500, 500, 11, '#5d6a76');
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 606, 10, '#3a4854', '600');
+  }
+
+  function drawEnd() {
+    panel();
+    var r = rankOf(G.score);
+    tx('缓存倒计时 · 三章收官', 40, 56, 11.5, '#8b98a5', '600');
+    tx(r, 40, 132, 44, r === 'GODLIKE' ? '#ffb347' : '#35e0c8', '800');
+    tx('SCORE ' + G.score, 40, 168, 17, '#e9eff5', '700');
+    var pass = G.sum.filter(function (x) { return x && x.ok; }).length;
+    tx('三章过了 ' + pass + ' 章', 40, 194, 12, '#8b98a5');
+
+    for (var i = 0; i < 3; i++) {
+      var s2 = G.sum[i], y = 232 + i * 30;
+      tx('CH ' + ROMAN[i], 40, y, 11, '#5d6a76', '600');
+      tx(s2 ? (s2.ok ? 'CLEAR' : 'FAIL') : '未战', 96, y, 11.5,
+        s2 ? (s2.ok ? '#7ff0e2' : '#ff5f6d') : '#5d6a76', '700');
+      if (s2) tx(i === 0 ? '判活 ' + s2.done + ' · 误判 ' + s2.miss : '答对 ' + s2.right + ' · 答错 ' + s2.wrong,
+        168, y, 11.5, '#8b98a5');
+    }
+
+    box(540, 110, 418, 216, 'rgba(18,23,28,.5)', '#1b2229');
+    tx('评级阶梯', 556, 132, 10.5, '#5d6a76', '600');
+    for (var k = 0; k < RANKS.length; k++) {
+      var y2 = 160 + k * 32, hi = RANKS[k][1] === r;
+      tx(RANKS[k][1], 556, y2, hi ? 12.5 : 11.5, hi ? '#35e0c8' : '#5d6a76', hi ? '700' : '600');
+      txr(RANKS[k][0] + '+', 796, y2, 10, hi ? '#35e0c8' : '#3f4d59', '600');
+      box(824, y2 - 9, 1, 1, 'transparent', null);
+      // 阈值条：按 3060 归一
+      var bw = Math.max(4, 118 * RANKS[k][0] / 3060);
+      box(820, y2 - 8, 118, 4, '#151b21', null);
+      box(820, y2 - 8, bw, 4, hi ? '#35e0c8' : '#2a353d', null);
+    }
+
+    tx('这一局带走了什么', 40, 336, 10, '#5d6a76', '600');
+    var TAKE = [
+      'ttl 是秒。谁小谁先死，名字和写入顺序都不参与。',
+      '过期不等于已删：读到它才当场删，这一次读拿 nil。',
+      'allkeys 管全部键，volatile 只管带 TTL 的，没得选就报错。'
+    ];
+    for (var t2 = 0; t2 < 3; t2++) {
+      tx('· ' + TAKE[t2], 40, 366 + t2 * 26, 11.5, '#8b98a5', null, FC);
+    }
+
+    var runs = readRuns();
+    box(540, 338, 418, 194, 'rgba(18,23,28,.5)', '#1b2229');
+    tx('本机前五 · paly.redis.runs', 556, 360, 10.5, '#5d6a76', '600');
+    if (!runs.length) tx('还没有记录：这是第一局。', 556, 388, 11.5, '#5d6a76');
+    for (var j = 0; j < runs.length; j++) {
+      var ry = 386 + j * 28;
+      tx(String(j + 1), 556, ry, 10, '#3f4d59', '700');
+      tx(String(runs[j].s), 576, ry, 12.5, j === 0 ? '#35e0c8' : '#8b98a5', '700');
+      tx('过 ' + runs[j].ok + ' 章', 646, ry, 10.5, '#5d6a76');
+      txr(rankOf(runs[j].s), 942, ry, 9.5, j === 0 ? '#35e0c8' : '#3f4d59', '600');
+    }
+
+    var blink = (now() % 1400) < 700;
+    txc('点再来一局 · R 也行', 500, 570, 15, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 612, 10, '#3a4854', '600');
+  }
+
+  function draw() {
+    if (G.mode === 'intro') { drawIntro(); return; }
+    if (G.mode === 'cend' || G.mode === 'cendWait') { drawCend(); return; }
+    if (G.mode === 'end') { drawEnd(); return; }
+    drawBg();
+    drawHud();
+    if (G.mode === 'brief') { drawBrief(); return; }
+    drawKeys();
+    drawRead();
+    if (G.ch === 0) drawAxis(); else drawPool();
+    drawStat();
+    drawLog();
+  }
+
+  /* ===== 主循环 ===== */
+  function loop() {
+    requestAnimationFrame(loop);
+    var n = now();
+
+    if (G.mode === 'brief' && n >= G.briefT) { G.mode = 'play'; }
+
+    if (G.mode === 'play') {
+      if (G.ch === 0 && !G.ansShow && n >= G.tickT) {
+        G.tickT = n + 1000;
+        for (var k = 0; k < G.keys.length; k++) G.keys[k].ttl -= 1;
+        if (G.keys.length) { G.victim = firstIdx(G.keys); G.ansKey = 'k:' + G.keys[G.victim].k; }
+        sfxTick();
+      }
+      if (G.ch === 0 && !G.ansShow && n >= G.t1End) {
+        G.ansShow = true;
+        G.miss++; G.score = Math.max(0, G.score - 6);
+        sfxBad(); shakeScreen();
+        log('超时 · 先到点的是 ttl=' + G.keys[firstIdx(G.keys)].ttl + ' 那个', 'bad');
+        G.holdEnd = n + 900;
+      }
+      if (n >= G.tEnd) { settle(); }
+      else if (G.bot) bot();
+    }
+
+    if (G.mode === 'play' && G.ch === 0 && G.ansShow && n >= G.holdEnd) {
+      if (G.miss >= 5 || G.done >= CH1_CAP) settle();
+      else { G.round++; buildKeys(); }
+    }
+
+    if (G.mode === 'resolve' && n >= G.holdEnd) {
+      if (G.ch === 0) {
+        if (G.miss >= 5 || G.done >= CH1_CAP) { settle(); }
+        else { G.round++; buildKeys(); G.mode = 'play'; }
+      } else {
+        if (G.wrong >= 2 || G.qIdx >= Q_PER_CH) { settle(); }
+        else { nextQ(); G.mode = 'play'; }
+      }
+    }
+
+    if (G.mode === 'cend' && n >= G.holdEnd) G.mode = 'cendWait';
+
+    if (G.bot && G.mode === 'cendWait') {
+      if (!G.botNext) G.botNext = n + 600;
+      else if (n >= G.botNext) { G.botNext = 0; nextCh(); }
+    }
+
+    draw();
+  }
+
+  /* ===== 输入 ===== */
+  function toCanvas(e) {
+    var r = CV.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  function hitKey(p) {
+    for (var i = 0; i < G.keys.length; i++) {
+      var q = kpos(i);
+      if (p.x >= q.x && p.x <= q.x + q.w && p.y >= q.y && p.y <= q.y + q.h) return i;
+    }
+    return -1;
+  }
+  function hitCard(p) {
+    var n = G.pool.length;
+    if (!n || G.ch === 0) return -1;
+    var pw = pwOf(), total = n * pw + (n - 1) * L.pg, x0 = 500 - total / 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * (pw + L.pg);
+      if (p.x >= x && p.x <= x + pw && p.y >= L.poolY && p.y <= L.poolY + L.poolH) return i;
+    }
+    return -1;
+  }
+
+  CV.addEventListener('mousemove', function (e) {
+    var p = toCanvas(e);
+    G.hover = G.ch === 0 ? hitKey(p) : hitCard(p);
+    CV.style.cursor = G.hover >= 0 && G.mode === 'play' ? 'pointer' : 'default';
+  });
+  CV.addEventListener('click', function (e) {
+    if (G.mode === 'intro') { startAll(); return; }
+    if (G.mode === 'cendWait') { nextCh(); return; }
+    if (G.mode === 'end') { startAll(); return; }
+    if (G.mode !== 'play') return;
+    var p = toCanvas(e);
+    if (G.ch === 0) { var fi = hitKey(p); if (fi >= 0) pickCard(fi); }
+    else { var ci = hitCard(p); if (ci >= 0) pickCard(ci); }
+  });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'r' || e.key === 'R') { if (state !== 'running') startGame(); }
+    var k = e.key;
+    if (k === 'r' || k === 'R') { startAll(); return; }
+    if (k === 'Enter' || k === ' ') {
+      if (G.mode === 'intro' || G.mode === 'end') { startAll(); return; }
+      if (G.mode === 'cendWait') { nextCh(); return; }
+    }
+    var d = parseInt(k, 10);
+    if (d >= 1 && d <= 5 && G.mode === 'play') pickCard(d - 1);
   });
   soundBtn.addEventListener('click', function () {
-    soundOn = !soundOn;
-    renderSound();
+    soundOn = !soundOn; renderSound();
     try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
-    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+    if (soundOn) tone(700, .1, 'triangle', .06);
   });
-  window.addEventListener('resize', sizeFx);
 
-  loadBest();
   renderSound();
-  renderRuns(readRuns());
-  buildBoard();
-  timeFill.style.width = '100%';
 
-  // 只读探针：只在 ?dbg=1 下存在
-  if (/[?&]dbg=1/.test(location.search)) {
-    window.__probe = function () {
-      return {
-        state: state, score: score, hits: hits, hot: hotHits, miss: miss,
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0,
-        live: slots.filter(function (s) { return s.state === 'live'; }).length,
-        ttls: slots.map(function (s) { return Math.round(s.ttl); })
-      };
+  /* ===== 探针 ===== */
+  window.__probe = function () {
+    return {
+      mode: G.mode, ch: G.ch, score: G.score,
+      done: G.done, miss: G.miss, right: G.right, wrong: G.wrong,
+      n: G.keys.length,
+      tip: G.ch === 0 ? (G.keys.length ? G.keys[firstIdx(G.keys)].k : '-') : G.ansKey,
+      keys: G.keys.map(function (f) { return f.k + '@' + f.ttl + (f.idle != null ? '|i' + f.idle : ''); }),
+      policy: (G.ch === 2 && G.q) ? G.q.policy : '',
+      pool: G.pool.map(function (c) { return c.good ? 'G' : '-'; }).join(''),
+      qIdx: G.qIdx, qLeft: Math.max(0, (G.qEnd - now()) / 1000).toFixed(1),
+      pick: G.pick, ans: G.ansKey ? [G.ansKey] : [],
+      pass: G.chPass, why: G.why, bot: G.bot
     };
-  }
+  };
+  window.__audit = function () {
+    var bad = [], tplBad = [], perCh = [T1.length, T2.length, T3.length];
+    var i, j, k;
+    for (i = 0; i < T1.length; i++) {
+      var t = T1[i], ks = genKeys(t), nm = [], tt = [];
+      for (j = 0; j < ks.length; j++) { nm.push(ks[j].k); tt.push(ks[j].ttl); }
+      if (ks.length !== t.n) tplBad.push('t1:' + i + ':n');
+      for (j = 0; j < nm.length; j++) for (k = 0; k < j; k++) if (nm[j] === nm[k]) tplBad.push('t1:' + i + ':dup-k');
+      var m = firstIdx(ks), uniq = true;
+      for (j = 0; j < tt.length; j++) if (j !== m && tt[j] <= tt[m]) uniq = false;
+      if (!uniq) tplBad.push('t1:' + i + ':not-unique');
+      bad.push({ c: 1, i: i, ok: uniq });
+    }
+    for (i = 0; i < T2.length; i++) {
+      var q = T2[i], cards = readCards(q), good = cards.filter(function (c) { return c.good; });
+      if (!q.note || q.note.length < 8) tplBad.push('t2:' + i + ':note');
+      if (!q.cmd) tplBad.push('t2:' + i + ':cmd');
+      if (cards.length !== 4) tplBad.push('t2:' + i + ':cards=' + cards.length);
+      if (good.length !== 1) tplBad.push('t2:' + i + ':good=' + good.length);
+      var isGet = q.cmd.indexOf('GET') >= 0, live = q.ttl > 0;
+      var want = isGet ? (live ? 'val' : 'nil-del') : (live ? 'ttl' : '-2');
+      if (good.length === 1 && good[0].key !== want) tplBad.push('t2:' + i + ':mismatch');
+      if (q.ans !== want) tplBad.push('t2:' + i + ':ans-vs-want');
+      bad.push({ c: 2, i: i, ok: cards.length === 4 && good.length === 1 });
+    }
+    for (i = 0; i < T3.length; i++) {
+      var q3 = T3[i], ks3 = q3.keys.slice(), vi = policyVictim(ks3, q3.policy);
+      if (!q3.note || q3.note.length < 8) tplBad.push('t3:' + i + ':note');
+      if (ks3.length !== 4) tplBad.push('t3:' + i + ':keys');
+      var pol = ['allkeys-lru', 'volatile-lru', 'volatile-ttl', 'noeviction'];
+      if (pol.indexOf(q3.policy) < 0) tplBad.push('t3:' + i + ':policy');
+      if (q3.policy === 'noeviction' && vi !== -1) tplBad.push('t3:' + i + ':noev!=oom');
+      if (q3.policy.indexOf('volatile') === 0 && q3.keys.filter(function (x) { return x.ttl > 0; }).length === 0 && vi !== -1) tplBad.push('t3:' + i + ':vol-nonempty');
+      bad.push({ c: 3, i: i, ok: vi >= -1 && vi < ks3.length });
+    }
+    var total = T1.length + T2.length + T3.length;
+    return { total: total, bad: bad.filter(function (x) { return !x.ok; }), tpl: total, tplBad: tplBad, perCh: perCh };
+  };
+  window.__refs = function () { return { SAVE_KEY: SAVE_KEY, CH1_CAP: CH1_CAP, T2: T2.length, T3: T3.length, ranks: RANKS }; };
+  window.__pick = function (i) { pickCard(i); return true; };
+  window.__good = function () {
+    if (G.ch === 0) return G.keys.length ? firstIdx(G.keys) : -1;
+    for (var i = 0; i < G.pool.length; i++) if (G.pool[i].good) return i;
+    return -1;
+  };
+  window.__solve = function () { if (G.mode === 'intro') startAll(); G.bot = true; return true; };
+  window.__bot = function (on) { G.bot = !!on; G.botNext = 0; return G.bot; };
+  window.__jump = function (i) { beginCh(Math.max(0, Math.min(2, i | 0))); return true; };
+  window.__settle = function () { settle(); return true; };
+  window.__forceEnd = function () { endGame(); return true; };
+  window.__click = function (x, y) {
+    var r = CV.getBoundingClientRect();
+    CV.dispatchEvent(new MouseEvent('click', {
+      clientX: r.left + x * r.width / W, clientY: r.top + y * r.height / H, bubbles: true
+    }));
+    return true;
+  };
+  window.__chapterEnd = function () { return G.sum[G.ch] || { ok: false }; };
+
+  requestAnimationFrame(loop);
 })();
 </script>
-<div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 </body>
 </html>

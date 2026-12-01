@@ -106,7 +106,7 @@
       <p class="px-row"><b>每天在哪</b>点赞数、排行榜、验证码倒计时、秒杀的库存扣减。</p>
       <div class="px-cmd"><code>redis-cli INFO server</code><span>版本 / 运行时长</span></div>
       <a class="px-link" href="https://github.com/redis/redis" rel="noopener">源码 redis/redis ↗</a>
-      <a class="px-play" href="games/redis.html">进入 → 缓存倒计时（9 槽 · 60 秒 · 丢满 8 次结束）</a>
+      <a class="px-play" href="games/redis.html">进入 → 缓存倒计时（三章 · 判断题 · 满分 3060）</a>
     </article>
 
     <article class="px-card">
@@ -207,7 +207,7 @@
     <h2>改造路线 · 每条改成什么</h2>
     <ol>
       <li><b>Linux</b> → 页框置换：认定最旧、命中不乱动、时钟转一圈，三章都在同一条时间轴上比大小<span class="st on">已上线</span></li>
-      <li><b>Redis</b> → 缓存倒计时：九个键各有 TTL，过期前点掉<span class="st on">已上线</span></li>
+      <li><b>Redis</b> → 缓存倒计时：谁先过期、读到才删、满了按策略淘汰，三章 3060 分<span class="st on">已上线</span></li>
       <li><b>SQLite</b> → B 树插位：把一串键插进有序叶子里，走错分支算错<span class="st on">已上线</span></li>
       <li><b>Nginx</b> → 分派：四 worker 六格槽，均匀 / 尖峰 / 慢连接三章战役<span class="st on">已上线</span></li>
       <li><b>Git</b> → 提交链：认父、改写、合并三章，每题都在链上点亮「哪些哈希真的变了」<span class="st on">已上线</span></li>
