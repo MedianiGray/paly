@@ -3,824 +3,1870 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>贪吃蛇 · Pro Max</title>
-<meta name="theme-color" content="#0b0e11">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0e11'/><circle cx='16' cy='16' r='7' fill='%2335e0c8'/></svg>">
-<style>
-:root{
-  --bg:#0b0e11; --panel:#12171c; --line:#222b33; --ink:#e9eff5; --dim:#8b98a5;
-  --accent:#35e0c8; --accent-2:#ffb347; --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
-}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{
-  margin:0; min-height:100%; background:radial-gradient(900px 600px at 50% -10%,rgba(53,224,200,.08),transparent 65%),var(--bg);
-  color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-  display:flex; flex-direction:column; align-items:center;
-  padding:16px 16px calc(16px + env(safe-area-inset-bottom));
-  -webkit-font-smoothing:antialiased; overscroll-behavior:none;
-}
-.bar{width:min(100%,460px); display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px}
-.back{
-  display:inline-flex; align-items:center; gap:7px; padding:7px 12px; border:1px solid var(--line);
-  border-radius:10px; color:var(--dim); text-decoration:none; font-size:13px; background:var(--panel);
-  transition:color .18s,border-color .18s;
-}
-.back:hover{color:var(--ink); border-color:rgba(53,224,200,.4)}
-.title{font-family:var(--mono); font-size:13px; letter-spacing:.18em; color:#6f7d8a; text-transform:uppercase}
-.hud{width:min(100%,460px); display:flex; flex-wrap:wrap; align-items:stretch; gap:10px; margin-bottom:12px}
-.stat{
-  flex:1 1 78px; min-width:0; padding:9px 13px; border:1px solid var(--line); border-radius:12px; background:var(--panel);
-  display:flex; align-items:baseline; justify-content:space-between; gap:8px;
-}
-.stat .label{font-size:11.5px; letter-spacing:.1em; color:#6f7d8a; white-space:nowrap}
-.stat strong{font-family:var(--mono); font-size:20px; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums}
-.stat.best strong{color:var(--accent-2)}
-.btns{display:flex; gap:6px}
-button{
-  font-family:inherit; font-size:13px; color:#c6d3de; background:var(--panel);
-  border:1px solid var(--line); border-radius:12px; padding:0 12px; cursor:pointer;
-  transition:border-color .18s,color .18s,background .18s;
-  -webkit-tap-highlight-color:transparent;
-}
-button:hover{border-color:rgba(53,224,200,.45); color:var(--ink)}
-button:focus-visible{outline:2px solid rgba(53,224,200,.55); outline-offset:2px}
-button.primary{background:rgba(53,224,200,.12); border-color:rgba(53,224,200,.45); color:#d7fff9}
-button.off{color:#6f7d8a}
-.stage{position:relative; width:min(100%,460px); aspect-ratio:1; border-radius:16px; overflow:hidden; border:1px solid var(--line); background:#0e1317}
-canvas{display:block; width:100%; height:100%; touch-action:none}
-
-.overlay{
-  position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px;
-  padding:26px 24px; text-align:center; background:rgba(8,11,14,.86); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
-}
-.overlay.show{display:flex}
-.overlay h2{margin:0; font-size:clamp(21px,5.6vw,27px); font-weight:650; letter-spacing:.01em}
-
-.rank{
-  font-family:var(--mono); font-size:clamp(26px,7.4vw,36px); font-weight:700; letter-spacing:.14em; line-height:1;
-}
-.rank small{
-  display:block; margin-top:7px; font-size:11px; font-weight:500; letter-spacing:.22em; color:#7b8894;
-}
-.rank.godlike{color:#ffd47a; text-shadow:0 0 26px rgba(255,179,71,.55),0 0 6px rgba(255,179,71,.5)}
-.rank.invincible{color:var(--accent); text-shadow:0 0 22px rgba(53,224,200,.45)}
-.rank.strong{color:#8ef0e0}
-.rank.solid{color:#a9b6c2}
-.rank.warmup{color:#6f7d8a}
-
-.big{font-family:var(--mono); font-size:clamp(34px,10vw,46px); color:var(--accent); line-height:1; font-variant-numeric:tabular-nums}
-.big span{font-size:14px; color:#7b8894; margin-left:5px; letter-spacing:.1em}
-
-.grid3{
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; width:100%; max-width:320px;
-}
-.grid3 div{
-  padding:7px 4px; border:1px solid var(--line); border-radius:9px; background:rgba(18,23,28,.7);
-}
-.grid3 span{display:block; font-size:10.5px; letter-spacing:.1em; color:#6f7d8a}
-.grid3 b{display:block; font-family:var(--mono); font-size:15px; color:var(--ink); margin-top:3px; font-weight:600}
-
-.board5{width:100%; max-width:320px; display:flex; flex-direction:column; gap:4px}
-.board5 .row{
-  display:flex; align-items:center; gap:9px; padding:5px 9px; border-radius:8px;
-  background:rgba(18,23,28,.55); border:1px solid rgba(34,43,51,.8); font-size:12px;
-  font-family:var(--mono); color:#8b98a5;
-}
-.board5 .row.now{border-color:rgba(53,224,200,.45); background:rgba(53,224,200,.07); color:#d7fff9}
-.board5 .row i{font-style:normal; width:16px; color:#6f7d8a; font-size:11px}
-.board5 .row b{color:var(--accent-2); font-weight:600; min-width:26px}
-.board5 .row em{font-style:normal; margin-left:auto; color:#5c6772; font-size:11px}
-
-.overlay p{margin:0; color:var(--dim); font-size:13px; max-width:23em; line-height:1.7}
-.overlay .endnote{font-size:12px; color:#5c6772}
-
-.dpad{
-  width:min(100%,460px); margin-top:14px; display:grid; grid-template-columns:repeat(3,1fr);
-  gap:8px; justify-items:center;
-}
-.dpad button{width:64px; height:52px; font-size:18px; padding:0; border-radius:12px; color:#a9b6c2}
-.dpad .up{grid-column:2; grid-row:1}
-.dpad .left{grid-column:1; grid-row:2}
-.dpad .down{grid-column:2; grid-row:2}
-.dpad .right{grid-column:3; grid-row:2}
-.hint{width:min(100%,460px); margin:14px 0 0; color:#5c6772; font-size:12.5px; line-height:1.7; text-align:center}
-.goal{
-  width:min(100%,460px); margin:0 0 12px; padding:9px 13px;
-  border-left:2px solid rgba(53,224,200,.5); background:rgba(18,23,28,.6);
-  font-size:12.5px; color:#8b98a5; line-height:1.6;
-}
-.goal b{font-family:var(--mono); font-size:11px; letter-spacing:.14em; color:var(--accent); margin-right:8px}
-@media (min-width:700px){ .dpad{display:none} }
-@media (hover:hover){ .dpad button{opacity:.55} .dpad button:hover{opacity:1} }
-@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
-</style>
-
-<meta name="description" content="贪吃蛇：吃一口长一节，撞墙撞到自己都算完。">
-<link rel="canonical" href="https://medianigray.github.io/paly/games/snake.html">
+<title>瓶中小蛇 · Pro Max</title>
+<meta name="description" content="一屏一个世界：12 关三章（觅食 / 狭路 / 疾行），封在一个瓶子里，蛇自己长、自己绕。逐格回放、死亡热图、成绩导出，零外部资源离线可跑。">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
-<meta property="og:title" content="贪吃蛇 · Pro Max">
-<meta property="og:description" content="贪吃蛇：吃一口长一节，撞墙撞到自己都算完。">
+<meta property="og:title" content="瓶中小蛇 · Pro Max">
+<meta property="og:description" content="12 关三章的贪吃蛇：一个封住的世界，长度、步数、效率都落账。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/snake.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="贪吃蛇 · Pro Max">
-<meta name="twitter:description" content="贪吃蛇：吃一口长一节，撞墙撞到自己都算完。">
-<meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
-<script src="../assets/net.js?v=20261201n"></script>
+<meta name="theme-color" content="#070a0c">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#070a0c; --hud:#0c1116; --line:#1b242c; --line2:#131a20;
+    --ink:#e8eff5; --dim:#8d9aa6; --mid:#5d6a76;
+    --acc:#33ddc5; --acc2:#ffb347; --bad:#ff5f6d; --good:#7ff0dc;
+    --mono:ui-monospace,"DejaVu Sans Mono","Cascadia Code",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);overflow-x:hidden;
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;overscroll-behavior:none}
+
+  .app{height:100%;display:flex;flex-direction:column;min-height:0}
+  .hud{flex:0 0 auto;height:48px;display:flex;align-items:center;gap:18px;
+    padding:0 16px;background:var(--hud);border-bottom:1px solid var(--line)}
+  .mark{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;flex:0 0 auto;
+    border:1px solid var(--line);background:#10161c;color:var(--acc);font-family:var(--mono);
+    font-size:13px;font-weight:700;text-decoration:none}
+  .hud-title{font-size:13px;letter-spacing:.8px;color:#c8d4de;white-space:nowrap}
+  .hud-title b{color:var(--acc2);font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+    border:1px solid #3a2f1c;background:#191310;border-radius:4px;padding:1px 5px;margin-left:7px;vertical-align:1px}
+  .hud-lv{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+    letter-spacing:.1em;color:var(--mid);white-space:nowrap}
+  .hud-lv b{color:var(--dim);font-weight:500}
+  .hud-sp{flex:1 1 auto}
+  .hud-read{display:flex;align-items:baseline;gap:14px;font-family:var(--mono);white-space:nowrap}
+  .hud-read .s{font-size:10px;letter-spacing:.14em;color:var(--mid)}
+  .hud-read .v{font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .hud-read .m{font-size:10px;color:#43505b}
+  .hud-read .t{font-size:10px;color:var(--mid);letter-spacing:.08em}
+  .hud-act{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+  .hud-act button{font-family:inherit;font-size:12px;color:var(--dim);background:none;border:0;
+    padding:6px 9px;border-radius:6px;cursor:pointer;letter-spacing:.4px}
+  .hud-act button:hover{color:var(--ink);background:#121a21}
+  .hud-act .sep{width:1px;height:14px;background:var(--line);margin:0 6px}
+
+  .main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:198px minmax(0,1fr) 130px}
+  .main>*{min-width:0}
+  @media (max-width:1080px){ .main{grid-template-columns:172px minmax(0,1fr) 112px} }
+
+  .rail{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);background:#080c10}
+  .rail-h{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+    padding:11px 13px 7px;font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;color:var(--mid)}
+  .rail-h b{color:var(--acc);font-weight:500}
+  .levels{flex:1 1 auto;min-height:0;overflow:auto;padding:0 6px 10px}
+  .chapter{display:flex;align-items:center;justify-content:space-between;padding:9px 7px 4px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.13em;color:#6d5a35}
+  .chapter:first-child{padding-top:2px}
+  .lv{display:grid;grid-template-columns:20px 1fr 34px;column-gap:7px;align-items:center;
+    padding:4px 8px;border-radius:6px;cursor:pointer;line-height:1.2}
+  .lv:hover{background:#111a21}
+  .lv.on{background:rgba(51,221,197,.09);box-shadow:inset 2px 0 0 var(--acc)}
+  .lv .n{font-family:var(--mono);font-size:10.5px;color:#4e5b66}
+  .lv.on .n{color:var(--acc)}
+  .lv .t{font-size:12px;color:#aebac5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lv.on .t{color:#eaf3f8}
+  .lv .m{font-family:var(--mono);font-size:9.5px;color:#46525c;text-align:right;white-space:nowrap}
+  .lv .m.ok{color:var(--acc)}
+  .lv .m.no{color:var(--acc2)}
+
+  .world{position:relative;min-height:0;min-width:0;display:flex;flex-direction:column;
+    padding:12px 14px 0;background:radial-gradient(120% 90% at 50% 0%,#0a0f14,#060809 70%)}
+  .viewbox{position:relative;flex:1 1 auto;min-height:300px}
+  #view{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    border-radius:10px;box-shadow:0 0 0 1px #161e25,0 18px 50px rgba(0,0,0,.5);touch-action:none}
+  .judge{flex:0 0 auto;margin:11px 0 0;font-size:12.5px;line-height:1.55;color:#7d8b97;
+    border-left:2px solid #22303a;padding-left:10px;min-height:20px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .judge.hot{color:var(--good);border-left-color:var(--acc)}
+  .judge.bad{color:#ff9fa4;border-left-color:var(--bad)}
+  .meta{flex:0 0 auto;display:flex;gap:14px;flex-wrap:wrap;padding:8px 0 10px;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;color:#4b5862}
+  .meta b{color:#8794a0;font-weight:500}
+
+  .nums{min-height:0;border-left:1px solid var(--line);background:#080c10;display:flex;flex-direction:column;padding:9px 0}
+  .nums .n{padding:9px 12px;border-bottom:1px solid var(--line2)}
+  .nums .n i{display:block;font-style:normal;font-family:var(--mono);font-size:8.5px;
+    letter-spacing:.16em;color:#4d5a65;margin-bottom:2px}
+  .nums .n b{font-family:var(--mono);font-size:15px;color:#cfdae3;font-variant-numeric:tabular-nums;font-weight:500}
+  .nums .n.big{padding-top:14px;padding-bottom:12px}
+  .nums .n.big b{font-size:27px;color:var(--ink);letter-spacing:-.5px}
+  .nums .st{display:flex;align-items:center;gap:6px;padding:10px 12px;margin-top:auto;
+    font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#4d5a65}
+  .nums .st b{color:var(--acc);font-weight:500}
+  .nums .st .d{width:6px;height:6px;border-radius:50%;background:#2c3843}
+  .nums .st.live .d{background:var(--acc);box-shadow:0 0 8px rgba(51,221,197,.7)}
+
+  .bar{flex:0 0 auto;height:32px;display:flex;align-items:center;gap:12px;padding:0 15px;
+    background:var(--hud);border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:#4c5862;white-space:nowrap;overflow:hidden}
+  .bar .k{color:var(--acc);opacity:.8}
+  .bar span{overflow:hidden;text-overflow:ellipsis}
+  .bar .sp{flex:1 1 auto}
+  .bar button{font-family:inherit;font-size:9.5px;letter-spacing:.08em;color:#6d7a86;
+    background:none;border:1px solid var(--line);border-radius:5px;padding:3px 7px;cursor:pointer}
+  .bar button:hover{color:var(--acc);border-color:rgba(51,221,197,.4)}
+
+  .ov{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:24px;
+    background:rgba(3,5,7,.94);overflow:auto}
+  .ov.on{display:grid}
+  .panel{width:min(100%,600px);background:#0d1318;border:1px solid var(--line);border-radius:14px;
+    padding:22px 24px;box-shadow:0 26px 80px rgba(0,0,0,.6)}
+  .panel.wide{width:min(100%,980px)}
+  .panel h1{margin:0;font-size:25px;letter-spacing:2px;font-weight:600}
+  .panel h1 span{font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;color:var(--acc2);margin-left:9px}
+  .panel .sub{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:#5a6772;margin:5px 0 14px}
+  .panel .desc{font-size:13px;line-height:1.75;color:#a3b0bb;margin:0 0 14px}
+  .btns{display:flex;gap:9px;flex-wrap:wrap}
+  .btn{font-family:inherit;font-size:13px;padding:8px 15px;border-radius:8px;cursor:pointer;
+    background:#141c23;border:1px solid #26323c;color:#c3cfd9;transition:all .15s}
+  .btn:hover{border-color:rgba(51,221,197,.45);color:#fff}
+  .btn.pri{background:linear-gradient(180deg,#2ec4b2,#1a9184);border-color:#45d9c7;color:#04120f;font-weight:600}
+  .btn.pri:hover{filter:brightness(1.1)}
+
+  #ovTitle .panel{background:none;border:0;box-shadow:none;text-align:center;padding:0}
+  .lit{font-family:var(--mono);font-size:9.5px;letter-spacing:.32em;color:#5f6c77;margin-bottom:16px}
+  .big-t{font-size:50px;font-weight:700;letter-spacing:8px;line-height:1.1;
+    background:linear-gradient(180deg,#f2f8fb,#9fb2c0);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .big-en{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--acc);margin:10px 0 3px}
+  .verse{margin:16px auto 6px;max-width:470px;font-size:13.5px;line-height:2.1;color:#8fa0ad;letter-spacing:1.5px}
+  .verse i{display:block;font-style:normal}
+  .big-sub{font-size:12.5px;color:#71808c;line-height:1.7;margin:10px auto 22px;max-width:420px}
+  .chs{display:flex;gap:8px;justify-content:center;margin-bottom:24px}
+  .chs div{border:1px solid var(--line);border-radius:8px;padding:9px 14px;min-width:104px;background:#0a1015}
+  .chs i{display:block;font-style:normal;font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;color:#5b6873;margin-bottom:3px}
+  .chs b{font-size:14px;color:#d5e0e9;letter-spacing:1px;font-weight:600}
+  .chs s{display:block;text-decoration:none;font-family:var(--mono);font-size:9px;color:#4e5b66;margin-top:3px}
+  .start{display:flex;gap:10px;justify-content:center;align-items:center}
+  .start .btn{padding:11px 26px;font-size:14px}
+  .tiny{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:#464f59;margin-top:18px}
+
+  .book{max-height:64vh;overflow:auto;padding-right:8px}
+  .book h2{font-size:14px;margin:15px 0 5px;color:#dce6ee;font-weight:600}
+  .book h2:first-child{margin-top:0}
+  .book p{font-size:12.5px;line-height:1.8;color:#9dabb7;margin:0 0 7px}
+  .book code{font-family:var(--mono);font-size:11.5px;color:var(--acc);background:#101820;padding:1px 5px;border-radius:4px}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;
+    border-bottom:1px solid #141c23;font-size:12.5px;color:#a3b0bb}
+  .sw{width:38px;height:20px;border-radius:999px;background:#182028;border:1px solid var(--line);position:relative;cursor:pointer;flex:0 0 auto}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:999px;background:#5b6873;transition:all .16s}
+  .sw.on{background:rgba(51,221,197,.16);border-color:rgba(51,221,197,.55)}
+  .sw.on::after{left:20px;background:var(--acc)}
+
+  .rank{font-family:var(--mono);font-size:30px;letter-spacing:3px;color:var(--acc);font-weight:700}
+  .rankcn{font-size:12px;color:#8d9aa6;margin:3px 0 12px;font-family:var(--mono)}
+  .grid3{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+  .cell2{border:1px solid #18222a;border-radius:8px;padding:8px 9px;background:#0b1116}
+  .cell2 .k{font-size:9px;letter-spacing:.1em;color:#5b6873;margin-bottom:3px;font-family:var(--mono)}
+  .cell2 .v{font-family:var(--mono);font-size:15px;color:#dbe6ef}
+  .runs{font-family:var(--mono);font-size:10px;color:#6d7a86;line-height:1.7}
+  .endx{font-family:var(--mono);font-size:10px;color:#5b6873;margin-top:6px;line-height:1.65}
+
+  #ovChapter .panel{background:none;border:0;box-shadow:none;text-align:center}
+  .chid{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:#7a6540}
+  .chname{font-size:38px;font-weight:700;letter-spacing:6px;margin:9px 0 5px}
+  .chstat{font-family:var(--mono);font-size:12px;color:var(--acc);margin-bottom:9px}
+  .chline{font-size:12.5px;color:#94a2ae;line-height:1.8;margin:0 auto 14px;max-width:420px}
+  .chbar{height:3px;background:#141c23;border-radius:2px;overflow:hidden;max-width:380px;margin:0 auto}
+  .chbar b{display:block;height:3px;width:0;background:linear-gradient(90deg,#1c6f66,var(--acc));transition:width 1.4s linear}
+  .chnext{margin-top:11px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:#4e5b66}
+
+  .an-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .an-grid h3{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:#5b6873;margin:0 0 6px;font-weight:500}
+  .an-grid canvas{display:block;width:100%;border:1px solid #161e25;border-radius:8px;background:#070b0e}
+  .diag{font-family:var(--mono);font-size:10px;line-height:1.9;color:#63707c}
+  .diag b{color:#9aabb8;font-weight:500}
+
+  .chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+  .chips b{font-family:var(--mono);font-size:10px;font-weight:500;color:#77848f;border:1px solid #1c2831;
+    border-radius:5px;padding:3px 6px;cursor:pointer}
+  .chips b:hover{color:var(--acc);border-color:rgba(51,221,197,.4)}
+  .log{height:180px;overflow:auto;padding:9px 11px;background:#070b0e;border:1px solid #161e25;
+    border-radius:8px;font-family:var(--mono);font-size:10.5px;line-height:1.8;color:#7b8894}
+  .log .t{color:#454f59}
+  .log .ok{color:var(--acc)}
+  .log .no{color:#ff9fa4}
+  .log .warn{color:var(--acc2)}
+  .cmdline{display:flex;align-items:center;gap:7px;margin-top:8px;border:1px solid #1c2831;border-radius:7px;padding:6px 10px;background:#0a1014}
+  .cmdline span{font-family:var(--mono);font-size:11px;color:var(--acc)}
+  .cmdline input{flex:1;background:none;border:0;outline:0;color:var(--ink);font-family:var(--mono);font-size:11.5px}
+
+  .rep-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .rep-grid h3{font-size:10px;letter-spacing:.14em;color:#61707c;font-family:var(--mono);margin:10px 0 6px;font-weight:500}
+  .rep-grid h3:first-child{margin-top:0}
+  .rep-grid canvas{display:block;width:100%;border:1px solid #161e25;border-radius:8px}
+  .rep-table .r{display:grid;grid-template-columns:24px 22px minmax(0,1fr) 62px 46px 44px 34px;gap:5px;padding:4px 0;
+    border-bottom:1px solid #131b22;font-family:var(--mono);font-size:10px;color:#8794a0}
+  .rep-table .r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rep-table .h{color:#4e5b66;font-size:9px;border-bottom:1px solid #1e2a33}
+  .rep-table .ok{color:var(--acc)}
+  .rep-table .no{color:#ff9299}
+  .rep-table .idle{color:#495661}
+  .rep-iki{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;padding-top:9px;border-top:1px solid #141c23;
+    font-family:var(--mono);font-size:10px;color:#6d7a86}
+  .rep-iki b{color:var(--acc);font-weight:500}
+  .rep-tips{margin-top:9px}
+  .rep-tips p{margin:3px 0;font-size:12px;line-height:1.7;color:#9dabb7}
+  .rep-tips p b{color:var(--acc)}
+  .pro-grid{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
+  .pro-stats .c{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #131b22;
+    font-size:12px;color:#9dabb7}
+  .pro-stats .c b{font-family:var(--mono);color:#dbe6ef;font-weight:500}
+  .plan{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+  .plan .d{border:1px solid #18222a;border-radius:7px;padding:7px;background:#0a1015;cursor:pointer}
+  .plan .d.now{border-color:rgba(51,221,197,.45);background:rgba(51,221,197,.05)}
+  .plan .d .dw{font-family:var(--mono);font-size:9px;color:#5b6873}
+  .plan .d .lv{font-size:10px;color:#b4c0ca;margin:3px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plan .d .st{font-family:var(--mono);font-size:8.5px;color:#4e5b66}
+  .plan .d .st.ok{color:var(--acc)}
+  #expText{width:100%;height:220px;background:#070b0e;color:#a3b0bb;border:1px solid #161e25;
+    border-radius:8px;padding:9px;font-family:var(--mono);font-size:11px;line-height:1.7;resize:vertical}
+  #impFile{display:none}
+  #impMsg{font-family:var(--mono);font-size:10px;color:#6d7a86;margin-top:7px}
+  #sink{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}
+
+  @media (max-width:860px){
+    body{overflow:auto}
+    .app{height:auto;min-height:100%}
+    .main{grid-template-columns:1fr}
+    .hud{height:auto;flex-wrap:wrap;gap:10px;padding:9px 12px}
+    .hud-act{gap:0;margin-left:auto}
+    .hud-lv{display:none}
+    .world{order:1;padding:10px 12px 0}
+    .viewbox{height:42vh;min-height:250px;max-height:360px}
+    .rail{order:2;border-right:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .rail-h{padding:8px 12px 0}
+    .levels{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:7px 10px 10px;max-height:none;
+      width:100%;max-width:100vw;scrollbar-width:none}
+    .levels::-webkit-scrollbar{display:none}
+    .chapter{display:none}
+    .lv{flex:0 0 auto;grid-template-columns:auto;column-gap:0;padding:5px 9px;
+      border:1px solid #1b242c;border-radius:7px;background:#0a1015}
+    .lv .n{margin-right:5px}
+    .lv .t{font-size:11.5px}
+    .lv .m{display:none}
+    .nums{order:3;display:grid;grid-template-columns:repeat(4,1fr);border-left:0;border-top:1px solid var(--line);padding:0}
+    .nums .n{border-bottom:0;border-right:1px solid var(--line2);padding:7px 9px}
+    .nums .n.big{padding:7px 9px}
+    .nums .n.big b{font-size:19px}
+    .nums .n:nth-child(4){border-right:0}
+    .nums .st{grid-column:1/-1;margin-top:0;border-top:1px solid var(--line2);padding:6px 9px}
+    .judge{white-space:normal}
+    .bar{flex-wrap:wrap;height:auto;padding:6px 12px;row-gap:4px}
+    .panel,.panel.wide{width:100%;padding:18px 16px}
+    .big-t{font-size:34px;letter-spacing:5px}
+    .verse{font-size:12px;line-height:1.95;letter-spacing:.6px;max-width:330px}
+    .chs{flex-wrap:wrap}
+    .chs div{flex:1 1 30%;min-width:0;padding:7px 9px}
+    .rep-grid,.pro-grid,.an-grid{grid-template-columns:1fr}
+    .grid3{grid-template-columns:repeat(2,1fr)}
+    .plan{grid-template-columns:repeat(4,1fr)}
+    .log{height:130px}
+  }
+</style>
 </head>
 <body>
+<div class="app">
+  <header class="hud">
+    <a class="mark" href="../index.html" title="回站首页">G</a>
+    <div class="hud-title">瓶中小蛇<b>PRO MAX</b></div>
+    <div class="hud-lv"><span id="crumbCh">CHAPTER Ⅰ</span><b id="crumbLv">LEVEL 01</b></div>
+    <div class="hud-sp"></div>
+    <div class="hud-read">
+      <span class="s">SCORE</span><span class="v" id="clockScore">0</span><span class="m">/ 3060</span>
+      <span class="t" id="clockTime">0:00</span>
+    </div>
+    <div class="hud-act">
+      <button id="navReport" type="button">复盘</button>
+      <button id="navPro" type="button">档案</button>
+      <button id="navBook" type="button">手册</button>
+      <span class="sep"></span>
+      <button id="navSound" type="button">音效 开</button>
+    </div>
+  </header>
 
-<div class="bar">
-  <a class="back" href="../index.html">← 九个区</a><span class="zone-no" style="font:600 11px/1 var(--mono,monospace);letter-spacing:.16em;color:#5e6b77">01 / 09</span>
-  <span class="title">Snake · Pro Max</span>
+  <div class="main">
+    <aside class="rail">
+      <div class="rail-h"><span>LEVELS</span><b id="lvDone">0 / 12</b></div>
+      <div class="levels" id="levels"></div>
+    </aside>
+
+    <section class="world">
+      <div class="viewbox"><canvas id="view" width="1200" height="700"></canvas></div>
+      <p class="judge" id="judge">按方向键开始 · 第 Ⅰ 章 觅食</p>
+      <div class="meta">
+        <span>封瓶 <b id="mSize">—</b></span>
+        <span>目标长度 <b id="mTarget">—</b></span>
+        <span>限时 <b id="mLimit">—</b></span>
+        <span>种子 <b id="mSeed">—</b></span>
+        <span>回放 <b id="mRep">待录</b></span>
+      </div>
+    </section>
+
+    <aside class="nums">
+      <div class="n big"><i>长度</i><b id="kLen">3</b></div>
+      <div class="n"><i>食物</i><b id="kFood">0</b></div>
+      <div class="n"><i>每口一步</i><b id="kEff">—</b></div>
+      <div class="n"><i>速度</i><b id="kSpd">—</b></div>
+      <div class="st" id="liveWrap"><span class="d"></span><b id="liveTag">IDLE</b></div>
+    </aside>
+  </div>
+
+  <footer class="bar">
+    <span class="k">›</span>
+    <span id="tip">方向键 / WASD 转向 · 空格 暂停 · 「分析」看死在哪一格</span>
+    <span class="sp"></span>
+    <button id="btnAn" type="button">分析</button>
+    <button id="btnCmd" type="button">命令</button>
+  </footer>
 </div>
 
-<div class="hud">
-  <div class="stat"><span class="label">得分</span><strong id="score">0</strong></div>
-  <div class="stat best"><span class="label">最高</span><strong id="best">0</strong></div>
-  <div class="btns">
-    <button id="pauseBtn" type="button">开始</button>
-    <button id="soundBtn" type="button">音效 开</button>
+<input id="sink" autocomplete="off" spellcheck="false" aria-label="input sink">
+
+<div class="ov on" id="ovTitle">
+  <div class="panel">
+    <div class="lit">GODLIKE INVINCIBLE FUN ZONE</div>
+    <div class="big-t">瓶中小蛇</div>
+    <div class="big-en">A WORLD IN A BOTTLE · 12 LEVELS</div>
+    <p class="verse"><i>一瓶一世界，独树一桩香。</i><i>兜兜转转千百万，来来回回变无穷。</i><i>只道是亦有花草，可见苍天可触厚土，望无际之远方。</i></p>
+    <p class="big-sub">世界是封住的，蛇只能往里长。<br>三章十二关：觅食、狭路、疾行。</p>
+    <div class="chs">
+      <div><i>CHAPTER Ⅰ</i><b>觅食</b><s>01–04 · 空场 · 食 · 顶墙</s></div>
+      <div><i>CHAPTER Ⅱ</i><b>狭路</b><s>05–08 · 栏 · 环 · 柱</s></div>
+      <div><i>CHAPTER Ⅲ</i><b>疾行</b><s>09–12 · 加速 · 限时 · 长身</s></div>
+    </div>
+    <div class="start">
+      <button class="btn pri" id="btnStart" type="button">开始</button>
+      <button class="btn" id="btnResume" type="button">继续上一次</button>
+    </div>
+    <div class="tiny">12 × 180 + 三章 300 × 3 = 3060　·　零外部资源 · 离线可跑</div>
   </div>
 </div>
 
-<p class="goal"><b>目标</b>吃得越长分越高，撞墙或咬到自己即结束。每吃一格加速一点。</p>
-
-<div class="stage">
-  <canvas id="board"></canvas>
-  <div class="overlay show" id="overlay">
-    <h2 id="ovTitle">贪吃蛇</h2>
-    <div id="ovBody"><p>吃光点，越长越快。撞墙或咬到自己就结束。</p></div>
-    <button class="primary" id="ovBtn" type="button">开始游戏</button>
+<div class="ov" id="ovStats">
+  <div class="panel wide">
+    <h1>分析 <span>LIVE ANALYSIS</span></h1>
+    <div class="sub">死亡热图 / 长度曲线 / 运行诊断</div>
+    <div class="an-grid">
+      <div>
+        <h3>GRAVEYARD · 死在哪一格</h3>
+        <canvas id="grave" width="600" height="380"></canvas>
+      </div>
+      <div>
+        <h3>GROWTH · 长度曲线（本关）</h3>
+        <canvas id="curve" width="600" height="200"></canvas>
+      </div>
+    </div>
+    <h3 style="font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:#5b6873;margin:14px 0 6px">DIAGNOSTICS · <span id="diagTag">OK</span></h3>
+    <div class="diag" id="diag">—</div>
+    <div class="btns" style="margin-top:16px"><button class="btn" id="btnAnClose" type="button">关闭</button></div>
   </div>
 </div>
 
-<div class="dpad">
-  <button class="up" data-dir="up" type="button" aria-label="上">↑</button>
-  <button class="left" data-dir="left" type="button" aria-label="左">←</button>
-  <button class="down" data-dir="down" type="button" aria-label="下">↓</button>
-  <button class="right" data-dir="right" type="button" aria-label="右">→</button>
+<div class="ov" id="ovCmd">
+  <div class="panel">
+    <h1>命令 <span>CONSOLE</span></h1>
+    <div class="sub">输入 help 看全部</div>
+    <div class="chips" id="chips">
+      <b>help</b><b>start</b><b>jump 8</b><b>seed 123</b><b>replay</b><b>export</b><b>report</b><b>diag</b>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="cmdline"><span>:</span><input id="cmd" autocomplete="off" spellcheck="false" placeholder="help · jump 8 · seed 123"></div>
+    <div class="btns" style="margin-top:12px"><button class="btn" id="btnCmdClose" type="button">关闭</button></div>
+  </div>
 </div>
 
-<p class="hint"><a href="../index.html" style="color:#35e0c8;text-decoration:none">← 回九个区看总账</a> · 方向键 / WASD 控制，空格暂停。手机上可以滑动屏幕，也可以用下面的方向键。<strong>键盘可以连按两下，蛇会按顺序转，指令不会丢。</strong>每 4 个果进一档，进档时音高会变。</p>
+<div class="ov" id="ovBook">
+  <div class="panel">
+    <h1>手册 <span>MANUAL</span></h1>
+    <div class="book" id="bookBody"></div>
+    <div class="btns" style="margin-top:14px"><button class="btn" id="btnBookBack" type="button">返回</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovSet">
+  <div class="panel">
+    <h1>设置 <span>SETTINGS</span></h1>
+    <div class="row"><span>音效</span><span class="sw on" id="swSound" role="switch" aria-checked="true"></span></div>
+    <div class="row"><span>撞了立刻停</span><span class="sw on" id="swHard" role="switch" aria-checked="true"></span></div>
+    <div class="row"><span>记录逐格回放</span><span class="sw on" id="swRep" role="switch" aria-checked="true"></span></div>
+    <div class="row"><span>显示尾迹</span><span class="sw on" id="swTrail" role="switch" aria-checked="true"></span></div>
+    <div class="btns" style="margin-top:14px"><button class="btn" id="btnSetBack" type="button">返回</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovPause">
+  <div class="panel">
+    <h1>暂停 <span>PAUSED</span></h1>
+    <div class="desc">世界停在这一格，蛇还在原处。</div>
+    <div class="btns">
+      <button class="btn pri" id="btnResume2" type="button">继续</button>
+      <button class="btn" id="btnQuit" type="button">回标题</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovReplay">
+  <div class="panel">
+    <h1>回放 <span>REPLAY</span></h1>
+    <div class="desc" id="repDesc">—</div>
+    <div class="btns">
+      <button class="btn pri" id="btnRep1" type="button">1× 回放</button>
+      <button class="btn" id="btnRep4" type="button">4× 回放</button>
+      <button class="btn" id="btnRepClose" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovExport">
+  <div class="panel">
+    <h1>成绩单 <span>EXPORT</span></h1>
+    <div class="sub">可复制，也可下载</div>
+    <textarea id="expText" readonly></textarea>
+    <div class="btns" style="margin-top:12px">
+      <button class="btn pri" id="btnDownload" type="button">下载 .txt</button>
+      <button class="btn" id="btnCopy" type="button">复制</button>
+      <button class="btn" id="btnExpClose" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovChapter">
+  <div class="panel" style="max-width:560px">
+    <div class="chid" id="chCardId">CHAPTER I</div>
+    <div class="chname" id="chCardName">觅食</div>
+    <div class="chstat" id="chCardStat">0 / 4 达标</div>
+    <div class="chline" id="chCardLine">—</div>
+    <div class="chbar"><b id="chCardBar"></b></div>
+    <div class="chnext" id="chCardNext">即将进入下一章</div>
+  </div>
+</div>
+
+<div class="ov" id="ovReport">
+  <div class="panel wide">
+    <h1>复盘 <span>REPORT</span></h1>
+    <div class="sub">这一局拆开看</div>
+    <div class="rep-grid">
+      <div>
+        <h3>十二关</h3>
+        <div id="repTable" class="rep-table"></div>
+        <div id="repIki" class="rep-iki"></div>
+        <div id="repTips" class="rep-tips"></div>
+      </div>
+      <div>
+        <h3>死亡热图</h3>
+        <canvas id="repHeat" width="620" height="300"></canvas>
+        <h3>每关长度 / 目标</h3>
+        <canvas id="repBars" width="620" height="140"></canvas>
+        <h3>这一局的节奏</h3>
+        <canvas id="repLine" width="620" height="100"></canvas>
+      </div>
+    </div>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn" id="btnMd" type="button">导出 Markdown</button>
+      <button class="btn" id="btnJson" type="button">导出 JSON</button>
+      <button class="btn" id="btnImp" type="button">导入对照</button>
+      <button class="btn" id="btnRepClose2" type="button">关闭</button>
+      <input id="impFile" type="file" accept=".json,application/json">
+    </div>
+    <div id="impMsg"></div>
+  </div>
+</div>
+
+<div class="ov" id="ovPro">
+  <div class="panel wide">
+    <h1>档案 <span>PROFILE</span></h1>
+    <div class="sub">本机累计 · 最近二十局</div>
+    <div class="pro-grid">
+      <div id="proStats" class="pro-stats"></div>
+      <canvas id="proCanvas" width="620" height="220"></canvas>
+    </div>
+    <h3 style="font-size:10px;letter-spacing:.14em;color:#61707c;font-family:var(--mono);margin:14px 0 7px">本周计划 <span id="planNote" style="color:#4e5b66"></span></h3>
+    <div id="planBody" class="plan"></div>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn" id="btnProClose" type="button">关闭</button>
+      <button class="btn" id="btnProClear" type="button">清空档案</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovEnd">
+  <div class="panel">
+    <div class="rank" id="ovRank">—</div>
+    <div class="rankcn" id="ovRankCn">—</div>
+    <div class="desc" id="ovLine">—</div>
+    <div class="grid3">
+      <div class="cell2"><div class="k">觅食 达标</div><div class="v" id="ovS1">—</div></div>
+      <div class="cell2"><div class="k">狭路 达标</div><div class="v" id="ovS2">—</div></div>
+      <div class="cell2"><div class="k">疾行 达标</div><div class="v" id="ovS3">—</div></div>
+      <div class="cell2"><div class="k">总长度</div><div class="v" id="ovS4">—</div></div>
+    </div>
+    <div class="runs" id="ovRuns"></div>
+    <div class="endx" id="ovExtremes">—</div>
+    <div class="btns" style="margin-top:12px">
+      <button class="btn pri" id="btnAgain" type="button">再来一局</button>
+      <button class="btn" id="btnRep3" type="button">复盘</button>
+      <button class="btn" id="btnExp2" type="button">成绩单</button>
+      <button class="btn" id="btnHome" type="button">回标题</button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function () {
   'use strict';
 
-  var GRID = 18;
-  var SPEED_BASE = 132;      // 起始毫秒/格
-  var SPEED_MIN = 68;
-  var BEST_KEY = 'paly.snake.best';
-  var RUNS_KEY = 'paly.snake.runs';
-  var SOUND_KEY = 'paly.snake.sound';
-  var CD_MS = 560;           // 倒计时每一档
+  /* ================= 瓶子：规格 ================= */
+  const MAX = 3060, PER = 180, BONUS = 300;
+  const CHAPTERS = [
+    { id: 'Ⅰ', name: '觅食', n: 4, note: '空场里先学会长' },
+    { id: 'Ⅱ', name: '狭路', n: 4, note: '有栏、有环、有柱' },
+    { id: 'Ⅲ', name: '疾行', n: 4, note: '快、限时、长身子' }
+  ];
+  const LEVELS = [
+    { i: 1, ch: 0, name: '空地', cols: 18, rows: 12, tick: 150, target: 12, limit: 90, walls: 'none', food: 1, hint: '先吃三颗，身子一长就知道转身要先想好。' },
+    { i: 2, ch: 0, name: '散点', cols: 18, rows: 12, tick: 140, target: 16, limit: 85, walls: 'dots', food: 1, hint: '零星的石头挡路，绕过去比顶上去快。' },
+    { i: 3, ch: 0, name: '长身', cols: 20, rows: 13, tick: 125, target: 20, limit: 80, walls: 'dots', food: 2, hint: '两颗食物同时在场，先吃近的，别在半路改主意。' },
+    { i: 4, ch: 0, name: '顶墙', cols: 20, rows: 13, tick: 115, target: 24, limit: 75, walls: 'corners', food: 2, hint: '四角有块，贴着边走的代价是回头就没路。' },
+    { i: 5, ch: 1, name: '横栏', cols: 22, rows: 14, tick: 120, target: 24, limit: 80, walls: 'bars', food: 2, hint: '两道横栏留了口，穿口时别把身子留在里面。' },
+    { i: 6, ch: 1, name: '环心', cols: 22, rows: 14, tick: 115, target: 26, limit: 80, walls: 'ring', food: 2, hint: '中间的环是真墙，绕着走，不要试图钻进去。' },
+    { i: 7, ch: 1, name: '立柱', cols: 24, rows: 15, tick: 110, target: 28, limit: 85, walls: 'pillars', food: 2, hint: '柱阵里每一次转向都要算两格。' },
+    { i: 8, ch: 1, name: '窄道', cols: 24, rows: 15, tick: 100, target: 30, limit: 85, walls: 'lanes', food: 3, hint: '三道竖栏把瓶子切成四条道，进去之前想好怎么出来。' },
+    { i: 9, ch: 2, name: '起速', cols: 22, rows: 14, tick: 95, target: 24, limit: 60, walls: 'dots', food: 2, hint: '速度上来了，手指要比眼睛早半拍。' },
+    { i: 10, ch: 2, name: '密点', cols: 24, rows: 15, tick: 85, target: 28, limit: 60, walls: 'dots', food: 2, hint: '石头更密，绕行路线要提前两格想。' },
+    { i: 11, ch: 2, name: '限时', cols: 24, rows: 15, tick: 75, target: 24, limit: 45, walls: 'bars', food: 2, hint: '四十五秒，够你吃二十一颗——前提是不绕远。' },
+    { i: 12, ch: 2, name: '长瓶', cols: 26, rows: 16, tick: 68, target: 34, limit: 75, walls: 'pillars', food: 3, hint: '最长的身子，最窄的余地。' }
+  ];
+  const RANKS = [
+    [2900, 'GODLIKE', '神级 · 瓶子认得你'],
+    [2200, 'INVINCIBLE', '无敌 · 十二关都通了'],
+    [1500, 'PRO', '职业 · 有章没吃满'],
+    [700, 'ROOKIE', '学徒 · 学会转身了'],
+    [0, 'SEED', '新芽 · 刚进瓶里']
+  ];
+  const C = {
+    grid: 'rgba(255,255,255,.035)', wall: '#1d2830', wallTop: '#2b3a45',
+    body: '#2fbfae', body2: '#1d7d72', head: '#7ff0dc', food: '#ffb347', eye: '#04120f',
+    trail: 'rgba(51,221,197,.10)', die: '#ff5f6d'
+  };
 
-  var canvas = document.getElementById('board');
-  var ctx = canvas.getContext('2d');
-  var scoreEl = document.getElementById('score');
-  var bestEl = document.getElementById('best');
-  var overlay = document.getElementById('overlay');
-  var ovTitle = document.getElementById('ovTitle');
-  var ovBody = document.getElementById('ovBody');
-  var ovBtn = document.getElementById('ovBtn');
-  var pauseBtn = document.getElementById('pauseBtn');
-  var soundBtn = document.getElementById('soundBtn');
+  /* ================= 存档 ================= */
+  const K = {
+    best: 'paly.snake.best', runs: 'paly.snake.runs', save: 'paly.snake.save',
+    pro: 'paly.snake.profile', plan: 'paly.snake.plan', set: 'paly.snake.set'
+  };
+  function lsGet(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsJson(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 
-  var sizeCss = 360;
-  var dpr = 1;
-  var cell = 20;
+  /* ================= 状态 ================= */
+  const G = {
+    mode: 'title', phase: 'idle', seed: 90210, lv: 0, ch: 0, t: 0,
+    score: 0, done: {}, chOk: [0, 0, 0], best: {}, runs: [], log: [],
+    world: null, snake: [], dir: { x: 1, y: 0 }, next: [], foods: [], tickAcc: 0,
+    len: 3, steps: 0, eaten: 0, deaths: 0, dieAt: null, path: [], trail: [], allDeaths: [], allLen: [],
+    paused: false, bot: false, audioOn: true, repOn: true, trailOn: true, hard: true,
+    rank: null, settle: 0, fps: 60, frameMs: 16.7, kFrame: 0, readyWait: true, replay: false, shake: 0, flash: 0, parts: []
+  };
 
-  var snake, dir, queue, food, score, best, state;
-  var interval, acc, lastTs, runStartBest;
-  var lastTier = 0;
-  var particles = [];
-  var shake = 0;
-  var elapsed = 0;
-  var soundOn = true;
-
-  var cdStart = 0;
-  var cdShown = -1;
-  var endAt = 0;
-  var overTimer = null;
-
-  // ---------------- 音频：全部现场合成，不加载任何文件 ----------------
-  var AC = null;
-  function audio() {
-    if (!AC) {
-      try {
-        var C = window.AudioContext || window.webkitAudioContext;
-        if (!C) return null;
-        AC = new C();
-      } catch (e) { AC = null; }
-    }
-    if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+  /* ================= 音效 ================= */
+  let AC = null;
+  function ac() {
+    if (!G.audioOn) return null;
+    try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
     return AC;
   }
-
   function tone(freq, dur, type, vol, delay) {
-    if (!soundOn) return;
-    var a = audio(); if (!a) return;
-    var t0 = a.currentTime + (delay || 0);
-    var osc = a.createOscillator();
-    var g = a.createGain();
-    osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, t0);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol || 0.08, t0 + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g); g.connect(a.destination);
-    osc.start(t0); osc.stop(t0 + dur + 0.03);
-  }
-
-  function sfxEat(n) {
-    var base = 540 + Math.min(n * 14, 260);
-    tone(base, 0.075, 'triangle', 0.075);
-    tone(base * 1.5, 0.06, 'sine', 0.045, 0.045);
-  }
-  // 进档：一个上行双音 + 轻微震屏，让"变快"这件事听得见
-  function sfxTier(t) {
-    tone(320 + t * 36, 0.1, 'square', 0.045, 0.1);
-    tone(640 + t * 72, 0.12, 'triangle', 0.06, 0.19);
-    shake = Math.max(shake, cell * 0.12);
-  }
-  function sfxCrash() {
-    tone(150, 0.26, 'sawtooth', 0.11);
-    tone(88, 0.34, 'square', 0.055, 0.02);
-    tone(320, 0.1, 'sine', 0.05, 0.01);
-  }
-  function sfxTick() { tone(430, 0.055, 'sine', 0.05); }
-  function sfxGo() { tone(700, 0.09, 'triangle', 0.07); tone(1050, 0.1, 'sine', 0.05, 0.07); }
-  function sfxRecord() {
-    tone(660, 0.1, 'triangle', 0.08);
-    tone(880, 0.1, 'triangle', 0.08, 0.1);
-    tone(1100, 0.1, 'triangle', 0.08, 0.2);
-    tone(1400, 0.16, 'triangle', 0.09, 0.3);
-  }
-
-  // ---------------- 粒子 ----------------
-  function burst(cx, cy, color, n, power, sizeMin, sizeMax) {
-    for (var i = 0; i < n; i++) {
-      var a = Math.random() * Math.PI * 2;
-      var sp = power * (0.35 + Math.random() * 0.9);
-      particles.push({
-        x: cx, y: cy,
-        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-        life: 1, decay: 0.012 + Math.random() * 0.02,
-        size: sizeMin + Math.random() * (sizeMax - sizeMin),
-        color: color,
-        gravity: 0.006
-      });
-    }
-  }
-
-  function updateParticles(dt) {
-    var f = dt / 16.7;
-    for (var i = particles.length - 1; i >= 0; i--) {
-      var p = particles[i];
-      p.x += p.vx * f;
-      p.y += p.vy * f;
-      p.vy += p.gravity * f;
-      p.vx *= 0.985;
-      p.vy *= 0.985;
-      p.life -= p.decay * f;
-      if (p.life <= 0) particles.splice(i, 1);
-    }
-  }
-
-  function drawParticles() {
-    for (var i = 0; i < particles.length; i++) {
-      var p = particles[i];
-      ctx.globalAlpha = Math.max(p.life, 0) * 0.95;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * (0.5 + p.life * 0.7), 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  // ---------------- 评级：招牌上的词在这里落地 ----------------
-  function rankOf(s) {
-    if (s >= 25) return { code: 'GODLIKE', cn: '神级操作', cls: 'godlike' };
-    if (s >= 18) return { code: 'INVINCIBLE', cn: '不可战胜', cls: 'invincible' };
-    if (s >= 12) return { code: 'STRONG', cn: '有硬实力', cls: 'strong' };
-    if (s >= 6) return { code: 'SOLID', cn: '稳得住', cls: 'solid' };
-    return { code: 'WARMUP', cn: '热身而已', cls: 'warmup' };
-  }
-
-  // ---------------- 存档 ----------------
-  function readRuns() {
-    var out = [];
+    const a = ac(); if (!a) return;
     try {
-      var raw = localStorage.getItem(RUNS_KEY);
-      if (raw) {
-        var arr = JSON.parse(raw);
-        if (arr && arr.length) {
-          for (var i = 0; i < arr.length; i++) {
-            if (arr[i] && typeof arr[i].s === 'number') out.push(arr[i]);
-          }
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.value = vol || .05;
+      o.connect(g); g.connect(a.destination);
+      const t0 = a.currentTime + (delay || 0);
+      o.start(t0); g.gain.setValueAtTime(g.gain.value, t0);
+      g.gain.exponentialRampToValueAtTime(.0006, t0 + dur);
+      o.stop(t0 + dur + .01);
+    } catch (e) {}
+  }
+  const sfx = {
+    eat() { tone(520, .05, 'square', .05); tone(780, .07, 'sine', .04, .03); },
+    die() { tone(180, .18, 'sawtooth', .09); tone(120, .22, 'sine', .06, .06); },
+    level() { tone(620, .08, 'sine', .07); tone(900, .1, 'sine', .05, .08); },
+    chapter() { tone(520, .1, 'sine', .07); tone(780, .1, 'sine', .07, .1); tone(1040, .16, 'sine', .06, .22); },
+    end() { tone(680, .12, 'sine', .09); tone(900, .14, 'sine', .09, .13); tone(1200, .2, 'sine', .08, .28); }
+  };
+
+  /* ================= 随机与工具 ================= */
+  function mulberry(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hashSeed(n) {
+    let h = 2166136261 >>> 0;
+    const s = String(n);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const pad2 = n => (n < 10 ? '0' : '') + n;
+  const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+  function inBounds(w, x, y) { return x >= 0 && y >= 0 && x < w.cols && y < w.rows; }
+  function wallAt(w, x, y) { return w.walls[y * w.cols + x] === 1; }
+
+  /* ================= 世界生成 ================= */
+  function genWorld(seed, li) {
+    const L = LEVELS[li];
+    const rnd = mulberry(hashSeed(seed + ':' + li));
+    const cols = L.cols, rows = L.rows;
+    const walls = new Uint8Array(cols * rows);
+    const set = (x, y) => { walls[y * cols + x] = 1; };
+    const midX = Math.floor(cols / 2), midY = Math.floor(rows / 2);
+
+    if (L.walls === 'dots' || L.walls === 'none') {
+      if (L.walls === 'dots') {
+        const n = li < 4 ? 6 + li * 2 : 10 + (li - 4) * 2;
+        let placed = 0, guard = 0;
+        while (placed < n && guard++ < n * 40) {
+          const x = 1 + Math.floor(rnd() * (cols - 2)), y = 1 + Math.floor(rnd() * (rows - 2));
+          if (Math.abs(x - midX) < 5 && Math.abs(y - midY) < 3) continue;
+          if (walls[y * cols + x]) continue;
+          set(x, y); placed++;
         }
       }
-    } catch (e) { out = []; }
-    return out.slice(0, 5);
-  }
-
-  function pushRun(run) {
-    var runs = readRuns();
-    runs.push(run);
-    runs.sort(function (a, b) { return b.s - a.s; });
-    runs = runs.slice(0, 5);
-    try { localStorage.setItem(RUNS_KEY, JSON.stringify(runs)); } catch (e) {}
-    return runs;
-  }
-
-  function fmtDate(ms) {
-    var d = new Date(ms);
-    var m = d.getMonth() + 1, day = d.getDate();
-    return m + '/' + day;
-  }
-
-  // ---------------- 布局 ----------------
-  function resize() {
-    var stage = canvas.parentElement;
-    var w = Math.min(stage.clientWidth || 360, 460);
-    sizeCss = w;
-    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(w * dpr);
-    canvas.style.width = w + 'px';
-    canvas.style.height = w + 'px';
-    cell = w / GRID;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw(0);
-  }
-
-  function reset() {
-    snake = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }];
-    dir = { x: 1, y: 0 };
-    queue = [];
-    score = 0;
-    runStartBest = best;
-    interval = SPEED_BASE;
-    lastTier = 0;
-    acc = 0;
-    lastTs = 0;
-    elapsed = 0;
-    particles = [];
-    shake = 0;
-    scoreEl.textContent = '0';
-    placeFood();
-  }
-
-  function placeFood() {
-    var free = [];
-    for (var y = 0; y < GRID; y++) {
-      for (var x = 0; x < GRID; x++) {
-        var hit = false;
-        for (var i = 0; i < snake.length; i++) {
-          if (snake[i].x === x && snake[i].y === y) { hit = true; break; }
+    } else if (L.walls === 'corners') {
+      const d = 3;
+      for (let i = 0; i < d; i++) for (let j = 0; j < d; j++) {
+        if (i + j >= d) continue;
+        if (1 + i < cols - 1 && 1 + j < rows - 1) set(1 + i, 1 + j);
+        if (cols - 2 - i > 0 && 1 + j < rows - 1) set(cols - 2 - i, 1 + j);
+        if (1 + i < cols - 1 && rows - 2 - j > 0) set(1 + i, rows - 2 - j);
+        if (cols - 2 - i > 0 && rows - 2 - j > 0) set(cols - 2 - i, rows - 2 - j);
+      }
+    } else if (L.walls === 'bars') {
+      const r1 = Math.floor(rows * 0.33), r2 = Math.floor(rows * 0.66);
+      const gap1 = 3 + Math.floor(rnd() * Math.max(1, cols - 9));
+      const gap2 = 3 + Math.floor(rnd() * Math.max(1, cols - 9));
+      for (let x = 1; x < cols - 1; x++) {
+        if (x < gap1 || x > gap1 + 3) set(x, r1);
+        if (x < gap2 || x > gap2 + 2) set(x, r2);
+      }
+    } else if (L.walls === 'ring') {
+      // 环放在偏右上的空地上，开口朝左，出生点绝不落在环里
+      const cxx = Math.round(cols * .72), cyy = Math.round(rows * .38);
+      const x0 = Math.max(2, cxx - 3), x1 = Math.min(cols - 3, cxx + 2);
+      const y0 = Math.max(2, cyy - 2), y1 = Math.min(rows - 3, cyy + 2);
+      for (let x = x0; x <= x1; x++) {
+        if (x !== x0 && x !== x0 + 1) { set(x, y0); set(x, y1); }
+      }
+      for (let y = y0; y <= y1; y++) {
+        if (y !== y0 && y !== y0 + 1) { set(x0, y); set(x1, y); }
+      }
+    } else if (L.walls === 'pillars') {
+      for (let y = 2; y < rows - 2; y += 4) {
+        for (let x = 2; x < cols - 3; x += 5) {
+          if (Math.abs(x - midX) < 5 && Math.abs(y - midY) < 3) continue;
+          if (!inBounds({ cols, rows }, x + 1, y + 1)) continue;
+          set(x, y); set(x + 1, y); set(x, y + 1); set(x + 1, y + 1);
         }
-        if (!hit) free.push({ x: x, y: y });
+      }
+    } else if (L.walls === 'lanes') {
+      const bars = [Math.floor(cols * .3), Math.floor(cols * .55), Math.floor(cols * .8)];
+      for (let bi = 0; bi < bars.length; bi++) {
+        const bx = bars[bi], gap = 2 + Math.floor(rnd() * (rows - 6));
+        for (let y = 1; y < rows - 1; y++) if (y < gap || y > gap + 2) set(bx, y);
       }
     }
-    if (!free.length) { food = { x: -1, y: -1 }; return; }
-    food = free[Math.floor(Math.random() * free.length)];
-  }
-
-  function roundRect(x, y, w, h, r) {
-    var rr = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + rr, y);
-    ctx.lineTo(x + w - rr, y);
-    ctx.arcTo(x + w, y, x + w, y + rr, rr);
-    ctx.lineTo(x + w, y + h - rr);
-    ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
-    ctx.lineTo(x + rr, y + h);
-    ctx.arcTo(x, y + h, x, y + h - rr, rr);
-    ctx.lineTo(x, y + rr);
-    ctx.arcTo(x, y, x + rr, y, rr);
-    ctx.closePath();
-  }
-
-  function draw(ts) {
-    var w = sizeCss;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, w);
-
-    var sx = 0, sy = 0;
-    if (shake > 0.4) {
-      sx = (Math.random() - 0.5) * shake;
-      sy = (Math.random() - 0.5) * shake;
-    }
-    ctx.save();
-    ctx.translate(sx, sy);
-
-    // 底
-    ctx.fillStyle = '#0e1317';
-    ctx.fillRect(-12, -12, w + 24, w + 24);
-
-    // 网格：分数越高越亮，是"压强"的可视化
-    var heat = Math.min(score / 25, 1);
-    ctx.strokeStyle = 'rgba(48,64,76,' + (0.5 + heat * 0.42).toFixed(2) + ')';
-    ctx.lineWidth = 1;
-    for (var i = 1; i < GRID; i++) {
-      ctx.beginPath();
-      ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, w);
-      ctx.moveTo(0, i * cell); ctx.lineTo(w, i * cell);
-      ctx.stroke();
-    }
-
-    if (food && food.x >= 0) {
-      var fx = food.x * cell + cell / 2;
-      var fy = food.y * cell + cell / 2;
-      var pulse = 1 + Math.sin((ts || 0) / 260) * 0.12;
-      var glow = ctx.createRadialGradient(fx, fy, 0, fx, fy, cell * 1.6 * pulse);
-      glow.addColorStop(0, 'rgba(255,179,71,.42)');
-      glow.addColorStop(0.5, 'rgba(255,179,71,.12)');
-      glow.addColorStop(1, 'rgba(255,179,71,0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(fx, fy, cell * 1.6 * pulse, 0, Math.PI * 2); ctx.fill();
-
-      ctx.fillStyle = '#ffd08a';
-      ctx.beginPath(); ctx.arc(fx, fy, cell * 0.3 * pulse, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,179,71,.55)';
-      ctx.lineWidth = cell * 0.05;
-      ctx.beginPath();
-      ctx.moveTo(fx - cell * 0.16, fy); ctx.lineTo(fx + cell * 0.16, fy);
-      ctx.moveTo(fx, fy - cell * 0.16); ctx.lineTo(fx, fy + cell * 0.16);
-      ctx.stroke();
-    }
-
-    drawSnake();
-    drawParticles();
-
-    // 倒计时大字
-    if (state === 'countdown') {
-      var left = 3 - Math.floor((ts - cdStart) / CD_MS);
-      var label = left > 0 ? String(left) : 'GO';
-      var frac = ((ts - cdStart) % CD_MS) / CD_MS;
-      ctx.globalAlpha = 0.32 + (1 - frac) * 0.6;
-      ctx.fillStyle = left > 0 ? '#ffb347' : '#8ef0e0';
-      ctx.font = '700 ' + Math.round(cell * 3) + 'px ' + 'ui-monospace, Consolas, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, w / 2, w * 0.33);
-      ctx.globalAlpha = 1;
-    }
-
-    ctx.restore();
-  }
-
-  function drawSnake() {
-    if (!snake.length) return;
-    var pts = [];
-    for (var i = 0; i < snake.length; i++) {
-      pts.push({
-        x: snake[i].x * cell + cell / 2,
-        y: snake[i].y * cell + cell / 2
-      });
-    }
-
-    // 拖影：把整条蛇往后偏移一点、压低透明度再画一遍
-    if (state === 'playing' && snake.length > 3) {
-      ctx.save();
-      ctx.globalAlpha = 0.28;
-      ctx.lineWidth = cell * 0.7;
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(53,224,200,.5)';
-      ctx.beginPath();
-      for (var k = 0; k < pts.length; k++) {
-        var off = Math.min(k, 3) * cell * 0.06;
-        if (k === 0) ctx.moveTo(pts[k].x - off, pts[k].y);
-        else ctx.lineTo(pts[k].x - off, pts[k].y);
+    // 起点周围留白：不许墙贴着出生点，也不许把蛇身压在墙里
+    for (let y = midY - 1; y <= midY + 1; y++) {
+      for (let x = midX - 4; x <= midX + 3; x++) {
+        if (x > 0 && y > 0 && x < cols - 1 && y < rows - 1) walls[y * cols + x] = 0;
       }
-      ctx.stroke();
-      ctx.restore();
     }
-
-    // 主体：一条连续的粗线，从头到尾渐隐
-    var grad = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[pts.length - 1].x, pts[pts.length - 1].y);
-    grad.addColorStop(0, '#9df7ea');
-    grad.addColorStop(0.35, '#35e0c8');
-    grad.addColorStop(1, 'rgba(28,120,110,.55)');
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = cell * 0.76;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (var j = 0; j < pts.length; j++) {
-      if (j === 0) ctx.moveTo(pts[j].x, pts[j].y);
-      else ctx.lineTo(pts[j].x, pts[j].y);
-    }
-    ctx.stroke();
-
-    // 头：高光 + 朝向的眼睛
-    var hx = pts[0].x, hy = pts[0].y;
-    ctx.shadowColor = 'rgba(53,224,200,.6)';
-    ctx.shadowBlur = cell * 0.55;
-    ctx.fillStyle = '#c8fff6';
-    ctx.beginPath(); ctx.arc(hx, hy, cell * 0.38, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
-
-    var ex = dir.x * cell * 0.14, ey = dir.y * cell * 0.14;
-    var nx = -dir.y * cell * 0.15, ny = dir.x * cell * 0.15;
-    ctx.fillStyle = '#08312c';
-    ctx.beginPath(); ctx.arc(hx + ex + nx, hy + ey + ny, cell * 0.07, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(hx + ex - nx, hy + ey - ny, cell * 0.07, 0, Math.PI * 2); ctx.fill();
+    return { cols, rows, walls, start: { x: midX, y: midY }, seed: seed, li: li };
   }
 
-  // 每 4 个果降一档，档与档之间是台阶不是斜坡。
-  // 台阶能让人听见"我又进了一档"，斜坡只让人觉得"怎么越来越难解释"。
-  function speedFor(s) {
-    var tier = Math.floor(s / 4);
-    return Math.max(SPEED_MIN, SPEED_BASE - tier * 11);
+  function freeCells(w) {
+    const out = [];
+    for (let y = 0; y < w.rows; y++) for (let x = 0; x < w.cols; x++) if (!wallAt(w, x, y)) out.push({ x, y });
+    return out;
+  }
+
+  function reachableCount(w, from, extraBlock) {
+    const seen = new Uint8Array(w.cols * w.rows);
+    const q = [from];
+    seen[from.y * w.cols + from.x] = 1;
+    let n = 0;
+    while (q.length) {
+      const c = q.pop(); n++;
+      const ds = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let i = 0; i < 4; i++) {
+        const nx = c.x + ds[i][0], ny = c.y + ds[i][1];
+        if (!inBounds(w, nx, ny)) continue;
+        const id = ny * w.cols + nx;
+        if (seen[id] || wallAt(w, nx, ny)) continue;
+        if (extraBlock && extraBlock[id]) continue;
+        seen[id] = 1; q.push({ x: nx, y: ny });
+      }
+    }
+    return n;
+  }
+
+  function placeFood(w, snake) {
+    const occupied = {};
+    for (let i = 0; i < snake.length; i++) if (snake[i]) occupied[snake[i].y * w.cols + snake[i].x] = 1;
+    // 只从蛇头真正走得到的格子放食物，避免食物锁在死腔里
+    const head = snake[0] || w.start;
+    const seen = new Uint8Array(w.cols * w.rows);
+    const q = [head];
+    seen[head.y * w.cols + head.x] = 1;
+    const reach = [];
+    while (q.length) {
+      const c = q.pop();
+      if (!occupied[c.y * w.cols + c.x]) reach.push(c);
+      const ds = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let i = 0; i < 4; i++) {
+        const nx = c.x + ds[i][0], ny = c.y + ds[i][1];
+        if (!inBounds(w, nx, ny)) continue;
+        const id = ny * w.cols + nx;
+        if (seen[id] || wallAt(w, nx, ny)) continue;
+        seen[id] = 1; q.push({ x: nx, y: ny });
+      }
+    }
+    if (!reach.length) return null;
+    const h = hashSeed(w.seed + ':' + w.li + ':' + snake.length + ':' + (G.eaten || 0));
+    return reach[h % reach.length];
+  }
+
+  /* ================= 流程 ================= */
+  function rankOf(s) {
+    for (let i = 0; i < RANKS.length; i++) if (s >= RANKS[i][0]) return RANKS[i];
+    return RANKS[RANKS.length - 1];
+  }
+  function bestFor(i) { return G.best[i] || null; }
+
+  function startRun(seed) {
+    G.mode = 'work'; G.phase = 'ready'; G.seed = seed >>> 0;
+    G.t = 0; G.score = 0; G.done = {}; G.chOk = [0, 0, 0]; G.rank = null;
+    G.len = 3; G.steps = 0; G.eaten = 0; G.deaths = 0; G.dieAt = null;
+    G.path = []; G.allDeaths = []; G.allLen = []; G.parts = [];
+    G.paused = false; G.replay = false;
+    hideAllOv();
+    beginLevel(0);
+    logLine('开瓶 · 种子 ' + G.seed + ' · 12 关', 'ok');
+  }
+
+  function beginLevel(i) {
+    const L = LEVELS[i];
+    hideAllOv();
+    G.lv = i; G.ch = L.ch; G.phase = 'ready'; G.settle = 0;
+    G.world = genWorld(G.seed, i);
+    const s = G.world.start;
+    G.snake = [{ x: s.x, y: s.y }, { x: s.x - 1, y: s.y }, { x: s.x - 2, y: s.y }];
+    G.dir = { x: 1, y: 0 }; G.next = [];
+    G.len = 3; G.steps = 0; G.eaten = 0; G.tickAcc = 0;
+    G.timer = L.limit; G.path = []; G.trail = []; G.dieAt = null; G.parts = []; G.readyWait = true;
+    G.foods = [];
+    for (let k = 0; k < L.food; k++) {
+      const f = placeFood(G.world, G.snake.concat(G.foods));
+      if (f && !G.foods.some(p => p.x === f.x && p.y === f.y)) G.foods.push(f);
+    }
+    logLine('第 ' + pad2(L.i) + ' 关 · ' + L.name + ' · 目标长度 ' + L.target + ' · 限时 ' + L.limit + 's', '');
+    renderLevels(); computeGeometry(); renderKpis();
+    judge(L.hint, '');
+    G.phase = 'run';
+  }
+
+  function judge(s, kind) {
+    const j = document.getElementById('judge');
+    if (!j) return;
+    j.textContent = s;
+    j.className = 'judge' + (kind ? ' ' + kind : '');
+  }
+
+  function turn(dx, dy) {
+    if (G.mode !== 'work' || G.paused || G.phase !== 'run') return;
+    const last = G.next.length ? G.next[G.next.length - 1] : G.dir;
+    if (last.x === -dx && last.y === -dy) return;
+    if (last.x === dx && last.y === dy) return;
+    if (G.next.length >= 2) return;
+    G.readyWait = false;
+    G.next.push({ x: dx, y: dy });
   }
 
   function step() {
-    // 转向队列：手比蛇快的时候，指令按顺序执行，不会丢
-    if (queue.length) dir = queue.shift();
-    var head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    if (G.phase !== 'run') return;
+    if (G.next.length) G.dir = G.next.shift();
+    const head = G.snake[0];
+    const nx = head.x + G.dir.x, ny = head.y + G.dir.y;
+    G.steps++;
 
-    if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) return gameOver('撞墙了');
-    for (var i = 0; i < snake.length; i++) {
-      if (snake[i].x === head.x && snake[i].y === head.y) return gameOver('咬到自己了');
+    if (!inBounds(G.world, nx, ny) || wallAt(G.world, nx, ny)) return die('顶到瓶壁');
+    for (let i = 0; i < G.snake.length - 1; i++) {
+      if (G.snake[i].x === nx && G.snake[i].y === ny) return die('咬到自己');
     }
 
-    snake.unshift(head);
-    if (head.x === food.x && head.y === food.y) {
-      score += 1;
-      scoreEl.textContent = score;
-      burst(head.x * cell + cell / 2, head.y * cell + cell / 2, '#ffb347', 16, cell * 0.34, cell * 0.06, cell * 0.15);
-      burst(head.x * cell + cell / 2, head.y * cell + cell / 2, '#ffdca6', 6, cell * 0.2, cell * 0.04, cell * 0.09);
-      shake = Math.max(shake, cell * 0.16);
-      sfxEat(score);
-      var tierNow = Math.floor(score / 4);
-      if (tierNow !== lastTier) { lastTier = tierNow; sfxTier(tierNow); }
-      if (score > best) {
-        best = score;
-        bestEl.textContent = best;
-        try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
-      }
-      placeFood();
-      interval = speedFor(score);
-      // 吃到的一格给一点余量：手感上像喘一口气，总速度不变
-      acc = Math.max(0, acc - interval * 0.3);
+    const fi = G.foods.findIndex(f => f.x === nx && f.y === ny);
+    G.snake.unshift({ x: nx, y: ny });
+    if (fi >= 0) {
+      G.foods.splice(fi, 1);
+      G.eaten++; G.len = G.snake.length;
+      const f = placeFood(G.world, G.snake.concat(G.foods));
+      if (f) G.foods.push(f);
+      sfx.eat(); G.flash = .12; if (G.flash > .12) G.flash = .12;
+      spawnParts(geo.cx(nx), geo.cy(ny), 6, C.food, 1.4);
+      if (G.len >= LEVELS[G.lv].target) { finishLevel(true); return; }
     } else {
-      snake.pop();
+      G.snake.pop();
+    }
+    G.len = G.snake.length;
+    G.path.push({ x: nx, y: ny, t: G.t, len: G.snake.length });
+    G.trail.push({ x: nx, y: ny, life: 1 });
+    if (G.trail.length > 36) G.trail.shift();
+  }
+
+  function die(why) {
+    G.deaths++;
+    G.dieAt = { x: G.snake[0].x, y: G.snake[0].y, why: why };
+    G.allDeaths.push({ x: G.dieAt.x, y: G.dieAt.y, why: why, lv: G.lv });
+    G.shake = .5;
+    sfx.die();
+    judge('断了 —— ' + why + '，这一关重来。', 'bad');
+    logLine('第 ' + pad2(LEVELS[G.lv].i) + ' 关断在 (' + G.dieAt.x + ',' + G.dieAt.y + ') · ' + why, 'no');
+    G.phase = 'dead'; G.settle = G.bot ? .5 : 1.4;
+  }
+
+  function finishLevel(pass) {
+    const L = LEVELS[G.lv];
+    G.done[G.lv] = { len: G.snake.length, target: L.target, sec: +(L.limit - G.timer).toFixed(1), steps: G.steps, eaten: G.eaten, pass: pass };
+    if (pass) { G.chOk[L.ch] = Math.min(4, G.chOk[L.ch] + 1); sfx.level(); }
+    G.allLen.push({ lv: G.lv, len: G.snake.length, sec: +(L.limit - G.timer).toFixed(1) });
+    recalcScore();
+    logLine('第 ' + pad2(L.i) + ' 关' + (pass ? '达标' : '未达标') + ' · 长度 ' + G.snake.length + ' / ' + L.target + ' · 步 ' + G.steps, pass ? 'ok' : 'warn');
+    G.phase = 'settle'; G.settle = G.bot ? .35 : 1.1;
+  }
+
+  function recalcScore() {
+    let s = 0;
+    for (let i = 0; i < 12; i++) {
+      const d = G.done[i];
+      if (!d) continue;
+      s += 130 + (d.pass ? 50 : 0);
+    }
+    for (let c = 0; c < 3; c++) if (G.chOk[c] >= 4) s += BONUS;
+    G.score = s;
+  }
+
+  function nextLevel() {
+    if (G.lv >= 11) return finishRun();
+    const curCh = LEVELS[G.lv].ch, nxt = G.lv + 1;
+    if (LEVELS[nxt].ch !== curCh) return chapterEnd(curCh);
+    beginLevel(nxt);
+  }
+
+  function chapterEnd(c) {
+    G.phase = 'chapter';
+    hideAllOv(); showOv('ovChapter');
+    sfx.chapter();
+    const cc = CHAPTERS[c];
+    setText('chCardId', 'CHAPTER ' + cc.id);
+    setText('chCardName', cc.name);
+    setText('chCardStat', G.chOk[c] + ' / 4 达标');
+    setText('chCardLine', G.chOk[c] >= 4 ? '四关都过了线，' + cc.note + '。' : '有 ' + (4 - G.chOk[c]) + ' 关没过线，' + cc.note + '。');
+    const bar = document.getElementById('chCardBar');
+    if (bar) { bar.style.width = '0%'; setTimeout(function () { bar.style.width = (G.chOk[c] / 4 * 100) + '%'; }, 40); }
+    setText('chCardNext', c < 2 ? '即将进入 CHAPTER ' + CHAPTERS[c + 1].id : '最后一章');
+    setTimeout(function () {
+      hideAllOv();
+      if (G.phase !== 'chapter') return;
+      beginLevel(c * 4 + 4);
+    }, G.bot ? 450 : 1800);
+  }
+
+  function finishRun() {
+    G.mode = 'end'; G.phase = 'end';
+    G.rank = rankOf(G.score);
+    recalcScore();
+    sfx.end();
+    pushRun();
+    renderEnd(); openOv('ovEnd');
+    logLine('收瓶 · ' + G.score + ' / ' + MAX + ' · ' + G.rank[1], 'ok');
+  }
+
+  function pushRun() {
+    const runs = lsJson(K.runs, []);
+    runs.push({ score: G.score, rank: G.rank ? G.rank[1] : rankOf(G.score)[1], seed: G.seed, t: Math.round(G.t), len: G.len, date: Date.now() });
+    runs.sort((a, b) => b.score - a.score);
+    lsSet(K.runs, JSON.stringify(runs.slice(0, 5)));
+    G.runs = runs.slice(0, 5);
+    const pro = loadPro();
+    pro.runs++; pro.levels += Object.keys(G.done).length; pro.foods += G.eaten; pro.steps += G.steps;
+    pro.deaths += G.deaths; pro.best = Math.max(pro.best, G.score); pro.bestLen = Math.max(pro.bestLen, G.len);
+    pro.ms += Math.round(G.t * 1000);
+    pro.hist.push({ score: G.score, len: G.len, date: Date.now() });
+    pro.hist = pro.hist.slice(-20);
+    lsSet(K.pro, JSON.stringify(pro));
+    const best = lsJson(K.best, {});
+    for (let i = 0; i < 12; i++) if (G.done[i] && G.done[i].pass && (!best[i] || best[i].len < G.done[i].len)) best[i] = { len: G.done[i].len, sec: G.done[i].sec };
+    lsSet(K.best, JSON.stringify(best)); G.best = best;
+  }
+
+  /* ================= 画布 ================= */
+  const view = document.getElementById('view');
+  const vctx = view.getContext('2d');
+  let VW = 1200, VH = 700;
+  let geo = { cell: 40, ox: 0, oy: 0, cx: x => 0, cy: y => 0 };
+
+  function computeGeometry() {
+    const box = document.querySelector('.viewbox');
+    const w = box ? box.clientWidth : 900, h = box ? box.clientHeight : 520;
+    if (!w || !h) return;
+    const narrow = w < 560;
+    VW = narrow ? 640 : 1200;
+    VH = Math.max(300, Math.round(VW * h / w));
+    view.width = VW; view.height = VH;
+    view.style.width = Math.round(w) + 'px';
+    view.style.height = Math.round(h) + 'px';
+    const W = G.world || LEVELS[0];
+    const cols = W.cols || LEVELS[0].cols, rows = W.rows || LEVELS[0].rows;
+    const pad = Math.round(Math.min(VW, VH) * .04);
+    const cell = Math.floor(Math.min((VW - pad * 2) / cols, (VH - pad * 2) / rows));
+    geo.cell = cell;
+    geo.ox = Math.round((VW - cell * cols) / 2);
+    geo.oy = Math.round((VH - cell * rows) / 2);
+    geo.cx = x => geo.ox + x * cell + cell / 2;
+    geo.cy = y => geo.oy + y * cell + cell / 2;
+  }
+
+  function spawnParts(x, y, n, color, spd) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = (spd || 2) * (.4 + Math.random());
+      G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .5, life: 1, color, r: 1 + Math.random() * 2 });
+    }
+  }
+  function stepParts(dt) {
+    for (let i = G.parts.length - 1; i >= 0; i--) {
+      const p = G.parts[i];
+      p.x += p.vx; p.y += p.vy; p.vy += .06; p.vx *= .985; p.life -= dt * 2.2;
+      if (p.life <= 0) G.parts.splice(i, 1);
+    }
+  }
+  function rr(c, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.arcTo(x + w, y, x + w, y + h, rad);
+    c.arcTo(x + w, y + h, x, y + h, rad);
+    c.arcTo(x, y + h, x, y, rad);
+    c.arcTo(x, y, x + w, y, rad);
+    c.closePath();
+  }
+
+  function draw() {
+    vctx.clearRect(0, 0, VW, VH);
+    const bg = vctx.createRadialGradient(VW / 2, VH * .2, 30, VW / 2, VH * .7, VH * 1.2);
+    bg.addColorStop(0, '#0b1218'); bg.addColorStop(1, '#05080a');
+    vctx.fillStyle = bg; vctx.fillRect(0, 0, VW, VH);
+
+    const W = G.world; if (!W) return;
+    const cell = geo.cell;
+
+    vctx.strokeStyle = '#22303a'; vctx.lineWidth = 2;
+    vctx.strokeRect(geo.ox - 2, geo.oy - 2, cell * W.cols + 4, cell * W.rows + 4);
+
+    vctx.strokeStyle = C.grid; vctx.lineWidth = 1;
+    for (let x = 1; x < W.cols; x++) {
+      vctx.beginPath(); vctx.moveTo(geo.ox + x * cell, geo.oy); vctx.lineTo(geo.ox + x * cell, geo.oy + cell * W.rows); vctx.stroke();
+    }
+    for (let y = 1; y < W.rows; y++) {
+      vctx.beginPath(); vctx.moveTo(geo.ox, geo.oy + y * cell); vctx.lineTo(geo.ox + cell * W.cols, geo.oy + y * cell); vctx.stroke();
+    }
+
+    for (let y = 0; y < W.rows; y++) for (let x = 0; x < W.cols; x++) {
+      if (!wallAt(W, x, y)) continue;
+      const px = geo.ox + x * cell, py = geo.oy + y * cell;
+      vctx.fillStyle = C.wall; rr(vctx, px + 2, py + 2, cell - 4, cell - 4, 4); vctx.fill();
+      vctx.fillStyle = C.wallTop; vctx.fillRect(px + 3, py + 3, cell - 6, 2);
+    }
+
+    if (G.trailOn) {
+      for (let i = 0; i < G.trail.length; i++) {
+        const t = G.trail[i];
+        vctx.save(); vctx.globalAlpha = Math.max(0, t.life) * .1;
+        vctx.fillStyle = C.body; vctx.beginPath(); vctx.arc(geo.cx(t.x), geo.cy(t.y), cell / 6.5, 0, 6.2832); vctx.fill(); vctx.restore();
+      }
+    }
+
+    for (let i = 0; i < G.foods.length; i++) {
+      const f = G.foods[i], px = geo.cx(f.x), py = geo.cy(f.y);
+      const pulse = 1 + Math.sin(G.t * 5 + i) * .12;
+      vctx.save();
+      vctx.globalAlpha = .18; vctx.fillStyle = C.food;
+      vctx.beginPath(); vctx.arc(px, py, cell * .55 * pulse, 0, 6.2832); vctx.fill();
+      vctx.globalAlpha = 1; vctx.fillStyle = C.food;
+      vctx.beginPath(); vctx.arc(px, py, cell * .26 * pulse, 0, 6.2832); vctx.fill();
+      vctx.restore();
+    }
+
+    for (let i = G.snake.length - 1; i >= 0; i--) {
+      const s = G.snake[i], px = geo.ox + s.x * cell, py = geo.oy + s.y * cell;
+      const t = i / Math.max(1, G.snake.length - 1);
+      vctx.fillStyle = i === 0 ? C.head : (t < .5 ? C.body : C.body2);
+      rr(vctx, px + 2.5, py + 2.5, cell - 5, cell - 5, Math.max(3, cell * .22));
+      vctx.fill();
+      if (i === 0) {
+        const ex = G.dir.x, ey = G.dir.y;
+        vctx.fillStyle = C.eye;
+        const bx = px + cell * .5, by = py + cell * .5;
+        const nx2 = ex * cell * .18, ny2 = ey * cell * .18;
+        const sx2 = ey !== 0 ? cell * .16 : 0, sy2 = ex !== 0 ? cell * .16 : 0;
+        vctx.beginPath(); vctx.arc(bx + nx2 - sx2, by + ny2 - sy2, cell * .07, 0, 6.2832); vctx.fill();
+        vctx.beginPath(); vctx.arc(bx + nx2 + sx2, by + ny2 + sy2, cell * .07, 0, 6.2832); vctx.fill();
+      }
+    }
+
+    for (let i = 0; i < G.parts.length; i++) {
+      const p = G.parts[i];
+      vctx.save(); vctx.globalAlpha = Math.max(0, p.life); vctx.fillStyle = p.color;
+      vctx.beginPath(); vctx.arc(p.x, p.y, p.r, 0, 6.2832); vctx.fill(); vctx.restore();
+    }
+
+    if (G.dieAt && G.phase === 'dead') {
+      const px = geo.cx(G.dieAt.x), py = geo.cy(G.dieAt.y);
+      vctx.strokeStyle = C.die; vctx.lineWidth = 3;
+      vctx.beginPath(); vctx.arc(px, py, cell * .45, 0, 6.2832); vctx.stroke();
+    }
+
+    const L = LEVELS[G.lv];
+    if (G.readyWait && G.mode === 'work') {
+      vctx.save();
+      vctx.globalAlpha = .45;
+      vctx.fillStyle = '#7ff0dc';
+      vctx.font = '500 ' + Math.round(Math.max(11, geo.cell * .42)) + 'px ui-monospace,monospace';
+      vctx.textAlign = 'center';
+      vctx.fillText('按方向键出发', VW / 2, geo.oy - Math.round(geo.cell * .35));
+      vctx.restore();
+    }
+    vctx.save();
+    vctx.font = '500 ' + Math.round(Math.max(10, Math.min(16, cell * .3))) + 'px ui-monospace,monospace';
+    vctx.fillStyle = 'rgba(255,255,255,.26)'; vctx.textAlign = 'left';
+    vctx.fillText('LEN ' + G.snake.length + ' / ' + L.target, geo.ox, geo.oy + cell * W.rows + Math.round(cell * .5));
+    vctx.textAlign = 'right';
+    vctx.fillStyle = G.timer < 8 ? 'rgba(255,95,109,.7)' : 'rgba(255,255,255,.26)';
+    vctx.fillText(Math.ceil(Math.max(0, G.timer)) + 's', geo.ox + cell * W.cols, geo.oy + cell * W.rows + Math.round(cell * .5));
+    vctx.restore();
+
+    if (G.flash > 0 && G.snake && G.snake.length) {
+      const hd = G.snake[0];
+      const kf = Math.min(1, Math.max(0, G.flash / .12));
+      const rr2 = Math.max(4, cell * (1.4 + (1 - kf) * 1.6));
+      const g2 = vctx.createRadialGradient(geo.cx(hd.x), geo.cy(hd.y), 2, geo.cx(hd.x), geo.cy(hd.y), rr2);
+      g2.addColorStop(0, 'rgba(255,179,71,' + (G.flash * .55).toFixed(3) + ')');
+      g2.addColorStop(1, 'rgba(255,179,71,0)');
+      vctx.save(); vctx.fillStyle = g2;
+      vctx.beginPath(); vctx.arc(geo.cx(hd.x), geo.cy(hd.y), rr2, 0, 6.2832); vctx.fill(); vctx.restore();
+    }
+    if (G.shake > 0) {
+      vctx.save(); vctx.globalAlpha = Math.min(.2, G.shake); vctx.strokeStyle = C.die; vctx.lineWidth = 3;
+      vctx.strokeRect(2, 2, VW - 4, VH - 4); vctx.restore();
     }
   }
 
-  function loop(ts) {
-    if (!lastTs) lastTs = ts;
-    var dt = Math.min(ts - lastTs, 60);
-    lastTs = ts;
+  function drawGrave() {
+    const g = document.getElementById('grave');
+    if (!g) return;
+    const c = g.getContext('2d'), w = g.width, h = g.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const W = G.world || LEVELS[0], cols = W.cols, rows = W.rows;
+    const cell = Math.floor(Math.min((w - 24) / cols, (h - 24) / rows));
+    const ox = Math.round((w - cell * cols) / 2), oy = Math.round((h - cell * rows) / 2);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      c.fillStyle = wallAt(W, x, y) ? '#1a242c' : '#0d141a';
+      c.fillRect(ox + x * cell, oy + y * cell, cell - 1, cell - 1);
+    }
+    const list = (G.allDeaths || []).filter(d => d.lv === G.lv);
+    const by = {};
+    list.forEach(function (d) { const k = d.y * cols + d.x; by[k] = (by[k] || 0) + 1; });
+    const max = Math.max(1, Object.keys(by).reduce((a, k) => Math.max(a, by[k]), 0));
+    Object.keys(by).forEach(function (k) {
+      const x = (+k) % cols, y = Math.floor((+k) / cols);
+      c.fillStyle = 'rgba(255,95,109,' + (.2 + .7 * by[k] / max) + ')';
+      c.fillRect(ox + x * cell, oy + y * cell, cell - 1, cell - 1);
+    });
+    c.fillStyle = '#5b6873'; c.font = '500 10px ui-monospace,monospace'; c.textAlign = 'left';
+    c.fillText('本关断点 ' + list.length + ' 次 · 越红越常断', 10, h - 5);
+  }
 
-    if (state === 'countdown') {
-      var idx = Math.floor((ts - cdStart) / CD_MS);
-      if (idx !== cdShown) {
-        cdShown = idx;
-        if (idx >= 3) { beginPlay(); }
-        else if (idx === 2) sfxGo();
-        else sfxTick();
-      }
-    } else if (state === 'playing') {
-      elapsed += dt;
-      acc += dt;
-      if (acc >= interval) {
-        acc -= interval;                          // 用差值不用清零：时间精度不丢
-        if (acc > interval * 2) acc = interval;   // 切到后台再回来不追帧
-        step();
+  function drawCurve() {
+    const cv = document.getElementById('curve');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const pts = (G.path || []).slice(-400);
+    const L = LEVELS[G.lv];
+    if (pts.length < 2) {
+      c.fillStyle = '#3d4852'; c.font = '500 11px ui-monospace,monospace'; c.textAlign = 'center';
+      c.fillText('开吃之后这里画出身长', w / 2, h / 2); return;
+    }
+    const maxL = Math.max(L.target, pts.reduce((a, p) => Math.max(a, p.len), 0));
+    const x0 = 30, y0 = 12, ww = w - 44, hh = h - 38;
+    const ty = y0 + hh - (L.target / maxL) * hh;
+    c.strokeStyle = 'rgba(255,179,71,.5)'; c.setLineDash([5, 4]);
+    c.beginPath(); c.moveTo(x0, ty); c.lineTo(x0 + ww, ty); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = C.body; c.lineWidth = 2; c.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      const x = x0 + ww * (i / (pts.length - 1));
+      const y = y0 + hh - (pts[i].len / maxL) * hh;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+
+  /* ================= 侧栏与读数 ================= */
+  function setText(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+
+  function renderLevels() {
+    const el = document.getElementById('levels');
+    if (!el) return;
+    let html = '', done = 0;
+    for (let c = 0; c < 3; c++) {
+      html += '<div class="chapter"><span>CHAPTER ' + CHAPTERS[c].id + ' · ' + CHAPTERS[c].name + '</span><span>' + G.chOk[c] + ' / 4</span></div>';
+      for (let k = 0; k < 4; k++) {
+        const idx = c * 4 + k, lv = LEVELS[idx], rec = G.done[idx], best = bestFor(idx);
+        const on = G.mode === 'work' && G.lv === idx ? ' on' : '';
+        const cls = rec ? (rec.pass ? 'ok' : 'no') : '';
+        const m = rec ? (rec.len + '/' + lv.target) : (best ? best.len + '★' : '—');
+        if (rec && rec.pass) done++;
+        html += '<div class="lv' + on + '" data-i="' + idx + '"><span class="n">' + pad2(lv.i) + '</span>'
+          + '<span class="t">' + lv.name + '</span><span class="m ' + cls + '">' + m + '</span></div>';
       }
     }
+    el.innerHTML = html;
+    setText('lvDone', done + ' / 12');
+    el.querySelectorAll('.lv').forEach(function (n) {
+      n.addEventListener('click', function () { jumpTo(+n.getAttribute('data-i')); });
+    });
+  }
 
-    updateParticles(dt);
-    if (shake > 0.2) shake *= Math.pow(0.86, dt / 16.7);
-    else shake = 0;
+  function renderKpis() {
+    const L = LEVELS[G.lv];
+    setText('kLen', String(G.snake.length));
+    setText('kFood', String(G.eaten));
+    setText('kEff', G.eaten ? (G.steps / G.eaten).toFixed(1) : '—');
+    setText('kSpd', (1000 / L.tick).toFixed(1) + ' 格/秒');
+    setText('mSize', G.world ? G.world.cols + '×' + G.world.rows : '—');
+    setText('mTarget', String(L.target));
+    setText('mLimit', L.limit + 's');
+    setText('mSeed', String(G.seed));
+    setText('mRep', G.path.length ? G.path.length + ' 格' : '待录');
+    setText('clockScore', fmt(G.score));
+    setText('clockTime', Math.floor(G.t / 60) + ':' + pad2(Math.floor(G.t) % 60));
+    setText('crumbCh', 'CHAPTER ' + CHAPTERS[L.ch].id + ' · ' + CHAPTERS[L.ch].name);
+    setText('crumbLv', 'LEVEL ' + pad2(L.i));
+    setText('liveTag', G.mode === 'work' ? (G.paused ? 'PAUSE' : G.phase.toUpperCase()) : 'IDLE');
+    const lw = document.getElementById('liveWrap');
+    if (lw) lw.classList.toggle('live', G.mode === 'work' && !G.paused && G.phase === 'run');
+    const d = document.getElementById('diag');
+    if (d) {
+      d.innerHTML = 'FPS <b>' + G.fps.toFixed(0) + '</b> · 帧 <b>' + G.frameMs.toFixed(2) + 'ms</b><br>'
+        + '步 <b>' + G.steps + '</b> · 回放点 <b>' + G.path.length + '</b><br>'
+        + '食物 <b>' + G.eaten + '</b> · 断 <b>' + G.deaths + '</b><br>'
+        + '存档 <b>' + (loadRun() ? '有' : '无') + '</b> · 榜 <b>' + topRuns().length + '</b>';
+    }
+  }
 
-    draw(ts);
+  function logLine(s, kind) {
+    G.log.push({ t: G.t, s: s, kind: kind || '' });
+    renderLog();
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function renderLog() {
+    const el = document.getElementById('log');
+    if (!el) return;
+    el.innerHTML = G.log.slice(-40).map(function (e) {
+      const t = Math.floor(e.t / 60) + ':' + pad2(Math.floor(e.t) % 60);
+      return '<div><span class="t">' + t + '</span> <span class="' + e.kind + '">' + esc(e.s) + '</span></div>';
+    }).join('');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  /* ================= 主循环 ================= */
+  let LAST = 0, FPS_ACC = 0, FPS_N = 0;
+  function update(dt) {
+    G.shake = Math.max(0, G.shake - dt * 1.6);
+    G.flash = Math.max(0, G.flash - dt * 3.2);
+    for (let i = 0; i < G.trail.length; i++) G.trail[i].life -= dt * .55;
+    if (G.trail.length && G.trail[0].life <= 0) G.trail = G.trail.filter(t => t.life > 0);
+    stepParts(dt);
+    if (G.mode !== 'work' || G.paused) return;
+    G.t += dt;
+    if (G.phase === 'run' && G.readyWait && !G.bot) {
+      G.tickAcc = 0;
+      return;
+    }
+    if (G.phase === 'run') {
+      if (G.bot) G.readyWait = false;
+      G.timer -= dt;
+      if (G.timer <= 0) {
+        G.timer = 0;
+        const L = LEVELS[G.lv];
+        judge('时间到 —— 还差 ' + Math.max(0, L.target - G.snake.length) + ' 节。', 'bad');
+        finishLevel(G.snake.length >= L.target);
+        return;
+      }
+      const tick = G.bot ? Math.max(.004, LEVELS[G.lv].tick / 1000 * .08) : LEVELS[G.lv].tick / 1000;
+      G.tickAcc += dt;
+      let guard = 0;
+      while (G.tickAcc >= tick && G.phase === 'run' && guard++ < 40) {
+        G.tickAcc -= tick;
+        if (G.bot) botStep();
+        step();
+      }
+    } else if (G.phase === 'settle' || G.phase === 'dead') {
+      G.settle -= dt;
+      if (G.settle <= 0) {
+        if (G.phase === 'dead') beginLevel(G.lv);
+        else nextLevel();
+      }
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(.05, (now - LAST) / 1000 || .016);
+    LAST = now;
+    FPS_ACC += dt; FPS_N++;
+    if (FPS_N >= 12) { G.fps = FPS_N / FPS_ACC; G.frameMs = (FPS_ACC / FPS_N) * 1000; FPS_ACC = 0; FPS_N = 0; }
+    update(dt);
+    draw();
+    if (G.mode === 'work' && ++G.kFrame >= 5) { G.kFrame = 0; renderKpis(); }
     requestAnimationFrame(loop);
   }
 
-  function showOverlay(title, bodyHtml, btnText) {
-    ovTitle.innerHTML = title;
-    ovBody.innerHTML = bodyHtml;
-    ovBtn.textContent = btnText;
-    overlay.classList.add('show');
+  /* ================= 机器人 ================= */
+  function bfsStep(W, head, blocked, target) {
+    const prev = {}, seen = {};
+    const start = head.y * W.cols + head.x;
+    seen[start] = 1;
+    const q = [head];
+    let qi = 0, count = 1;
+    while (qi < q.length) {
+      const c = q[qi++];
+      if (target && c.x === target.x && c.y === target.y) {
+        const path = [];
+        let k = c.y * W.cols + c.x;
+        while (k !== start) { path.push({ x: k % W.cols, y: Math.floor(k / W.cols) }); k = prev[k]; }
+        path.reverse();
+        return path;
+      }
+      const ds = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let i = 0; i < 4; i++) {
+        const nx = c.x + ds[i][0], ny = c.y + ds[i][1];
+        if (!inBounds(W, nx, ny)) continue;
+        const id = ny * W.cols + nx;
+        if (seen[id] || wallAt(W, nx, ny) || blocked[id]) continue;
+        seen[id] = 1; prev[id] = c.y * W.cols + c.x; q.push({ x: nx, y: ny }); count++;
+      }
+    }
+    return target ? null : count;
   }
 
-  function hideOverlay() { overlay.classList.remove('show'); }
-
-  /* 首屏点任意处就开：浮层正文、标题都算，按钮照旧走自己的 */
-  overlay.addEventListener('click', function (e) {
-    if (e.target && e.target.closest && e.target.closest('button')) return;
-    if (state !== 'ready') return;
-    start();
-  });
-
-  function beginPlay() {
-    state = 'playing';
-    lastTs = 0;
-    acc = 0;
-    pauseBtn.textContent = '暂停';
-    hideOverlay();
+  function botStep() {
+    const W = G.world, head = G.snake[0];
+    const blocked = {};
+    for (let i = 0; i < G.snake.length - 1; i++) blocked[G.snake[i].y * W.cols + G.snake[i].x] = 1;
+    let path = null, bestD = 1e9;
+    for (let i = 0; i < G.foods.length; i++) {
+      const p = bfsStep(W, head, blocked, G.foods[i]);
+      if (p && p.length < bestD) { bestD = p.length; path = p; }
+    }
+    if (path && path.length) {
+      const d = { x: path[0].x - head.x, y: path[0].y - head.y };
+      G.next.length = 0;
+      turn(d.x, d.y);
+      return;
+    }
+    let pick = null, area = -1;
+    const ds = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let i = 0; i < 4; i++) {
+      const nx = head.x + ds[i][0], ny = head.y + ds[i][1];
+      if (!inBounds(W, nx, ny) || wallAt(W, nx, ny)) continue;
+      if (blocked[ny * W.cols + nx]) continue;
+      if (G.dir.x === -ds[i][0] && G.dir.y === -ds[i][1]) continue;
+      const a = bfsStep(W, { x: nx, y: ny }, blocked, null);
+      if (a > area) { area = a; pick = { x: ds[i][0], y: ds[i][1] }; }
+    }
+    if (pick) { G.next.length = 0; turn(pick.x, pick.y); }
   }
 
-  function start() {
-    if (overTimer) { clearTimeout(overTimer); overTimer = null; }
-    reset();
-    state = 'countdown';
-    cdStart = performance.now();
-    cdShown = -1;
-    pauseBtn.textContent = '暂停';
-    hideOverlay();
-    audio();
+  /* ================= 浮层 ================= */
+  const ovIds = ['ovTitle', 'ovBook', 'ovSet', 'ovPause', 'ovReplay', 'ovExport', 'ovEnd', 'ovReport', 'ovPro', 'ovChapter', 'ovStats', 'ovCmd'];
+  function hideAllOv() { ovIds.forEach(function (id) { const el = document.getElementById(id); if (el) el.classList.remove('on'); }); }
+  function showOv(id) { const el = document.getElementById(id); if (el) el.classList.add('on'); }
+  function openOv(id) { hideAllOv(); showOv(id); }
+  function ovOn(id) { const el = document.getElementById(id); return !!(el && el.classList.contains('on')); }
+
+  function renderEnd() {
+    const rk = G.rank || rankOf(G.score);
+    setText('ovRank', rk[1]);
+    setText('ovRankCn', rk[2] + ' · ' + fmt(G.score) + ' / ' + MAX + ' · 用时 ' + Math.floor(G.t) + ' 秒');
+    setText('ovS1', G.chOk[0] + ' / 4');
+    setText('ovS2', G.chOk[1] + ' / 4');
+    setText('ovS3', G.chOk[2] + ' / 4');
+    setText('ovS4', String(G.len));
+    setText('ovLine', G.score >= 2900 ? '十二关都通了 —— 这个瓶子没有一处是它不敢去的。'
+      : G.score >= 2200 ? '三章都在，但有几关没过线。'
+        : '有章没过线 —— 不是手慢，是路线还没想过。');
+    const runs = topRuns();
+    const box = document.getElementById('ovRuns');
+    if (box) box.innerHTML = runs.length
+      ? '<div>本机前五</div>' + runs.map((r, i) => '<div>' + (i + 1) + '. ' + fmt(r.score) + ' · ' + (r.rank || '') + ' · 长度 ' + (r.len || 0) + '</div>').join('')
+      : '<div>还没有榜 —— 这一局是第一条。</div>';
+    const d = G.allDeaths || [];
+    const maxLen = Math.max.apply(null, [G.len].concat((G.allLen || []).map(x => x.len)));
+    setText('ovExtremes', '断点 ' + d.length + ' 次 · 最长 ' + maxLen + ' 节 · 总步数 ' + G.steps);
   }
 
+  function topRuns() {
+    const runs = lsJson(K.runs, []);
+    return runs.filter(r => r && typeof r.score === 'number').sort((a, b) => b.score - a.score).slice(0, 5);
+  }
+
+  function renderBook() {
+    const b = document.getElementById('bookBody');
+    if (!b) return;
+    b.innerHTML = ''
+      + '<h2>这是什么</h2><p>一屏一个世界：一个封住的瓶子，蛇只能往里长。12 关分三章，每关有自己的封瓶尺寸、墙、目标长度与限时。</p>'
+      + '<h2>怎么算过</h2><p>身长到 <code>目标</code> 就算过线（130 + 50 分）；过线即刻收关。三章各四关全过，各加 <code>300</code>。满分 <code>3060</code>。</p>'
+      + '<h2>怎么动</h2><p>方向键或 <code>WASD</code>，也可以在瓶子上划。蛇不能原地掉头；转向会排队，最多存两步。</p>'
+      + '<h2>为什么会断</h2><p>三种：顶到瓶壁、撞墙、咬到自己。断了这一关重来，断点会记进死亡热图。</p>'
+      + '<h2>界面</h2><p>左侧 12 关；中间是瓶子；右侧四颗读数（长度 / 食物 / 每口一步 / 速度）。热图、曲线、诊断在「分析」里，命令在「命令」里。</p>'
+      + '<h2>存档</h2><p>本机 <code>localStorage</code>：前五榜、每关最好、生涯档案。换机器不会带走。</p>';
+  }
+
+  function syncSwitches() {
+    [['swSound', G.audioOn], ['swHard', G.hard], ['swRep', G.repOn], ['swTrail', G.trailOn]].forEach(function (p) {
+      const el = document.getElementById(p[0]); if (!el) return;
+      el.classList.toggle('on', p[1]); el.setAttribute('aria-checked', p[1] ? 'true' : 'false');
+    });
+    const n = document.getElementById('navSound');
+    if (n) n.textContent = '音效 ' + (G.audioOn ? '开' : '关');
+  }
+
+  /* ================= 导出 ================= */
+  function exportText() {
+    const lines = ['PALY · 瓶中小蛇 成绩单', '种子 ' + G.seed + ' · 评级 ' + (G.rank ? G.rank[1] : rankOf(G.score)[1]) + ' · 分数 ' + G.score + ' / ' + MAX,
+      '用时 ' + Math.floor(G.t) + ' 秒 · 总步数 ' + G.steps + ' · 断 ' + G.deaths + ' 次', ''];
+    for (let i = 0; i < 12; i++) {
+      const r = G.done[i], L = LEVELS[i];
+      lines.push('LV' + pad2(L.i) + ' ' + L.name + ' · 长度 ' + (r ? r.len : '—') + ' / ' + L.target + ' · ' + (r ? (r.pass ? '过线' : '未过') : '未打'));
+    }
+    return lines.join('\n');
+  }
+  function exportMd() {
+    let s = '# 瓶中小蛇 · ' + (G.rank ? G.rank[1] : '') + '\n\n种子 ' + G.seed + ' · ' + G.score + '/' + MAX + ' · ' + Math.floor(G.t) + ' 秒\n\n| 关 | 名称 | 长度 | 目标 | 结果 |\n| --- | --- | --- | --- | --- |\n';
+    for (let i = 0; i < 12; i++) {
+      const r = G.done[i], L = LEVELS[i];
+      s += '| ' + pad2(L.i) + ' | ' + L.name + ' | ' + (r ? r.len : '—') + ' | ' + L.target + ' | ' + (r ? (r.pass ? '过线' : '未过') : '未打') + ' |\n';
+    }
+    return s;
+  }
+  function exportJson() {
+    const o = { site: 'paly/snake', seed: G.seed, score: G.score, max: MAX, rank: G.rank ? G.rank[1] : rankOf(G.score)[1], t: Math.round(G.t), steps: G.steps, deaths: G.deaths, chOk: G.chOk, levels: [], path: (G.path || []).slice(-400) };
+    for (let i = 0; i < 12; i++) {
+      const r = G.done[i];
+      o.levels.push({ i: i + 1, name: LEVELS[i].name, target: LEVELS[i].target, len: r ? r.len : null, pass: r ? r.pass : false });
+    }
+    return JSON.stringify(o, null, 2);
+  }
+  function download(name, text) {
+    const a = document.createElement('a');
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  }
+
+  /* ================= 回放 ================= */
+  const REP = { on: false, i: 0, speed: 1, acc: 0 };
+  function startReplay(sp) {
+    if (!G.path || G.path.length < 2) { judge('这一关还没走几步，回放没东西。'); return; }
+    REP.on = true; REP.i = 0; REP.speed = sp || 1; REP.acc = 0;
+    hideAllOv(); G.paused = false; G.phase = 'replay';
+    logLine('回放 · ' + G.path.length + ' 格 · ' + REP.speed + '×', '');
+  }
+  function stepReplay(dt) {
+    REP.acc += dt * REP.speed;
+    while (REP.acc >= .06 && REP.i < G.path.length) {
+      REP.acc -= .06;
+      const p = G.path[REP.i++];
+      G.snake.unshift({ x: p.x, y: p.y });
+      while (G.snake.length > (p.len || G.snake.length)) G.snake.pop();
+      if (REP.i >= G.path.length) { REP.on = false; G.phase = 'run'; }
+    }
+  }
+
+  /* ================= 复盘 ================= */
+  function renderReport() {
+    let html = '<div class="r h"><span>关</span><span>章</span><span>名称</span><span>长度/目标</span><span>步</span><span>用时</span><span>结果</span></div>';
+    for (let i = 0; i < 12; i++) {
+      const L = LEVELS[i], r = G.done[i];
+      html += '<div class="r"><span>' + pad2(L.i) + '</span><span>' + CHAPTERS[L.ch].id + '</span><span>' + L.name + '</span>'
+        + '<span>' + (r ? r.len + '/' + L.target : '—') + '</span>'
+        + '<span>' + (r ? r.steps : '—') + '</span>'
+        + '<span>' + (r ? r.sec.toFixed(1) + 's' : '—') + '</span>'
+        + '<span class="' + (r ? (r.pass ? 'ok' : 'no') : 'idle') + '">' + (r ? (r.pass ? '过线' : '未过') : '未打') + '</span></div>';
+    }
+    document.getElementById('repTable').innerHTML = html;
+
+    const d = (G.allDeaths || []).filter(x => x.lv === G.lv);
+    const box = document.getElementById('repIki');
+    if (box) {
+      const maxLen = Math.max.apply(null, [G.len].concat((G.allLen || []).map(x => x.len)));
+      box.innerHTML = '<span>本关断 <b>' + d.length + '</b></span><span>总断 <b>' + (G.allDeaths || []).length + '</b></span>'
+        + '<span>总步 <b>' + G.steps + '</b></span><span>每口 <b>' + (G.eaten ? (G.steps / G.eaten).toFixed(1) : '—') + '</b> 步</span>'
+        + '<span>最长 <b>' + maxLen + '</b></span>';
+    }
+    document.getElementById('repTips').innerHTML = reportTips().map(t => '<p><b>' + t[0] + '</b> · ' + t[1] + '</p>').join('');
+    drawRepHeat(); drawRepBars(); drawRepLine();
+  }
+
+  function reportTips() {
+    const out = [];
+    const d = (G.allDeaths || []).length;
+    const eff = G.eaten ? G.steps / G.eaten : 0;
+    if (!Object.keys(G.done).length) out.push(['还没开瓶', '打过一关再看，这里给的是具体位置与步数。']);
+    if (d >= 3) out.push(['断得偏多', '多半是转头太急——转向排队最多两步，提前一格按。']);
+    if (eff > 14) out.push(['绕远', '每口平均 ' + eff.toFixed(1) + ' 步：先吃近的，别朝远的那颗直冲。']);
+    if (eff && eff <= 8) out.push(['路线干净', '每口 ' + eff.toFixed(1) + ' 步，这个效率可以往更窄的关推。']);
+    out.push(['瓶口', '墙是死的，蛇是活的——路线要在脑子里先走一遍。']);
+    return out;
+  }
+
+  function drawRepHeat() {
+    const cv = document.getElementById('repHeat');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const W = G.world || LEVELS[0], cols = W.cols, rows = W.rows;
+    const cell = Math.floor(Math.min((w - 20) / cols, (h - 20) / rows));
+    const ox = Math.round((w - cell * cols) / 2), oy = Math.round((h - cell * rows) / 2);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      c.fillStyle = wallAt(W, x, y) ? '#1a242c' : '#0d141a';
+      c.fillRect(ox + x * cell, oy + y * cell, cell - 1, cell - 1);
+    }
+    const by = {};
+    (G.allDeaths || []).forEach(function (d) { const k = d.y * cols + d.x; by[k] = (by[k] || 0) + 1; });
+    const max = Math.max(1, Object.keys(by).reduce((a, k) => Math.max(a, by[k]), 0));
+    Object.keys(by).forEach(function (k) {
+      const x = (+k) % cols, y = Math.floor((+k) / cols);
+      c.fillStyle = 'rgba(255,95,109,' + (.18 + .72 * by[k] / max) + ')';
+      c.fillRect(ox + x * cell, oy + y * cell, cell - 1, cell - 1);
+    });
+  }
+
+  function drawRepBars() {
+    const cv = document.getElementById('repBars');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const bw = (w - 30) / 12;
+    for (let i = 0; i < 12; i++) {
+      const L = LEVELS[i], r = G.done[i];
+      const ratio = r ? clamp(r.len / L.target, 0, 1.2) : 0;
+      const bh = (h - 34) * Math.min(1, ratio);
+      const x = 15 + i * bw;
+      c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x + 4, 10, bw - 12, h - 34);
+      c.fillStyle = r && r.pass ? C.body : (r ? C.food : '#243039');
+      c.fillRect(x + 4, 10 + (h - 34) - bh, bw - 12, bh);
+      c.fillStyle = '#5b6873'; c.font = '500 9px ui-monospace,monospace'; c.textAlign = 'center';
+      c.fillText(pad2(L.i), x + bw / 2, h - 8);
+    }
+  }
+
+  function drawRepLine() {
+    const cv = document.getElementById('repLine');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const pts = (G.allLen || []);
+    if (pts.length < 2) {
+      c.fillStyle = '#3d4852'; c.font = '500 10px ui-monospace,monospace'; c.textAlign = 'center';
+      c.fillText('打几关之后，这里画出每关用时', w / 2, h / 2); return;
+    }
+    const maxS = Math.max.apply(null, pts.map(p => p.sec)) || 1;
+    const x0 = 20, y0 = 10, ww = w - 40, hh = h - 26;
+    c.strokeStyle = C.body; c.lineWidth = 2; c.beginPath();
+    pts.forEach(function (p, i) {
+      const x = x0 + ww * (i / Math.max(1, pts.length - 1));
+      const y = y0 + hh - (p.sec / maxS) * hh;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    });
+    c.stroke();
+    c.fillStyle = '#5b6873'; c.font = '500 9px ui-monospace,monospace'; c.textAlign = 'left';
+    c.fillText('最长 ' + maxS.toFixed(0) + 's', x0, h - 4);
+  }
+
+  /* ================= 档案 ================= */
+  function loadPro() {
+    return lsJson(K.pro, { runs: 0, levels: 0, foods: 0, steps: 0, deaths: 0, best: 0, bestLen: 0, ms: 0, hist: [] });
+  }
+  function renderPro() {
+    const p = loadPro();
+    const el = document.getElementById('proStats');
+    if (el) {
+      el.innerHTML = '<div class="c"><span>累计局数</span><b>' + p.runs + '</b></div>'
+        + '<div class="c"><span>打过的关</span><b>' + p.levels + '</b></div>'
+        + '<div class="c"><span>累计食物</span><b>' + p.foods + '</b></div>'
+        + '<div class="c"><span>累计步数</span><b>' + p.steps + '</b></div>'
+        + '<div class="c"><span>断的次数</span><b>' + p.deaths + '</b></div>'
+        + '<div class="c"><span>最高分</span><b>' + fmt(p.best) + ' / ' + MAX + '</b></div>'
+        + '<div class="c"><span>最长身</span><b>' + p.bestLen + ' 节</b></div>'
+        + '<div class="c"><span>累计时长</span><b>' + Math.round(p.ms / 60000) + ' 分钟</b></div>';
+    }
+    drawProChart(p);
+    renderPlan();
+  }
+  function drawProChart(p) {
+    const cv = document.getElementById('proCanvas');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const hist = (p.hist || []).slice(-20);
+    if (hist.length < 2) {
+      c.fillStyle = '#3d4852'; c.font = '500 11px ui-monospace,monospace'; c.textAlign = 'center';
+      c.fillText('打两局之后，这里画出走向', w / 2, h / 2); return;
+    }
+    const max = Math.max.apply(null, hist.map(x => x.score)) || MAX;
+    const x0 = 34, y0 = 14, ww = w - 48, hh = h - 40;
+    c.strokeStyle = C.body; c.lineWidth = 2; c.beginPath();
+    hist.forEach(function (x, i) {
+      const px = x0 + ww * (i / (hist.length - 1));
+      const py = y0 + hh - (x.score / max) * hh;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    });
+    c.stroke();
+    c.fillStyle = '#5b6873'; c.font = '500 9px ui-monospace,monospace'; c.textAlign = 'left';
+    c.fillText('最近 ' + hist.length + ' 局 · 最高 ' + fmt(max), x0, h - 6);
+  }
+  function planWeek() {
+    const now = new Date();
+    const dow = (now.getDay() + 6) % 7;
+    const key = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+    const plan = lsJson(K.plan, null);
+    if (plan && plan.key === key) return plan;
+    const rnd = mulberry(hashSeed(key));
+    const list = [6, 11, 3, 8, 1, 9, 4].map(v => (v + Math.floor(rnd() * 3)) % 12);
+    const p = { key, dow, list };
+    lsSet(K.plan, JSON.stringify(p));
+    return p;
+  }
+  function renderPlan() {
+    const el = document.getElementById('planBody');
+    if (!el) return;
+    const p = planWeek();
+    const D = ['一', '二', '三', '四', '五', '六', '日'];
+    el.innerHTML = p.list.map(function (idx, i) {
+      const L = LEVELS[idx], done = G.done[idx] && G.done[idx].pass;
+      return '<div class="d' + (i === p.dow ? ' now' : '') + '" data-lv="' + idx + '"><div class="dw">周' + D[i] + '</div>'
+        + '<div class="lv">LV' + pad2(L.i) + ' ' + L.name + '</div>'
+        + '<div class="st' + (done ? ' ok' : '') + '">' + (done ? '已过线' : '目标 ' + L.target + ' 节') + '</div></div>';
+    }).join('');
+    setText('planNote', '· ' + p.key + ' 起 · 点一格直接开那一关');
+    el.querySelectorAll('.d').forEach(function (n) {
+      n.addEventListener('click', function () {
+        if (G.mode !== 'work') startRun(Date.now() >>> 0);
+        beginLevel(+n.getAttribute('data-lv'));
+        hideAllOv();
+      });
+    });
+  }
+
+  /* ================= 命令 ================= */
+  function runCmd(raw) {
+    const parts = String(raw || '').trim().split(/\s+/);
+    const cmd = (parts[0] || '').toLowerCase();
+    if (cmd === 'help') logLine('start · jump N · seed N · replay · export · diag · report · book · clear · stop', 'ok');
+    else if (cmd === 'start') startRun(Date.now() >>> 0);
+    else if (cmd === 'jump') { const n = clamp((+parts[1] || 1) - 1, 0, 11); if (G.mode !== 'work') startRun(G.seed); beginLevel(n); }
+    else if (cmd === 'seed') { G.seed = (+parts[1] || 1) >>> 0; if (G.mode === 'work') beginLevel(G.lv); else startRun(G.seed); logLine('种子换成 ' + G.seed, ''); }
+    else if (cmd === 'replay') startReplay(1);
+    else if (cmd === 'export') { const t = document.getElementById('expText'); if (t) t.value = exportText(); openOv('ovExport'); }
+    else if (cmd === 'diag') { openOv('ovStats'); drawGrave(); drawCurve(); }
+    else if (cmd === 'report') { renderReport(); openOv('ovReport'); }
+    else if (cmd === 'book') { renderBook(); openOv('ovBook'); }
+    else if (cmd === 'clear') { G.log = []; renderLog(); }
+    else if (cmd === 'stop') { G.mode = 'title'; hideAllOv(); showOv('ovTitle'); }
+    else logLine('没有这条命令：' + cmd + '（输 help）', 'no');
+    return true;
+  }
+
+  /* ================= 输入 ================= */
+  function focusSink() { const s = document.getElementById('sink'); if (s) { try { s.focus({ preventScroll: true }); } catch (e) {} } }
   function togglePause() {
-    if (state === 'playing' || state === 'countdown') {
-      state = 'paused';
-      pauseBtn.textContent = '继续';
-      showOverlay('已暂停', '<p>按空格、点"继续"或下方按钮回到游戏。</p>', '继续');
-    } else if (state === 'paused') {
-      state = 'playing';
-      pauseBtn.textContent = '暂停';
-      lastTs = 0; acc = 0;
-      hideOverlay();
-    } else {
-      start();
-    }
+    if (G.mode !== 'work') return;
+    G.paused = !G.paused;
+    if (G.paused) showOv('ovPause'); else { hideAllOv(); focusSink(); }
+    renderKpis();
+  }
+  function jumpTo(i) {
+    if (G.mode !== 'work') startRun(G.seed);
+    beginLevel(clamp(i, 0, 11));
   }
 
-  function gameOver(reason) {
-    state = 'over';
-    pauseBtn.textContent = '再来一局';
+  function bindInput() {
+    document.addEventListener('keydown', function (e) {
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && t.id !== 'sink') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key;
+      if (k === 'Escape') { e.preventDefault(); if (ovOn('ovPause')) { G.paused = false; hideAllOv(); focusSink(); } else togglePause(); return; }
+      if (G.mode === 'title') {
+        if (k.length === 1 || k.indexOf('Arrow') === 0) { hideAllOv(); startRun(Date.now() >>> 0); }
+        return;
+      }
+      if (G.phase === 'chapter') return;
+      if (k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); turn(0, -1); return; }
+      if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); turn(0, 1); return; }
+      if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); turn(-1, 0); return; }
+      if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); turn(1, 0); return; }
+      if (k === ' ') { e.preventDefault(); togglePause(); return; }
+    });
 
-    // 撞死：整条蛇炸开 + 强震
-    for (var i = 0; i < snake.length; i++) {
-      var cx = snake[i].x * cell + cell / 2;
-      var cy = snake[i].y * cell + cell / 2;
-      burst(cx, cy, i === 0 ? '#ff8a6b' : '#35e0c8', i === 0 ? 14 : 7, cell * 0.3, cell * 0.05, cell * 0.13);
-    }
-    shake = cell * 1.1;
-    sfxCrash();
-
-    var rank = rankOf(score);
-    var isNew = score > 0 && score > runStartBest;
-    var secs = elapsed / 1000;
-    var perCell = score > 0 ? Math.round(elapsed / (score + 3)) + 'ms' : '—';
-
-    var run = { s: score, len: snake.length, ms: Math.round(elapsed), at: Date.now(), id: Date.now() + '-' + Math.random().toString(36).slice(2, 8) };
-    var runs = pushRun(run);
-
-    if (isNew && score >= 6) sfxRecord();
-
-    var rows = '';
-    var shown = 0;
-    for (var r = 0; r < runs.length && shown < 3; r++) {
-      var isThis = runs[r].id === run.id;
-      rows += '<div class="row' + (isThis ? ' now' : '') + '">' +
-        '<i>' + (r + 1) + '</i>' +
-        '<b>' + runs[r].s + '</b>' +
-        '<em>' + fmtDate(runs[r].at) + '</em>' +
-        '</div>';
-      shown++;
-    }
-
-    var html =
-      '<div class="rank ' + rank.cls + '">' + rank.code + '<small>' + rank.cn + '</small></div>' +
-      '<div class="big">' + score + '<span>分</span></div>' +
-      '<div class="grid3">' +
-        '<div><span>长度</span><b>' + snake.length + '</b></div>' +
-        '<div><span>用时</span><b>' + secs.toFixed(1) + 's</b></div>' +
-        '<div><span>每格</span><b>' + perCell + '</b></div>' +
-      '</div>' +
-      (runs.length ? '<div class="board5">' + rows + '</div>' : '') +
-      '<p class="endnote">' + reason + (isNew ? ' · 刷新了最高纪录' : '') + '</p>';
-
-    if (overTimer) clearTimeout(overTimer);
-    overTimer = setTimeout(function () {
-      overTimer = null;
-      if (state === 'over') showOverlay('这局结束', html, '再来一局');
-    }, 300);
-  }
-  var DIRS = {
-    up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
-    left: { x: -1, y: 0 }, right: { x: 1, y: 0 }
-  };
-
-  function setDir(name) {
-    if (state === 'ready') { start(); return; }
-    if (state === 'over') { start(); return; }
-    // 倒计时里也收键：那 1.7 秒是人最想按的时候，丢掉等于"蛇不听"
-    if (state !== 'playing' && state !== 'paused' && state !== 'countdown') return;
-    var d = DIRS[name];
-    if (!d) return;
-    // 队列最多两步：再多人也按不过来，多了只会积压成"延迟操作"
-    var last = queue.length ? queue[queue.length - 1] : dir;
-    if (d.x === last.x && d.y === last.y) return;        // 同向：冗余，丢掉
-    if (d.x === -last.x && d.y === -last.y) return;      // 反向：不许自杀
-    if (queue.length >= 2) return;
-    queue.push(d);
+    let sx = 0, sy = 0;
+    view.addEventListener('pointerdown', function (e) {
+      focusSink();
+      if (G.mode === 'title') { hideAllOv(); startRun(Date.now() >>> 0); return; }
+      sx = e.clientX; sy = e.clientY;
+    });
+    view.addEventListener('pointerup', function (e) {
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+      if (Math.abs(dx) > Math.abs(dy)) turn(dx > 0 ? 1 : -1, 0); else turn(0, dy > 0 ? 1 : -1);
+    });
+    document.querySelectorAll('#chips b').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        runCmd(chip.textContent.trim()); hideAllOv(); focusSink();
+      });
+    });
+    const cmd = document.getElementById('cmd');
+    if (cmd) cmd.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); runCmd(cmd.value); cmd.value = ''; hideAllOv(); focusSink(); }
+      if (e.key === 'Escape') { e.preventDefault(); hideAllOv(); focusSink(); }
+    });
   }
 
-  function toggleSound() {
-    soundOn = !soundOn;
-    soundBtn.textContent = soundOn ? '音效 开' : '音效 关';
-    soundBtn.classList.toggle('off', !soundOn);
-    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
-    if (soundOn) { audio(); sfxTick(); }
-  }
-
-  var KEYMAP = {
-    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
-    w: 'up', s: 'down', a: 'left', d: 'right',
-    W: 'up', S: 'down', A: 'left', D: 'right'
-  };
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); togglePause(); return; }
-    if (e.key === 'r' || e.key === 'R') { start(); return; }
-    var name = KEYMAP[e.key];
-    if (name) { e.preventDefault(); setDir(name); }
-  });
-
-  document.querySelectorAll('.dpad button').forEach(function (b) {
-    b.addEventListener('click', function () { setDir(b.getAttribute('data-dir')); });
-  });
-
-  var tStart = null;
-  canvas.addEventListener('touchstart', function (e) {
-    var t = e.changedTouches[0];
-    tStart = { x: t.clientX, y: t.clientY, time: Date.now() };
-    e.preventDefault();
-  }, { passive: false });
-
-  canvas.addEventListener('touchend', function (e) {
-    if (!tStart) return;
-    var t = e.changedTouches[0];
-    var dx = t.clientX - tStart.x;
-    var dy = t.clientY - tStart.y;
-    var adx = Math.abs(dx), ady = Math.abs(dy);
-    if (Math.max(adx, ady) < 18) { tStart = null; return; }
-    if (adx > ady) setDir(dx > 0 ? 'right' : 'left');
-    else setDir(dy > 0 ? 'down' : 'up');
-    tStart = null;
-    e.preventDefault();
-  }, { passive: false });
-
-  ovBtn.addEventListener('click', function () {
-    if (state === 'paused') { togglePause(); return; }
-    start();
-  });
-  pauseBtn.addEventListener('click', togglePause);
-  soundBtn.addEventListener('click', toggleSound);
-
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) {
-      // 只有真正在跑的时候才暂停；倒计时不算，回来重新数
-      if (state === 'playing') togglePause();
-    } else if (state === 'countdown') {
-      cdStart = performance.now();
-      cdShown = -1;
-    }
-  });
-
-  window.addEventListener('resize', resize);
-
-  best = 0;
-  try {
-    best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
-    soundOn = localStorage.getItem(SOUND_KEY) !== '0';
-  } catch (e) { best = 0; }
-  bestEl.textContent = best;
-  if (!soundOn) { soundBtn.textContent = '音效 关'; soundBtn.classList.add('off'); }
-
-  state = 'ready';
-  reset();
-  resize();
-
-  // 只读验收探针：只在 ?dbg=1 时存在，不影响玩法、不上报任何数
-  if (/[?&]dbg=1/.test(location.search)) {
-    window.__probe = function () {
-      return {
-        state: state, score: score, len: snake.length,
-        dir: [dir.x, dir.y], q: queue.length,
-        head: [snake[0].x, snake[0].y]
+  function bindButtons() {
+    const b = function (id, fn) { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+    b('btnStart', function () { startRun(Date.now() >>> 0); });
+    b('btnResume', function () { startRun(Date.now() >>> 0); });
+    b('btnBook', function () { renderBook(); openOv('ovBook'); });
+    b('btnBookBack', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovTitle'); else focusSink(); });
+    b('btnSet', function () { syncSwitches(); openOv('ovSet'); });
+    b('btnSetBack', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovTitle'); else focusSink(); });
+    b('btnResume2', function () { G.paused = false; hideAllOv(); focusSink(); });
+    b('btnQuit', function () { G.paused = false; G.mode = 'title'; hideAllOv(); showOv('ovTitle'); });
+    b('btnHome', function () { G.mode = 'title'; hideAllOv(); showOv('ovTitle'); });
+    b('btnAgain', function () { startRun(Date.now() >>> 0); });
+    b('btnRep1', function () { startReplay(1); });
+    b('btnRep4', function () { startReplay(4); });
+    b('btnRepClose', function () { hideAllOv(); if (G.mode === 'work') focusSink(); });
+    b('btnExpClose', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovEnd'); });
+    b('btnExp2', function () { const t = document.getElementById('expText'); if (t) t.value = exportText(); openOv('ovExport'); });
+    b('btnDownload', function () { download('snake-' + G.seed + '.txt', exportText()); });
+    b('btnCopy', function () {
+      const t = document.getElementById('expText');
+      if (t) { t.select(); try { document.execCommand('copy'); } catch (e) {} }
+      judge('已复制到剪贴板（如果浏览器允许）');
+    });
+    b('btnRep3', function () { renderReport(); openOv('ovReport'); });
+    b('btnRepClose2', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovEnd'); else focusSink(); });
+    b('btnProClose', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovTitle'); else focusSink(); });
+    b('btnProClear', function () {
+      try { localStorage.removeItem(K.pro); localStorage.removeItem(K.runs); localStorage.removeItem(K.best); } catch (e) {}
+      renderPro(); judge('本机档案已清空。');
+    });
+    b('btnMd', function () { download('snake-' + G.seed + '.md', exportMd()); });
+    b('btnJson', function () { download('snake-' + G.seed + '.json', exportJson()); });
+    b('btnAn', function () { openOv('ovStats'); drawGrave(); drawCurve(); });
+    b('btnAnClose', function () { hideAllOv(); if (G.mode === 'work') focusSink(); });
+    b('btnCmd', function () { openOv('ovCmd'); renderLog(); setTimeout(function () { const c = document.getElementById('cmd'); if (c) c.focus(); }, 60); });
+    b('btnCmdClose', function () { hideAllOv(); if (G.mode === 'work') focusSink(); });
+    b('navReport', function (e) { e.preventDefault(); renderReport(); openOv('ovReport'); });
+    b('navPro', function (e) { e.preventDefault(); renderPro(); openOv('ovPro'); });
+    b('navBook', function (e) { e.preventDefault(); renderBook(); openOv('ovBook'); });
+    b('navSound', function (e) { e.preventDefault(); G.audioOn = !G.audioOn; lsSet(K.set, G.audioOn ? '1' : '0'); syncSwitches(); });
+    b('swSound', function () { G.audioOn = !G.audioOn; lsSet(K.set, G.audioOn ? '1' : '0'); syncSwitches(); });
+    b('swHard', function () { G.hard = !G.hard; syncSwitches(); });
+    b('swRep', function () { G.repOn = !G.repOn; syncSwitches(); });
+    b('swTrail', function () { G.trailOn = !G.trailOn; syncSwitches(); });
+    const imp = document.getElementById('impFile');
+    if (imp) imp.addEventListener('change', function () {
+      const f = imp.files && imp.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = function () {
+        try {
+          const o = JSON.parse(String(r.result));
+          setText('impMsg', '对照：种子 ' + o.seed + ' · ' + o.score + ' 分 · 长度 ' + (o.levels ? o.levels.map(x => x.len || 0).join('/') : '—'));
+        } catch (e) { setText('impMsg', '这个文件不是成绩单 JSON。'); }
       };
-    };
+      r.readAsText(f);
+    });
   }
 
-  requestAnimationFrame(loop);
+  /* ================= 工具链 ================= */
+  function loadRun() { return lsJson(K.save, null); }
+  window.__probe = function () {
+    return {
+      mode: G.mode, phase: G.phase, ch: G.ch + 1, lv: G.lv + 1, idx: G.lv,
+      score: G.score, len: G.snake.length, target: LEVELS[G.lv].target,
+      eaten: G.eaten, steps: G.steps, deaths: G.deaths,
+      timer: +G.timer.toFixed(1), t: Math.round(G.t), chOk: G.chOk.slice(),
+      done: Object.keys(G.done).length, seed: G.seed, bot: G.bot,
+      cells: G.world ? G.world.cols + 'x' + G.world.rows : '—'
+    };
+  };
+  window.__audit = function (seeds) {
+    const list = seeds && seeds.length ? seeds : [11, 2024, 90210];
+    const out = { total: 0, bad: [], corpus: 0, levels: 0, flow: 0, seeds: list };
+    const bad = out.bad;
+    function ok(cond, msg) { out.total++; if (!cond) bad.push(msg); }
+    ok(MAX === 3060, '总分应为 3060');
+    ok(PER === 180, '单关应为 180');
+    ok(12 * PER + 3 * BONUS === MAX, '12×180+3×300 应等于 3060');
+    ok(LEVELS.length === 12, '应有 12 关');
+    for (let i = 0; i < LEVELS.length; i++) {
+      const L = LEVELS[i];
+      ok(L.ch >= 0 && L.ch <= 2, 'LV' + L.i + ' 章号越界');
+      ok(L.i === i + 1, 'LV' + L.i + ' 编号不连续');
+      ok(L.cols >= 14 && L.rows >= 10, 'LV' + L.i + ' 瓶太小');
+      ok(L.tick >= 60 && L.tick <= 200, 'LV' + L.i + ' 速度越界');
+      ok(L.target >= 3 && L.target < L.cols * L.rows * .6, 'LV' + L.i + ' 目标越界');
+      ok(L.limit > 0, 'LV' + L.i + ' 限时缺失');
+      ok(L.food >= 1 && L.food <= 3, 'LV' + L.i + ' 食物数越界');
+    }
+    out.levels = out.total;
+    for (let si = 0; si < list.length; si++) {
+      for (let li = 0; li < 12; li++) {
+        const w = genWorld(list[si], li), L = LEVELS[li];
+        ok(w.cols === L.cols && w.rows === L.rows, '种子' + list[si] + ' LV' + L.i + ' 尺寸不符');
+        ok(!wallAt(w, w.start.x, w.start.y), '种子' + list[si] + ' LV' + L.i + ' 起点在墙里');
+        ok(!wallAt(w, w.start.x - 1, w.start.y) && !wallAt(w, w.start.x - 2, w.start.y), '种子' + list[si] + ' LV' + L.i + ' 蛇身起点撞墙');
+        const free = freeCells(w).length;
+        const reach = reachableCount(w, w.start, null);
+        ok(reach >= free * .95, '种子' + list[si] + ' LV' + L.i + ' 世界被切断（' + reach + '/' + free + '）');
+        let near = 0;
+        for (let y = w.start.y - 1; y <= w.start.y + 1; y++) for (let x = w.start.x - 3; x <= w.start.x + 1; x++) if (inBounds(w, x, y) && wallAt(w, x, y)) near++;
+        ok(near === 0, '种子' + list[si] + ' LV' + L.i + ' 起点被墙围住');
+        let rightFree = true;
+        for (let k = 1; k <= 3; k++) if (wallAt(w, w.start.x + k, w.start.y)) rightFree = false;
+        ok(rightFree, '种子' + list[si] + ' LV' + L.i + ' 出生点右侧被挡');
+        const snake = [{ x: w.start.x, y: w.start.y }, { x: w.start.x - 1, y: w.start.y }];
+        const f = placeFood(w, snake);
+        ok(!!f, '种子' + list[si] + ' LV' + L.i + ' 放不出食物');
+        if (f) ok(!wallAt(w, f.x, f.y), '种子' + list[si] + ' LV' + L.i + ' 食物在墙里');
+        ok(reach > 20, '种子' + list[si] + ' LV' + L.i + ' 可走格太少');
+      }
+    }
+    out.corpus = out.total - out.levels;
+    let s = 0;
+    for (let i = 0; i < 12; i++) s += 130 + 50;
+    for (let c = 0; c < 3; c++) s += BONUS;
+    ok(s === MAX, '流程合计应等于 3060');
+    ok(rankOf(3060)[1] === 'GODLIKE', '满分应为 GODLIKE');
+    ok(rankOf(0)[1] === 'SEED', '零分应为 SEED');
+    let monotone = true;
+    for (let i = 1; i < RANKS.length; i++) if (RANKS[i][0] >= RANKS[i - 1][0]) monotone = false;
+    ok(monotone, '评级门槛应严格递减');
+    ok(typeof turn === 'function' && typeof step === 'function', '引擎函数缺失');
+    ok(typeof bfsStep === 'function', '寻路函数缺失');
+    out.flow = out.total - out.levels - out.corpus;
+    return out;
+  };
+  window.__bot = function (on) {
+    G.bot = !!on;
+    if (on && G.mode !== 'work') startRun(90210);
+    else if (!on) logLine('机器人关掉了', '');
+    return G.bot;
+  };
+  window.__jump = function (n) { const i = clamp((+n || 1) - 1, 0, 11); if (G.mode !== 'work') startRun(G.seed); beginLevel(i); return G.lv + 1; };
+  window.__seed = function (n) { G.seed = (+n || 1) >>> 0; if (G.mode === 'work') beginLevel(G.lv); return G.seed; };
+  window.__replay = function (sp) { startReplay(sp || 1); return { on: REP.on, n: G.path.length }; };
+  window.__export = function () { return exportText(); };
+  window.__md = function () { return exportMd(); };
+  window.__json = function () { return exportJson(); };
+  window.__report = function () { renderReport(); return { levels: Object.keys(G.done).length, deaths: (G.allDeaths || []).length, tips: reportTips().length }; };
+  window.__pro = function () { renderPro(); return loadPro(); };
+  window.__plan = function () { return planWeek(); };
+  window.__ov = function (id) {
+    const MAP = { exp: 'ovExport', export: 'ovExport', end: 'ovEnd', report: 'ovReport', pro: 'ovPro', book: 'ovBook', stats: 'ovStats', cmd: 'ovCmd', title: 'ovTitle', set: 'ovSet' };
+    const key = MAP[id] || ('ov' + id.charAt(0).toUpperCase() + id.slice(1));
+    if (id === 'report') renderReport();
+    if (id === 'pro') renderPro();
+    if (id === 'book') renderBook();
+    if (id === 'exp' || id === 'export') { const t = document.getElementById('expText'); if (t) t.value = exportText(); }
+    if (id === 'end') renderEnd();
+    if (id === 'stats') { drawGrave(); drawCurve(); }
+    if (id === 'title') G.mode = 'title';
+    openOv(key);
+    return ovOn(key);
+  };
+  window.__forceEnd = function () {
+    for (let i = 0; i < 12; i++) if (!G.done[i]) G.done[i] = { len: LEVELS[i].target, target: LEVELS[i].target, sec: 12, steps: 60, eaten: LEVELS[i].target - 3, pass: true };
+    for (let c = 0; c < 3; c++) G.chOk[c] = 4;
+    G.t = 232; G.len = 34; G.steps = 720; G.eaten = 160;
+    recalcScore(); G.mode = 'end'; G.phase = 'end'; G.rank = rankOf(G.score);
+    pushRun(); renderEnd(); openOv('ovEnd');
+    return { score: G.score, rank: G.rank[1] };
+  };
+  window.__geo = function () { return { VW: VW, VH: VH, cell: geo.cell, ox: geo.ox, oy: geo.oy, flash: G.flash, box: (function(){var b=document.querySelector('.viewbox');return b?[b.clientWidth,b.clientHeight]:null})() }; };
+  window.__levels = function () { return LEVELS.map(l => ({ i: l.i, name: l.name, cols: l.cols, rows: l.rows, target: l.target })); };
+  window.__world = function (li, seed) {
+    const w = genWorld(seed || G.seed, li == null ? G.lv : li);
+    return { cols: w.cols, rows: w.rows, free: freeCells(w).length, reach: reachableCount(w, w.start, null) };
+  };
+
+  /* ================= 启动 ================= */
+  function boot() {
+    G.seed = 90210;
+    G.audioOn = lsGet(K.set, '1') !== '0';
+    G.best = lsJson(K.best, {});
+    renderBook(); renderLevels(); syncSwitches();
+    bindInput(); bindButtons();
+    G.world = genWorld(G.seed, 0);
+    const st = G.world.start;
+    G.snake = [{ x: st.x, y: st.y }, { x: st.x - 1, y: st.y }, { x: st.x - 2, y: st.y }];
+    G.foods = [placeFood(G.world, G.snake)].filter(Boolean);
+    G.timer = LEVELS[0].limit;
+    computeGeometry(); fitOnResize(); renderKpis(); renderLog();
+    const rb = document.getElementById('btnResume');
+    if (rb) { rb.disabled = true; rb.style.opacity = .4; }
+    logLine('瓶子就绪 · 12 关 · 满分 ' + MAX, 'ok');
+    logLine('提示：方向键 / WASD 转向；空格暂停；「分析」看死在哪一格', '');
+    LAST = performance.now();
+    requestAnimationFrame(loop);
+  }
+  function fitOnResize() {
+    window.addEventListener('resize', computeGeometry);
+    if (window.ResizeObserver) {
+      const box = document.querySelector('.viewbox');
+      if (box) new ResizeObserver(function () { computeGeometry(); }).observe(box);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
 </script>
-<script src="../assets/pulse.js?v=20261128f" defer></script>
-<script src="../assets/hook.js?v=20261128f" defer></script>
-<div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 </body>
 </html>
