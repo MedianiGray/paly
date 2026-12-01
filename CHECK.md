@@ -1680,3 +1680,57 @@ overlay.addEventListener('click', function (e) {           // overlay 家族
 ### 验收
 - `node --check` 20 页脚本块零报错；禁词零命中。
 - 本地验收台 40 页 316 条全绿（65 秒）；`site_health.py` 47 文件 bad 0。
+
+## 四十一 · 反应（reaction）从「测一次」换成三章：单点 / 序列 / 干扰
+
+### 起因：把「像不像大件」先量出来
+用户的要求是「**每一个都像大型单体**」。这句话不能只凭印象，先做结构审计：`_shape_audit.py` 对 39 页各取 `window.__*` 工具名、`__probe()` 的键、`ovXxx` 浮层数量、正文里的罗马数字、正文长度、canvas 数，落成 `shape_audit.json`。分类结果：
+
+| 档位 | 判据 | 页数 | 页面 |
+| --- | --- | --- | --- |
+| 三章大单体 | `__audit` + `__bot` + `__chapterEnd` 三件齐 | 10 | btree / bytecode / frames / git / lru / nginx / pg / redis / ssl / vim |
+| 有章节、工具名不同 | `__jump` / `__forceEnd`，有的缺 `__audit`、`__bot` | 10 | eventloop / gc / hooks / incparse / invert / layout / merge / ownership / raster / sched |
+| 仍是单一局 | 无章、无判据、无榜 | **19** | breakout / cli / delay / dodge / dsh / g2048 / gesture / gezi / jupyter / memory / minesweeper / orbit / parallax / react / **reaction** / scrcpy / snake / tictactoe / typing |
+
+最扎眼的是「几乎裸页」（浮层 0–3 个、无章节）：`minesweeper` 0、`reaction` 0、`tictactoe` 0、`typing` 2、`snake` 3。挑 `reaction` 做第一件：633 行、26744 字节、正文只有 221 字，名字叫「反应测试」，实际是一个变绿的色块加一块秒表。
+
+### 旧版为什么名不副实
+- 只有**一局**：点一下出毫秒数，然后重开。
+- 没有**判据**：多快算过？没人说。评级五档是按毫秒切的，但没有达标线，也没有「过不了这一章」。
+- 没有**榜**：测完就没了，只有一个本机最高分。
+- 没有「**抢跑**」的正式判定：绿之前点下去，旧版只是不响应。
+
+### 新版：三章三十四题，满分 3060
+| 章 | 题 | 规则 | 预算 | 达标 |
+| --- | --- | --- | --- | --- |
+| Ⅰ 单点 | 12 | 每题独立等 0.5–1.4 秒，目标出现后点；等待期点击判抢跑、本题作废 | 2.6s | 命中 ≥9 且抢跑 ≤2 |
+| Ⅱ 序列 | 7 组 × 4 点 | 按 1→2→3→4 顺序点，点错或超时整组作废 | 每步 1.2s | 全对 ≥5 组 |
+| Ⅲ 干扰 | 15 波 | 1 真（青）+ 2–4 假（品红），点真得分、点假 −30 并震屏 | 1.8s | 点错 ≤3 |
+
+计分：单点 ≤250ms → 55、≤350 → 40、≤500 → 22、否则 8（满分 660）；序列全对 120（840）；干扰 ≤300 → 44、≤450 → 30、否则 16（660）；每章达标再 +300（900）。合计 **3060**。评级尺 `GODLIKE 2500 / INVINCIBLE 1900 / SUPREME 1200 / BROKEN 500 / BLANK 0`。
+
+外壳七层：顶栏（三章 chips + SCORE/RT 大数）· 场地（网格、目标环、粒子、顶部试次刻度、右上 `Ⅲ · 1 / 15` 计数）· 判词带 · 图例与统计行（含「最近 8 次」小柱、250ms 黄线）· 两行 EVENT LOG · 三段进度条 · 五个浮层（标题 / 图鉴 / 设置 / 暂停 / 结算）。图鉴四条真科普：200–250ms 生理中位、120–160ms 训练档、抢跑判据、Hick–Hyman 与抑制成本（Stroop）。
+
+### 可证伪
+- `__audit()`：3 个种子 × 34 题 = **102 条**检查（出界、最小间距 150 / 92 / 96px、等待区间、序列四点互不重合、假目标 2–4、不同种子不同局面），返回 `{total:102, bad:[], tplBad:[], cov:{ch1:36,ch2:21,ch3:45,seeds:3}}`。
+- `__bot(true)`：**2.3 秒打满 3060**，`cleared:[true,true,true]`。
+- 真人路径手测：等待期点击 → `foul 1`、本题作废、`idx` 前进；单点命中 RT 56 / 67ms、每题 +55。
+
+### 这一轮改掉的三个真 bug
+1. `finishGame` 里写的是 `showOv('ovEnd')`（传字符串），五个浮层一个都没开——结算屏不出来，只有画布停在最后一帧。改成传元素 `ovEnd`。
+2. 结算屏三格取的是**全局累计**：单点格显示 `27 / 12`（27 是三章命中总和）。改成 `startChapter` 时开一本当前章的账（`G.cur`），`chapterEnd` 时落进 `G.chStats`，结算屏只读这一章的账。
+3. 验收台第 4 条（有声音且零外部资源）红：页里变量名 `G.waves` / `G.cur.wave` 里的 `.wav` 被规则当成音频文件后缀命中。改名 `bursts` / `burst` 后转绿。**这条坑对所有写「波次」的页面都成立**。
+
+### 验收
+| 项 | 读数 |
+| --- | --- |
+| `node --check` | 单脚本块通过 |
+| 本地验收台 40 页 316 条 | **全绿**（65s） |
+| 帧率（CH Ⅲ 运行中） | 121 帧 / 均值 16.56ms / p95 17ms |
+| 手机 390 竖屏 | 画布 358×229，五浮层单列，标题屏表格换行不溢出 |
+| `site_health.py` | 47 文件 bad 0 |
+
+**手机口径照旧：只到能看，不假装能玩。** 358 宽的画布里，目标直径按画布坐标算（26px），实际落到屏上约 9px，手指点得中但连击不现实——这一页的目标用户是桌面。
+
+### 下一步：19 - 1 = 18 页要抬
+`breakout / cli / delay / dodge / dsh / g2048 / gesture / gezi / jupyter / memory / minesweeper / orbit / parallax / react / scrcpy / snake / tictactoe / typing`。顺序按「浮层越少、正文越薄越先」：`minesweeper`（ov 0）、`tictactoe`（ov 0）、`typing`（ov 2）、`snake`（ov 3）先动，其余按外部依赖和判据清晰度排。
