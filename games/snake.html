@@ -616,6 +616,13 @@ canvas{display:block; width:100%; height:100%; touch-action:none}
 
   function hideOverlay() { overlay.classList.remove('show'); }
 
+  /* 首屏点任意处就开：浮层正文、标题都算，按钮照旧走自己的 */
+  overlay.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('button')) return;
+    if (state !== 'ready') return;
+    start();
+  });
+
   function beginPlay() {
     state = 'playing';
     lastTs = 0;

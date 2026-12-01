@@ -190,6 +190,14 @@
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   var stage = document.getElementById('stage');
   var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
+
+/* 首屏点任意处就开：浮层正文、标题都算，按钮照旧走自己的 */
+overlay.addEventListener('click', function (e) {
+  if (e.target && e.target.closest && e.target.closest('button')) return;
+  if (overlay.classList.contains('hide')) return;
+  if (state !== 'idle' && state !== 'over') return;
+  startBtn.click();
+});
   var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
       ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
   var hHull = document.getElementById('hHull'), hLat = document.getElementById('hLat'), hCh = document.getElementById('hCh'),

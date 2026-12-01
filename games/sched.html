@@ -1256,6 +1256,13 @@ function renderCodex(){
 }
 
 el.btnNew.onclick = ()=>{ auInit(); startRun(); };
+
+/* 首屏点任意处就开：正文、标题、脚注都算，按钮照旧走自己的 */
+el.ovTitle.addEventListener('click', function (e) {
+  if (e.target && e.target.closest && e.target.closest('button')) return;
+  if (!el.ovTitle.classList.contains('on')) return;
+  auInit(); startRun();
+});
 el.btnContinue.onclick = ()=>{
   let s = null;
   try{ s = JSON.parse(localStorage.getItem(LS.save)||'null'); }catch(e){}

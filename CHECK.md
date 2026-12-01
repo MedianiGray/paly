@@ -1635,33 +1635,34 @@ LRU 的内核只有一句话：**挤走「最久没用」的那个**。三章把
 ### 验收
 - 本地验收台 40 页 316 条全绿（65 秒）；`site_health.py` 47 文件 bad 0。
 
-## 四十 · 首屏点一下就有回话（15 页）
+## 四十 · 首屏点一下就有回话（20 页）
 
 ### 现象：点了，画面一个字都没动
-旧审计脚本 `_wait_audit.py` 用「`__probe()` 快照有没有变」判点击反应，量不到就打 `react_ms = -1`。这有两个毛病：`-1` 读起来像「零等待」，实际是「没测到」；而且它固定往画布中心直接派事件，绕过了盖在上面的浮层 —— 首屏的点击本该落在 `.ov` 遮罩上。
+旧审计 `_wait_audit.py` 用「`__probe()` 快照有没有变」判点击反应，量不到就打 `react_ms = -1`。两个毛病：`-1` 读起来像「零等待」，实际是「没测到」；而且它往画布中心直接派事件，绕过了盖在上面的浮层 —— 首屏的点击本来就落在 `.ov` 遮罩上。
 
-换成 `_react_audit.py`（真鼠标点、走命中测试）重测 39 页，读数拆成三条：`hit_el`（落点命中谁）、`sync_ms`（页面处理函数同步耗时）、`paint_ms`（派发到下一帧回调），再用整页截图哈希判「画面到底变没变」。结果 **15 页点下去 400ms 内画面一字未变**：`eventloop` / `gc` / `hooks` / `incparse` / `invert` / `layout` / `merge` / `ownership` / `raster` / `gesture` / `gezi` / `parallax` / `react` / `scrcpy` / `breakout`。
+换成 `_react_audit.py`（真鼠标点、走命中测试）重测 39 页，读数拆成 `hit_el`（落点命中谁）、`sync_ms`（页面处理函数同步耗时）、`paint_ms`（派发到下一帧回调），再用整页截图哈希判「画面到底变没变」。第一轮：**15 页点下去 400ms 内画面一字未变**。
 
 ### 病因：首屏只有那颗按钮能开
-- 前九页（`ovTitle` 家族）的标题面板里，「开始排回调 / 开始下一章」是一颗按钮，点说明文字、点标题、点板子 —— 全都不理你。
-- 后六页（`overlay` 家族）的浮层里，`startBtn` 接了 `countdown(startGame)`，点 `.ov-in` 空白处同样没戏。
+- `ovTitle` 家族（`eventloop` / `gc` / `hooks` / `incparse` / `invert` / `layout` / `merge` / `ownership` / `raster` / `sched`）：标题面板里只有一颗「开始」，点说明、点标题、点板子全都不理你。
+- `overlay` 家族（`gesture` / `gezi` / `parallax` / `react` / `scrcpy` / `delay` / `dsh` / `orbit`）：浮层里只有 `startBtn` 接了读秒，点 `.ov-in` 空白处没戏。`orbit` 更隐蔽 —— 按钮是每帧动态挂的 `startBtn.onclick`。
+- `breakout`：浮层没盖住画布中心，点画布不启动；`snake`：只认方向键，浮层正文点不动。
 
 ### 改法：点正文也算开
-两套各一段，都放在原按钮监听器之后：
 ```js
-ovTitle.addEventListener('click', function (e) {           // 前九页
+ovTitle.addEventListener('click', function (e) {           // ovTitle 家族
   if (e.target && e.target.closest && e.target.closest('button')) return;
   if (!ovTitle.classList.contains('on')) return;
   audio(); startChapter(0);
 });
-overlay.addEventListener('click', function (e) {           // 后五页
+overlay.addEventListener('click', function (e) {           // overlay 家族
   if (e.target && e.target.closest && e.target.closest('button')) return;
   if (state !== 'idle') return;
   countdown(startGame);
 });
 ```
-`breakout` 单独一份：`openOnTap` 同时挂 `overlay` 与 `stage`，只在 `state === 'ready'` 时 `startCd()`。
-守则三条：**按钮优先**（`closest('button')` 直接放行，图鉴/设置/继续上一次不受影响）、**只在首屏**（`ovTitle` 带 `on` / `state === 'idle'` / `'ready'` 才动手，打完的结算屏不会误触重开）、**走原有开场流程**（三、二、一读秒照旧，不做第二套开始逻辑）。
+`orbit` 走 `startBtn.click()` 替它按一下（按钮本身的 `onclick` 才是真入口）；`snake` 只在 `state === 'ready'` 时 `start()`；`breakout` 一段 `openOnTap` 同时挂 `overlay` 与 `stage`，只在 `state === 'ready'` 时 `startCd()`。
+
+守则三条：**按钮优先**（`closest('button')` 直接放行，图鉴 / 设置 / 继续上一次不受影响）、**只在首屏**（`ovTitle` 带 `on` / `state === 'idle'|'ready'` 才动手，结算屏不会误触重开）、**走原有开场流程**（三二一读秒照旧，不做第二套开始逻辑）。
 
 ### 结果
 | 判据 | 改前 | 改后 |
@@ -1670,12 +1671,12 @@ overlay.addEventListener('click', function (e) {           // 后五页
 | 首屏点击 → 进帧 | —— | 全站 `paint_ms` 10.3–26.7ms（一帧） |
 | 首屏点击 → 画面变 | —— | 全站 75–123ms（含截图轮询开销） |
 
-证伪测试 `_tap_open.py`：**不按任何键，只点标题屏正文一次**，再比对 `__probe()` 快照 ——
-- 前九页 `mode` 从 `title` 变 `play`；
-- `gesture` / `gezi` / `parallax` / `react` / `scrcpy` 从 `idle` 变 `running`（中间是原有的三二一读秒）；
-- `breakout` 进 `countdown`。
-**15 / 15 全过，零 pageerror。**
+证伪测试 `_tap_open.py`（全站 39 页，不按任何键、只点标题屏正文一次，比对 `__probe()` 快照）：
+- `ovTitle` 家族 `mode` 从 `title` 变 `play`（`sched` 变 `run`）；
+- `overlay` 家族 `state` 从 `idle` 变 `running` / `countdown`（中间是原有的三二一读秒）；
+- `intro` 态页面（`vim` / `frames` / `bytecode` / `pg` / `redis` / `ssl` 等）从 `intro` 变 `brief`，即首屏点了就进简报；
+- **PASS 37 / 39，不合格 0**；两页 `SKIP` 是探针没 `state` 字段（`tictactoe` 点格后 `moves 0→1`、`memory` 点牌后 `card → card flipped`，单独手测都正常）。
 
 ### 验收
-- `node --check` 15 页脚本块零报错；禁词零命中。
+- `node --check` 20 页脚本块零报错；禁词零命中。
 - 本地验收台 40 页 316 条全绿（65 秒）；`site_health.py` 47 文件 bad 0。

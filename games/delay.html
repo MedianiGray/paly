@@ -654,6 +654,13 @@
   cv.addEventListener('touchstart', function (e) { if (e.touches[0]) moveTo(e.touches[0].clientX); }, { passive: true });
 
   startBtn.addEventListener('click', function () { countdown(startGame); });
+/* 首屏点任意处就开跑：按钮之外的空处也算，点了立刻进读秒 */
+overlay.addEventListener('click', function (e) {
+  if (e.target && e.target.closest && e.target.closest('button')) return;
+  if (state !== 'idle') return;
+  countdown(startGame);
+});
+
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn; renderSound();
     try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
