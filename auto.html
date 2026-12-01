@@ -316,25 +316,19 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
       }
     },
     {
-      key: 'ssl', name: '密钥配对', file: 'games/ssl.html', ttl: 70000, group: '十根柱子', dbg: true,
+      key: 'ssl', name: 'TLS 密钥配对', file: 'games/ssl.html', ttl: 120000, group: '十根柱子', dbg: true,
       drive: function (w) {
-        poller(w, 85, function (w, p) {
-          var cs = q('#grid .card', w.document);
-          var sel = (p.selected == null) ? -1 : p.selected;
-          if (sel < 0) {
-            for (var i = 0; i < cs.length; i++) {
-              if (cs[i].className.indexOf('empty') < 0) { cs[i].click(); return; }
-            }
-            return;
-          }
-          var s = String(p.slots[sel] || '');
-          var kind = s.split(':')[0], code = s.split(':')[1];
-          for (var j = 0; j < p.slots.length; j++) {
-            if (j === sel || !p.slots[j]) continue;
-            var t2 = String(p.slots[j]).split(':');
-            if (t2[0] !== kind && t2[1] === code && cs[j]) { cs[j].click(); return; }
-          }
+        var started = false;
+        poller(w, 1200, function (w, p) {
+          if (!p) return;
+          if (p.mode === 'intro' && !started && w.__solve) { w.__solve(); started = true; return; }
+          if (w.__bot) w.__bot(true);
         });
+      },
+      done: function (w) { var p = w.__probe ? w.__probe() : null; return !!(p && p.mode === 'end'); },
+      ev: function (w) {
+        var p = w.__probe ? w.__probe() : null;
+        return '得分 ' + (p ? p.score : '—') + ' · 章 ' + (p ? p.ch + 1 : '—') + ' · 本机榜 ' + runs(w, 'ssl') + ' 条';
       }
     },
     {

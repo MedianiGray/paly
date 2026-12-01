@@ -3,105 +3,59 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>密钥配对 · Pro Max</title>
-<meta name="description" content="一把公钥和一把私钥，靠同一个模数认亲。八张卡摆在桌上，你得把 n 对得上的那一对点出来。">
+<title>TLS 密钥配对 · Pro Max</title>
+<meta name="description" content="三章战役：十条握手报文的先后、八位模数逐字符认亲、三级证书链判过不过。顺序、模数、签发者，任何一处对不上，锁就打不开。">
 <meta name="theme-color" content="#0b0e11">
 <link rel="icon" href="../favicon.ico">
 <style>
   :root{
-    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --bg:#0b0e11; --panel:#12171c; --line:#232c35;
     --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
-    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    --mono:ui-monospace,"DejaVu Sans Mono","Cascadia Code",Consolas,monospace;
   }
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    background:radial-gradient(900px 520px at 80% -10%,rgba(53,224,200,.07),transparent 62%),var(--bg);
     -webkit-font-smoothing:antialiased}
-  .wrap{max-width:720px;margin:0 auto;padding:18px 18px 48px}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .wrap{max-width:1030px;margin:0 auto;padding:16px 16px 40px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 12px;flex-wrap:wrap}
   .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
   .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
-    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+    background:#161c22;border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
   .brand-name{font-weight:600;letter-spacing:.4px}
   .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
     border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
   .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
   .nav a{color:var(--dim);text-decoration:none}
   .nav a:hover{color:var(--ink)}
-
-  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
-  h1 em{font-style:normal;color:var(--accent)}
-  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
-  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
-
-  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
-  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
-  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
-  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
-  .chip.warn b{color:var(--accent-2)}
-  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
-  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
-
-  .stage{position:relative}
-  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 9px;
-    cursor:pointer;user-select:none;min-height:96px;display:flex;flex-direction:column;justify-content:center;
-    transition:border-color .12s,transform .08s,opacity .2s}
-  .card:hover{border-color:#2e3b46}
-  .card:active{transform:scale(.985)}
-  .card .kind{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--dim)}
-  .card .kind.pub{color:#7fb6ad}
-  .card .kind.priv{color:var(--accent-2)}
-  .card .n{font-family:var(--mono);font-size:19px;letter-spacing:.06em;margin:5px 0 2px;color:var(--ink)}
-  .card .sub{font-family:var(--mono);font-size:9.5px;color:#5d6a76;letter-spacing:.08em}
-  .card.sel{border-color:var(--accent);box-shadow:0 0 0 1px rgba(53,224,200,.35) inset}
-  .card.bad{border-color:var(--bad);animation:shk .22s}
-  .card.gone{opacity:0;transform:scale(.9)}
-  .card.empty{border-style:dashed;border-color:#1b2229;background:transparent;cursor:default;opacity:.35}
-  @keyframes shk{0%{transform:translateX(-4px)}50%{transform:translateX(4px)}100%{transform:none}}
-
-  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.88);
-    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
-  .overlay.hide{display:none}
-  .ov-in{max-width:420px}
-  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
-  .ov-h{font-size:19px;margin:0 0 6px}
-  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.6}
-  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
-  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
-  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
-    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
-  .btn:hover{border-color:var(--accent);color:var(--accent)}
-
-  .runs{margin-top:22px}
-  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
-  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
-    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
-  .run b{color:var(--ink)}
-  .run.hi b{color:var(--accent)}
-
-  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  canvas{display:block;width:min(1000px,100vw,calc((100vh - 30px) * 1.5625));height:auto;
+    aspect-ratio:1000/640;max-width:100%;margin:0 auto;border-radius:14px;
+    border:1px solid var(--line);background:#0a0d10;touch-action:manipulation}
+  .tip{max-width:1000px;margin:10px auto 0;font-family:var(--mono);font-size:12px;color:var(--dim);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .tip .m{color:#6b7884}
+  @media (min-width:900px){ .tip .m{display:none} }
+  .craft{max-width:1000px;margin:26px auto 0;border-top:1px solid var(--line);padding-top:18px}
   .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
   .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
   .craft p b{color:var(--ink);font-weight:500}
   .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
-  @media (max-width:520px){.grid{grid-template-columns:repeat(2,1fr)} .card .n{font-size:17px}}
+  .foot{max-width:1000px;margin:22px auto 0;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#3a4854}
 </style>
 
 <link rel="canonical" href="https://medianigray.github.io/paly/games/ssl.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
-<meta property="og:title" content="密钥配对 · Pro Max">
-<meta property="og:description" content="一把公钥和一把私钥，靠同一个模数认亲。八张卡摆在桌上，你得把 n 对得上的那一对点出来。">
+<meta property="og:title" content="TLS 密钥配对 · Pro Max">
+<meta property="og:description" content="三章战役：十条握手报文的先后、八位模数逐字符认亲、三级证书链判过不过。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/ssl.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="密钥配对 · Pro Max">
-<meta name="twitter:description" content="一把公钥和一把私钥，靠同一个模数认亲。八张卡摆在桌上，你得把 n 对得上的那一对点出来。">
+<meta name="twitter:title" content="TLS 密钥配对 · Pro Max">
+<meta name="twitter:description" content="三章战役：握手先后、模数认亲、证书链判定。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
 </head>
@@ -122,79 +76,148 @@
     </nav>
   </header>
 
-  <h1>密钥配对 <em>· same n</em></h1>
-  <p class="goal"><b>目标</b>一把公钥和它对应的私钥共享同一个模数 n，凭这个数认亲。八张卡摆在桌上，每张写着角色和 n 的尾巴。先点一张，再点 n 对得上的另一张，配成一对；点错就不算。六十秒里配成多少对就是成绩，错满六次结束。</p>
+  <canvas id="cv" width="1000" height="640" aria-label="TLS 密钥配对：握手先后、模数认亲、证书链判定"></canvas>
 
-  <div class="bar">
-    <span class="chip">配对<b id="hPair">0</b></span>
-    <span class="chip warn">点错<b id="hMiss">0</b></span>
-  </div>
-  <div class="timebar"><i id="timeFill"></i></div>
-
-  <div class="stage">
-    <div class="grid" id="grid"></div>
-    <div class="overlay" id="overlay">
-      <div class="ov-in">
-        <p class="ov-k" id="ovK">OPENSSL · IDLE</p>
-        <h2 class="ov-h" id="ovH">八把钥匙，四对</h2>
-        <p class="ov-p" id="ovP">公钥和私钥的 n 是同一个数。看尾巴，配对。</p>
-        <div class="ov-rank" id="ovRank"></div>
-        <div class="ov-nums" id="ovNums"></div>
-        <button class="btn" id="startBtn" type="button">开始</button>
-      </div>
-    </div>
-  </div>
-
-  <section class="runs" aria-label="本机前五">
-    <h3>本机前五 · 配成对数</h3>
-    <div id="runs"></div>
-  </section>
+  <p class="tip">
+    <span>点卡片作答 · 键 1–4 选择 · R 重开</span>
+    <span class="m">手机上是缩小版：要看清请横屏，或换电脑</span>
+  </p>
 
   <section class="craft">
     <h3>这一关怎么来的 · 可照搬</h3>
-    <p><b>机制</b>：RSA 的钥匙是一对整数，公钥 (n,e)、私钥 (n,d)，共用同一个 n。n 相同才可能握手，这是整件事唯一不能省的因果——不认 n，配出来的钥匙开不了同一把锁。</p>
-    <p><b>为什么这么玩</b>：把“认亲”压成一次视觉比对：八张卡摆在明面上，全部信息可见，你要做的是扫一眼找出 n 尾巴相同的两张。它不像翻牌那样考记忆，考的是扫视速度和细心；后半段我把 n 的前两位收窄到同一批前缀，只留后两位不同，逼你四位一起看，不然就会顺手点错。</p>
-    <p><b>搬到别的题目</b>：任何“靠共享标识配对”的活都能照抄：设备与证书、订单与回执、病历与检验单、发票与报销单、学生与学号。骨架都是“同一串标识才能配对，其余全是干扰项”。</p>
+    <p><b>机制</b>：地址栏那把锁不是一张图，是三步谈成的。先是十条报文一来一回把话讲完——谁说、说的先后不能乱；然后是认亲，公钥 (n,e) 和私钥 (n,d) 共用同一个模数 n，n 差一个字符就是另一把锁，e/d 再像也开不了；最后是证书链，站点证书由中间 CA 签、中间 CA 由根 CA 签，issuer 必须是上一级的 subject，过期与域名各自独立判，任何一条不过整条不算。</p>
+    <p><b>为什么分三章</b>：握手章只问一件事——下一条该发哪条。整条链摆在屏幕上，已发的亮着、待答的留空，你要在四个报文里选那个接着来的；ChangeCipherSpec 夹在两条 Finished 之间，谁先谁后是这一章最容易翻车的地方。认亲章把「同一把锁」压成八位字符的逐位比对：四个私钥只有一个的 n 和证书完全一样，剩下三个分别差在末位、差在中段、差在开头，答完当场把八列对齐、标出第几位开始不同。链章一次给根、中间、站点三级，问这次连接过不过：链断、过期、域名不符是三种不同的失败，卡片只有一张对。</p>
+    <p><b>搬到别的题目</b>：凡是「有固定顺序 + 有唯一标识 + 有多级签发」的东西都能照抄：报文时序、装配工序、审批流转；设备与证书、订单与回执、病历与检验单；发票与报销单、学籍与成绩单、合同与用印记录。骨架都是「先对顺序，再认标识，最后验一条链」。</p>
+    <p>招牌四词里的 <b>PRO MAX</b> 在这一页的兑现方式：三章各带独立目标与失败态，二十七套局面（九种先后落点、九组模数、九条证书链），逐章达标才进下一章，每章另有「这一局记住的三条」。</p>
     <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
   </section>
 
+  <div class="foot">© 2026 MedianiGray · paly</div>
 </div>
 
 <script>
 (function () {
   'use strict';
 
-  var DURATION = 60000;
-  var MAX_MISS = 6;
-  var SLOTS = 8;
+  var CV = document.getElementById('cv'), CX = CV.getContext('2d');
+  var W = 1000, H = 640;
+  var F = 'ui-monospace,"DejaVu Sans Mono",Consolas,monospace';
+  var FC = '"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif';
 
+  var CH1_CAP = 20;
+  var Q_PER_CH = 5;
+  var Q_SEC = 9;
+  var T1_SEC = 3.2;
+
+  var CH = [
+    { n: '握手', tag: 'HANDSHAKE', sec: 58, goal: { done: 18, miss: 2 }, hint: '十条报文一条一条来。CCS 先于自己那条 Finished。' },
+    { n: '认亲', tag: 'SAME N', sec: 58, goal: { right: 4, wrong: 1 }, hint: '只认 n：八位逐字符相同才算同一把锁。' },
+    { n: '证书链', tag: 'CHAIN', sec: 58, goal: { right: 4, wrong: 1 }, hint: 'issuer 必须是上一级 subject；过期、域名各自判。' }
+  ];
+  var ROMAN = ['I', 'II', 'III'];
+
+  /* ===== 十条握手报文（TLS 1.2 · RSA 换密钥） ===== */
+  var SEQ = [
+    { name: 'ClientHello', duty: '声明套件 · 带随机数' },
+    { name: 'ServerHello', duty: '选定套件 · 回随机数' },
+    { name: 'Certificate', duty: '递证书链给你验' },
+    { name: 'ServerHelloDone', duty: '服务端话讲完了' },
+    { name: 'ClientKeyExchange', duty: '公钥加密预主密钥' },
+    { name: 'CCS · 客户端', duty: '从下条起换新密钥' },
+    { name: 'Finished · 客户端', duty: '新密钥发校验值' },
+    { name: 'CCS · 服务端', duty: '服务端也切新密钥' },
+    { name: 'Finished · 服务端', duty: '回校验值 · 握手完' },
+    { name: 'ApplicationData', duty: '握手后才传数据' }
+  ];
+
+  /* ===== 九种先后落点：已发 k 条，问第 k+1 条 ===== */
+  var T1 = [];
+  (function () {
+    var notes = [
+      '开场：客户端先敲门，服务端一个字节都还没发。',
+      '刚收到 ClientHello，服务端要先回自己的问候。',
+      'ServerHello 之后紧接着把证书链递过去。',
+      '证书递完了，还要明说「服务端这边讲完了」。',
+      '服务端说完，轮到客户端用公钥加密预主密钥。',
+      '预主密钥发完，先切密码套件状态再发自己的 Finished。',
+      '客户端 Finished 之后，服务端也要切一次状态。',
+      '服务端切完状态，才发它那条 Finished。',
+      '两条 Finished 都过，握手结束，才轮到应用数据。'
+    ];
+    for (var i = 0; i < 9; i++) T1.push({ k: i, note: notes[i] });
+  })();
+
+  /* ===== 九组模数：证书 n + 四把私钥的 n ===== */
+  var T2 = [
+    { cert: '3a7f19c4', keys: ['3a7f19c4', '3a7f19d4', '3a7f2ac4', '7c2b19c4'],
+      note: '真值末段 c4；诱饵分别差末位（d4）、第 5 位起（2a）、开头（7c2b）。' },
+    { cert: '81cc4b07', keys: ['81cc4b07', '81cc4b17', '81cd4b07', '0e9a4b07'],
+      note: '真值 4b07；诱饵一末位 17，一第 5 位 c→d，一整段换掉。' },
+    { cert: 'd5e03f2a', keys: ['d5e03f2a', 'd5e03f2b', 'd5e07f2a', 'a1b23f2a'],
+      note: '真值 3f2a；诱饵一末位 2b，一第 5 位 f，一开头 a1b2。' },
+    { cert: '4f92ab6d', keys: ['4f92ab6d', '4f92ab7d', '4f93ab6d', 'c0d1ab6d'],
+      note: '真值 ab6d；诱饵一末位 7d，一第 5 位 93，一开头 c0d1。' },
+    { cert: '7b18e5c9', keys: ['7b18e5c9', '7b18e5d9', '7b1905c9', '2e6fe5c9'],
+      note: '真值 e5c9；诱饵一末位 d9，一第 5 位 05，一开头 2e6f。' },
+    { cert: 'ac6031df', keys: ['ac6031df', 'ac6031ef', 'ac6141df', '5b22b1df'],
+      note: '真值 31df；诱饵一末位 ef，一第 5 位 41，一开头 5b22。' },
+    { cert: '0d47c982', keys: ['0d47c982', '0d47c992', '0d488982', '9a7b0982'],
+      note: '真值 c982；诱饵一末位 92，一第 5 位 89，一开头 9a7b。' },
+    { cert: 'e13b57a0', keys: ['e13b57a0', 'e13b57b0', 'e13ca7a0', '6f2d57a0'],
+      note: '真值 57a0；诱饵一末位 b0，一第 5 位 a7，一开头 6f2d。' },
+    { cert: '2c8d04f6', keys: ['2c8d04f6', '2c8d04e6', '2c8e14f6', 'b7ff04f6'],
+      note: '真值 04f6；诱饵一末位 e6，一第 5 位 14，一开头 b7ff。' }
+  ];
+  var KEYFACT = ['2048 位 · 2019-04 签发', '2048 位 · 2021-09 签发', '4096 位 · 2023-02 签发', '2048 位 · 2017-11 签发'];
+
+  /* ===== 九条证书链 ===== */
+  var ROOT = { sub: 'CA-Root R3', from: '2016-03-18', to: '2031-03-18' };
+  var MID = { sub: 'CA-Mid G2', issuer: 'CA-Root R3', from: '2018-07-02', to: '2029-07-02' };
+  var LEAF = { sub: 'shop.example.com', issuer: 'CA-Mid G2', san: 'shop.example.com, www.shop.example.com', from: '2025-06-01', to: '2027-06-01' };
+  function cp(o) { var r = {}, k; for (k in o) if (o.hasOwnProperty(k)) r[k] = o[k]; return r; }
+  var T3 = [
+    { now: '2026-12-01', host: 'shop.example.com', root: cp(ROOT), mid: cp(MID), leaf: cp(LEAF), kind: 'ok',
+      note: '三级 issuer 全对得上，三张都在有效期，SAN 里有 shop.example.com。' },
+    { now: '2026-12-01', host: 'shop.example.com', root: cp(ROOT), mid: cp(MID),
+      leaf: (function () { var l = cp(LEAF); l.from = '2024-11-30'; l.to = '2025-11-30'; return l; })(), kind: 'expired',
+      note: '站点证书 2025-11-30 到期，今天 2026-12-01 已经过期。' },
+    { now: '2026-12-01', host: 'shop.example.com', root: cp(ROOT),
+      mid: (function () { var m = cp(MID); m.issuer = 'CA-Old R1'; return m; })(), leaf: cp(LEAF), kind: 'chain',
+      note: '中间 CA 的 issuer 是 CA-Old R1，根 CA 的 subject 是 CA-Root R3，链断在这里。' },
+    { now: '2026-12-01', host: 'shop.example.com', root: cp(ROOT), mid: cp(MID),
+      leaf: (function () { var l = cp(LEAF); l.san = 'api.example.com, admin.example.com'; return l; })(), kind: 'domain',
+      note: 'SAN 里是 api / admin，访问的是 shop，域名对不上。' },
+    { now: '2026-12-01', host: 'shop.example.com',
+      root: (function () { var r = cp(ROOT); r.to = '2025-12-01'; return r; })(), mid: cp(MID), leaf: cp(LEAF), kind: 'expired',
+      note: '根证书 2025-12-01 到期，根一过期整条链都不被信任。' },
+    { now: '2026-12-01', host: 'shop.example.com', root: cp(ROOT), mid: cp(MID),
+      leaf: (function () { var l = cp(LEAF); l.issuer = 'CA-Fake G9'; return l; })(), kind: 'chain',
+      note: '站点证书的 issuer 是 CA-Fake G9，中间 CA 的 subject 是 CA-Mid G2，链断在末段。' },
+    { now: '2026-12-01', host: 'shop.example.com', root: cp(ROOT), mid: cp(MID),
+      leaf: (function () { var l = cp(LEAF); l.san = 'shop.example.co'; return l; })(), kind: 'domain',
+      note: 'SAN 是 shop.example.co，只差最后一位后缀，仍是另一个域名。' },
+    { now: '2026-12-01', host: 'shop.example.com', root: cp(ROOT),
+      mid: (function () { var m = cp(MID); m.to = '2024-10-05'; return m; })(), leaf: cp(LEAF), kind: 'expired',
+      note: '中间 CA 2024-10-05 到期，签发者本身失效，站点证书跟着不算。' },
+    { now: '2026-12-01', host: 'shop.example.com', root: cp(ROOT), mid: cp(MID),
+      leaf: (function () { var l = cp(LEAF); l.san = '*.example.com'; return l; })(), kind: 'ok',
+      note: 'SAN 是通配 *.example.com，星号只代一级，shop.example.com 正好对得上。' }
+  ];
+
+  var SAVE_KEY = 'paly.ssl.runs';
   var BEST_KEY = 'paly.ssl.best';
-  var RUNS_KEY = 'paly.ssl.runs';
   var SOUND_KEY = 'paly.ssl.sound';
 
-  var gridEl = document.getElementById('grid');
-  var overlay = document.getElementById('overlay');
-  var startBtn = document.getElementById('startBtn');
-  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'),
-      ovP = document.getElementById('ovP'), ovRank = document.getElementById('ovRank'),
-      ovNums = document.getElementById('ovNums');
-  var hPair = document.getElementById('hPair'), hMiss = document.getElementById('hMiss');
-  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
   var soundBtn = document.getElementById('soundBtn');
-
-  var state = 'idle';
-  var slots = [];        // {code, kind} 或 null
-  var selected = -1;
-  var pairs = 0, miss = 0;
-  var t0 = 0, raf = 0, lockUntil = 0, busy = false;
-  var best = 0;
-
-  /* ---------- 音效 ---------- */
-  var AC = null, soundOn = true;
+  var AC = null, soundOn = true, unlock = false;
   try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
   function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
   function ac() {
-    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (!AC) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      AC = new C(); unlock = true;
+    }
     if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
     return AC;
   }
@@ -207,231 +230,19 @@
     o.frequency.setValueAtTime(freq, t);
     if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(a.destination);
     o.start(t); o.stop(t + dur + 0.02);
   }
-  function sfxPick() { tone(560, 0.05, 'triangle', 0.045, 0, 660); }
-  function sfxPair() { tone(700, 0.08, 'sine', 0.06); tone(990, 0.1, 'sine', 0.05, 0.07); 
-    spawnparts(fxX(), fxY(), '#35e0c8', 12);
-  }
-  function sfxBad() { tone(200, 0.16, 'sawtooth', 0.08, 0, 120); 
-    spawnparts(fxX(), fxY(), '#ff5f6d', 10);
-    shakeScreen();
-  }
-  function sfxStart() { tone(480, 0.09, 'triangle', 0.05); tone(720, 0.1, 'triangle', 0.05, 0.09); }
-  function sfxOver2(good) {
-    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
-    else { tone(280, 0.3, 'sawtooth', 0.08); tone(170, 0.34, 'square', 0.05, 0.1); }
+  function sfxGood() { tone(700, .09, 'triangle', .05, 0, 900); }
+  function sfxBad() { tone(200, .18, 'sawtooth', .07, 0, 120); }
+  function sfxStart() { tone(420, .09, 'triangle', .05); tone(660, .1, 'triangle', .05, .09); }
+  function sfxChapter(ok) {
+    if (ok) { tone(700, .12, 'sine', .07); tone(980, .14, 'sine', .06, .1); }
+    else { tone(300, .24, 'sawtooth', .07); tone(190, .28, 'square', .05, .09); }
   }
 
-  /* ---------- 存档 ---------- */
-  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
-  function saveBest() {
-    if (pairs > best) { best = pairs; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
-    return false;
-  }
-  function readRuns() {
-    var arr;
-    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
-    if (!Array.isArray(arr)) return [];
-    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
-      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
-  }
-  function pushRun(run) {
-    var list = readRuns(); list.push(run);
-    list.sort(function (a, b) { return b.d - a.d; });
-    list = list.slice(0, 5);
-    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
-    return list;
-  }
-  function renderRuns(list, hiId) {
-    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
-    var h = '';
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 对</span>' +
-        '<span>点错 ' + r.m + '</span></p>';
-    }
-    runsEl.innerHTML = h;
-  }
-  function rankOf(n) {
-    if (n >= 56) return 'GODLIKE';
-    if (n >= 46) return 'INVINCIBLE';
-    if (n >= 34) return 'STRONG';
-    if (n >= 22) return 'SOLID';
-    return 'WARMUP';
-  }
-
-  /* ---------- 卡 ---------- */
-  var NARROW = ['3f', '4a', '7c', 'd1', 'a9', '5e'];
-  var used = {};
-
-  function hex2() {
-    var v = Math.floor(Math.random() * 256).toString(16);
-    return v.length < 2 ? '0' + v : v;
-  }
-  function newCode(p) {
-    var c, tries = 0;
-    do {
-      // 后半段前缀池收窄：四位都得看，不能只瞟前两位
-      if (Math.random() < p * 0.75) c = NARROW[Math.floor(Math.random() * NARROW.length)] + hex2();
-      else c = hex2() + hex2();
-      tries++;
-    } while (used[c] && tries < 300);
-    used[c] = true;
-    return c;
-  }
-  function newPair(p) {
-    var code = newCode(p);
-    var pick = Math.random() < 0.5;
-    return [{ code: code, kind: 'pub' }, { code: code, kind: 'priv' }];
-  }
-
-  function freeSlots() {
-    var out = [];
-    for (var i = 0; i < slots.length; i++) if (!slots[i]) out.push(i);
-    return out;
-  }
-  function fillFree(p) {
-    var free = freeSlots();
-    while (free.length >= 2) {
-      var pair = newPair(p);
-      var a = Math.floor(Math.random() * free.length);
-      var ia = free.splice(a, 1)[0];
-      var b = Math.floor(Math.random() * free.length);
-      var ib = free.splice(b, 1)[0];
-      var flip = Math.random() < 0.5;
-      slots[ia] = flip ? pair[0] : pair[1];
-      slots[ib] = flip ? pair[1] : pair[0];
-    }
-  }
-
-  function renderGrid(badIdx) {
-    gridEl.innerHTML = '';
-    for (var i = 0; i < SLOTS; i++) {
-      var c = slots[i];
-      var el = document.createElement('div');
-      if (!c) {
-        el.className = 'card empty';
-        el.innerHTML = '<div class="sub">slot</div>';
-      } else {
-        el.className = 'card' + (i === selected ? ' sel' : '') + (i === badIdx ? ' bad' : '');
-        el.innerHTML = '<div class="kind ' + c.kind + '">' + (c.kind === 'pub' ? 'PUBLIC' : 'PRIVATE') + '</div>' +
-          '<div class="n">n:' + c.code + '</div>' +
-          '<div class="sub">' + (c.kind === 'pub' ? 'e=65537' : 'd 保密') + '</div>';
-        (function (idx) {
-          el.addEventListener('click', function () { tap(idx); });
-        })(i);
-      }
-      gridEl.appendChild(el);
-    }
-  }
-
-  function tap(i) {
-    if (state !== 'running' || busy) return;
-    if (performance.now() < lockUntil) return;
-    var c = slots[i];
-    if (!c) return;
-    if (selected < 0) {
-      selected = i;
-      renderGrid(-1);
-      sfxPick();
-      return;
-    }
-    if (selected === i) {
-      selected = -1;
-      renderGrid(-1);
-      return;
-    }
-    var a = slots[selected];
-    if (a.code === c.code && a.kind !== c.kind) {
-      pairs += 1;
-      hPair.textContent = String(pairs);
-      var x = selected, y = i;
-      selected = -1;
-      sfxPair();
-      busy = true;
-      renderGrid(-1);
-      // 消失动画后再补一对
-      var cards = gridEl.querySelectorAll('.card');
-      if (cards[x]) cards[x].classList.add('gone');
-      if (cards[y]) cards[y].classList.add('gone');
-      setTimeout(function () {
-        slots[x] = null; slots[y] = null;
-        fillFree(progress());
-        busy = false;
-        renderGrid(-1);
-      }, 260);
-    } else {
-      miss += 1;
-      hMiss.textContent = String(miss);
-      sfxBad();
-      var wasSel = selected;
-      selected = -1;
-      busy = true;
-      renderGrid(i);
-      var cards2 = gridEl.querySelectorAll('.card');
-      if (cards2[wasSel]) cards2[wasSel].classList.add('bad');
-      setTimeout(function () {
-        busy = false;
-        renderGrid(-1);
-      }, 240);
-      if (miss >= MAX_MISS) setTimeout(function () { endGame(false); }, 260);
-    }
-  }
-
-  function progress() { return Math.min(1, (performance.now() - t0) / DURATION); }
-
-  function loop() {
-    if (state !== 'running') return;
-    var el = performance.now() - t0;
-    var p = Math.min(1, el / DURATION);
-    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
-    if (el >= DURATION) { endGame(true); return; }
-    raf = requestAnimationFrame(loop);
-  }
-
-  function startGame() {
-    state = 'running';
-    pairs = 0; miss = 0; selected = -1; busy = false;
-    used = {};
-    slots = [];
-    for (var i = 0; i < SLOTS; i++) slots.push(null);
-    hPair.textContent = '0'; hMiss.textContent = '0';
-    fillFree(0);
-    renderGrid(-1);
-    overlay.classList.add('hide');
-    ovRank.textContent = ''; ovNums.textContent = '';
-    t0 = performance.now();
-    lockUntil = t0 + 300;
-    sfxStart();
-    if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(loop);
-  }
-
-  function endGame(timeUp) {
-    if (state !== 'running') return;
-    state = 'over';
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    var rank = rankOf(pairs);
-    var isBest = saveBest();
-    var run = { d: pairs, m: miss, id: 'r' + Date.now() };
-    var list = pushRun(run);
-    renderRuns(list, run.id);
-    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
-    ovNums.textContent = '配成 ' + pairs + ' 对 · 点错 ' + miss + ' 次';
-    ovK.textContent = timeUp ? 'OPENSSL · 60 秒到' : 'OPENSSL · 错满六次';
-    ovH.textContent = timeUp ? '时间到，桌上还剩几把锁' : '手太急，配错了太多次';
-    ovP.textContent = '评级看配成对数：56 对是分界线。';
-    startBtn.textContent = '再来一局';
-    overlay.classList.remove('hide');
-    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
-  }
-
-
-  /* ===== 统一反馈内核：起跑倒计时 + 粒子 + 震屏 ===== */
   var __fxHost = null;
   function fxLayer() {
     if (!__fxHost) {
@@ -444,76 +255,878 @@
     }
     return __fxHost;
   }
-  function fxX() { return Math.round(window.innerWidth / 2); }
-  function fxY() { return Math.round(window.innerHeight * 0.42); }
-  function spawnparts(x, y, color, count) {
-    var host = fxLayer(), n = count || 10;
+  function spawnParts(x, y, color, count) {
+    var r = CV.getBoundingClientRect(), host = fxLayer(), n = count || 10;
     for (var i = 0; i < n; i++) {
       var p = document.createElement('i');
-      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
-      var dist = 24 + Math.random() * 46;
-      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .52s cubic-bezier(.2,.7,.3,1),opacity .52s linear';
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.8;
+      var dist = 22 + Math.random() * 46;
+      p.style.cssText = 'position:absolute;left:' + (r.left + x * r.width / W) + 'px;top:' + (r.top + y * r.height / H) + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s linear';
       host.appendChild(p);
       (function (el, dx, dy) {
         requestAnimationFrame(function () {
           el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
           el.style.opacity = '0';
         });
-        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 720);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
       })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
     }
   }
+  function burst(x, y, color) { spawnParts(x, y, color, 14); spawnParts(x, y, '#ffffff', 4); }
   function shakeScreen() {
     document.body.classList.remove('fxShake');
     void document.body.offsetWidth;
     document.body.classList.add('fxShake');
     setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
   }
-  function countdown(then) {
-    var cd = document.createElement('div');
-    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
-    document.body.appendChild(cd);
-    var n = 3;
-    cd.textContent = '3';
-    if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-    var iv = setInterval(function () {
-      n -= 1;
-      if (n > 0) {
-        cd.textContent = String(n);
-        if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-      } else {
-        clearInterval(iv);
-        cd.textContent = 'GO';
-        if (typeof tone === 'function') tone(920, 0.14, 'triangle', 0.06);
-        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
-      }
-    }, 480);
+
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.s === 'number'; })
+      .sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.s - a.s; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function rankOf(s) {
+    if (s >= 2500) return 'GODLIKE';
+    if (s >= 1900) return 'INVINCIBLE';
+    if (s >= 1200) return 'SUPREME';
+    if (s >= 500) return 'BROKEN';
+    return 'BLANK';
+  }
+  var RANKS = [[2500, 'GODLIKE'], [1900, 'INVINCIBLE'], [1200, 'SUPREME'], [500, 'BROKEN'], [0, 'BLANK']];
+
+  function now() { return performance.now(); }
+
+  var G = {
+    mode: 'intro', ch: 0,
+    tEnd: 0, briefT: 0, holdEnd: 0, qEnd: 0, t1End: 0,
+    score: 0, done: 0, miss: 0, right: 0, wrong: 0,
+    q: null, pool: [], tpl1: 0, tpl2: 0, tpl3: 0, qIdx: 0,
+    ansKey: '', pick: -1, ansShow: false, chPass: false, why: '',
+    count: 0, round: 0, sum: [null, null, null], bot: false, botT: 0, botNext: 0, hover: -1, log: []
+  };
+
+  function log(s, c) {
+    var t = now(), h = G.log[0];
+    if (h && h.s === s && t - h.at < 1600) { h.at = t; return; }
+    G.log.unshift({ s: s, c: c || 'dim', at: t });
+    if (G.log.length > 5) G.log.pop();
   }
 
-  startBtn.addEventListener('click', function () { countdown(startGame); });
+  function tx(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'left';
+    CX.fillText(s, x, y);
+  }
+  function txr(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'right';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function txc(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'center';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function box(x, y, w, h, fill, stroke) {
+    CX.fillStyle = fill; CX.fillRect(x, y, w, h);
+    if (stroke) { CX.strokeStyle = stroke; CX.lineWidth = 1; CX.strokeRect(x + .5, y + .5, w - 1, h - 1); }
+  }
+  function panel() {
+    CX.fillStyle = '#080b0e'; CX.fillRect(0, 0, W, H);
+    for (var y = 0; y < H; y += 4) {
+      CX.fillStyle = 'rgba(255,255,255,.012)'; CX.fillRect(0, y, W, 1);
+    }
+  }
+  function cut(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+  /* ===== 布局 ===== */
+  var L = {
+    poolY: 270, poolH: 102, pg: 10,
+    why1: 392, why2: 410,
+    statY: 452
+  };
+  function pwOf() { return G.pool.length > 4 ? 176 : 226; }
+
+  /* ===== 判定与卡片 ===== */
+  function optionsFor(k) {
+    var ans = SEQ[k].name, out = [ans], idx = [(k + 1) % 10, (k + 9) % 10, (k + 4) % 10, (k + 2) % 10, (k + 7) % 10], i;
+    for (i = 0; i < idx.length && out.length < 4; i++) if (out.indexOf(SEQ[idx[i]].name) < 0) out.push(SEQ[idx[i]].name);
+    for (i = 0; i < SEQ.length && out.length < 4; i++) if (out.indexOf(SEQ[i].name) < 0) out.push(SEQ[i].name);
+    var cards = [];
+    for (i = 0; i < out.length; i++) {
+      var m = null, j;
+      for (j = 0; j < SEQ.length; j++) if (SEQ[j].name === out[i]) m = SEQ[j];
+      cards.push({ label: m.name, sub: m.duty, good: m.name === ans });
+    }
+    for (i = cards.length - 1; i > 0; i--) {
+      var r = Math.floor(Math.random() * (i + 1)), t = cards[i];
+      cards[i] = cards[r]; cards[r] = t;
+    }
+    return cards;
+  }
+
+  function pairCards(q) {
+    var cards = [], i;
+    for (i = 0; i < q.keys.length; i++) {
+      cards.push({ label: 'n = ' + q.keys[i], sub: KEYFACT[i] || KEYFACT[0], good: q.keys[i] === q.cert });
+    }
+    for (i = cards.length - 1; i > 0; i--) {
+      var r = Math.floor(Math.random() * (i + 1)), t = cards[i];
+      cards[i] = cards[r]; cards[r] = t;
+    }
+    return cards;
+  }
+
+  function matchSAN(san, host) {
+    var parts = String(san).split(','), i, s;
+    host = String(host).toLowerCase();
+    for (i = 0; i < parts.length; i++) {
+      s = parts[i].replace(/^\s+|\s+$/g, '').toLowerCase();
+      if (!s) continue;
+      if (s === host) return true;
+      if (s.indexOf('*.') === 0) {
+        var tail = s.slice(2);
+        if (host.length > tail.length && host.slice(-(tail.length + 1)) === '.' + tail
+          && host.slice(0, host.length - tail.length - 1).indexOf('.') < 0) return true;
+      }
+    }
+    return false;
+  }
+  function inWindow(x, today) { return x.from <= today && today <= x.to; }
+  function chainTruth(c) {
+    if (c.leaf.issuer !== c.mid.sub) return 'chain';
+    if (c.mid.issuer !== c.root.sub) return 'chain';
+    if (!inWindow(c.root, c.now) || !inWindow(c.mid, c.now) || !inWindow(c.leaf, c.now)) return 'expired';
+    if (!matchSAN(c.leaf.san, c.host)) return 'domain';
+    return 'ok';
+  }
+  function detailOf(c, kind) {
+    var which = [];
+    if (!inWindow(c.root, c.now)) which.push('根证书 ' + c.root.to);
+    if (!inWindow(c.mid, c.now)) which.push('中间 CA ' + c.mid.to);
+    if (!inWindow(c.leaf, c.now)) which.push('站点证书 ' + c.leaf.to);
+    if (kind === 'chain') {
+      if (c.leaf.issuer !== c.mid.sub) return '站点证书 issuer「' + c.leaf.issuer + '」≠ 中间 CA subject「' + c.mid.sub + '」';
+      return '中间 CA issuer「' + c.mid.issuer + '」≠ 根 CA subject「' + c.root.sub + '」';
+    }
+    if (kind === 'expired') return (which.join(' · ') || '有证书已过期') + ' 早于今天 ' + c.now;
+    if (kind === 'domain') return 'SAN「' + c.leaf.san + '」里没有 ' + c.host;
+    return '三级 issuer 都对得上 · 三张都在有效期 · SAN 命中 ' + c.host;
+  }
+  function chainCards(c) {
+    var cards = [
+      { label: '通过', sub: '链顺 · 都在期 · 域名对上', good: chainTruth(c) === 'ok' },
+      { label: '失败 · 证书过期', sub: 'notAfter 早于今天', good: chainTruth(c) === 'expired' },
+      { label: '失败 · 链断了', sub: 'issuer 对不上上一级', good: chainTruth(c) === 'chain' },
+      { label: '失败 · 域名不符', sub: 'SAN 里没有这个域名', good: chainTruth(c) === 'domain' }
+    ], i;
+    for (i = cards.length - 1; i > 0; i--) {
+      var r = Math.floor(Math.random() * (i + 1)), t = cards[i];
+      cards[i] = cards[r]; cards[r] = t;
+    }
+    return cards;
+  }
+  var VLABEL = { ok: '通过', expired: '失败 · 证书过期', chain: '失败 · 链断了', domain: '失败 · 域名不符' };
+  function firstDiff(a, b) {
+    var n = Math.min(a.length, b.length), i;
+    for (i = 0; i < n; i++) if (a.charAt(i) !== b.charAt(i)) return i + 1;
+    return a.length === b.length ? 0 : n + 1;
+  }
+
+  function nextItem() {
+    if (G.ch === 0) {
+      G.q = T1[(G.tpl1 + G.count) % T1.length];
+      G.pool = optionsFor(G.q.k);
+      G.ansKey = SEQ[G.q.k].name;
+      G.t1End = now() + T1_SEC * 1000;
+      G.mode = 'play';
+    } else if (G.ch === 1) {
+      var q2 = T2[(G.tpl2 + G.qIdx) % T2.length];
+      G.q = q2;
+      G.pool = pairCards(q2);
+      G.ansKey = 'n = ' + q2.cert;
+      G.qIdx++;
+      G.qEnd = now() + Q_SEC * 1000;
+      G.mode = 'play';
+    } else {
+      var q3 = T3[(G.tpl3 + G.qIdx) % T3.length];
+      G.q = q3;
+      G.pool = chainCards(q3);
+      G.ansKey = VLABEL[chainTruth(q3)];
+      G.qIdx++;
+      G.qEnd = now() + Q_SEC * 1000;
+      G.mode = 'play';
+    }
+    G.pick = -1; G.ansShow = false;
+  }
+
+  function beginCh(i) {
+    G.ch = i;
+    G.done = 0; G.miss = 0; G.right = 0; G.wrong = 0;
+    G.qIdx = 0; G.pick = -1; G.ansShow = false;
+    G.log = []; G.ansKey = '';
+    G.tpl1 = Math.random() * 9 | 0;
+    G.tpl2 = Math.random() * 9 | 0;
+    G.tpl3 = Math.random() * 9 | 0;
+    G.count = 0;
+    nextItem();
+    G.briefT = now() + 1400;
+    G.tEnd = now() + CH[i].sec * 1000;
+    G.mode = 'brief';
+    sfxStart();
+  }
+  function startAll() { G.score = 0; G.sum = [null, null, null]; G.round = 0; beginCh(0); }
+
+  function goals() { return CH[G.ch].goal; }
+  function checkGoals() {
+    var g = goals();
+    if (G.ch === 0) return G.done >= g.done && G.miss <= g.miss;
+    return G.right >= g.right && G.wrong <= g.wrong;
+  }
+  function missed() {
+    var g = goals(), a = [];
+    if (G.ch === 0) {
+      if (G.done < g.done) a.push('答对 ' + G.done + '/' + g.done);
+      if (G.miss > g.miss) a.push('答错 ' + G.miss + '>' + g.miss);
+    } else {
+      if (G.right < g.right) a.push('答对 ' + G.right + '/' + g.right);
+      if (G.wrong > g.wrong) a.push('答错 ' + G.wrong + '>' + g.wrong);
+    }
+    return a.join(' · ');
+  }
+  function settle() {
+    var ok = checkGoals();
+    G.chPass = ok;
+    G.sum[G.ch] = { done: G.done, miss: G.miss, right: G.right, wrong: G.wrong, ok: ok };
+    G.why = ok ? '' : missed();
+    G.mode = 'cend';
+    G.holdEnd = now() + 3200;
+    G.score += ok ? 400 : 0;
+    sfxChapter(ok);
+  }
+  function nextCh() {
+    if (!G.chPass) { beginCh(G.ch); return; }
+    if (G.ch >= 2) { endGame(); return; }
+    beginCh(G.ch + 1);
+  }
+  function endGame() {
+    G.mode = 'end';
+    pushRun({ s: G.score, ok: G.sum.filter(function (x) { return x && x.ok; }).length, id: 's' + Date.now() });
+    var best = 0;
+    try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+    if (G.score > best) { try { localStorage.setItem(BEST_KEY, String(G.score)); } catch (e) {} }
+  }
+
+  function pickOption(i) {
+    if (G.mode !== 'play' || G.ansShow) return;
+    if (i < 0 || i >= G.pool.length) return;
+    var c = G.pool[i];
+    G.pick = i;
+    if (c.good) {
+      if (G.ch === 0) { G.done++; G.score += 28; }
+      else if (G.ch === 1) { G.right++; G.score += 120; }
+      else { G.right++; G.score += 140; }
+      burst(500, 320, G.ch === 0 ? '#35e0c8' : '#ffb347');
+      sfxGood();
+      if (G.ch === 0) {
+        log('第 ' + (G.q.k + 1) + ' 条：' + c.label + ' — ' + c.sub, 'acc');
+      } else if (G.ch === 1) {
+        log('对 · 八位逐字符相同，这把私钥的 n 就是证书的 n', 'acc');
+      } else {
+        log('对 · ' + detailOf(G.q, chainTruth(G.q)), 'acc');
+      }
+    } else {
+      if (G.ch === 0) { G.miss++; G.score = Math.max(0, G.score - 12); }
+      else if (G.ch === 1) { G.wrong++; G.score = Math.max(0, G.score - 60); }
+      else { G.wrong++; G.score = Math.max(0, G.score - 70); }
+      sfxBad(); shakeScreen();
+      if (G.ch === 0) log('错 · 第 ' + (G.q.k + 1) + ' 条应是 ' + G.ansKey, 'bad');
+      else if (G.ch === 1) log('错 · 应为 n = ' + G.q.cert + '，其余都差在模数上', 'bad');
+      else log('错 · 应判「' + G.ansKey + '」：' + detailOf(G.q, chainTruth(G.q)), 'bad');
+    }
+    G.ansShow = true;
+    G.mode = 'resolve';
+    G.holdEnd = now() + 1300;
+  }
+
+  function bot() {
+    var n = now();
+    if (n < G.botT) return;
+    G.botT = n + 620;
+    if (G.mode !== 'play') return;
+    for (var i = 0; i < G.pool.length; i++) if (G.pool[i].good) { pickOption(i); return; }
+  }
+
+  /* ===== 背景 / HUD ===== */
+  function drawBg() {
+    CX.fillStyle = '#0b0e11'; CX.fillRect(0, 0, W, H);
+    CX.strokeStyle = 'rgba(255,255,255,.025)'; CX.lineWidth = 1;
+    for (var x = 0; x < W; x += 24) { CX.beginPath(); CX.moveTo(x, 0); CX.lineTo(x, H); CX.stroke(); }
+    for (var y = 0; y < H; y += 24) { CX.beginPath(); CX.moveTo(0, y); CX.lineTo(W, y); CX.stroke(); }
+  }
+
+  function drawHud() {
+    var ch = CH[G.ch];
+    tx('CH ' + ROMAN[G.ch] + ' · ' + ch.n + ' ' + ch.tag, 40, 40, 13, '#8b98a5', '600');
+    for (var i = 0; i < 3; i++) {
+      CX.beginPath(); CX.arc(272 + i * 16, 36, 4, 0, Math.PI * 2);
+      CX.fillStyle = G.sum[i] ? (G.sum[i].ok ? '#35e0c8' : '#ff5f6d') : (i <= G.ch ? '#ffb347' : '#232c35');
+      CX.fill();
+    }
+    var p = 0;
+    if (G.mode === 'play' || G.mode === 'brief' || G.mode === 'resolve') {
+      p = Math.max(0, Math.min(1, (G.tEnd - now()) / (ch.sec * 1000)));
+    }
+    box(640, 52, 318, 6, '#12171c', '#1b2229');
+    CX.fillStyle = p > .35 ? '#35e0c8' : '#ffb347';
+    CX.fillRect(641, 53, Math.max(0, 316 * p), 4);
+    txr(Math.max(0, (G.tEnd - now()) / 1000).toFixed(1) + 's', 958, 76, 11, '#8b98a5');
+    txr('SCORE ' + G.score, 958, 40, 15, '#e9eff5', '700');
+  }
+
+  /* ===== CH I：十条报文 ===== */
+  var CHIP = { x0: 56, w: 176, g: 6, h: 36, y0: 82, dy: 44 };
+
+  function chipPos(i) {
+    return { x: CHIP.x0 + (i % 5) * (CHIP.w + CHIP.g), y: CHIP.y0 + Math.floor(i / 5) * CHIP.dy, w: CHIP.w, h: CHIP.h };
+  }
+
+  function drawChainCase() {
+    var q = G.q; if (!q) return;
+    tx('十条报文 · TLS 1.2 · RSA 换密钥', 56, 72, 10, '#5d6a76', '600', FC);
+    var i, p, sent = q.k;
+    for (i = 0; i < 10; i++) {
+      p = chipPos(i);
+      var isCur = (i === sent);
+      var isDone = i < sent;
+      var showName, border, fillc, col;
+      if (isDone) {
+        showName = SEQ[i].name; border = '#2a3742'; fillc = 'rgba(53,224,200,.05)'; col = '#7ff0e2';
+      } else if (isCur && G.ansShow) {
+        showName = SEQ[i].name; border = '#2f8e82'; fillc = 'rgba(53,224,200,.12)'; col = '#7ff0e2';
+      } else if (isCur) {
+        showName = '?'; border = '#ffb347'; fillc = 'rgba(255,179,71,.08)'; col = '#ffb347';
+      } else {
+        showName = SEQ[i].name; border = '#181f26'; fillc = '#0d1216'; col = '#2f3944';
+      }
+      box(p.x, p.y, p.w, p.h, fillc, border);
+      tx(String(i + 1), p.x + 10, p.y + 15, 8.5, isDone || (isCur && G.ansShow) ? '#4d5a66' : '#232c35');
+      txc(cut(showName, 20), p.x + p.w / 2, p.y + 25, showName.length > 16 ? 10 : 11,
+        col, (isCur ? '700' : '500'));
+    }
+    if (G.ansShow) {
+      var okPick = G.pick >= 0 && G.pool[G.pick].good;
+      box(56, 174, 888, 68, okPick ? 'rgba(53,224,200,.07)' : 'rgba(255,95,109,.07)', okPick ? '#1e4a45' : '#3d2226');
+      txc(okPick ? '对' : '错', 86, 204, 16, okPick ? '#35e0c8' : '#ff5f6d', '800', FC);
+      tx('第 ' + (q.k + 1) + ' 条是 ' + SEQ[q.k].name + ' —— ' + SEQ[q.k].duty, 116, 198, 13.5,
+        okPick ? '#7ff0e2' : '#ffb347', '600', FC);
+      tx('你点的「' + (G.pick >= 0 ? G.pool[G.pick].label : '无') + '」' + (okPick ? '　对上了' : '　不在这个位置'),
+        116, 220, 10.5, '#5d6a76', null, FC);
+      tx('证据：第 ' + (q.k + 1) + ' 格已点亮，整条链从 1 到 10 一路对齐', 116, 236, 9.5, '#4d5a66', null, FC);
+    } else {
+      box(56, 174, 888, 68, 'rgba(255,179,71,.04)', '#2a2416');
+      txc('第 ' + (q.k + 1) + ' 条该发哪一个？点一张卡', 500, 200, 16, '#ffb347', '700', FC);
+      txc('已发 ' + q.k + ' 条 · 顺序写死不能跳' + (q.k === 5 || q.k === 7 ? '：切密钥状态紧挨着自己那条 Finished' : '：谁先谁后不由你定'),
+        500, 222, 10.5, '#5d6a76', null, FC);
+      txc('橙色那个 ' + (q.k + 1) + ' 号格就是空位', 500, 236, 9.5, '#4d5a66', null, FC);
+    }
+  }
+
+  /* ===== CH II：模数认亲 ===== */
+  function drawPairCase() {
+    var q = G.q; if (!q) return;
+    var x = 56, y = 86, w = 372, h = 118;
+    box(x, y, w, h, '#12171c', '#232c35');
+    tx('你手上这张站点证书', x + 14, y + 22, 10, '#8b98a5', '600', FC);
+    tx('n =', x + 14, y + 52, 11, '#5d6a76');
+    tx(q.cert.slice(0, 4), x + 44, y + 56, 25, '#e9eff5', '800');
+    tx('·', x + 98, y + 54, 15, '#4d5a66');
+    tx(q.cert.slice(4, 8), x + 112, y + 56, 25, '#e9eff5', '800');
+    txr('e = 65537', x + w - 16, y + 54, 12.5, '#ffb347', '600');
+    tx('SAN  shop.example.com', x + 14, y + 84, 10, '#5d6a76');
+    tx('2048 位 · 有效期到 2027-06-01', x + 14, y + 102, 9.5, '#4d5a66', null, FC);
+
+    var px = 456, pw = 500;
+    box(px, y, pw, h, '#0f1418', '#1b2229');
+    if (G.ansShow) {
+      var picked = G.pick >= 0 ? G.pool[G.pick].label.replace('n = ', '') : '';
+      var d = firstDiff(q.cert, picked);
+      tx('八位逐字符对齐（上=证书 · 下=你点的）', px + 14, y + 20, 9.5, '#5d6a76', null, FC);
+      for (var i = 0; i < 8; i++) {
+        var cx = px + 16 + i * 58, same = q.cert.charAt(i) === picked.charAt(i);
+        box(cx, y + 28, 50, 22, same ? 'rgba(53,224,200,.06)' : 'rgba(255,95,109,.1)', same ? '#1e4a45' : '#5a2a2f');
+        txc(q.cert.charAt(i), cx + 25, y + 44, 13, '#c8d2dc', '700');
+        box(cx, y + 52, 50, 22, same ? 'rgba(53,224,200,.06)' : 'rgba(255,95,109,.1)', same ? '#1e4a45' : '#5a2a2f');
+        txc(picked.charAt(i), cx + 25, y + 68, 13, same ? '#7ff0e2' : '#ff9aa2', '700');
+      }
+      tx(d === 0 ? '八位全同 → 同一个模数' : '第 ' + d + ' 位起就不同 → 两把不同的锁',
+        px + 16, y + 94, 12, d === 0 ? '#7ff0e2' : '#ff9aa2', '600', FC);
+      tx(d === 0 ? '只有同一 n 下的 d 才能开 (n,e) 这把锁' : 'e 与 d 再像，模数不同就开不了同一把锁',
+        px + 16, y + 110, 9.5, '#5d6a76', null, FC);
+    } else {
+      txc('哪一把私钥的 n 和证书完全相同？', px + pw / 2, y + 44, 16, '#ffb347', '700', FC);
+      txc('八位都要对，末位差一个字符就是另一把锁', px + pw / 2, y + 68, 11, '#5d6a76', null, FC);
+      var demo = ['3a7f19c4', '3a7f19d4'];
+      for (var k = 0; k < 8; k++) {
+        var cx2 = px + 156 + k * 24;
+        txc(demo[0].charAt(k), cx2, y + 92, 15, '#c8d2dc', '700');
+        txc(demo[1].charAt(k), cx2, y + 110, 15, k === 7 ? '#ff9aa2' : '#8b98a5', '700');
+      }
+    }
+    txc('四把私钥，只有一把的 n 与证书逐字符相同 · 点一张卡', 500, 224, 13, '#ffb347', '600', FC);
+    txc('同一模数才可能是同一对钥匙：公钥 (n,e)、私钥 (n,d)', 500, 244, 10, '#5d6a76', null, FC);
+  }
+
+  /* ===== CH III：证书链 ===== */
+  var CC = { y: 84, h: 106, w: 286, g: 18, x0: 53 };
+
+  function drawCertCard(x, y, w, h, title, sub, iss, to, accent, badIss, badDate) {
+    box(x, y, w, h, '#12171c', accent || '#232c35');
+    tx(title, x + 12, y + 20, 10, '#8b98a5', '600', FC);
+    tx('sub  ' + cut(sub, 20), x + 12, y + 42, 9.5, '#dfe7ee', '600');
+    tx('iss  ' + cut(iss, 20), x + 12, y + 60, 9.5, iss === '—' ? '#4d5a66' : (badIss ? '#ff9aa2' : '#8b98a5'));
+    tx('至   ' + to, x + 12, y + 80, 9.5, badDate ? '#ff9aa2' : (badIss ? '#c98d93' : '#5d6a76'));
+    if (badDate) txc('过期', x + w - 26, y + 80, 9, '#ff5f6d', '800', FC);
+  }
+
+  function drawCertChain() {
+    var c = G.q; if (!c) return;
+    var i, certs = [
+      { t: '根 CA · 自签', s: c.root.sub, i: '—', to: c.root.to, o: c.root },
+      { t: '中间 CA', s: c.mid.sub, i: c.mid.issuer, to: c.mid.to, o: c.mid },
+      { t: '站点证书', s: c.leaf.sub, i: c.leaf.issuer, to: c.leaf.to, o: c.leaf }
+    ];
+    var midBad = (c.mid.issuer !== c.root.sub), leafBad = (c.leaf.issuer !== c.mid.sub);
+    for (i = 0; i < 3; i++) {
+      var x = CC.x0 + i * (CC.w + CC.g);
+      var bad = G.ansShow && ((i === 1 && midBad) || (i === 2 && leafBad));
+      var badD = G.ansShow && !inWindow(certs[i].o, c.now);
+      drawCertCard(x, CC.y, CC.w, CC.h, certs[i].t, certs[i].s, certs[i].i, certs[i].to,
+        (bad || badD) ? '#5a2a2f' : '#232c35', bad, badD);
+      if (i < 2) {
+        var broken = (i === 0 ? midBad : leafBad);
+        var lx = x + CC.w, rx = x + CC.w + CC.g, my = CC.y + 52;
+        CX.strokeStyle = broken ? '#ff5f6d' : '#2f8e82';
+        CX.lineWidth = broken ? 2 : 1.4;
+        CX.beginPath(); CX.moveTo(lx + 2, my); CX.lineTo(rx - 2, my); CX.stroke();
+        if (broken) {
+          CX.strokeStyle = '#ff5f6d'; CX.lineWidth = 2;
+          CX.beginPath(); CX.moveTo(lx + 6, my - 7); CX.lineTo(rx - 6, my + 7); CX.stroke();
+          txc('断', (lx + rx) / 2, CC.y + 70, 8.5, '#ff5f6d', '700', FC);
+        }
+      }
+    }
+    tx('now ' + c.now + ' · 访问 ' + c.host, 56, 210, 11.5, '#8b98a5', '600', FC);
+    if (G.ansShow) {
+      var t = chainTruth(c), checks = [
+        ['链', c.leaf.issuer === c.mid.sub && c.mid.issuer === c.root.sub],
+        ['有效期', inWindow(c.root, c.now) && inWindow(c.mid, c.now) && inWindow(c.leaf, c.now)],
+        ['域名', matchSAN(c.leaf.san, c.host)]
+      ];
+      for (i = 0; i < 3; i++) {
+        var bx = 640 + i * 108;
+        box(bx, 194, 100, 22, checks[i][1] ? 'rgba(53,224,200,.07)' : 'rgba(255,95,109,.09)', checks[i][1] ? '#1e4a45' : '#4a2226');
+        txc((checks[i][1] ? '✓ ' : '✕ ') + checks[i][0], bx + 50, 209, 10, checks[i][1] ? '#7ff0e2' : '#ff9aa2', '700', FC);
+      }
+      txc('判据：' + detailOf(c, t), 500, 240, 10.5, t === 'ok' ? '#7ff0e2' : '#ff9aa2', '600', FC);
+    } else {
+      txr('这三级链，这次连接过不过？点一张卡', 958, 210, 13, '#ffb347', '600', FC);
+      txc('issuer 必须是上一级 subject；过期与域名各自独立判', 500, 240, 10.5, '#5d6a76', null, FC);
+    }
+  }
+
+  /* ===== 卡片池 ===== */
+  function drawPool() {
+    var n = G.pool.length;
+    if (!n) return;
+    var pw = pwOf(), total = n * pw + (n - 1) * L.pg, x0 = 500 - total / 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * (pw + L.pg), it = G.pool[i];
+      var good = G.ansShow && it.good;
+      var bad = G.ansShow && !it.good && i === G.pick;
+      var hov = !G.ansShow && i === G.hover && G.mode === 'play';
+      box(x, L.poolY, pw, L.poolH, good ? 'rgba(53,224,200,.08)' : (bad ? 'rgba(255,95,109,.09)' : (hov ? '#182028' : '#12171c')),
+        good ? '#2f8e82' : (bad ? '#8c3942' : (hov ? '#35e0c8' : '#232c35')));
+      txc(String(i + 1), x + 14, L.poolY + 18, 10, '#5d6a76');
+      var sz = it.label.length > 15 ? 13 : (it.label.length > 11 ? 14.5 : 16);
+      txc(it.label, x + pw / 2, L.poolY + 54, sz, good ? '#7ff0e2' : (bad ? '#ff9aa2' : '#e9eff5'), '700');
+      if (it.sub) txc(it.sub, x + pw / 2, L.poolY + 78, 10.5, good ? '#a8e8df' : (bad ? '#c98d93' : '#8b98a5'), '500', FC);
+    }
+  }
+
+  function drawStat() {
+    box(36, L.statY - 26, 928, 62, 'rgba(18,23,28,.55)', '#1b2229');
+    var c1 = G.ch === 0 ? '答对进度（满 20 收章）' : '题号';
+    var v1 = G.ch === 0 ? String(Math.min(G.done, CH1_CAP)) + ' / ' + CH1_CAP : G.qIdx + ' / ' + Q_PER_CH;
+    tx(c1, 52, L.statY - 4, 11, '#5d6a76', null, FC);
+    tx(v1, 52, L.statY + 20, 20, '#e9eff5', '700');
+    tx(G.ch === 0 ? '答错' : '答错', 250, L.statY - 4, 11, '#5d6a76', null, FC);
+    tx(G.ch === 0 ? G.miss + ' / 5' : G.wrong + ' / 2', 250, L.statY + 20, 20, '#e9eff5', '700');
+    tx('本章剩', 400, L.statY - 4, 11, '#5d6a76', null, FC);
+    tx(Math.max(0, (G.tEnd - now()) / 1000).toFixed(0) + 's', 400, L.statY + 20, 20, '#e9eff5', '700');
+    tx(G.ch === 0 ? '报文' : (G.ch === 1 ? '模数' : '链级'), 560, L.statY - 4, 11, '#5d6a76', null, FC);
+    tx(G.ch === 0 ? '10 条' : (G.ch === 1 ? '8 字符' : '3 级'), 560, L.statY + 20, 18, '#8b98a5', '600');
+    tx('每章', 720, L.statY - 4, 11, '#5d6a76', null, FC);
+    tx('58s', 720, L.statY + 20, 18, '#8b98a5', '600');
+  }
+
+  function drawLog() {
+    box(36, 500, 928, 84, 'rgba(18,23,28,.55)', '#1b2229');
+    tx('EVENT LOG · 刚才发生了什么', 52, 522, 11, '#8b98a5', '600', FC);
+    var cols = { dim: '#8b98a5', acc: '#35e0c8', bad: '#ff5f6d' };
+    if (!G.log.length) tx('还没事发生。', 52, 546, 11, '#5d6a76', null, FC);
+    for (var j = 0; j < Math.min(3, G.log.length); j++) {
+      tx(G.log[j].s, 52, 546 + j * 18, 11, cols[G.log[j].c] || '#8b98a5', null, FC);
+    }
+  }
+
+  /* ===== 首屏 ===== */
+  function drawIntro() {
+    panel();
+    tx('TLS 密钥配对', 60, 92, 42, '#e9eff5', '800', FC);
+    tx('十报文 · 同一模数 · 一条链', 60, 122, 13, '#35e0c8', '600', FC);
+    var lines = [
+      '地址栏那把锁是三步谈成的：先把十条报文一来一回讲完，再验同不同一把锁，最后验一条链。',
+      '公钥 (n,e) 与私钥 (n,d) 共用同一个 n。n 差一个字符，就是另一把锁。',
+      '站点证书由中间 CA 签、中间 CA 由根 CA 签；过期与域名各自独立判，一条不过整条不算。'
+    ];
+    for (var i = 0; i < lines.length; i++) tx(lines[i], 60, 154 + i * 24, 12.5, '#8b98a5', null, FC);
+    var chs = [
+      ['CH I', '握手 · HANDSHAKE', '58s', '十条报文，下一条该发哪个'],
+      ['CH II', '认亲 · SAME N', '58s', '八位模数逐字符比对'],
+      ['CH III', '证书链 · CHAIN', '58s', '链断 / 过期 / 域名，三个失败']
+    ];
+    for (var j = 0; j < 3; j++) {
+      var yy0 = 238 + j * 26;
+      tx(chs[j][0], 60, yy0, 10.5, '#ffb347', '700');
+      tx(chs[j][1], 100, yy0, 12.5, '#e9eff5', '500', FC);
+      tx(chs[j][2], 292, yy0, 10.5, '#5d6a76');
+      tx(chs[j][3], 340, yy0, 11.5, '#8b98a5', null, FC);
+    }
+    /* 右栏：八位对齐 */
+    var x = 600;
+    box(x - 16, 84, 356, 190, 'rgba(18,23,28,.6)', '#1b2229');
+    tx('八位，一位都不能差', x, 106, 11, '#8b98a5', '600', FC);
+    tx('证书 n', x, 132, 9.5, '#4d5a66', '600');
+    tx('私钥 n', x, 180, 9.5, '#4d5a66', '600');
+    var a = '3a7f19c4', b = '3a7f19d4';
+    for (var k = 0; k < 8; k++) {
+      var cx = x + 44 + k * 32, same = a.charAt(k) === b.charAt(k);
+      box(cx, 118, 28, 22, '#161c22', same ? '#232c35' : '#5a2a2f');
+      txc(a.charAt(k), cx + 14, 134, 12, '#c8d2dc', '700');
+      box(cx, 166, 28, 22, '#161c22', same ? '#232c35' : '#5a2a2f');
+      txc(b.charAt(k), cx + 14, 182, 12, same ? '#8b98a5' : '#ff9aa2', '700');
+    }
+    tx('第 8 位 c4 / d4 不同', x, 210, 11, '#ffb347', '600', FC);
+    tx('模数不同 → 这两把锁不是一对，e 与 d 不互为逆元', x, 230, 9.5, '#5d6a76', null, FC);
+    tx('反过来：n 全同、e/d 对得上，才叫「同一把钥匙」', x, 248, 9.5, '#5d6a76', null, FC);
+    /* 满分 */
+    var yy = 320, parts = [['握手 20 题', '560'], ['认亲 5 题', '600'], ['链 5 题', '700'], ['过三章', '1200'], ['满分', '3060']];
+    box(60, yy, 880, 62, 'rgba(18,23,28,.45)', '#1b2229');
+    for (var m = 0; m < parts.length; m++) {
+      var px = 88 + m * 172;
+      txc(parts[m][0], px + 50, yy + 20, 10.5, '#5d6a76', '500', FC);
+      txc(parts[m][1], px + 50, yy + 46, 19, m === 4 ? '#ffb347' : '#e9eff5', '700');
+    }
+    var blink = (now() % 1400) < 700;
+    txc('点任意处开始', 500, 410, 15, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+    txc('键 1–4 选择 · R 重开', 500, 432, 10.5, '#5d6a76');
+    /* 开局的样子 */
+    tx('开局就是这个顺序：十条报文，对号入座', 56, 462, 10.5, '#8b98a5', '500', FC);
+    for (var q2 = 0; q2 < 10; q2++) {
+      var cp = { x: CHIP.x0 + (q2 % 5) * (CHIP.w + CHIP.g), y: 476 + Math.floor(q2 / 5) * 40, w: CHIP.w, h: CHIP.h };
+      box(cp.x, cp.y, cp.w, cp.h, '#0f1418', '#1c242c');
+      tx(String(q2 + 1), cp.x + 10, cp.y + 15, 8.5, '#2f3944');
+      txc(SEQ[q2].name, cp.x + cp.w / 2, cp.y + 25, 10, '#4d5a66');
+    }
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 618, 9.5, '#3a4854', '600');
+  }
+
+  function drawBrief() {
+    drawBg(); drawHud();
+    if (G.ch === 0) drawChainCase(); else if (G.ch === 1) drawPairCase(); else drawCertChain();
+    var left = Math.max(0, (G.briefT - now()) / 1000);
+    box(0, 0, W, H, 'rgba(8,11,14,.3)', null);
+    box(276, 232, 448, 128, '#0f1418', '#232c35');
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n, 500, 268, 20, '#35e0c8', '700', FC);
+    txc(CH[G.ch].tag + '　' + CH[G.ch].sec + 's', 500, 294, 12, '#8b98a5');
+    var g = goals();
+    txc(G.ch === 0 ? '答对 18 个过章（满 ' + CH1_CAP + ' 收） · 答错 ≤ ' + g.miss
+      : '答对 ≥ ' + g.right + ' · 答错 ≤ ' + g.wrong, 500, 320, 13, '#ffb347', '500', FC);
+    txc(left > 0 ? '准备 ' + left.toFixed(1) : '开始', 500, 350, 11, '#5d6a76');
+  }
+
+  function drawCend() {
+    panel();
+    var ok = G.chPass;
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n + ' · ' + CH[G.ch].tag, 500, 108, 12, '#8b98a5', '600');
+    txc(ok ? 'CHAPTER CLEAR' : 'CHAPTER FAILED', 500, 156, 34, ok ? '#35e0c8' : '#ff5f6d', '700');
+    var g = goals(), rows = [];
+    if (G.ch === 0) rows = [['答对', G.done, g.done, '≥'], ['答错', G.miss, g.miss, '≤']];
+    else rows = [['答对', G.right, g.right, '≥'], ['答错', G.wrong, g.wrong, '≤']];
+    var y0 = 232;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], y = y0 + i * 40;
+      var pass = r[3] === '≥' ? r[1] >= r[2] : r[1] <= r[2];
+      txr(r[0], 420, y, 14, '#8b98a5', null, FC);
+      txc(String(r[1]), 500, y, 18, pass ? '#e9eff5' : '#ff5f6d', '700');
+      tx(r[3] + ' ' + r[2], 524, y, 12, '#5d6a76');
+    }
+    var yy = y0 + rows.length * 40 + 34;
+    if (!ok) txc(G.why, 500, yy, 12, '#ffb347');
+    txc(ok ? '点继续 · 下一章' : '点重试本章', 500, yy + 46, 14, ok ? '#35e0c8' : '#ffb347', '700', FC);
+    txc('SCORE ' + G.score + '   ·   R 也可', 500, yy + 80, 11, '#5d6a76');
+  }
+
+  function drawEnd() {
+    panel();
+    var r = rankOf(G.score);
+    txc('TLS 密钥配对 · 三章收官', 500, 88, 11.5, '#8b98a5', '600');
+    txc(r, 500, 136, 40, r === 'GODLIKE' ? '#ffb347' : '#35e0c8', '800');
+    txc('SCORE ' + G.score, 500, 168, 15, '#e9eff5', '700');
+    var lx = 56, ly = 196;
+    tx('三章战报', lx, ly, 10.5, '#5d6a76', '600', FC);
+    for (var i = 0; i < 3; i++) {
+      var s2 = G.sum[i], ly2 = ly + 24 + i * 24;
+      tx('CH ' + ROMAN[i] + '  ' + CH[i].n, lx, ly2, 12, s2 && s2.ok ? '#7ff0e2' : '#8b98a5', '600', FC);
+      tx(s2 ? (s2.ok ? 'CLEAR' : 'FAIL') : '未战', lx + 150, ly2, 10.5, s2 ? (s2.ok ? '#35e0c8' : '#ff5f6d') : '#4d5a66', '700');
+      tx(s2 ? (i === 0 ? '答对 ' + s2.done + ' · 错 ' + s2.miss : '对 ' + s2.right + ' · 错 ' + s2.wrong) : '', lx + 216, ly2, 10, '#5d6a76');
+    }
+    tx('本机前五', lx, ly + 112, 10.5, '#5d6a76', '600', FC);
+    var runs = readRuns();
+    if (!runs.length) tx('还没有记录。', lx, ly + 136, 12, '#5d6a76');
+    for (var j = 0; j < Math.min(5, runs.length); j++) {
+      tx(runs[j].s + ' 分', lx, ly + 136 + j * 18, 11.5, j === 0 ? '#35e0c8' : '#8b98a5');
+      tx('过 ' + runs[j].ok + ' 章 · ' + rankOf(runs[j].s), lx + 70, ly + 136 + j * 18, 9.5, '#5d6a76');
+    }
+    var rx = 556;
+    box(rx - 18, 190, 412, 226, 'rgba(18,23,28,.5)', '#1b2229');
+    tx('评级阶梯 · 门槛线', rx, 212, 10.5, '#8b98a5', '600', FC);
+    for (var k = 0; k < RANKS.length; k++) {
+      var yy2 = 244 + k * 36, cur = (r === RANKS[k][1]);
+      tx(RANKS[k][1], rx, yy2, 11, cur ? '#e9eff5' : '#5d6a76', cur ? '700' : '500');
+      box(rx + 104, yy2 - 5, 210, 7, '#1a2228');
+      CX.fillStyle = cur ? '#35e0c8' : '#243039';
+      CX.fillRect(rx + 104, yy2 - 5, Math.max(4, 210 * (RANKS[k][0] / 3060)), 7);
+      txr(String(RANKS[k][0]), 934, yy2, 10, cur ? '#35e0c8' : '#4d5a66');
+    }
+    var blink = (now() % 1400) < 700;
+    txc('点再来一局 · R 也行', 500, 452, 14, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+    box(56, 484, 890, 104, 'rgba(18,23,28,.4)', '#1b2229');
+    tx('这一局记住的三条', 74, 506, 10.5, '#5d6a76', '600', FC);
+    var lessons = [
+      '① 顺序是写死的：CCS 先于自己那条 Finished，客户端两条在前、服务端两条在后，最后才轮到应用数据。',
+      '② 认亲只认 n：八位逐字符相同才算同一把锁；差一位，d 与 e 就不在同一模数下，签名验不过。',
+      '③ 链要三级对得上：issuer 必须是上一级 subject，过期与域名各自独立判，任何一条不过都算失败。'
+    ];
+    for (var m = 0; m < 3; m++) tx(lessons[m], 74, 534 + m * 20, 11, '#8b98a5', null, FC);
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 614, 9.5, '#3a4854', '600');
+  }
+
+  function draw() {
+    if (G.mode === 'intro') { drawIntro(); return; }
+    if (G.mode === 'cend' || G.mode === 'cendWait') { drawCend(); return; }
+    if (G.mode === 'end') { drawEnd(); return; }
+    drawBg();
+    drawHud();
+    if (G.mode === 'brief') { drawBrief(); return; }
+    if (G.ch === 0) drawChainCase();
+    else if (G.ch === 1) drawPairCase();
+    else drawCertChain();
+    drawPool();
+    drawStat();
+    drawLog();
+  }
+
+  /* ===== 主循环 ===== */
+  function loop() {
+    requestAnimationFrame(loop);
+    var n = now();
+
+    if (G.mode === 'brief' && n >= G.briefT) { G.mode = 'play'; }
+
+    if (G.mode === 'play') {
+      if (G.ch === 0 && !G.ansShow && n >= G.t1End) {
+        G.ansShow = true; G.pick = -1;
+        G.miss++; G.score = Math.max(0, G.score - 6);
+        sfxBad(); shakeScreen();
+        log('超时 · 第 ' + (G.q.k + 1) + ' 条应是 ' + SEQ[G.q.k].name, 'bad');
+        G.holdEnd = n + 900;
+        G.mode = 'resolve';
+      }
+      if (n >= G.tEnd) { settle(); }
+      else if (G.bot) bot();
+    }
+
+    if (G.mode === 'play' && G.ch === 0 && G.ansShow && n >= G.holdEnd) {
+      if (G.miss >= 5 || G.done >= CH1_CAP) settle();
+      else { G.count++; nextItem(); }
+    }
+
+    if (G.mode === 'resolve' && n >= G.holdEnd) {
+      if (G.ch === 0) {
+        if (G.miss >= 5 || G.done >= CH1_CAP) settle();
+        else { G.count++; nextItem(); }
+      } else {
+        if (G.wrong >= 2 || G.qIdx >= Q_PER_CH) settle();
+        else { nextItem(); }
+      }
+    }
+
+    if (G.mode === 'cend' && n >= G.holdEnd) G.mode = 'cendWait';
+
+    if (G.bot && G.mode === 'cendWait') {
+      if (!G.botNext) G.botNext = n + 600;
+      else if (n >= G.botNext) { G.botNext = 0; nextCh(); }
+    }
+
+    draw();
+  }
+
+  /* ===== 输入 ===== */
+  function toCanvas(e) {
+    var r = CV.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  function hitCard(p) {
+    var n = G.pool.length;
+    if (!n) return -1;
+    var pw = pwOf(), total = n * pw + (n - 1) * L.pg, x0 = 500 - total / 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * (pw + L.pg);
+      if (p.x >= x && p.x <= x + pw && p.y >= L.poolY && p.y <= L.poolY + L.poolH) return i;
+    }
+    return -1;
+  }
+
+  CV.addEventListener('mousemove', function (e) {
+    var p = toCanvas(e);
+    G.hover = hitCard(p);
+    CV.style.cursor = G.hover >= 0 && G.mode === 'play' ? 'pointer' : 'default';
+  });
+  CV.addEventListener('click', function (e) {
+    if (G.mode === 'intro') { startAll(); return; }
+    if (G.mode === 'cendWait') { nextCh(); return; }
+    if (G.mode === 'end') { startAll(); return; }
+    if (G.mode !== 'play') return;
+    var p = toCanvas(e), ki = hitCard(p);
+    if (ki >= 0) pickOption(ki);
+  });
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'r' || k === 'R') { startAll(); return; }
+    if (k === 'Enter' || k === ' ') {
+      if (G.mode === 'intro' || G.mode === 'end') { startAll(); return; }
+      if (G.mode === 'cendWait') { nextCh(); return; }
+    }
+    var d = parseInt(k, 10);
+    if (d >= 1 && d <= 4 && G.mode === 'play') pickOption(d - 1);
+  });
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn; renderSound();
     try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
-    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+    if (soundOn) tone(700, .1, 'triangle', .06);
   });
 
-  loadBest(); renderSound(); renderRuns(readRuns());
-  slots = [];
-  for (var i = 0; i < SLOTS; i++) slots.push(null);
-  fillFree(0);
-  renderGrid(-1);
+  renderSound();
 
-  if (/[?&]dbg=1/.test(location.search)) {
-    window.__probe = function () {
-      return {
-        state: state, pairs: pairs, miss: miss, selected: selected,
-        slots: slots.map(function (c) { return c ? c.kind + ':' + c.code : ''; }),
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
-      };
+  /* ===== 探针 ===== */
+  window.__probe = function () {
+    return {
+      mode: G.mode, ch: G.ch, score: G.score,
+      done: G.done, miss: G.miss, right: G.right, wrong: G.wrong,
+      seqK: G.ch === 0 && G.q ? G.q.k : null,
+      cert: G.ch === 1 && G.q ? G.q.cert : null,
+      chainKind: G.ch === 2 && G.q ? chainTruth(G.q) : null,
+      pool: G.pool.map(function (c) { return c.good ? 'G' : '-'; }).join(''),
+      qIdx: G.qIdx, qLeft: Math.max(0, (G.qEnd - now()) / 1000).toFixed(1),
+      pick: G.pick, ans: G.ansKey ? [G.ansKey] : [],
+      pass: G.chPass, why: G.why, bot: G.bot, count: G.count
     };
-  }
+  };
+  window.__audit = function () {
+    var bad = [], tplBad = [], perCh = [T1.length, T2.length, T3.length], i, j, k;
+    for (i = 0; i < T1.length; i++) {
+      var t = T1[i], ans = SEQ[t.k].name, cs = optionsFor(t.k), g1 = 0, names = [];
+      for (j = 0; j < cs.length; j++) {
+        if (cs[j].good) g1++;
+        names.push(cs[j].label);
+        if (!cs[j].sub) tplBad.push('t1:' + i + ':nofoot');
+      }
+      if (cs.length !== 4) tplBad.push('t1:' + i + ':cards' + cs.length);
+      if (g1 !== 1) tplBad.push('t1:' + i + ':good' + g1);
+      if (names.join('|').split('|').length !== new Set(names).size) tplBad.push('t1:' + i + ':dupname');
+      if (names.indexOf(ans) < 0) tplBad.push('t1:' + i + ':noans');
+      if (!(t.k >= 0 && t.k <= 8)) tplBad.push('t1:' + i + ':k');
+      if (!t.note || t.note.length < 10) tplBad.push('t1:' + i + ':note');
+      if (SEQ.length !== 10) tplBad.push('seq:len');
+      bad.push({ c: 1, i: i, ok: g1 === 1 && names.indexOf(ans) >= 0 });
+    }
+    for (i = 0; i < T2.length; i++) {
+      var q = T2[i], pc = pairCards(q), g2 = 0, seen = { }, diffok = true;
+      for (j = 0; j < pc.length; j++) {
+        if (pc[j].good) g2++;
+        var nv = pc[j].label.replace('n = ', '');
+        if (seen[nv]) tplBad.push('t2:' + i + ':dup' + nv);
+        seen[nv] = 1;
+        if (!/^[0-9a-f]{8}$/.test(nv)) tplBad.push('t2:' + i + ':fmt' + nv);
+        if (nv !== q.cert && firstDiff(q.cert, nv) === 0) tplBad.push('t2:' + i + ':same-diff' + nv);
+      }
+      if (!/^[0-9a-f]{8}$/.test(q.cert)) tplBad.push('t2:' + i + ':certfmt');
+      if (pc.length !== 4) tplBad.push('t2:' + i + ':cards');
+      if (g2 !== 1) tplBad.push('t2:' + i + ':good' + g2);
+      if (!q.note || q.note.length < 10) tplBad.push('t2:' + i + ':note');
+      bad.push({ c: 2, i: i, ok: g2 === 1 && diffok });
+    }
+    for (i = 0; i < T3.length; i++) {
+      var c3 = T3[i], k3 = chainTruth(c3), cc = chainCards(c3), g3 = 0;
+      if (k3 !== c3.kind) tplBad.push('t3:' + i + ':kind' + k3 + '/' + c3.kind);
+      for (j = 0; j < cc.length; j++) if (cc[j].good) g3++;
+      if (g3 !== 1) tplBad.push('t3:' + i + ':good' + g3);
+      if (cc.length !== 4) tplBad.push('t3:' + i + ':cards');
+      if (!/^20\d\d-\d\d-\d\d$/.test(c3.now)) tplBad.push('t3:' + i + ':now');
+      if (!(c3.root.from <= c3.root.to && c3.mid.from <= c3.mid.to && c3.leaf.from <= c3.leaf.to)) tplBad.push('t3:' + i + ':date');
+      if (!c3.root.sub || !c3.mid.sub || !c3.leaf.sub) tplBad.push('t3:' + i + ':sub');
+      if (!c3.leaf.san || !c3.host) tplBad.push('t3:' + i + ':san');
+      if (!c3.note || c3.note.length < 10) tplBad.push('t3:' + i + ':note');
+      bad.push({ c: 3, i: i, ok: k3 === c3.kind && g3 === 1 });
+    }
+    var kinds = { ok: 0, expired: 0, chain: 0, domain: 0 };
+    for (i = 0; i < T3.length; i++) kinds[T3[i].kind]++;
+    var total = T1.length + T2.length + T3.length;
+    return { total: total, bad: bad.filter(function (x) { return !x.ok; }), tpl: total, tplBad: tplBad, perCh: perCh, kinds: kinds };
+  };
+  window.__refs = function () { return { SAVE_KEY: SAVE_KEY, CH1_CAP: CH1_CAP, T2: T2.length, T3: T3.length, ranks: RANKS, seq: SEQ.length }; };
+  window.__pick = function (i) { pickOption(i); return true; };
+  window.__good = function () {
+    for (var i = 0; i < G.pool.length; i++) if (G.pool[i].good) return i;
+    return -1;
+  };
+  window.__solve = function () { if (G.mode === 'intro') startAll(); G.bot = true; return true; };
+  window.__bot = function (on) { G.bot = !!on; G.botNext = 0; return G.bot; };
+  window.__jump = function (i) { beginCh(Math.max(0, Math.min(2, i | 0))); return true; };
+  window.__settle = function () { settle(); return true; };
+  window.__forceEnd = function () { endGame(); return true; };
+  window.__click = function (x, y) {
+    var r = CV.getBoundingClientRect();
+    CV.dispatchEvent(new MouseEvent('click', {
+      clientX: r.left + x * r.width / W, clientY: r.top + y * r.height / H, bubbles: true
+    }));
+    return true;
+  };
+  window.__chapterEnd = function () { return G.sum[G.ch] || { ok: false }; };
+
+  requestAnimationFrame(loop);
 })();
 </script>
-<div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 </body>
 </html>
