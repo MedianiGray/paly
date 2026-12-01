@@ -252,6 +252,11 @@
 
   var SVGNS = 'http://www.w3.org/2000/svg';
   var NET = window.PALY_NET;
+  /* 线上偶发：assets/net.js 还没执行到就轮到本页，PALY_NET 尚未挂上。
+     这里退一步——没有网点数据就画空剖面，页面其余部分照常，不整页崩。 */
+  if (!NET || typeof NET.archive !== 'function') {
+    NET = { archive: function () { return { keys: [], perKey: {} }; }, KEYS: [] };
+  }
   var arc = NET.archive();
   var live = {};
   arc.keys.forEach(function (k) { live[k] = arc.perKey[k]; });
