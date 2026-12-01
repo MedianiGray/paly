@@ -1339,8 +1339,9 @@ LRU 的内核只有一句话：**挤走「最久没用」的那个**。三章把
 - `node --check` 语法 OK；禁词（撤销 / 悔棋 / undo / 道具 / 商店 / 皮肤 / 签到）零命中。
 - `__audit()`：`{total:27, bad:[], tpl:27, tplBad:[], perCh:[9,9,9]}` —— 9 组键分布 + 9 种读值 + 9 种策略，全生成、零模板撞车。
 - bot 三章全流程：**3060 分 / 3 章全过 / 零 pageerror**；中途强制 `__forceEnd` 也正常落榜。
-- 本地 `verify.html`：**40 页 / 316 条 / 全绿 / 65 秒**（redis 条目 `ritual` 由 `['countdown']` 改 `['chapterEnd']`，`extra` 补 `spawnParts` `unlock`；`auto.html` 换成 `__solve()` + `__bot(true)` 轮询、`ttl:120000`、`done` 判 `mode==='end'`）。
+- 本地 `verify.html`：**40 页 / 316 条 / 全绿 / 65 秒**；线上 `verify.html`：**40 页 / 316 条 / 全绿 / 97 秒**（redis 条目 `ritual` 由 `['countdown']` 改 `['chapterEnd']`，`extra` 补 `spawnParts` `unlock`；`auto.html` 换成 `__solve()` + `__bot(true)` 轮询、`ttl:120000`、`done` 判 `mode==='end'`）。
 - `site_health.py`：47 个文件，**bad 0**。
+- 线上单页复核：`curl` 拿到的 `games/redis.html` 与本地 SHA-256 完全一致（`79a4d66c…`）；线上页面 `__audit()` 27 套零缺陷、`__solve()` 三章满分 3060、零 `pageerror`。
 - 手机 375×812：画布缩到 375 宽，五张卡的字最小到 8.5px，结构完整、零横向溢出；横屏可读。
 - 文案同步：`stack.html` 两处（「9 槽 · 60 秒 · 丢满 8 次结束」→「三章 · 判断题 · 满分 3060」）、`craft.html` 05 节整段推演（旧九槽改成三章，连带 89/94/99 三处机制断言与动词说明）。
 
