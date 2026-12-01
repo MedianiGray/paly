@@ -183,6 +183,18 @@
 
   </section>
 
+
+  <section class="px-plan" id="monolith">
+    <h2>单体化 · 四十页装成一台机器</h2>
+    <p>前面那十条各自站在自己的页上，谁也不认识谁。这一层把三十九关塞进同一台机器：中枢是剖面图，舱位是页面，总线是共用的档案。它不是新加的一个「汇总页」，而是全站的装配方式。</p>
+    <ol>
+      <li><b>一条总线</b>：所有舱位共用同一个档案前缀 <code>paly.&lt;页&gt;.runs</code>，中枢遍历它就能知道哪舱开过机、最高多少分<span class="st on">已上线</span></li>
+      <li><b>双模数据层</b>：<code>assets/net.js</code> 里 <code>mode=local</code> 走本机，填了地址就切 <code>mode=cloud</code>；前端调用一处不改<span class="st on">已上线</span></li>
+      <li><b>云端位</b>：<code>cloud/worker.js</code>（Cloudflare Workers + KV）与 <code>cloud/cloudbase/rank/</code>（腾讯云开发云函数）两套后端，接口契约一致，<code>cloud/DEPLOY.md</code> 写死每一步命令与参数出处<span class="st on">代码齐了 · 待你部署</span></li>
+      <li><b>留白层</b>：剖面图第五层是空的，写着「位置先留着」——机器还长，不封顶，也不提前占位<span class="st on">已上线</span></li>
+    </ol>
+    <p style="margin-top:10px;font-size:13px;color:var(--dim)">为什么不是四十个独立小站：那样每页都得自带一套导航、一套榜、一套样式，改一次要改四十遍。装成一台机器，导航、档案、榜、云端入口只有一份。</p>
+  </section>
   <section class="px-use">
     <h2>这页怎么用</h2>
     <p>十条不用背。哪天你在装东西、改配置、查一个诡异问题时，回来对照一眼：它大概就在这十根柱子里的某一条，你也就知道该去翻哪个仓库、看哪个目录。</p>
@@ -212,7 +224,7 @@
 
 <footer class="foot">
   <span>GODLIKE INVINCIBLE FUN ZONE · PRO MAX</span>
-  <span class="foot-right">底座 · 十根柱子</span>
+  <span class="foot-right">底座 · 十根柱子 · 单体装配</span>
 </footer>
 
 <div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>

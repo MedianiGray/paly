@@ -133,7 +133,7 @@ h1{font-size:clamp(24px,4vw,34px); margin:0 0 8px; letter-spacing:-.01em}
     <h2>这页判不了的三条</h2>
     <p><b>P1 &middot; 真切标签页</b>：这里用 <code>defineProperty</code> 伪造 <code>hidden</code> 再派 <code>visibilitychange</code>，是模拟。真把标签切走、浏览器节流 rAF，只有人手能做。模拟过不代表真机过。</p>
     <p><b>P2 &middot; 长时间泡</b>：这里只压 5 秒一波。挂十分钟、累积十几个定时器之后会不会漂，这页测不出。</p>
-    <p><b>P3 &middot; 多标签同时开</b>：三十九个页面各开一个标签、同机互抢 CPU，会不会掉帧，需要人开。</p>
+    <p><b>P3 &middot; 多标签同时开</b>：四十个页面各开一个标签、同机互抢 CPU，会不会掉帧，需要人开。</p>
     <p style="color:#6f7d8a">这页的定位是：把"无敌"从一句形容词，压成 150 个能跑出读数的判定点。</p>
   </div>
 </div>
@@ -141,6 +141,7 @@ h1{font-size:clamp(24px,4vw,34px); margin:0 0 8px; letter-spacing:-.01em}
 <script>
 (function(){
   var PAGES=[
+    {n:'单体中枢', p:'core.html'},
     {n:'贪吃蛇',   p:'games/snake.html'},
     {n:'2048',     p:'games/g2048.html'},
     {n:'记忆翻牌', p:'games/memory.html'},

@@ -1,0 +1,15 @@
+{
+  "name": "paly-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "description": "paly 单体中枢的云端榜后端（Cloudflare Workers + KV）",
+  "main": "worker.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

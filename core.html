@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>THE MONOLITH · 单体中枢 · GODLIKE INVINCIBLE FUN ZONE · PRO MAX</title>
+<meta name="description" content="一整块机器，四十个舱室：全站不再是三十九关，而是一台机器的剖面。中枢里能看本机档案、接云端榜、跳进任何一舱。">
+<meta name="theme-color" content="#0b0e11">
+<meta property="og:title" content="THE MONOLITH · 单体中枢">
+<meta property="og:description" content="一整块机器、四十个舱室、一条总线。可接云端榜，不接也能玩。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://medianigray.github.io/paly/core.html">
+<meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="THE MONOLITH · 单体中枢">
+<meta name="twitter:description" content="一整块机器、四十个舱室、一条总线。可接云端榜，不接也能玩。">
+<meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0e11'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%2335e0c8' font-family='monospace'>p</text></svg>">
+<link rel="stylesheet" href="assets/portal.css?v=20261201m">
+<style>
+  .mono-hero { max-width: 1080px; margin: 0 auto; padding: 26px 24px 0; }
+  .mono-hero h1 { margin: 6px 0 10px; font-size: clamp(38px, 8.4vw, 92px); letter-spacing: -0.03em; line-height: .96; font-weight: 800; }
+  .mono-hero h1 .thin { display: block; font-size: .34em; letter-spacing: .3em; font-weight: 600; color: var(--dim); margin-bottom: 10px; }
+  .mono-hero .lede { max-width: 760px; }
+  .mono-kpi { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 4px; }
+  .mono-kpi .k { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: rgba(18,23,28,.6); min-width: 130px; }
+  .mono-kpi .k span { display: block; font-size: 12px; color: var(--dim); letter-spacing: .08em; }
+  .mono-kpi .k b { font-size: 22px; font-family: var(--mono); color: var(--ink); }
+  .mono-kpi .k b.acc { color: var(--accent); }
+  .mono-kpi .k b.warn { color: var(--accent-2); }
+
+  .rig { max-width: 1080px; margin: 26px auto 0; padding: 0 24px; }
+  .rig-frame { border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(180deg, rgba(22,28,34,.9), rgba(11,14,17,.9)); padding: 8px; overflow: hidden; }
+  .rig-frame svg { display: block; width: 100%; height: auto; }
+  .rig-cap { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--dim); padding: 10px 6px 0; font-family: var(--mono); }
+  .bay { cursor: pointer; }
+  .bay rect { transition: stroke .12s, fill .12s; }
+  .bay:hover rect, .bay:focus rect { stroke: var(--accent); fill: #182229; }
+  .bay text { pointer-events: none; }
+  .bay.live rect { stroke: #2a5560; }
+  .bay.live .dot { fill: var(--accent); }
+
+  .console { max-width: 1080px; margin: 34px auto 0; padding: 0 24px; display: grid; grid-template-columns: 1.15fr 1.25fr .9fr; gap: 14px; }
+  @media (max-width: 900px) { .console { grid-template-columns: 1fr; } }
+  .pane { border: 1px solid var(--line); border-radius: 12px; background: rgba(18,23,28,.72); padding: 16px 16px 14px; }
+  .pane h3 { margin: 0 0 12px; font-size: 12px; letter-spacing: .18em; color: var(--dim); font-family: var(--mono); font-weight: 600; }
+  .pane .row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #1c242b; font-size: 14px; }
+  .pane .row:last-child { border-bottom: 0; }
+  .pane .row span { color: var(--dim); }
+  .pane .row b { font-family: var(--mono); color: var(--ink); }
+  .pane .hint { font-size: 12.5px; color: var(--dim); margin-top: 10px; line-height: 1.55; }
+  .net-in { display: flex; gap: 8px; margin-bottom: 10px; }
+  .net-in input { flex: 1; min-width: 0; background: #0d1216; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); padding: 9px 10px; font-family: var(--mono); font-size: 12.5px; }
+  .net-in input:focus { outline: none; border-color: var(--accent); }
+  .btn { border: 1px solid var(--line); background: #16202a; color: var(--ink); border-radius: 8px; padding: 9px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.acc { border-color: #2a6a62; color: var(--accent); }
+  .lamp { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3a444d; margin-right: 7px; vertical-align: middle; }
+  .lamp.on { background: var(--accent); box-shadow: 0 0 8px rgba(53,224,200,.7); }
+  .lamp.bad { background: #e2564d; }
+  .netlog { font-family: var(--mono); font-size: 12px; color: var(--dim); margin-top: 8px; min-height: 18px; word-break: break-all; }
+  .board { margin-top: 10px; }
+  .board .b1 { font-size: 11px; color: var(--dim); letter-spacing: .1em; font-family: var(--mono); margin-bottom: 6px; }
+  .board ol { margin: 0; padding-left: 18px; font-size: 13px; }
+  .board li { padding: 2px 0; }
+  .board .sc { font-family: var(--mono); color: var(--accent); }
+  .idx { max-width: 1080px; margin: 34px auto 0; padding: 0 24px; }
+  .idx h2 { font-size: 15px; color: var(--dim); letter-spacing: .14em; font-family: var(--mono); margin: 0 0 12px; font-weight: 600; }
+  .idx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .idx-grid a { display: flex; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; text-decoration: none; color: var(--ink); font-size: 13.5px; background: rgba(18,23,28,.5); }
+  .idx-grid a:hover { border-color: var(--accent); color: var(--accent); }
+  .idx-grid a em { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--dim); }
+  .net-note { max-width: 1080px; margin: 30px auto 26px; padding: 0 24px; }
+  .net-note .box { border: 1px solid var(--line); border-left: 3px solid var(--accent-2); border-radius: 10px; padding: 14px 16px; background: rgba(255,179,71,.05); font-size: 14px; }
+  .net-note .box b { color: var(--accent-2); }
+  .net-note .box p { margin: 6px 0 0; color: var(--dim); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="GODLIKE 首页">
+    <span class="brand-mark">G</span>
+    <span class="brand-name">Godlike</span>
+    <span class="brand-pro">Pro&nbsp;Max</span>
+  </a>
+  <nav class="top-nav">
+    <a href="core.html" style="color:var(--accent);border-bottom-color:var(--accent)">单体</a>
+    <a href="index.html#games">游戏</a>
+    <a href="stack.html">底座</a>
+    <a href="craft.html">方法</a>
+    <a href="verify.html">验收台</a>
+    <a href="auto.html">自动跑局</a>
+    <a href="cloud/DEPLOY.md">接云端</a>
+    <a href="https://github.com/MedianiGray/paly" rel="noopener">源码</a>
+  </nav>
+</header>
+
+<main>
+  <section class="mono-hero">
+    <p class="kicker">One machine · forty bays · one bus</p>
+    <h1><span class="thin">THE</span>MONOLITH</h1>
+    <p class="lede">它不再是一堆散页。三十九关被装进同一台机器，各占一个舱位，共用一条总线；这里是它的剖面图。点任何一舱进去玩，成绩回灌进这台机器的档案；接上云端，全站共用一张榜。</p>
+    <div class="mono-kpi">
+      <div class="k"><span>舱室</span><b id="kpiBays">39</b></div>
+      <div class="k"><span>甲板</span><b>5</b></div>
+      <div class="k"><span>本机局数</span><b class="acc" id="kpiRuns">0</b></div>
+      <div class="k"><span>通电舱</span><b class="acc" id="kpiLive">0</b></div>
+      <div class="k"><span>云端</span><b class="warn" id="kpiNet">未接</b></div>
+      <div class="k"><span>断言</span><b id="kpiAssert">316</b></div>
+    </div>
+  </section>
+
+  <section class="rig" aria-label="单体剖面">
+    <div class="rig-frame">
+      <svg id="rig" viewBox="0 0 1000 660" role="img" aria-label="单体剖面图：五层甲板、三十九舱、一条总线"></svg>
+    </div>
+    <div class="rig-cap">
+      <span>SECTION A–A · 剖面</span>
+      <span>青点为已通电（本机有档案）· 灰点为待触发</span>
+    </div>
+  </section>
+
+  <section class="console" aria-label="总控台">
+    <div class="pane">
+      <h3>ARCHIVE · 本机档案</h3>
+      <div class="row"><span>总场次</span><b id="arcRuns">0</b></div>
+      <div class="row"><span>通电舱</span><b id="arcLive">0 / 39</b></div>
+      <div class="row"><span>最高分</span><b id="arcBest">—</b></div>
+      <div class="row"><span>上次开局</span><b id="arcLast">—</b></div>
+      <div class="hint">档案全在你自己浏览器里，键名 <code>paly.&lt;页&gt;.runs</code>，每页只留前五条。换电脑就没了——除非接云端。</div>
+    </div>
+
+    <div class="pane">
+      <h3>CLOUD · 云端榜</h3>
+      <div class="net-in">
+        <input id="netUrl" type="text" inputmode="url" placeholder="https://paly-cloud.xxx.workers.dev" aria-label="云端地址">
+        <button class="btn acc" id="netPing" type="button">探测</button>
+      </div>
+      <div class="netlog"><span class="lamp" id="netLamp"></span><span id="netText">本地档 · 未接云端</span></div>
+      <div class="net-in" style="margin-top:10px">
+        <button class="btn" id="netSync" type="button" disabled>同步本机记录</button>
+        <button class="btn" id="netClear" type="button">断开</button>
+      </div>
+      <div class="board" id="board">
+        <div class="b1">CLOUD TOP 5 · 接上后出现在这里</div>
+      </div>
+      <div class="hint">后端代码在 <a href="cloud/DEPLOY.md" style="color:var(--accent)">cloud/DEPLOY.md</a>，两条路都给全了。不接也不影响玩。</div>
+    </div>
+
+    <div class="pane">
+      <h3>SYSTEM · 这台机器</h3>
+      <div class="row"><span>页面</span><b>40</b></div>
+      <div class="row"><span>断言</span><b>316</b></div>
+      <div class="row"><span>存档键</span><b>paly.*</b></div>
+      <div class="row"><span>数据层</span><b id="sysMode">local</b></div>
+      <div class="row"><span>版本</span><b>2026.12.01</b></div>
+      <div class="hint"><a href="verify.html" style="color:var(--accent)">验收台</a> 一页跑完四十页 · <a href="stack.html" style="color:var(--accent)">底座</a> 写清每舱怎么来的。</div>
+    </div>
+  </section>
+
+  <section class="idx">
+    <h2>BAY INDEX · 舱室索引</h2>
+    <div class="idx-grid" id="idxGrid"></div>
+  </section>
+
+  <section class="net-note">
+    <div class="box">
+      <b>为什么先给本地档、再留云端位</b>
+      <p>招牌里没有「注册」「账号」这些词，所以默认不登录、不上传。云端只做一件事：把各人的成绩汇成一张榜。你要榜，就在总控台填一个地址；不要榜，这台机器照旧是完整的。</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>GODLIKE INVINCIBLE FUN ZONE · PRO MAX · 纯前端 · 无账号 · 无外部依赖</p>
+  <p class="fnote">四十页 / 三百一十六条断言 · 复跑：<a href="verify.html">验收台</a></p>
+</footer>
+
+<script src="assets/net.js?v=20261201m"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* 五层甲板，每层 n 舱。最后一层是留白：机器还长，位置先留着。 */
+  var DECK = [
+    { id: 'L1', name: '街机层', note: 'ARCADE · 手感与肌肉记忆', bays: [
+      ['snake', '贪吃蛇'], ['g2048', '2048'], ['memory', '记忆翻牌'], ['breakout', '打砖块'],
+      ['reaction', '反应测试'], ['dodge', '躲避'], ['minesweeper', '扫雷'], ['typing', '打字冲刺'],
+      ['tictactoe', '井字棋']
+    ]},
+    { id: 'L2', name: '界面层', note: 'INTERFACE · 屏幕与延迟', bays: [
+      ['parallax', '视差准线'], ['gesture', '手势连线'], ['react', '决策循环'], ['scrcpy', '投屏延迟'],
+      ['gezi', '边下边播'], ['cli', '静默失败'], ['dsh', '接管时刻'], ['delay', '延迟接球']
+    ]},
+    { id: 'L3', name: '战役层', note: 'CAMPAIGN · 十二场多阶段战役', bays: [
+      ['orbit', '深空拖船'], ['sched', '调度者'], ['raster', '栅格化'], ['layout', '并行布局'],
+      ['invert', '倒排索引'], ['eventloop', '事件循环'], ['gc', '垃圾回收'], ['incparse', '增量解析'],
+      ['merge', '三方合并'], ['ownership', '归属'], ['jupyter', '可重复'], ['hooks', '契约']
+    ]},
+    { id: 'L4', name: '根柱层', note: 'PILLARS · 十根柱子的机制残局', bays: [
+      ['lru', '页框置换'], ['redis', '缓存倒计时'], ['btree', 'B 树插位'], ['pg', '版本可见'],
+      ['nginx', '连接分派'], ['git', '提交链'], ['frames', '帧序'], ['bytecode', '字节码栈'],
+      ['vim', 'hjkl 追格'], ['ssl', '密钥配对']
+    ]},
+    { id: 'L5', name: '留白层', note: 'RESERVED · 位置先留着', bays: [] }
+  ];
+
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var NET = window.PALY_NET;
+  var arc = NET.archive();
+  var live = {};
+  arc.keys.forEach(function (k) { live[k] = arc.perKey[k]; });
+
+  function el(tag, attrs, txt) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var a in attrs) if (attrs.hasOwnProperty(a)) n.setAttribute(a, attrs[a]);
+    if (txt != null) n.appendChild(document.createTextNode(txt));
+    return n;
+  }
+
+  /* ---------- 剖面 ---------- */
+  var svg = document.getElementById('rig');
+  var X0 = 64, X1 = 972, W = X1 - X0;
+
+  // 网格底纹
+  var defs = el('defs', {});
+  var pat = el('pattern', { id: 'grid', width: 22, height: 22, patternUnits: 'userSpaceOnUse' });
+  pat.appendChild(el('path', { d: 'M22 0H0V22', fill: 'none', stroke: '#141b21', 'stroke-width': 1 }));
+  defs.appendChild(pat);
+  svg.appendChild(defs);
+
+  // 机体外壳
+  svg.appendChild(el('rect', { x: 10, y: 14, width: 980, height: 636, rx: 18, fill: 'none', stroke: '#1e272f', 'stroke-width': 1.5 }));
+  svg.appendChild(el('rect', { x: 18, y: 22, width: 964, height: 620, rx: 14, fill: 'url(#grid)', stroke: '#161d24', 'stroke-width': 1 }));
+
+  // 主梁
+  svg.appendChild(el('rect', { x: 24, y: 34, width: 13, height: 596, rx: 5, fill: '#0f2225', stroke: '#2a6a62', 'stroke-width': 1 }));
+  svg.appendChild(el('rect', { x: 28, y: 42, width: 5, height: 580, rx: 2.5, fill: '#1a4a46', opacity: .5 }));
+  svg.appendChild(el('text', { x: 31, y: 646, fill: '#35e0c8', 'font-size': 9.5, 'font-family': 'monospace', 'text-anchor': 'middle' }, 'BUS'));
+
+  var Y0 = 46, GAP = 9, N = DECK.length;
+  var RES = (588 - (N - 1) * GAP) / N;
+
+  DECK.forEach(function (de, i) {
+    var y = Y0 + i * (RES + GAP), h = RES;
+    var n = de.bays.length ? de.bays.length : 1;
+    var gap = 8;
+    var w = (W - (n - 1) * gap) / n;
+
+    // 层底板
+    svg.appendChild(el('rect', { x: 50, y: y, width: W + 62, height: h, rx: 8, fill: 'rgba(20,27,33,.55)', stroke: '#1a222a', 'stroke-width': 1 }));
+    svg.appendChild(el('rect', { x: 50, y: y, width: 4, height: h, rx: 2, fill: '#2a6a62', opacity: .6 }));
+
+    // 层标签（横排，不压梁）
+    svg.appendChild(el('text', { x: X0, y: y + 15, fill: '#5f6d79', 'font-size': 9.5, 'font-family': 'monospace', 'letter-spacing': '1.6' },
+      de.id + ' · ' + de.note.split(' · ')[0] + ' · ' + de.note.split(' · ')[1]));
+    svg.appendChild(el('text', { x: X1, y: y + 15, fill: '#3d4952', 'font-size': 9.5, 'font-family': 'monospace', 'text-anchor': 'end' },
+      String(de.bays.length).padStart(2, '0') + ' BAY' + (de.bays.length === 1 ? '' : 'S')));
+
+    // 到主梁的引线 + 梁上的活口
+    svg.appendChild(el('line', { x1: 37, y1: y + 22, x2: 50, y2: y + 22, stroke: '#1f5d57', 'stroke-width': 1.5 }));
+    svg.appendChild(el('rect', { x: 24, y: y + h / 2 - 14, width: 13, height: 28, rx: 3, fill: '#2a6a62', opacity: .75 }));
+
+    if (!de.bays.length) {
+      svg.appendChild(el('rect', { x: X0, y: y + 22, width: W, height: h - 30, rx: 8, fill: 'none', stroke: '#1e262e', 'stroke-dasharray': '4 5' }));
+      svg.appendChild(el('text', { x: (X0 + X1) / 2, y: y + h / 2 - 4, fill: '#6b7a86', 'font-size': 13.5, 'text-anchor': 'middle', 'font-family': 'monospace' }, '下一批舱室 · 位置先留着'));
+      svg.appendChild(el('text', { x: (X0 + X1) / 2, y: y + h / 2 + 16, fill: '#4c5865', 'font-size': 11, 'text-anchor': 'middle' }, '这台机器还长，不封顶'));
+      return;
+    }
+
+    de.bays.forEach(function (b, j) {
+      var key = b[0], name = b[1];
+      var x = X0 + j * (w + gap);
+      var bx = x, by = y + 22, bw = w, bh = h - 30;
+      var g = el('g', { class: 'bay' + (live[key] ? ' live' : ''), tabindex: '0', role: 'link', 'aria-label': name + '，进入这一舱' });
+      g.setAttribute('data-href', 'games/' + key + '.html');
+
+      g.appendChild(el('rect', { x: bx, y: by, width: bw, height: bh, rx: 5, fill: '#10161b', stroke: live[key] ? '#2a5560' : '#222b33', 'stroke-width': 1 }));
+
+      g.appendChild(el('circle', { cx: bx + 10, cy: by + 12, r: 2.4, fill: '#3a444d', class: 'dot' }));
+      g.appendChild(el('text', { x: bx + 17, y: by + 15, fill: '#5f6d79', 'font-size': 9, 'font-family': 'monospace' }, de.id + '.' + (j + 1)));
+
+      var fs = bw >= 86 ? 13 : (bw >= 70 ? 12 : 11);
+      var disp = name;
+      if (name.length * fs > bw - 14) disp = name.slice(0, Math.max(3, Math.floor((bw - 14) / fs)));
+      g.appendChild(el('text', { x: bx + 10, y: by + 42, fill: '#e9eff5', 'font-size': fs, 'font-weight': '600' }, disp));
+
+      var rows = live[key], sub = '未触发', subC = '#4f5c68';
+      if (rows) {
+        var arr = [];
+        try { arr = JSON.parse(localStorage.getItem('paly.' + key + '.runs') || '[]') || []; } catch (e) {}
+        var mx = arr.reduce(function (a, r) { return Math.max(a, Number(r.score || r.s) || 0); }, 0);
+        sub = rows + ' 局 · ' + mx + ' 分'; subC = '#35e0c8';
+      }
+      g.appendChild(el('text', { x: bx + 10, y: by + 60, fill: subC, 'font-size': 9.5, 'font-family': 'monospace' }, sub));
+
+      g.appendChild(el('line', { x1: bx + bw / 2, y1: by + bh, x2: bx + bw / 2, y2: by + bh + 8, stroke: live[key] ? '#2a6a62' : '#1d242b', 'stroke-width': 1.5 }));
+
+      g.addEventListener('click', function () { location.href = 'games/' + key + '.html'; });
+      g.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.href = 'games/' + key + '.html'; }
+      });
+      svg.appendChild(g);
+    });
+  });
+
+  // 顶部压条：总览
+  svg.appendChild(el('text', { x: X0, y: 30, fill: '#8b98a5', 'font-size': 10.5, 'font-family': 'monospace', 'letter-spacing': '2' }, 'SECTOR · CENTRAL BUS'));
+  svg.appendChild(el('text', { x: X1, y: 30, fill: '#35e0c8', 'font-size': 10.5, 'font-family': 'monospace', 'text-anchor': 'end' }, '39 BAYS · ' + arc.keys.length + ' LIVE'));
+
+  /* ---------- 索引 ---------- */
+  var grid = document.getElementById('idxGrid');
+  var all = [];
+  DECK.forEach(function (d) { d.bays.forEach(function (b) { all.push({ k: b[0], n: b[1], d: d.id }); }); });
+  all.forEach(function (b) {
+    var a = document.createElement('a');
+    a.href = 'games/' + b.k + '.html';
+    a.innerHTML = '<span>' + b.n + '</span><em>' + b.d + '</em>';
+    grid.appendChild(a);
+  });
+
+  /* ---------- 总控台 ---------- */
+  var elRuns = document.getElementById('arcRuns'), elLive = document.getElementById('arcLive'),
+      elBest = document.getElementById('arcBest'), elLast = document.getElementById('arcLast'),
+      kpiRuns = document.getElementById('kpiRuns'), kpiLive = document.getElementById('kpiLive'),
+      kpiNet = document.getElementById('kpiNet'), sysMode = document.getElementById('sysMode');
+
+  elRuns.textContent = arc.total;
+  kpiRuns.textContent = arc.total;
+  elLive.textContent = arc.keys.length + ' / 39';
+  kpiLive.textContent = arc.keys.length;
+  elBest.textContent = arc.best.score >= 0 ? (arc.best.score + (arc.best.rank ? ' · ' + arc.best.rank : '')) : '—';
+  elLast.textContent = arc.last ? new Date(arc.last).toLocaleString('zh-CN', { hour12: false }) : '—';
+
+  var urlIn = document.getElementById('netUrl'), pingBtn = document.getElementById('netPing'),
+      syncBtn = document.getElementById('netSync'), clearBtn = document.getElementById('netClear'),
+      lamp = document.getElementById('netLamp'), txt = document.getElementById('netText'),
+      board = document.getElementById('board');
+
+  urlIn.value = NET.endpoint || '';
+
+  function paintMode() {
+    var on = NET.mode === 'cloud';
+    kpiNet.textContent = on ? '已接' : '未接';
+    kpiNet.className = on ? 'acc' : 'warn';
+    sysMode.textContent = NET.mode;
+    syncBtn.disabled = !on;
+    lamp.className = 'lamp' + (on ? ' on' : '');
+    txt.textContent = on ? ('已接云端 · ' + NET.endpoint) : '本地档 · 未接云端';
+  }
+  paintMode();
+
+  function ping() {
+    var u = urlIn.value.trim();
+    if (!u) { txt.textContent = '先填一个地址'; lamp.className = 'lamp bad'; return; }
+    NET.setEndpoint(u);
+    paintMode();
+    lamp.className = 'lamp';
+    txt.textContent = '探测中…';
+    pingBtn.disabled = true;
+    NET.health().then(function (r) {
+      pingBtn.disabled = false;
+      if (r && r.ok) {
+        lamp.className = 'lamp on';
+        txt.textContent = '已连通 · v' + r.v + ' · ' + (r.pages || '?') + ' 页';
+        NET.top('lru', 5).then(function (t) {
+          if (t && t.ok) showBoard(t.rows);
+        }).catch(function () {});
+        // 顺手拿一张榜做展示
+      } else {
+        lamp.className = 'lamp bad';
+        txt.textContent = '回包异常 · ' + (r && r.err || '未知');
+      }
+    }).catch(function (e) {
+      pingBtn.disabled = false;
+      lamp.className = 'lamp bad';
+      txt.textContent = '连不上 · ' + String(e && e.message || e).slice(0, 80) + '（检查 CORS 与地址）';
+    });
+  }
+
+  function showBoard(rows) {
+    board.innerHTML = '<div class="b1">CLOUD TOP 5 · 页框置换</div>';
+    if (!rows || !rows.length) {
+      board.innerHTML += '<div class="hint">这张榜还是空的，先打一局再同步。</div>';
+      return;
+    }
+    var ol = document.createElement('ol');
+    rows.slice(0, 5).forEach(function (r) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span class="sc">' + r.s + '</span> ' + (r.r || '') + ' · ' + new Date(r.t).toLocaleDateString('zh-CN');
+      ol.appendChild(li);
+    });
+    board.appendChild(ol);
+  }
+
+  pingBtn.addEventListener('click', ping);
+  urlIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') ping(); });
+
+  syncBtn.addEventListener('click', function () {
+    syncBtn.disabled = true; txt.textContent = '同步中…';
+    NET.sync(60).then(function (r) {
+      txt.textContent = '同步完成 · 发出 ' + r.sent + ' 条，成功 ' + r.ok;
+      syncBtn.disabled = false;
+      NET.top('lru', 5).then(function (t) { if (t && t.ok) showBoard(t.rows); }).catch(function () {});
+    }).catch(function (e) {
+      txt.textContent = '同步失败 · ' + String(e && e.message || e).slice(0, 60);
+      syncBtn.disabled = false;
+    });
+  });
+
+  clearBtn.addEventListener('click', function () {
+    NET.setEndpoint(''); urlIn.value = '';
+    paintMode(); board.innerHTML = '<div class="b1">CLOUD TOP 5 · 接上后出现在这里</div>';
+  });
+
+  /* 探针：给验收台与截图用 */
+  window.__probe = function () {
+    return { bays: all.length, live: arc.keys.length, runs: arc.total, best: arc.best,
+             net: NET.mode, endpoint: NET.endpoint, decks: DECK.map(function (d) { return d.bays.length; }) };
+  };
+  window.__net = NET;
+})();
+</script>
+</footer>
+</body>
+</html>

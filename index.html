@@ -4,13 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GODLIKE INVINCIBLE FUN ZONE · PRO MAX</title>
-<meta name="description" content="二十个区、三十九个纯前端页面：小游戏排在最前，往后是浏览器栅格化、垃圾回收、事件循环、三方合并、WordPress 钩子契约这些真机制拆成的残局。点开就能玩，不装任何东西。">
+<meta name="description" content="二十个区、四十个纯前端页面：小游戏排在最前，往后是浏览器栅格化、垃圾回收、事件循环、三方合并、WordPress 钩子契约这些真机制拆成的残局。点开就能玩，不装任何东西。">
 <meta name="theme-color" content="#0b0e11">
 <meta property="og:title" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
-<meta property="og:description" content="二十个区、三十九个纯前端页面，每页八条断言、可复跑验收，点开就能玩。">
+<meta property="og:description" content="二十个区、四十个纯前端页面，每页八条断言、可复跑验收，点开就能玩。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0e11'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%2335e0c8' font-family='monospace'>p</text></svg>">
-<link rel="stylesheet" href="assets/portal.css?v=20261128g">
+<link rel="stylesheet" href="assets/portal.css?v=20261201m">
+<style>
+  .nav-mono { color: var(--accent) !important; border-bottom-color: var(--accent) !important; }
+  .mono-entry { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0 4px; padding: 15px 18px; border: 1px solid #26424a; border-radius: 12px; background: linear-gradient(90deg, rgba(53,224,200,.09), rgba(53,224,200,.015) 55%, transparent); text-decoration: none; color: var(--ink); }
+  .mono-entry:hover, .mono-entry:focus-visible { border-color: var(--accent); }
+  .mono-entry .me-l b { display: block; font-size: 17px; letter-spacing: .12em; font-family: var(--mono); color: var(--accent); }
+  .mono-entry .me-l i { display: block; font-style: normal; font-size: 13px; color: var(--dim); margin-top: 2px; }
+  .mono-entry .me-r { font-family: var(--mono); font-size: 13px; color: var(--dim); white-space: nowrap; }
+  .mono-entry:hover .me-r { color: var(--accent); }
+</style>
 
 <link rel="canonical" href="https://medianigray.github.io/paly/">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
@@ -20,7 +29,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
-<meta name="twitter:description" content="二十个区、三十九个纯前端页面：小游戏排在最前，往后是浏览器栅格化、垃圾回收、事件循环、三方合并、WordPress 钩子契约这些真机制拆成的残局。点开就能玩，不装任何东西。">
+<meta name="twitter:description" content="二十个区、四十个纯前端页面：小游戏排在最前，往后是浏览器栅格化、垃圾回收、事件循环、三方合并、WordPress 钩子契约这些真机制拆成的残局。点开就能玩，不装任何东西。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 </head>
 <body>
@@ -34,6 +43,7 @@
     <span class="brand-pro">Pro&nbsp;Max</span>
   </a>
   <nav class="top-nav">
+    <a href="core.html" class="nav-mono">单体</a>
     <a href="#games">游戏</a>
     <a href="stack.html">底座</a>
     <a href="craft.html">方法</a>
@@ -53,7 +63,11 @@
       <span class="l2 hl">INVINCIBLE</span>
       <span class="l3">FUN ZONE <em>PRO MAX</em></span>
     </h1>
-    <p class="lede">超级无敌、逆天吊炸天、无敌的 Pro 版娱乐项目。二十个区、三十九个纯前端页面，点开就玩不用装；分数只存在你自己的浏览器里，不上传任何东西。每个项目只做它名字承诺的那件事。</p>
+    <p class="lede">超级无敌、逆天吊炸天、无敌的 Pro 版娱乐项目。二十个区、四十个纯前端页面，点开就玩不用装；分数只存在你自己的浏览器里，不上传任何东西。每个项目只做它名字承诺的那件事。</p>
+    <a class="mono-entry" href="core.html">
+      <span class="me-l"><b>THE MONOLITH</b><i>一整块机器 · 三十九舱 · 一条总线 · 可接云端榜</i></span>
+      <span class="me-r">进剖面 →</span>
+    </a>
     <div class="hero-meta">
       <span class="dot"></span>
       <span>无需登录</span>
@@ -525,7 +539,7 @@
 
 <section class="note">
     <h3>这里的规矩：名字即承诺</h3>
-    <p>一个项目只做一件事——名字说什么，就只做什么。贪吃蛇只管吃和躲，2048 只管合数字，翻牌只管配对，打砖块只管消砖，反应测试只负责计时，躲避只管躲，扫雷只管推理，打字冲刺只数打对的字，井字棋只管轮流连三，十根柱子每条只讲一个机制，视差只讲提前量，手势只讲顺序，决策循环只讲信息够不够，投屏只讲该丢就丢，边下边播只讲补在哪儿，静默失败只讲那一处没人检查的错，接管时刻只讲该不该伸那只手，谁都不兼职。招牌上的 GODLIKE、INVINCIBLE、PRO MAX 承诺的是强度：开场有仪式、每次操作都有反馈、结束给评级、有声音、有前五榜。三十九个页面现在全部按这套做完了，验收台一页一页查，三百一十二条断言全绿；自动跑局入库二十一项，评级和本机榜都动了（新做的延迟接球、深空拖船、调度者、栅格化、并行布局、倒排索引、事件循环、垃圾回收、增量解析、三方合并、归属、契约与可重复，以及旧九区六项脚本还没找到稳定打法，没入库）。招牌下面另压着一页开销账（十根柱子），说明它们踩在什么上面。板子上还钉着一条没做的（像素画板，计划中）——做完了再挂上来，不提前占位。</p>
+    <p>一个项目只做一件事——名字说什么，就只做什么。贪吃蛇只管吃和躲，2048 只管合数字，翻牌只管配对，打砖块只管消砖，反应测试只负责计时，躲避只管躲，扫雷只管推理，打字冲刺只数打对的字，井字棋只管轮流连三，十根柱子每条只讲一个机制，视差只讲提前量，手势只讲顺序，决策循环只讲信息够不够，投屏只讲该丢就丢，边下边播只讲补在哪儿，静默失败只讲那一处没人检查的错，接管时刻只讲该不该伸那只手，谁都不兼职。招牌上的 GODLIKE、INVINCIBLE、PRO MAX 承诺的是强度：开场有仪式、每次操作都有反馈、结束给评级、有声音、有前五榜。四十个页面现在全部按这套做完了，验收台一页一页查，三百一十六条断言全绿；自动跑局入库二十一项，评级和本机榜都动了（新做的延迟接球、深空拖船、调度者、栅格化、并行布局、倒排索引、事件循环、垃圾回收、增量解析、三方合并、归属、契约与可重复，以及旧九区六项脚本还没找到稳定打法，没入库）。招牌下面另压着一页开销账（十根柱子），说明它们踩在什么上面。板子上还钉着一条没做的（像素画板，计划中）——做完了再挂上来，不提前占位。</p>
   </section>
 </main>
 
