@@ -365,33 +365,19 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
       }
     },
     {
-      key: 'lru', name: '页框置换', file: 'games/lru.html', ttl: 70000, group: '十根柱子', dbg: true,
+      key: 'lru', name: '页框置换', file: 'games/lru.html', ttl: 120000, group: '十根柱子', dbg: true,
       drive: function (w) {
-        poller(w, 65, function (w, p) {
-          if (p.phase !== 'evict') return;
-          var fs = q('#frames .frame', w.document);
-          var bi = -1, mn = 1e9;
-          for (var i = 0; i < p.slots.length; i++) {
-            if (!p.slots[i]) continue;
-            var t = parseInt(String(p.slots[i]).split('@')[1], 10);
-            if (t < mn) { mn = t; bi = i; }
-          }
-          if (bi >= 0 && fs[bi]) fs[bi].click();
+        var started = false;
+        poller(w, 1200, function (w, p) {
+          if (!p) return;
+          if (p.mode === 'intro' && !started && w.__solve) { w.__solve(); started = true; return; }
+          if (w.__bot) w.__bot(true);
         });
-      }
-    },
-
-    /* ---------------- 第二期 ---------------- */
-    {
-      key: 'parallax', name: '视差准线', file: 'games/parallax.html', ttl: 68000, group: '第二期', dbg: true,
-      drive: function (w) {
-        poller(w, 8, function (w, p) {
-          if (!p.near) return;
-          if (Math.abs(p.near.off) <= 6) {
-            var hb = w.document.getElementById('hitBtn');
-            if (hb) hb.click();
-          }
-        });
+      },
+      done: function (w) { var p = w.__probe ? w.__probe() : null; return !!(p && p.mode === 'end'); },
+      ev: function (w) {
+        var p = w.__probe ? w.__probe() : null;
+        return '得分 ' + (p ? p.score : '—') + ' · 章 ' + (p ? p.ch + 1 : '—') + ' · 本机榜 ' + runs(w, 'lru') + ' 条';
       }
     },
     {

@@ -4,113 +4,50 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>页框置换 · Pro Max</title>
-<meta name="description" content="内存只有四个框，新的页要进来就必须挤走一个。挤走谁由它们的上次使用时刻决定。">
+<meta name="description" content="三章战役：认定最旧、命中与缺页、时钟二次机会。四个框、四条时间戳，谁该走不是猜的，是比出来的。">
 <meta name="theme-color" content="#0b0e11">
 <link rel="icon" href="../favicon.ico">
 <style>
   :root{
-    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --bg:#0b0e11; --panel:#12171c; --line:#232c35;
     --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
-    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    --mono:ui-monospace,"DejaVu Sans Mono","Cascadia Code",Consolas,monospace;
   }
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    background:radial-gradient(900px 520px at 80% -10%,rgba(53,224,200,.07),transparent 62%),var(--bg);
     -webkit-font-smoothing:antialiased}
-  .wrap{max-width:720px;margin:0 auto;padding:18px 18px 48px}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .wrap{max-width:1030px;margin:0 auto;padding:16px 16px 40px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 12px;flex-wrap:wrap}
   .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
   .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
-    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+    background:#161c22;border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
   .brand-name{font-weight:600;letter-spacing:.4px}
   .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
     border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
   .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
   .nav a{color:var(--dim);text-decoration:none}
   .nav a:hover{color:var(--ink)}
-
-  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
-  h1 em{font-style:normal;color:var(--accent)}
-  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
-  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
-
-  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
-  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
-  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
-  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
-  .chip.warn b{color:var(--accent-2)}
-  .chip.hit{border-color:#24524c;color:var(--accent)}
-  .chip.hit b{color:var(--accent)}
-  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
-  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
-
-  .stage{position:relative}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
-  .lab{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim);margin-bottom:10px}
-  .lab span{color:var(--accent-2)}
-
-  .frames{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .frame{position:relative;border:1px solid #26313a;background:var(--panel-2);border-radius:12px;
-    padding:10px 8px 9px;text-align:center;cursor:pointer;user-select:none;
-    transition:border-color .12s,transform .08s,background .12s;min-height:96px}
-  .frame:hover{border-color:#3c4d59}
-  .frame:active{transform:scale(.98)}
-  .frame .pg{font-family:var(--mono);font-size:27px;line-height:1.1;color:var(--ink)}
-  .frame .when{font-family:var(--mono);font-size:10.5px;color:#697684;margin-top:6px;letter-spacing:.06em}
-  .frame .when b{color:var(--dim);font-weight:500}
-  .frame .slotno{position:absolute;top:5px;left:7px;font-family:var(--mono);font-size:9px;color:#4b5761}
-  .frame.newin{border-color:var(--accent);background:#0f2422}
-  .frame.newin .pg{color:var(--accent)}
-  .frame.rev{border-color:var(--accent-2);background:#1a1510;animation:revIn .35s ease-out}
-  @keyframes revIn{0%{transform:translateY(6px);opacity:.35}100%{transform:none;opacity:1}}
-  .frame.err{border-color:var(--bad);background:#1e1114}
-  .frame.err .pg{color:var(--bad)}
-
-  .ask{margin-top:12px;border:1px solid #3a2f1c;background:#1a1510;border-radius:12px;padding:11px 13px;
-    display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:56px}
-  .ask .t{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2)}
-  .ask .d{font-size:13.5px;color:#d7e0e8}
-  .ask .d b{font-family:var(--mono);font-size:16px;color:var(--accent-2)}
-  .ask .clk{margin-left:auto;font-family:var(--mono);font-size:11px;color:#6f7d8a}
-
-  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.74);
-    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
-  .overlay.hide{display:none}
-  .ov-in{max-width:460px}
-  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
-  .ov-h{font-size:19px;margin:0 0 6px}
-  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.65}
-  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
-  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
-  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
-    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
-  .btn:hover{border-color:var(--accent);color:var(--accent)}
-
-  .runs{margin-top:22px}
-  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
-  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
-    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
-  .run b{color:var(--ink)}
-  .run.hi b{color:var(--accent)}
-
-  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  canvas{display:block;width:min(1000px,100vw,calc((100vh - 30px) * 1.5625));height:auto;
+    aspect-ratio:1000/640;max-width:100%;margin:0 auto;border-radius:14px;
+    border:1px solid var(--line);background:#0a0d10;touch-action:manipulation}
+  .tip{max-width:1000px;margin:10px auto 0;font-family:var(--mono);font-size:12px;color:var(--dim);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .tip .m{color:#6b7884}
+  @media (min-width:900px){ .tip .m{display:none} }
+  .craft{max-width:1000px;margin:26px auto 0;border-top:1px solid var(--line);padding-top:18px}
   .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
   .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
   .craft p b{color:var(--ink);font-weight:500}
   .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
-  @media (max-width:520px){
-    .frames{gap:6px}
-    .frame{min-height:84px;padding:8px 4px}
-    .frame .pg{font-size:22px}
-  }
+  .foot{max-width:1000px;margin:22px auto 0;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#3a4854}
 </style>
 
 <link rel="canonical" href="https://medianigray.github.io/paly/games/lru.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
 <meta property="og:title" content="页框置换 · Pro Max">
-<meta property="og:description" content="内存只有四个框，新的页要进来就必须挤走一个。挤走谁由它们的上次使用时刻决定。">
+<meta property="og:description" content="三章战役：认定最旧、命中与缺页、时钟二次机会。谁该走不是猜的，是比出来的。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/lru.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
@@ -118,7 +55,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="页框置换 · Pro Max">
-<meta name="twitter:description" content="内存只有四个框，新的页要进来就必须挤走一个。挤走谁由它们的上次使用时刻决定。">
+<meta name="twitter:description" content="三章战役：认定最旧、命中与缺页、时钟二次机会。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 </head>
 <body>
@@ -138,91 +75,112 @@
     </nav>
   </header>
 
-  <h1>页框置换 <em>· lru</em></h1>
-  <p class="goal"><b>目标</b>内存只有四个页框，新的页要求进来时，必须挤走一个。挤走哪个不看页号大小，只看它上一次被用过是什么时候：最久没被碰过的先走。四个格子摆着，你要点出该淘汰的那一格。六十秒里处理掉多少张缺页就是成绩，错满六次结束。</p>
+  <canvas id="cv" width="1000" height="640" aria-label="页框置换：认定最旧、命中缺页、时钟二次机会"></canvas>
 
-  <div class="bar">
-    <span class="chip">淘汰对<b id="hScore">0</b></span>
-    <span class="chip hit">命中<b id="hHit">0</b></span>
-    <span class="chip warn">淘汰错<b id="hMiss">0</b></span>
-  </div>
-  <div class="timebar"><i id="timeFill"></i></div>
-
-  <div class="stage">
-    <div class="panel">
-      <div class="lab">PAGE FRAMES · 每格写着页号与上次使用的时刻</div>
-      <div class="frames" id="frames"></div>
-      <div class="ask">
-        <span class="t" id="askT">WAITING</span>
-        <span class="d" id="askD">点一格，让新的页进去</span>
-        <span class="clk">时钟 <b id="clkV">5</b></span>
-      </div>
-    </div>
-
-    <div class="overlay" id="overlay">
-      <div class="ov-in">
-        <p class="ov-k" id="ovK">LINUX · MM</p>
-        <h2 class="ov-h" id="ovH">四个框，一个规则</h2>
-        <p class="ov-p" id="ovP">页已经在框里，就算命中，直接算过；页不在，就要你点掉一格。该点哪格，看格子下半行的“上次”数字：最小的那个最久没用，它先走。</p>
-        <div class="ov-rank" id="ovRank"></div>
-        <div class="ov-nums" id="ovNums"></div>
-        <button class="btn" id="startBtn" type="button">开始</button>
-      </div>
-    </div>
-  </div>
-
-  <section class="runs" aria-label="本机前五">
-    <h3>本机前五 · 处理掉的页</h3>
-    <div id="runs"></div>
-  </section>
+  <p class="tip">
+    <span>点框或点卡片 · 键 1–5 选择 · R 重开</span>
+    <span class="m">手机上是缩小版：要看清请横屏，或换电脑</span>
+  </p>
 
   <section class="craft">
     <h3>这一关怎么来的 · 可照搬</h3>
-    <p><b>机制</b>：Linux 的页框是有限的，物理内存装不下所有页，于是每一张要进内存的新页都逼着内核挑一个旧页扔出去。它挑的标准是“最近最少使用”：谁最久没被碰过，谁就先走。这条规则只有一个可判的入口——四个框各自的“上次使用时刻”。</p>
-    <p><b>为什么这么玩</b>：我第一版做的是 CPU 调度抢核，做完自己玩了三局就废了：CFS 的稳态里，几个任务的虚拟运行时间差得太小，屏幕上根本看不出该抢哪个，玩家只能瞎点。那不是难，是不可判。换成页框置换后，判断依据是四个明摆着的数字，答案是唯一的，快慢才是本事。</p>
-    <p><b>搬到别的题目</b>：所有“容量有限、来新的就得扔旧的”地方都能套：手机相册的缓存清理、浏览器标签的休眠、仓库拣货位的腾挪、候诊名单的排队、看板上的在制品上限、CDN 边缘节点回源。<b>要点是同一件事：把“该扔谁”写成一个看得见的数字，而不是一条藏在系统里的规则。</b></p>
+    <p><b>机制</b>：内存只有四个框，新的页要进来就必须挤走一个。挤走谁，LRU 说看「上次使用时刻」——不是「看起来不重要」，不是「页号小」，就比那一串数字。这页把每格的 <b>t=</b> 摆在框里，又把四个时刻按真实比例画到一条时间轴上：最左的才该走；你点哪里都行，轴会告诉你凭什么。</p>
+    <p><b>为什么分三章</b>：认定章只练一件事——在两三个诱饵里挑出真正最旧的那个（刚装入的框 t 最大，页号小的框最容易被误选）。命中章把「在不在框里」和「淘汰谁」拆成两问：命中时一个框都不动，这是新手最容易抢答错的地方，而且访问最旧那个页时它的年龄会从最旧直接跳到最新，淘汰顺序整个反过来。时钟章换近似算法：引用位为 1 的给第二次机会并清 0，一圈扫下来第一个 0 才是被淘汰者——全 1 时它会转一整圈，回到起点自己把自己淘汰。</p>
+    <p><b>搬到别的题目</b>：凡是「用一个可比较的时间/序号决定谁出局」的系统都能照抄：Redis 的 allkeys-lru、页缓存、连接池回收、磁盘缓存、CDN 边缘淘汰、任务队列的公平调度。骨架都是「标一个时刻，比大小，最旧的出局」。</p>
+    <p>招牌四词里的 <b>PRO MAX</b> 在这一页的兑现方式：三章各带独立目标与失败态，二十七套局面（九组生成参数 + 九种访问场景 + 九种时钟局面），逐章达标才进下一章。</p>
     <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
   </section>
 
+  <div class="foot">© 2026 MedianiGray · paly</div>
 </div>
 
 <script>
 (function () {
   'use strict';
 
-  var DURATION = 60000;
-  var MAX_MISS = 6;
-  var FRAMES = 4;
-  var PAGES = 10;
+  var CV = document.getElementById('cv'), CX = CV.getContext('2d');
+  var W = 1000, H = 640;
+  var F = 'ui-monospace,"DejaVu Sans Mono",Consolas,monospace';
+  var FC = '"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif';
 
+  var CH1_CAP = 20;
+  var Q_PER_CH = 5;
+  var Q_SEC = 9;
+  var T1_SEC = 3.2;
+
+  var CH = [
+    { n: '认定', tag: 'VICTIM', sec: 58, goal: { done: 18, miss: 2 }, hint: '比 t= 那一串数字：谁上次被用得最早，谁走。页号小、刚装进来，都不是理由。' },
+    { n: '命中', tag: 'HIT/MISS', sec: 58, goal: { right: 4, wrong: 1 }, hint: '先看要访问的页在不在框里：在就是命中，一个框都不动。' },
+    { n: '时钟', tag: 'CLOCK', sec: 58, goal: { right: 4, wrong: 1 }, hint: '引用位为 1 的给第二次机会并清 0，为 0 的那个第一个被淘汰。' }
+  ];
+  var ROMAN = ['I', 'II', 'III'];
+
+  /* ===== 九组生成参数：框数与时间分布 ===== */
+  var T1 = [];
+  (function () {
+    for (var i = 0; i < 9; i++) {
+      T1.push({ n: (i % 3 === 2) ? 5 : 4, spread: 26 + i * 3, seed: 1000 + i * 137, step: 3 + i % 3 });
+    }
+  })();
+
+  /* ===== 九种访问场景：命中 / 缺页 ===== */
+  var T2 = [
+    { f: [{ p: 12, t: 90 }, { p: 7, t: 74 }, { p: 5, t: 51 }, { p: 9, t: 23 }], a: 12,
+      note: '页 12 就在框里：命中，一个框都不动，只是把它的时刻推到最新。' },
+    { f: [{ p: 12, t: 88 }, { p: 7, t: 61 }, { p: 5, t: 39 }, { p: 9, t: 14 }], a: 9,
+      note: '访问的正是最旧那个：它命中，于是从最旧直接跳到最新，淘汰顺序整个反过来。' },
+    { f: [{ p: 4, t: 82 }, { p: 18, t: 66 }, { p: 3, t: 44 }, { p: 21, t: 19 }], a: 33,
+      note: '页 33 不在框里：缺页，走的是 t 最小那个。' },
+    { f: [{ p: 6, t: 77 }, { p: 15, t: 58 }, { p: 2, t: 47 }, { p: 30, t: 11 }], a: 20,
+      note: '缺页。别选 t 第二小的——只有最早的走，中间不动。' },
+    { f: [{ p: 8, t: 95 }, { p: 11, t: 69 }, { p: 25, t: 52 }, { p: 1, t: 8 }], a: 5,
+      note: '缺页。页 1 的 t=8 全场最早，它才是被挤出去的那个。' },
+    { f: [{ p: 17, t: 84 }, { p: 9, t: 63 }, { p: 13, t: 30 }, { p: 26, t: 12 }], a: 17,
+      note: '命中。它本来就在框里——命中不改数量，只改年龄。' },
+    { f: [{ p: 2, t: 79 }, { p: 19, t: 55 }, { p: 6, t: 41 }, { p: 14, t: 17 }], a: 40,
+      note: '缺页。t=17 的那个先走，哪怕它的页号看着「常用」。' },
+    { f: [{ p: 31, t: 93 }, { p: 5, t: 72 }, { p: 22, t: 48 }, { p: 10, t: 16 }], a: 22,
+      note: '命中。第三格那个页被访问，它从中间直接跳到最新。' },
+    { f: [{ p: 24, t: 86 }, { p: 16, t: 71 }, { p: 4, t: 33 }, { p: 12, t: 9 }], a: 44,
+      note: '缺页。挤走 t=9 的页 12，新页 44 落进它那一格。' }
+  ];
+
+  /* ===== 九种时钟局面：指针 + 引用位 ===== */
+  var T3 = [
+    { f: [{ p: 7, r: 1 }, { p: 2, r: 0 }, { p: 9, r: 1 }, { p: 5, r: 1 }], p: 0,
+      note: '指针停在第 1 格：它 ref=1，清 0 跳过；第 2 格 ref=0，立刻淘汰——一圈没走完就停下。' },
+    { f: [{ p: 7, r: 1 }, { p: 2, r: 1 }, { p: 9, r: 1 }, { p: 5, r: 1 }], p: 0,
+      note: '四个引用位全是 1：指针转一整圈，把四个全清成 0，回到起点才遇到第一个 0——起点自己出局。' },
+    { f: [{ p: 3, r: 0 }, { p: 8, r: 1 }, { p: 6, r: 1 }, { p: 1, r: 1 }], p: 1,
+      note: '从第 2 格起：8 → 清 0 跳过，6 → 清 0 跳过，1 → 清 0 跳过，回到第 1 格 3，它本来就 0。' },
+    { f: [{ p: 3, r: 1 }, { p: 8, r: 1 }, { p: 6, r: 0 }, { p: 1, r: 1 }], p: 2,
+      note: '从第 3 格起：6 的 ref 已经是 0，指针第一步就停在这里。' },
+    { f: [{ p: 4, r: 1 }, { p: 9, r: 0 }, { p: 2, r: 1 }, { p: 7, r: 1 }], p: 1,
+      note: '从第 2 格起，它 ref=0：一步都不跳，直接淘汰。' },
+    { f: [{ p: 5, r: 0 }, { p: 1, r: 0 }, { p: 8, r: 1 }, { p: 3, r: 1 }], p: 3,
+      note: '从第 4 格起：3 → 清 0 跳过，绕回第 1 格 5，ref=0，淘汰。' },
+    { f: [{ p: 2, r: 1 }, { p: 6, r: 1 }, { p: 4, r: 0 }, { p: 9, r: 1 }], p: 0,
+      note: '从第 1 格起：2 → 跳过，6 → 跳过，4 的 ref 是 0，停。' },
+    { f: [{ p: 8, r: 1 }, { p: 3, r: 1 }, { p: 7, r: 1 }, { p: 1, r: 0 }], p: 2,
+      note: '从第 3 格起：7 → 跳过，1 的 ref=0，淘汰——不用绕回起点。' },
+    { f: [{ p: 6, r: 1 }, { p: 4, r: 1 }, { p: 9, r: 1 }, { p: 2, r: 0 }], p: 3,
+      note: '从第 4 格起，它 ref=0：指针第一步就落在 2 上。' }
+  ];
+
+  var SAVE_KEY = 'paly.lru.runs';
   var BEST_KEY = 'paly.lru.best';
-  var RUNS_KEY = 'paly.lru.runs';
   var SOUND_KEY = 'paly.lru.sound';
 
-  var framesEl = document.getElementById('frames');
-  var askT = document.getElementById('askT'), askD = document.getElementById('askD'), clkV = document.getElementById('clkV');
-  var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
-  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
-      ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
-  var hScore = document.getElementById('hScore'), hHit = document.getElementById('hHit'), hMiss = document.getElementById('hMiss');
-  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
   var soundBtn = document.getElementById('soundBtn');
-
-  var state = 'idle';
-  var slots = [];      // {page, t, cls}
-  var clock = 5;
-  var pending = null;  // 正在等淘汰的页号
-  var score = 0, hits = 0, miss = 0;
-  var t0 = 0, raf = 0, phase = 'idle';
-  var best = 0;
-  var timer = 0;
-
-  /* ---------- 音效 ---------- */
-  var AC = null, soundOn = true;
+  var AC = null, soundOn = true, unlock = false;
   try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
   function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
   function ac() {
-    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (!AC) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      AC = new C(); unlock = true;
+    }
     if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
     return AC;
   }
@@ -235,196 +193,19 @@
     o.frequency.setValueAtTime(freq, t);
     if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(a.destination);
     o.start(t); o.stop(t + dur + 0.02);
   }
-  function sfxEvict() { tone(520, 0.07, 'triangle', 0.055, 0, 700); 
-    spawnparts(fxX(), fxY(), '#35e0c8', 12);
-  }
-  function sfxHit() { tone(880, 0.055, 'sine', 0.045, 0, 980); }
-  function sfxWrong() { tone(200, 0.17, 'sawtooth', 0.08, 0, 110); 
-    spawnparts(fxX(), fxY(), '#ff5f6d', 10);
-    shakeScreen();
-  }
-  function sfxStart() { tone(500, 0.09, 'triangle', 0.05); tone(760, 0.1, 'triangle', 0.05, 0.09); }
-  function sfxOver2(good) {
-    if (good) { tone(900, 0.13, 'sine', 0.08); tone(1200, 0.16, 'sine', 0.07, 0.11); tone(1520, 0.2, 'sine', 0.06, 0.24); }
-    else { tone(270, 0.3, 'sawtooth', 0.08); tone(160, 0.34, 'square', 0.05, 0.1); }
+  function sfxGood() { tone(700, .09, 'triangle', .05, 0, 900); }
+  function sfxBad() { tone(200, .18, 'sawtooth', .07, 0, 120); }
+  function sfxStart() { tone(420, .09, 'triangle', .05); tone(660, .1, 'triangle', .05, .09); }
+  function sfxChapter(ok) {
+    if (ok) { tone(700, .12, 'sine', .07); tone(980, .14, 'sine', .06, .1); }
+    else { tone(300, .24, 'sawtooth', .07); tone(190, .28, 'square', .05, .09); }
   }
 
-  /* ---------- 存档 ---------- */
-  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
-  function saveBest() {
-    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
-    return false;
-  }
-  function readRuns() {
-    var arr;
-    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
-    if (!Array.isArray(arr)) return [];
-    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
-      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
-  }
-  function pushRun(run) {
-    var list = readRuns(); list.push(run);
-    list.sort(function (a, b) { return b.d - a.d; });
-    list = list.slice(0, 5);
-    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
-    return list;
-  }
-  function renderRuns(list, hiId) {
-    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
-    var h = '';
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 张</span>' +
-        '<span>命中 ' + (r.h || 0) + ' · 错 ' + r.m + '</span></p>';
-    }
-    runsEl.innerHTML = h;
-  }
-  function rankOf(n) {
-    if (n >= 40) return 'GODLIKE';
-    if (n >= 33) return 'INVINCIBLE';
-    if (n >= 26) return 'STRONG';
-    if (n >= 17) return 'SOLID';
-    return 'WARMUP';
-  }
-
-  /* ---------- 渲染 ---------- */
-  function renderFrames() {
-    framesEl.innerHTML = '';
-    for (var i = 0; i < FRAMES; i++) {
-      (function (idx) {
-        var s = slots[idx];
-        var d = document.createElement('div');
-        d.className = 'frame' + (s.cls ? ' ' + s.cls : '');
-        d.innerHTML = '<span class="slotno">框 ' + (idx + 1) + '</span>' +
-          '<div class="pg">' + s.page + '</div>' +
-          '<div class="when">上次 <b>' + s.t + '</b></div>';
-        d.addEventListener('click', function () { tap(idx); });
-        framesEl.appendChild(d);
-      })(i);
-    }
-    clkV.textContent = String(clock);
-  }
-
-  function clearCls() { for (var i = 0; i < slots.length; i++) slots[i].cls = ''; }
-
-  function askPending() {
-    askT.textContent = 'MISS';
-    askD.innerHTML = '页 <b>' + pending + '</b> 不在框里，要挤走哪一格';
-  }
-
-  /* ---------- 请求 ---------- */
-  function nextRequest() {
-    if (state !== 'running') return;
-    clearCls();
-    var p = Math.floor(Math.random() * PAGES);
-    var at = -1;
-    for (var i = 0; i < slots.length; i++) if (slots[i].page === p) { at = i; break; }
-    if (at >= 0) {
-      // 命中：这张页已经在内存里，直接算过，但它的时刻要刷新
-      phase = 'hit';
-      hits += 1; hHit.textContent = String(hits);
-      slots[at].t = clock; clock += 1;
-      slots[at].cls = 'rev';
-      askT.textContent = 'HIT';
-      askD.innerHTML = '页 <b>' + p + '</b> 已经在框 ' + (at + 1) + ' 里，不用置换';
-      sfxHit();
-      renderFrames();
-      timer = setTimeout(function () { if (state === 'running') nextRequest(); }, 240);
-      return;
-    }
-    phase = 'evict';
-    pending = p;
-    askPending();
-    renderFrames();
-  }
-
-  function tap(idx) {
-    if (state !== 'running' || phase !== 'evict') return;
-    phase = 'done';
-    var oldest = 0;
-    for (var i = 1; i < slots.length; i++) if (slots[i].t < slots[oldest].t) oldest = i;
-    var ok = (idx === oldest);
-    if (ok) {
-      score += 1; hScore.textContent = String(score);
-      sfxEvict();
-      slots[idx].page = pending; slots[idx].t = clock; clock += 1;
-      slots[idx].cls = 'newin';
-    } else {
-      miss += 1; hMiss.textContent = String(miss);
-      sfxWrong();
-      slots[idx].cls = 'err';
-      // 挤错了也得让它进来：点错那格被新页占住，真正该走的那格还留在里面
-      slots[idx].page = pending; slots[idx].t = clock; clock += 1;
-      renderFrames();
-      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 360); return; }
-      setTimeout(function () {
-        if (state === 'running') { slots[idx].cls = ''; nextRequest(); }
-      }, 420);
-      return;
-    }
-    renderFrames();
-    setTimeout(function () { if (state === 'running') nextRequest(); }, 220);
-  }
-
-  function loop() {
-    if (state !== 'running') return;
-    var el = performance.now() - t0;
-    var p = Math.min(1, el / DURATION);
-    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
-    if (el >= DURATION) { endGame(true); return; }
-    raf = requestAnimationFrame(loop);
-  }
-
-  function startGame() {
-    state = 'running'; phase = 'hit';
-    score = 0; hits = 0; miss = 0;
-    hScore.textContent = '0'; hHit.textContent = '0'; hMiss.textContent = '0';
-    clock = 5;
-    slots = [];
-    for (var i = 0; i < FRAMES; i++) {
-      var tries = 0, pg;
-      do { pg = Math.floor(Math.random() * PAGES); tries++; }
-      while (tries < 20 && slots.some(function (s) { return s.page === pg; }));
-      slots.push({ page: pg, t: i + 1, cls: '' });
-    }
-    overlay.classList.add('hide');
-    ovRank.textContent = ''; ovNums.textContent = '';
-    t0 = performance.now();
-    renderFrames();
-    sfxStart();
-    if (timer) clearTimeout(timer);
-    nextRequest();
-    if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(loop);
-  }
-
-  function endGame(timeUp) {
-    if (state !== 'running') return;
-    state = 'over';
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    if (timer) clearTimeout(timer);
-    var rank = rankOf(score);
-    var isBest = saveBest();
-    var run = { d: score, h: hits, m: miss, id: 'r' + Date.now() };
-    var list = pushRun(run);
-    renderRuns(list, run.id);
-    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
-    ovNums.textContent = '淘汰对 ' + score + ' 张 · 命中 ' + hits + ' 张 · 淘汰错 ' + miss + ' 次';
-    ovK.textContent = timeUp ? 'LINUX · 60 秒到' : 'LINUX · 错满六次';
-    ovH.textContent = timeUp ? '时间到，内存停在半路' : '挤错了太多次';
-    ovP.textContent = '评级看淘汰对的张数：40 张是分界线。';
-    startBtn.textContent = '再来一局';
-    overlay.classList.remove('hide');
-    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
-  }
-
-
-  /* ===== 统一反馈内核：起跑倒计时 + 粒子 + 震屏 ===== */
   var __fxHost = null;
   function fxLayer() {
     if (!__fxHost) {
@@ -437,84 +218,779 @@
     }
     return __fxHost;
   }
-  function fxX() { return Math.round(window.innerWidth / 2); }
-  function fxY() { return Math.round(window.innerHeight * 0.42); }
-  function spawnparts(x, y, color, count) {
-    var host = fxLayer(), n = count || 10;
+  function spawnParts(x, y, color, count) {
+    var r = CV.getBoundingClientRect(), host = fxLayer(), n = count || 10;
     for (var i = 0; i < n; i++) {
       var p = document.createElement('i');
-      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
-      var dist = 24 + Math.random() * 46;
-      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .52s cubic-bezier(.2,.7,.3,1),opacity .52s linear';
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.8;
+      var dist = 22 + Math.random() * 46;
+      p.style.cssText = 'position:absolute;left:' + (r.left + x * r.width / W) + 'px;top:' + (r.top + y * r.height / H) + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s linear';
       host.appendChild(p);
       (function (el, dx, dy) {
         requestAnimationFrame(function () {
           el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
           el.style.opacity = '0';
         });
-        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 720);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
       })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
     }
   }
+  function burst(x, y, color) { spawnParts(x, y, color, 14); spawnParts(x, y, '#ffffff', 4); }
   function shakeScreen() {
     document.body.classList.remove('fxShake');
     void document.body.offsetWidth;
     document.body.classList.add('fxShake');
     setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
   }
-  function countdown(then) {
-    var cd = document.createElement('div');
-    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
-    document.body.appendChild(cd);
-    var n = 3;
-    cd.textContent = '3';
-    if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-    var iv = setInterval(function () {
-      n -= 1;
-      if (n > 0) {
-        cd.textContent = String(n);
-        if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-      } else {
-        clearInterval(iv);
-        cd.textContent = 'GO';
-        if (typeof tone === 'function') tone(920, 0.14, 'triangle', 0.06);
-        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
-      }
-    }, 480);
+
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.s === 'number'; })
+      .sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.s - a.s; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function rankOf(s) {
+    if (s >= 2500) return 'GODLIKE';
+    if (s >= 1900) return 'INVINCIBLE';
+    if (s >= 1200) return 'SUPREME';
+    if (s >= 500) return 'BROKEN';
+    return 'BLANK';
+  }
+  var RANKS = [[2500, 'GODLIKE'], [1900, 'INVINCIBLE'], [1200, 'SUPREME'], [500, 'BROKEN'], [0, 'BLANK']];
+
+  function now() { return performance.now(); }
+
+  var G = {
+    mode: 'intro', ch: 0,
+    tEnd: 0, briefT: 0, holdEnd: 0, qEnd: 0, t1End: 0,
+    score: 0, done: 0, miss: 0, right: 0, wrong: 0,
+    frames: [], pool: [], q: null, tpl1: 0, tpl2: 0, tpl3: 0, qIdx: 0,
+    ansKey: '', victim: -1,
+    pick: -1, ansShow: false, chPass: false, why: '',
+    clock: 40, sum: [null, null, null], bot: false, botT: 0, botNext: 0, hover: -1, log: []
+  };
+
+  function log(s, c) {
+    var t = now(), h = G.log[0];
+    if (h && h.s === s && t - h.at < 1600) { h.at = t; return; }
+    G.log.unshift({ s: s, c: c || 'dim', at: t });
+    if (G.log.length > 5) G.log.pop();
   }
 
-  startBtn.addEventListener('click', function () { countdown(startGame); });
-  document.addEventListener('keydown', function (e) {
-    if (state !== 'running') { if (e.key === 'r' || e.key === 'R') startGame(); return; }
-    if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
-      e.preventDefault(); tap(parseInt(e.key, 10) - 1);
+  function tx(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'left';
+    CX.fillText(s, x, y);
+  }
+  function txr(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'right';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function txc(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'center';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function box(x, y, w, h, fill, stroke) {
+    CX.fillStyle = fill; CX.fillRect(x, y, w, h);
+    if (stroke) { CX.strokeStyle = stroke; CX.lineWidth = 1; CX.strokeRect(x + .5, y + .5, w - 1, h - 1); }
+  }
+  function panel() {
+    CX.fillStyle = '#080b0e'; CX.fillRect(0, 0, W, H);
+    for (var y = 0; y < H; y += 4) {
+      CX.fillStyle = 'rgba(255,255,255,.012)'; CX.fillRect(0, y, W, 1);
     }
+  }
+
+  var L = {
+    frameY: 84, frameH: 108, fw4: 220, fw5: 176, fg4: 14, fg5: 10,
+    readY: 214, readH: 74,
+    poolY: 300, poolH: 116, pg: 10,
+    statY: 452
+  };
+
+  function fw() { return G.frames.length > 4 ? L.fw5 : L.fw4; }
+  function fgap() { return G.frames.length > 4 ? L.fg5 : L.fg4; }
+  function fx0() { return 500 - (G.frames.length * fw() + (G.frames.length - 1) * fgap()) / 2; }
+  function fpos(i) { return { x: fx0() + i * (fw() + fgap()), y: L.frameY, w: fw(), h: L.frameH }; }
+
+  /* ===== 生成与判定 ===== */
+  function lcg(seed) {
+    var s = seed % 2147483647; if (s <= 0) s += 2147483646;
+    return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  }
+  function genFrames(tpl) {
+    var rnd = lcg(tpl.seed + G.clock * 11);
+    var pages = [], ts = [], i, j, p;
+    while (pages.length < tpl.n) {
+      p = 2 + (rnd() * 44 | 0);
+      if (pages.indexOf(p) < 0) pages.push(p);
+    }
+    for (i = 0; i < tpl.n; i++) ts.push(G.clock - (3 + (rnd() * tpl.spread | 0)));
+    for (i = 0; i < ts.length; i++) {
+      for (j = 0; j < i; j++) if (ts[i] === ts[j]) ts[i] -= (j + 1);
+    }
+    var m = 0;
+    for (i = 1; i < ts.length; i++) if (ts[i] < ts[m]) m = i;
+    var pm = 0;
+    for (i = 1; i < pages.length; i++) if (pages[i] < pages[pm]) pm = i;
+    if (pm === m) {
+      var k = (m === 0) ? 1 : 0, sw = pages[k];
+      pages[k] = pages[m]; pages[m] = sw;
+    }
+    var out = [];
+    for (i = 0; i < tpl.n; i++) out.push({ p: pages[i], t: ts[i], r: 0 });
+    return out;
+  }
+  function oldestIdx(fs) {
+    var m = 0;
+    for (var i = 1; i < fs.length; i++) if (fs[i].t < fs[m].t) m = i;
+    return m;
+  }
+  function newestIdx(fs) {
+    var m = 0;
+    for (var i = 1; i < fs.length; i++) if (fs[i].t > fs[m].t) m = i;
+    return m;
+  }
+  function clockVictim(fs, p) {
+    var refs = [], i;
+    for (i = 0; i < fs.length; i++) refs.push(fs[i].r ? 1 : 0);
+    var cur = p, hops = 0, limit = fs.length * 2 + 1;
+    while (hops < limit) {
+      if (refs[cur] === 0) return cur;
+      refs[cur] = 0;
+      cur = (cur + 1) % fs.length;
+      hops++;
+    }
+    return p;
+  }
+  function accessAnswer(fs, addr) {
+    for (var i = 0; i < fs.length; i++) if (fs[i].p === addr) return { kind: 'hit', i: i };
+    return { kind: 'miss', i: oldestIdx(fs) };
+  }
+
+  function buildFrames() {
+    G.frames = genFrames(T1[G.tpl1]);
+    G.pool = [];
+    G.ansShow = false; G.pick = -1;
+    G.t1End = now() + T1_SEC * 1000;
+  }
+
+  function nextQ() {
+    if (G.ch === 1) {
+      var q = T2[(G.tpl2 + G.qIdx) % T2.length];
+      G.frames = q.f.map(function (x) { return { p: x.p, t: x.t, r: 0 }; });
+      G.q = q;
+      var ans = accessAnswer(G.frames, q.a);
+      G.ansKey = ans.kind === 'hit' ? 'hit' : 'evict:' + G.frames[ans.i].p;
+      G.victim = ans.i;
+      var cards = [{ label: '命中，一个框都不动', key: 'hit' }];
+      for (var i = 0; i < G.frames.length; i++) {
+        cards.push({ label: '缺页，淘汰 页 ' + G.frames[i].p, key: 'evict:' + G.frames[i].p });
+      }
+      G.pool = cards.map(function (c) { return { label: c.label, good: c.key === G.ansKey }; });
+    } else {
+      var q3 = T3[(G.tpl3 + G.qIdx) % T3.length];
+      G.frames = q3.f.map(function (x) { return { p: x.p, t: 0, r: x.r }; });
+      G.q = q3;
+      var vi = clockVictim(G.frames, q3.p);
+      G.victim = vi;
+      G.ansKey = 'evict:' + G.frames[vi].p;
+      G.pool = G.frames.map(function (f, k) {
+        return { label: '页 ' + f.p + '（第 ' + (k + 1) + ' 格）', good: k === vi };
+      });
+    }
+    G.qIdx++;
+    G.qEnd = now() + Q_SEC * 1000;
+    G.pick = -1; G.ansShow = false;
+    G.pool.sort(function () { return Math.random() - 0.5; });
+  }
+
+  function beginCh(i) {
+    G.ch = i;
+    G.done = 0; G.miss = 0; G.right = 0; G.wrong = 0;
+    G.qIdx = 0; G.pick = -1; G.ansShow = false;
+    G.log = []; G.ansKey = ''; G.victim = -1;
+    G.tpl1 = Math.random() * 9 | 0;
+    G.tpl2 = Math.random() * 9 | 0;
+    G.tpl3 = Math.random() * 9 | 0;
+    if (i === 0) { G.clock = 40 + (Math.random() * 20 | 0); buildFrames(); }
+    else { nextQ(); }
+    G.briefT = now() + 1400;
+    G.tEnd = now() + CH[i].sec * 1000;
+    G.mode = 'brief';
+    sfxStart();
+  }
+  function startAll() { G.score = 0; G.sum = [null, null, null]; beginCh(0); }
+
+  function goals() { return CH[G.ch].goal; }
+  function checkGoals() {
+    var g = goals();
+    if (G.ch === 0) return G.done >= g.done && G.miss <= g.miss;
+    return G.right >= g.right && G.wrong <= g.wrong;
+  }
+  function missed() {
+    var g = goals(), a = [];
+    if (G.ch === 0) {
+      if (G.done < g.done) a.push('认定 ' + G.done + '/' + g.done);
+      if (G.miss > g.miss) a.push('认错 ' + G.miss + '>' + g.miss);
+    } else {
+      if (G.right < g.right) a.push('答对 ' + G.right + '/' + g.right);
+      if (G.wrong > g.wrong) a.push('答错 ' + G.wrong + '>' + g.wrong);
+    }
+    return a.join(' · ');
+  }
+  function settle() {
+    var ok = checkGoals();
+    G.chPass = ok;
+    G.sum[G.ch] = { done: G.done, miss: G.miss, right: G.right, wrong: G.wrong, ok: ok };
+    G.why = ok ? '' : missed();
+    G.mode = 'cend';
+    G.holdEnd = now() + 3200;
+    G.score += ok ? 400 : 0;
+    sfxChapter(ok);
+  }
+  function nextCh() {
+    if (!G.chPass) { beginCh(G.ch); return; }
+    if (G.ch >= 2) { endGame(); return; }
+    beginCh(G.ch + 1);
+  }
+  function endGame() {
+    G.mode = 'end';
+    pushRun({ s: G.score, ok: G.sum.filter(function (x) { return x && x.ok; }).length, id: 'r' + Date.now() });
+    var best = 0;
+    try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+    if (G.score > best) { try { localStorage.setItem(BEST_KEY, String(G.score)); } catch (e) {} }
+  }
+
+  function qLabel() {
+    if (G.ch === 1) return G.ansKey === 'hit' ? '命中' : '淘汰 页 ' + G.frames[G.victim].p;
+    return '淘汰 页 ' + G.frames[G.victim].p;
+  }
+
+  function pickCard(i) {
+    if (G.mode !== 'play' || G.ansShow) return;
+    if (G.ch === 0) {
+      if (!G.frames.length || i < 0 || i >= G.frames.length) return;
+      var oi = oldestIdx(G.frames), best = G.frames[oi];
+      G.pick = i; G.ansShow = true;
+      if (i === oi) {
+        G.done++; G.score += 28;
+        var q0 = fpos(i);
+        burst(q0.x + q0.w / 2, L.frameY + 40, '#35e0c8');
+        sfxGood();
+        log('页 ' + best.p + ' 走 · t=' + best.t + ' 全场最早', 'acc');
+        G.clock += T1[G.tpl1].step;
+      } else {
+        G.miss++; G.score = Math.max(0, G.score - 12);
+        sfxBad(); shakeScreen();
+        log('认错：该走的是 t=' + best.t + ' 的那个', 'bad');
+      }
+      G.holdEnd = now() + 760;
+      return;
+    }
+    if (i < 0 || i >= G.pool.length) return;
+    var c = G.pool[i];
+    G.pick = i;
+    if (c.good) {
+      G.right++; G.score += (G.ch === 1 ? 120 : 140);
+      burst(500, 280, '#ffb347');
+      sfxGood();
+      log('答对 · ' + qLabel(), 'acc');
+    } else {
+      G.wrong++; G.score = Math.max(0, G.score - (G.ch === 1 ? 60 : 70));
+      sfxBad(); shakeScreen();
+      log('答错 · 应为 ' + qLabel(), 'bad');
+    }
+    G.ansShow = true;
+    G.mode = 'resolve';
+    G.holdEnd = now() + 1300;
+  }
+
+  function bot() {
+    var n = now();
+    if (n < G.botT) return;
+    G.botT = n + 620;
+    if (G.mode !== 'play') return;
+    if (G.ch === 0) { pickCard(oldestIdx(G.frames)); return; }
+    for (var i = 0; i < G.pool.length; i++) if (G.pool[i].good) { pickCard(i); return; }
+  }
+
+  /* ===== 绘制 ===== */
+  function drawBg() {
+    CX.fillStyle = '#0b0e11'; CX.fillRect(0, 0, W, H);
+    CX.strokeStyle = 'rgba(255,255,255,.025)'; CX.lineWidth = 1;
+    for (var x = 0; x < W; x += 24) { CX.beginPath(); CX.moveTo(x, 0); CX.lineTo(x, H); CX.stroke(); }
+    for (var y = 0; y < H; y += 24) { CX.beginPath(); CX.moveTo(0, y); CX.lineTo(W, y); CX.stroke(); }
+  }
+
+  function drawHud() {
+    var ch = CH[G.ch];
+    tx('CH ' + ROMAN[G.ch] + ' · ' + ch.n + ' ' + ch.tag, 40, 40, 13, '#8b98a5', '600');
+    for (var i = 0; i < 3; i++) {
+      CX.beginPath(); CX.arc(300 + i * 16, 36, 4, 0, Math.PI * 2);
+      CX.fillStyle = G.sum[i] ? (G.sum[i].ok ? '#35e0c8' : '#ff5f6d') : (i <= G.ch ? '#ffb347' : '#232c35');
+      CX.fill();
+    }
+    var p = 0;
+    if (G.mode === 'play' || G.mode === 'brief' || G.mode === 'resolve') {
+      p = Math.max(0, Math.min(1, (G.tEnd - now()) / (ch.sec * 1000)));
+    }
+    box(640, 52, 318, 6, '#12171c', '#1b2229');
+    CX.fillStyle = p > .35 ? '#35e0c8' : '#ffb347';
+    CX.fillRect(641, 53, Math.max(0, 316 * p), 4);
+    txr(Math.max(0, (G.tEnd - now()) / 1000).toFixed(1) + 's', 958, 76, 11, '#8b98a5');
+    txr('SCORE ' + G.score, 958, 40, 15, '#e9eff5', '700');
+  }
+
+  function drawFrames() {
+    var n = G.frames.length;
+    if (!n) return;
+    var label = G.ch === 0 ? 'PHYSICAL FRAMES · 四个框，四个时刻'
+      : (G.ch === 1 ? 'PHYSICAL FRAMES · 访问之前' : 'PHYSICAL FRAMES · 引用位 + 指针');
+    tx(label, 36, L.frameY - 8, 11, '#8b98a5', '600');
+    var oi = oldestIdx(G.frames), ni = newestIdx(G.frames);
+    var tmin = G.frames[oi].t, tmax = G.frames[ni].t;
+    for (var i = 0; i < n; i++) {
+      var f = G.frames[i], q = fpos(i), x = q.x, y = q.y, w = q.w, h = q.h;
+      var hv = G.hover === i && G.mode === 'play' && !G.ansShow && G.ch === 0;
+      var isOld = G.ch === 0 && G.ansShow && i === oi;
+      var isPick = G.ansShow && G.pick === i;
+      var isHit = G.ch === 1 && G.ansShow && G.q && f.p === G.q.a;
+      var showOld = G.ch === 0 || (G.ch === 1 && G.ansShow && G.ansKey !== 'hit');
+      var isVic = G.ch >= 1 && G.ansShow && i === G.victim;
+      var mark = isOld || isHit || isVic;
+      box(x, y, w, h,
+        (isPick && !mark) ? 'rgba(255,95,109,.12)' : (mark ? 'rgba(53,224,200,.1)' : (hv ? '#18212a' : '#12171c')),
+        (isPick && !mark) ? '#ff5f6d' : (mark ? '#35e0c8' : (hv ? '#35e0c8' : '#232c35')));
+      tx('格 ' + (i + 1), x + 10, y + 18, 10, '#5d6a76', '600');
+      tx(String(f.p), x + 12, y + 56, 26, mark ? '#7ff0e2' : '#e9eff5', '700');
+      if (G.ch === 0) {
+        tx('t=' + f.t, x + 10, y + 78, 12, f.t === tmin ? '#ff8f98' : '#8b98a5', f.t === tmin ? '700' : null);
+        var span = Math.max(1, tmax - tmin);
+        var bl = Math.max(6, (w - 24) * (f.t - tmin) / span);
+        box(x + 12, y + h - 22, w - 24, 5, '#1a2129', null);
+        box(x + 12, y + h - 22, bl, 5, f.t === tmin ? '#ff5f6d' : '#35e0c8', null);
+        txr(f.t === tmax ? '最新' : (f.t === tmin ? '最早' : ''), x + w - 12, y + h - 28, 9,
+          f.t === tmin ? '#ff8f98' : '#5d6a76', '600');
+      } else if (G.ch === 1) {
+        var oldHot = showOld && f.t === tmin;
+        tx('t=' + f.t, x + 10, y + 78, 12, oldHot ? '#ff8f98' : '#8b98a5', oldHot ? '700' : null);
+        var span2 = Math.max(1, tmax - tmin);
+        var bl2 = Math.max(6, (w - 24) * (f.t - tmin) / span2);
+        box(x + 12, y + h - 22, w - 24, 5, '#1a2129', null);
+        box(x + 12, y + h - 22, bl2, 5, oldHot ? '#ff5f6d' : '#2f8f86', null);
+        txr(oldHot ? '最旧' : (f.t === tmax ? '最新' : ''), x + w - 12, y + h - 26, 9,
+          oldHot ? '#ff8f98' : '#5d6a76', '600');
+      } else {
+        CX.beginPath(); CX.arc(x + w - 20, y + 22, 6, 0, Math.PI * 2);
+        CX.fillStyle = f.r ? '#35e0c8' : '#232c35'; CX.fill();
+        tx('ref=' + (f.r ? 1 : 0), x + w - 44, y + 44, 10, f.r ? '#7ff0e2' : '#5d6a76');
+        tx('t 不参与判定', x + 10, y + h - 16, 9, '#3f4d59');
+      }
+    }
+    if (G.ch === 2 && G.q) {
+      var pq = fpos(G.q.p);
+      var px = pq.x + pq.w / 2, py = pq.y - 11;
+      CX.beginPath();
+      CX.moveTo(px, py + 11); CX.lineTo(px - 7, py); CX.lineTo(px + 7, py);
+      CX.closePath(); CX.fillStyle = '#ffb347'; CX.fill();
+      txc('指针', px, pq.y - 15, 9, '#ffb347', '600', FC);
+    }
+  }
+
+  function drawRead() {
+    box(36, L.readY, 928, L.readH, 'rgba(18,23,28,.55)', '#1b2229');
+    if (G.ch === 0) {
+      tx('这一组里，谁该被挤出去？', 52, L.readY + 30, 14, '#e9eff5', '500', FC);
+      tx(CH[0].hint + '　认定 +28，认错 −12。', 52, L.readY + 54, 12, '#8b98a5', null, FC);
+    } else if (G.ch === 1) {
+      tx('访问 页 ' + G.q.a + ' —— 它是命中，还是缺页？', 52, L.readY + 30, 14, '#e9eff5', '500', FC);
+      tx(G.ansShow ? G.q.note : '先判「在不在框里」，再判「淘汰谁」：命中就一个框都不动。',
+        52, L.readY + 54, 12, G.ansShow ? '#ffb347' : '#8b98a5', null, FC);
+      tx('第 ' + G.qIdx + ' / ' + Q_PER_CH + ' 题 · 剩 ' + Math.max(0, (G.qEnd - now()) / 1000).toFixed(0) + ' 秒　命中 +120 / 错 −60',
+        620, L.readY + 30, 11, '#5d6a76');
+    } else {
+      tx('从指针起扫：谁第一个被淘汰？', 52, L.readY + 30, 14, '#e9eff5', '500', FC);
+      tx(G.ansShow ? G.q.note : ('指针停在第 ' + (G.q.p + 1) + ' 格 —— ref=1 的清 0 跳过，第一个 ref=0 的被淘汰。'),
+        52, L.readY + 54, 12, G.ansShow ? '#ffb347' : '#8b98a5', null, FC);
+      tx('第 ' + G.qIdx + ' / ' + Q_PER_CH + ' 题 · 剩 ' + Math.max(0, (G.qEnd - now()) / 1000).toFixed(0) + ' 秒　答对 +140 / 错 −70',
+        620, L.readY + 30, 11, '#5d6a76');
+    }
+  }
+
+  function drawAxis() {
+    var n = G.frames.length;
+    if (!n) return;
+    var oi = oldestIdx(G.frames), ni = newestIdx(G.frames);
+    var tmin = G.frames[oi].t, tmax = G.frames[ni].t;
+    var span = Math.max(1, tmax - tmin);
+    var ax = 80, aw = 840, ay = 366;
+    box(36, 296, 928, 128, 'rgba(18,23,28,.45)', '#1b2229');
+    tx('旧', ax - 2, ay + 32, 10, '#3f4d59', '700');
+    txr('新', ax + aw + 2, ay + 32, 10, '#3f4d59', '700');
+    CX.strokeStyle = '#26313b'; CX.lineWidth = 2;
+    CX.beginPath(); CX.moveTo(ax, ay); CX.lineTo(ax + aw, ay); CX.stroke();
+
+    var prevX = -9999;
+    for (var i = 0; i < n; i++) {
+      var f = G.frames[i];
+      var px = ax + aw * (f.t - tmin) / span;
+      var isOld = G.ansShow && i === oi;
+      var isPick = G.ansShow && G.pick === i;
+      var hot = isOld || isPick;
+      var ly = ay - 32;
+      if (px - prevX < 58) ly = ay - 50;
+      prevX = px;
+      CX.beginPath(); CX.arc(px, ay, hot ? 9 : 6, 0, Math.PI * 2);
+      CX.fillStyle = isOld ? '#ff5f6d' : (isPick ? '#ff5f6d' : '#35e0c8');
+      CX.globalAlpha = hot ? 1 : .7; CX.fill(); CX.globalAlpha = 1;
+      txc('页 ' + f.p, px, ly, 12, isOld ? '#ff8f98' : '#e9eff5', '600');
+      txc('t=' + f.t, px, ay + 44, 10, isOld ? '#ff8f98' : '#8b98a5');
+    }
+  }
+
+  function pwOf() { return G.pool.length > 4 ? 176 : 226; }
+
+  function drawPool() {
+    var n = G.pool.length;
+    if (!n) return;
+    var pw = pwOf();
+    var total = n * pw + (n - 1) * L.pg;
+    var x0 = 500 - total / 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * (pw + L.pg), y = L.poolY;
+      var c = G.pool[i];
+      var hv = G.hover === i && G.mode === 'play';
+      var good = G.ansShow && c.good;
+      var badPick = G.ansShow && G.pick === i && !c.good;
+      box(x, y, pw, L.poolH,
+        good ? 'rgba(53,224,200,.1)' : (badPick ? 'rgba(255,95,109,.12)' : (hv ? '#18212a' : '#12171c')),
+        good ? '#35e0c8' : (badPick ? '#ff5f6d' : (hv ? '#35e0c8' : '#232c35')));
+      tx(String(i + 1), x + 9, y + 18, 10, '#5d6a76', '600');
+      var lab = c.label, fsz = 12.5;
+      CX.font = '500 ' + fsz + 'px ' + FC;
+      while (CX.measureText(lab).width > pw - 20 && fsz > 8.5) {
+        fsz -= 0.5; CX.font = '500 ' + fsz + 'px ' + FC;
+      }
+      tx(lab, x + 10, y + 56, fsz, '#e9eff5', '500', FC);
+      tx('选项 ' + (i + 1), x + 10, y + L.poolH - 14, 10, '#5d6a76');
+    }
+  }
+
+  function drawStat() {
+    var rows;
+    if (G.ch === 0) rows = [['认定', G.done, '≥18', G.done >= 18 ? '#35e0c8' : '#e9eff5'], ['认错', G.miss, '≤2', G.miss > 2 ? '#ff5f6d' : '#e9eff5']];
+    else rows = [['答对', G.right, '≥4', G.right >= 4 ? '#35e0c8' : '#e9eff5'], ['答错', G.wrong, '≤1', G.wrong > 1 ? '#ff5f6d' : '#e9eff5']];
+    for (var i = 0; i < 2; i++) {
+      var x = 40 + i * 180;
+      tx(rows[i][0], x, L.statY, 11, '#5d6a76');
+      tx(String(rows[i][1]), x, L.statY + 24, 20, rows[i][3], '700');
+      tx(rows[i][2], x + 34, L.statY + 24, 9, '#5d6a76');
+    }
+    tx(G.ch === 0 ? '进度（满 20 收章）' : '题号', 400, L.statY, 11, '#5d6a76');
+    tx(G.ch === 0 ? String(Math.min(G.done, CH1_CAP)) + ' / ' + CH1_CAP : G.qIdx + ' / ' + Q_PER_CH,
+      400, L.statY + 24, 20, '#e9eff5', '700');
+    tx('剩余', 700, L.statY, 11, '#5d6a76');
+    tx(Math.max(0, (G.tEnd - now()) / 1000).toFixed(0) + 's', 700, L.statY + 24, 20, '#e9eff5', '700');
+  }
+
+  function drawLog() {
+    box(36, 500, 928, 84, 'rgba(18,23,28,.55)', '#1b2229');
+    tx('EVENT LOG · 刚才发生了什么', 52, 522, 11, '#8b98a5', '600');
+    var cols = { dim: '#8b98a5', acc: '#35e0c8', bad: '#ff5f6d' };
+    if (!G.log.length) tx('还没事发生。', 52, 546, 11, '#5d6a76');
+    for (var j = 0; j < Math.min(3, G.log.length); j++) {
+      tx(G.log[j].s, 52, 546 + j * 18, 11, cols[G.log[j].c] || '#8b98a5');
+    }
+  }
+
+  function drawIntro() {
+    panel();
+    var y0 = 132;
+    tx('页框置换', 60, y0, 46, '#e9eff5', '800', FC);
+    tx('LRU · 四个框，四个时刻', 60, y0 + 30, 13, '#35e0c8', '600');
+    var lines = [
+      '内存只有四个框。新的页要进来，就得挤走一个。',
+      '挤走谁？不看页号大小，不看「感觉常用」——只看上次使用的那串数字。',
+      '这页把每格的 t= 摆在框里，又把四个时刻画成一条轴：最左的那个才该走。'
+    ];
+    for (var i = 0; i < lines.length; i++) tx(lines[i], 60, y0 + 64 + i * 24, 13.5, '#8b98a5', null, FC);
+    var chs = [
+      ['CH I', '认定 · VICTIM', '58s', '比 t= 找出真正最旧的那个'],
+      ['CH II', '命中 · HIT/MISS', '58s', '在框里就命中，一个框都不动'],
+      ['CH III', '时钟 · CLOCK', '58s', '引用位给第二次机会，转一圈才停']
+    ];
+    for (var j = 0; j < 3; j++) {
+      tx(chs[j][0], 60, y0 + 152 + j * 30, 11, '#ffb347', '700');
+      tx(chs[j][1], 104, y0 + 152 + j * 30, 13, '#e9eff5', '500', FC);
+      tx(chs[j][2], 300, y0 + 152 + j * 30, 11, '#5d6a76');
+      tx(chs[j][3], 362, y0 + 152 + j * 30, 12, '#8b98a5', null, FC);
+    }
+    var blink = (now() % 1400) < 700;
+    txc('点任意处开始', 500, y0 + 286, 15, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+    txc('键 1–5 选择 · R 重开', 500, y0 + 314, 11, '#5d6a76');
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 610, 10, '#3a4854', '600');
+  }
+
+  function drawBrief() {
+    drawBg(); drawHud(); drawFrames();
+    var left = Math.max(0, (G.briefT - now()) / 1000);
+    box(0, 0, W, H, 'rgba(8,11,14,.3)', null);
+    box(276, 232, 448, 128, '#0f1418', '#232c35');
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n, 500, 268, 20, '#35e0c8', '700', FC);
+    txc(CH[G.ch].tag + '　' + CH[G.ch].sec + 's', 500, 294, 12, '#8b98a5');
+    var g = goals();
+    txc(G.ch === 0 ? '认定 18 个过章（满 ' + CH1_CAP + ' 收） · 认错 ≤ ' + g.miss
+      : '答对 ≥ ' + g.right + ' · 答错 ≤ ' + g.wrong, 500, 320, 13, '#ffb347', '500', FC);
+    txc(left > 0 ? '准备 ' + left.toFixed(1) : '开始', 500, 350, 11, '#5d6a76');
+  }
+
+  function drawCend() {
+    panel();
+    var ok = G.chPass;
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n + ' · ' + CH[G.ch].tag, 500, 108, 12, '#8b98a5', '600');
+    txc(ok ? 'CHAPTER CLEAR' : 'CHAPTER FAILED', 500, 156, 34, ok ? '#35e0c8' : '#ff5f6d', '700');
+    var g = goals(), rows = [];
+    if (G.ch === 0) rows = [['认定', G.done, g.done, '≥'], ['认错', G.miss, g.miss, '≤']];
+    else rows = [['答对', G.right, g.right, '≥'], ['答错', G.wrong, g.wrong, '≤']];
+    var y0 = 232;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], y = y0 + i * 40;
+      var pass = r[3] === '≥' ? r[1] >= r[2] : r[1] <= r[2];
+      txr(r[0], 420, y, 14, '#8b98a5');
+      txc(String(r[1]), 500, y, 18, pass ? '#e9eff5' : '#ff5f6d', '700');
+      tx(r[3] + ' ' + r[2], 524, y, 12, '#5d6a76');
+    }
+    var yy = y0 + rows.length * 40 + 34;
+    if (!ok) txc(G.why, 500, yy, 12, '#ffb347');
+    txc(ok ? '点继续 · 下一章' : '点重试本章', 500, yy + 46, 14, ok ? '#35e0c8' : '#ffb347', '700', FC);
+    txc('SCORE ' + G.score + '   ·   R 也可', 500, yy + 80, 11, '#5d6a76');
+  }
+
+  function drawEnd() {
+    panel();
+    var r = rankOf(G.score);
+    txc('页框置换 · 三章收官', 500, 108, 12, '#8b98a5', '600');
+    txc(r, 500, 176, 46, r === 'GODLIKE' ? '#ffb347' : '#35e0c8', '800');
+    txc('SCORE ' + G.score, 500, 212, 17, '#e9eff5', '700');
+    var pass = G.sum.filter(function (x) { return x && x.ok; }).length;
+    txc('三章过了 ' + pass + ' 章', 500, 240, 12, '#8b98a5');
+    for (var i = 0; i < 3; i++) {
+      var s2 = G.sum[i], y = 282 + i * 26;
+      txc('CH ' + ROMAN[i] + '  ' + (s2 ? (s2.ok ? 'CLEAR' : 'FAIL') : '未战') +
+        (s2 ? (i === 0 ? '   认定 ' + s2.done + ' · 认错 ' + s2.miss : '   答对 ' + s2.right + ' · 答错 ' + s2.wrong) : ''),
+        500, y, 12, s2 && s2.ok ? '#7ff0e2' : '#8b98a5');
+    }
+    var runs = readRuns();
+    tx('本机前五', 400, 396, 11, '#5d6a76', '600');
+    if (!runs.length) tx('还没有记录。', 414, 422, 12, '#5d6a76');
+    for (var j = 0; j < Math.min(3, runs.length); j++) {
+      tx(runs[j].s + ' 分 · 过 ' + runs[j].ok + ' 章', 414, 422 + j * 20, 12, j === 0 ? '#35e0c8' : '#8b98a5');
+    }
+    var blink = (now() % 1400) < 700;
+    txc('点再来一局 · R 也行', 500, 506, 14, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+  }
+
+  function draw() {
+    if (G.mode === 'intro') { drawIntro(); return; }
+    if (G.mode === 'cend' || G.mode === 'cendWait') { drawCend(); return; }
+    if (G.mode === 'end') { drawEnd(); return; }
+    drawBg();
+    drawHud();
+    if (G.mode === 'brief') { drawBrief(); return; }
+    drawFrames();
+    drawRead();
+    if (G.ch === 0) drawAxis(); else drawPool();
+    drawStat();
+    drawLog();
+  }
+
+  /* ===== 主循环 ===== */
+  function loop() {
+    requestAnimationFrame(loop);
+    var n = now();
+
+    if (G.mode === 'brief' && n >= G.briefT) { G.mode = 'play'; }
+
+    if (G.mode === 'play') {
+      if (G.ch === 0 && !G.ansShow && n >= G.t1End) {
+        G.ansShow = true;
+        G.miss++; G.score = Math.max(0, G.score - 6);
+        sfxBad(); shakeScreen();
+        log('超时 · 该走的是 t=' + G.frames[oldestIdx(G.frames)].t + ' 那个', 'bad');
+        G.holdEnd = n + 900;
+      }
+      if (n >= G.tEnd) { settle(); }
+      else if (G.bot) bot();
+    }
+
+    if (G.mode === 'play' && G.ch === 0 && G.ansShow && n >= G.holdEnd) {
+      if (G.miss >= 5 || G.done >= CH1_CAP) settle();
+      else buildFrames();
+    }
+
+    if (G.mode === 'resolve' && n >= G.holdEnd) {
+      if (G.ch === 0) {
+        if (G.miss >= 5 || G.done >= CH1_CAP) { settle(); }
+        else { buildFrames(); G.mode = 'play'; }
+      } else {
+        if (G.wrong >= 2 || G.qIdx >= Q_PER_CH) { settle(); }
+        else { nextQ(); G.mode = 'play'; }
+      }
+    }
+
+    if (G.mode === 'cend' && n >= G.holdEnd) G.mode = 'cendWait';
+
+    if (G.bot && G.mode === 'cendWait') {
+      if (!G.botNext) G.botNext = n + 600;
+      else if (n >= G.botNext) { G.botNext = 0; nextCh(); }
+    }
+
+    draw();
+  }
+
+  /* ===== 输入 ===== */
+  function toCanvas(e) {
+    var r = CV.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  function hitFrame(p) {
+    for (var i = 0; i < G.frames.length; i++) {
+      var q = fpos(i);
+      if (p.x >= q.x && p.x <= q.x + q.w && p.y >= q.y && p.y <= q.y + q.h) return i;
+    }
+    return -1;
+  }
+  function hitCard(p) {
+    var n = G.pool.length;
+    if (!n || G.ch === 0) return -1;
+    var pw = pwOf(), total = n * pw + (n - 1) * L.pg, x0 = 500 - total / 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * (pw + L.pg);
+      if (p.x >= x && p.x <= x + pw && p.y >= L.poolY && p.y <= L.poolY + L.poolH) return i;
+    }
+    return -1;
+  }
+
+  CV.addEventListener('mousemove', function (e) {
+    var p = toCanvas(e);
+    G.hover = G.ch === 0 ? hitFrame(p) : hitCard(p);
+    CV.style.cursor = G.hover >= 0 && G.mode === 'play' ? 'pointer' : 'default';
+  });
+  CV.addEventListener('click', function (e) {
+    if (G.mode === 'intro') { startAll(); return; }
+    if (G.mode === 'cendWait') { nextCh(); return; }
+    if (G.mode === 'end') { startAll(); return; }
+    if (G.mode !== 'play') return;
+    var p = toCanvas(e);
+    if (G.ch === 0) { var fi = hitFrame(p); if (fi >= 0) pickCard(fi); }
+    else { var ci = hitCard(p); if (ci >= 0) pickCard(ci); }
+  });
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'r' || k === 'R') { startAll(); return; }
+    if (k === 'Enter' || k === ' ') {
+      if (G.mode === 'intro' || G.mode === 'end') { startAll(); return; }
+      if (G.mode === 'cendWait') { nextCh(); return; }
+    }
+    var d = parseInt(k, 10);
+    if (d >= 1 && d <= 5 && G.mode === 'play') pickCard(d - 1);
   });
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn; renderSound();
     try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
-    if (soundOn) tone(700, 0.1, 'triangle', 0.06);
+    if (soundOn) tone(700, .1, 'triangle', .06);
   });
 
-  loadBest(); renderSound(); renderRuns(readRuns());
-  slots = [{ page: 3, t: 2, cls: '' }, { page: 7, t: 4, cls: '' }, { page: 1, t: 5, cls: '' }, { page: 9, t: 1, cls: '' }];
-  clock = 6; renderFrames();
+  renderSound();
 
-  if (/[?&]dbg=1/.test(location.search)) {
-    window.__probe = function () {
-      var oldest = 0;
-      for (var i = 1; i < slots.length; i++) if (slots[i].t < slots[oldest].t) oldest = i;
-      return {
-        state: state, phase: phase, pending: pending, clock: clock,
-        slots: slots.map(function (s) { return s.page + '@' + s.t; }),
-        oldest: oldest, correct: slots[oldest] ? slots[oldest].page : null,
-        score: score, hits: hits, miss: miss,
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
-      };
+  /* ===== 探针 ===== */
+  window.__probe = function () {
+    return {
+      mode: G.mode, ch: G.ch, score: G.score,
+      done: G.done, miss: G.miss, right: G.right, wrong: G.wrong,
+      n: G.frames.length,
+      tip: G.ch === 0 ? (G.frames.length ? G.frames[oldestIdx(G.frames)].p : -1) : G.ansKey,
+      frames: G.frames.map(function (f) { return f.p + '@' + f.t + '|r' + (f.r || 0); }),
+      pool: G.pool.map(function (c) { return c.good ? 'G' : '-'; }).join(''),
+      qIdx: G.qIdx, qLeft: Math.max(0, (G.qEnd - now()) / 1000).toFixed(1),
+      pick: G.pick, ans: G.ansKey ? [G.ansKey] : [],
+      pass: G.chPass, why: G.why, bot: G.bot
     };
-  }
+  };
+  window.__audit = function () {
+    var bad = [], tplBad = [], perCh = [T1.length, T2.length, T3.length];
+    var i, j, k;
+    for (i = 0; i < T1.length; i++) {
+      var t = T1[i], fs = genFrames(t), ts = [], ps = [];
+      for (j = 0; j < fs.length; j++) { ts.push(fs[j].t); ps.push(fs[j].p); }
+      if (fs.length !== t.n) tplBad.push('t1:' + i + ':n');
+      for (j = 0; j < ts.length; j++) for (k = 0; k < j; k++) if (ts[j] === ts[k]) tplBad.push('t1:' + i + ':dup-t');
+      for (j = 0; j < ps.length; j++) for (k = 0; k < j; k++) if (ps[j] === ps[k]) tplBad.push('t1:' + i + ':dup-p');
+      var m = oldestIdx(fs), ok = true;
+      for (j = 0; j < ts.length; j++) if (j !== m && ts[j] <= ts[m]) ok = false;
+      if (!ok) tplBad.push('t1:' + i + ':not-unique');
+      bad.push({ c: 1, i: i, ok: ok });
+    }
+    for (i = 0; i < T2.length; i++) {
+      var q = T2[i], fs2 = [], dup = false;
+      for (j = 0; j < q.f.length; j++) {
+        fs2.push({ p: q.f[j].p, t: q.f[j].t, r: 0 });
+        for (k = 0; k < j; k++) if (q.f[j].p === q.f[k].p) dup = true;
+      }
+      if (!q.note || q.note.length < 8) tplBad.push('t2:' + i + ':note');
+      if (fs2.length < 4) tplBad.push('t2:' + i + ':frames');
+      if (dup) tplBad.push('t2:' + i + ':dup-p');
+      if (fs2.length < 4) tplBad.push('t2:' + i + ':small');
+      var a2 = accessAnswer(fs2, q.a);
+      bad.push({ c: 2, i: i, ok: a2.i >= 0 && a2.i < fs2.length });
+    }
+    for (i = 0; i < T3.length; i++) {
+      var q3 = T3[i], fs3 = [];
+      for (j = 0; j < q3.f.length; j++) fs3.push({ p: q3.f[j].p, t: 0, r: q3.f[j].r });
+      if (!q3.note || q3.note.length < 8) tplBad.push('t3:' + i + ':note');
+      if (fs3.length !== 4) tplBad.push('t3:' + i + ':frames');
+      if (q3.p < 0 || q3.p > 3) tplBad.push('t3:' + i + ':ptr');
+      var vi = clockVictim(fs3, q3.p);
+      if (vi < 0 || vi > 3) tplBad.push('t3:' + i + ':victim');
+      bad.push({ c: 3, i: i, ok: vi >= 0 && vi <= 3 });
+    }
+    var total = T1.length + T2.length + T3.length;
+    return { total: total, bad: bad.filter(function (x) { return !x.ok; }), tpl: total, tplBad: tplBad, perCh: perCh };
+  };
+  window.__refs = function () { return { SAVE_KEY: SAVE_KEY, CH1_CAP: CH1_CAP, T2: T2.length, T3: T3.length, ranks: RANKS }; };
+  window.__pick = function (i) { pickCard(i); return true; };
+  window.__good = function () {
+    if (G.ch === 0) return G.frames.length ? oldestIdx(G.frames) : -1;
+    for (var i = 0; i < G.pool.length; i++) if (G.pool[i].good) return i;
+    return -1;
+  };
+  window.__solve = function () { if (G.mode === 'intro') startAll(); G.bot = true; return true; };
+  window.__bot = function (on) { G.bot = !!on; G.botNext = 0; return G.bot; };
+  window.__jump = function (i) { beginCh(Math.max(0, Math.min(2, i | 0))); return true; };
+  window.__settle = function () { settle(); return true; };
+  window.__forceEnd = function () { endGame(); return true; };
+  window.__click = function (x, y) {
+    var r = CV.getBoundingClientRect();
+    CV.dispatchEvent(new MouseEvent('click', {
+      clientX: r.left + x * r.width / W, clientY: r.top + y * r.height / H, bubbles: true
+    }));
+    return true;
+  };
+  window.__chapterEnd = function () { return G.sum[G.ch] || { ok: false }; };
+
+  requestAnimationFrame(loop);
 })();
 </script>
-<div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 </body>
 </html>
