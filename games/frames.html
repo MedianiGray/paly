@@ -652,7 +652,9 @@
     var xt = X(q.T);
     CX.strokeStyle = '#ffb347'; CX.lineWidth = 1.5; CX.setLineDash([3, 3]);
     CX.beginPath(); CX.moveTo(xt, 150); CX.lineTo(xt, 178); CX.stroke(); CX.setLineDash([]);
-    txc('T ' + q.T, Math.min(915, Math.max(85, xt)), 146, 9.5, '#ffb347', '600', F);
+    var lblx = Math.min(915, Math.max(85, xt));
+    if (Math.abs(xt - X(gs)) < 34) lblx = Math.min(915, xt + 24);
+    txc('T ' + q.T, lblx, 146, 9.5, '#ffb347', '600', F);
     tx('目标落在 I@' + gs + ' 这一段里', 60, 188, 9, '#6f7d89', '', FC);
 
     // —— 下层：把这一段逐帧铺开 ——
