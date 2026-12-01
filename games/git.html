@@ -595,12 +595,13 @@
         tx(c.msg, x + 10, y + 74, 12, '#e9eff5');
         tx('parent ↑', x + 10, y + L.poolH - 12, 10, '#5d6a76');
       } else {
-        var lab = c.label;
-        var l1 = lab.length > 13 ? lab.slice(0, 13) : lab;
-        var l2 = lab.length > 13 ? lab.slice(13, 26) : '';
-        tx(l1, x + 10, y + 50, 12, '#e9eff5', '500', FC);
-        if (l2) tx(l2, x + 10, y + 70, 12, '#e9eff5', '500', FC);
-        tx('选项 ' + (i + 1), x + 10, y + L.poolH - 12, 10, '#5d6a76');
+        var lab = c.label, fsz = 12;
+        CX.font = '500 ' + fsz + 'px ' + FC;
+        while (CX.measureText(lab).width > pw - 20 && fsz > 8.5) {
+          fsz -= 0.5; CX.font = '500 ' + fsz + 'px ' + FC;
+        }
+        tx(lab, x + 10, y + 52, fsz, '#e9eff5', '500', FC);
+        tx('选项 ' + (i + 1), x + 10, y + L.poolH - 14, 10, '#5d6a76');
       }
     }
   }
