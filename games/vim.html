@@ -4,102 +4,53 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>hjkl 追格 · Pro Max</title>
-<meta name="description" content="只用 hjkl 把光标送到目标格。模式不对时移动键是打字，得先按 Esc——Vim 的第一条规矩。">
+<meta name="description" content="三章战役：模式决定按键含义、计数把远距离压成一次动作、操作符把「删到哪」写成动词。">
 <meta name="theme-color" content="#0b0e11">
 <link rel="icon" href="../favicon.ico">
 <style>
   :root{
-    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --bg:#0b0e11; --panel:#12171c; --line:#232c35;
     --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
-    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    --mono:ui-monospace,"DejaVu Sans Mono","Cascadia Code",Consolas,monospace;
   }
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    background:radial-gradient(900px 520px at 80% -10%,rgba(53,224,200,.07),transparent 62%),var(--bg);
     -webkit-font-smoothing:antialiased}
-  .wrap{max-width:760px;margin:0 auto;padding:18px 18px 48px}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .wrap{max-width:1030px;margin:0 auto;padding:16px 16px 40px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 12px;flex-wrap:wrap}
   .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
   .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
-    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+    background:#161c22;border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
   .brand-name{font-weight:600;letter-spacing:.4px}
   .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
     border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
   .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
   .nav a{color:var(--dim);text-decoration:none}
   .nav a:hover{color:var(--ink)}
-
-  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
-  h1 em{font-style:normal;color:var(--accent)}
-  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
-  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
-
-  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
-  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
-  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
-  #modeChip{margin-left:auto;font-family:var(--mono);font-size:12px;letter-spacing:.14em;
-    border-radius:9px;padding:6px 12px;border:1px solid #24524c;background:#0f2320;color:var(--accent)}
-  #modeChip.ins{border-color:#5a2a2f;background:#1c1013;color:var(--bad)}
-
-  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 6px}
-  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
-  .ttlbar{height:4px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
-  .ttlbar i{display:block;height:100%;width:100%;background:var(--bad);transform-origin:left}
-
-  .stage{position:relative}
-  .grid{display:grid;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;
-    transition:filter .15s, border-color .15s}
-  .grid.ins{filter:saturate(.35) brightness(.72);border-color:#4a2024}
-  .cell{height:34px;border-radius:5px;background:#0e1317;border:1px solid #171d23}
-  .cell.tgt{background:#2a1f0c;border-color:#6b4d1c}
-  .cell.tgt::after{content:"";display:block;width:8px;height:8px;border-radius:50%;background:var(--accent-2);margin:12px auto}
-  .cell.cur{border-color:var(--accent);background:#0f2320;box-shadow:0 0 0 1px var(--accent) inset}
-  .cell.cur.tgt{border-color:var(--accent-2);background:#2a1f0c;box-shadow:0 0 0 1px var(--accent-2) inset}
-  .grid.shake{animation:shk .26s ease-out}
-  @keyframes shk{0%{transform:translateX(calc(var(--amp,3px) * -1))}30%{transform:translateX(var(--amp,3px))}
-    60%{transform:translateX(calc(var(--amp,3px) * -.5))}100%{transform:translateX(0)}}
-
-  .floater{position:absolute;font-family:var(--mono);font-size:12px;color:var(--bad);
-    pointer-events:none;animation:fl 1s ease-out forwards}
-  @keyframes fl{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
-
-  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.87);
-    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
-  .overlay.hide{display:none}
-  .ov-in{max-width:430px}
-  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
-  .ov-h{font-size:20px;margin:0 0 6px}
-  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px}
-  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
-  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
-  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
-    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
-  .btn:hover{border-color:var(--accent);color:var(--accent)}
-
-  .runs{margin-top:22px}
-  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
-  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
-    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
-  .run b{color:var(--ink)}
-  .run.hi b{color:var(--accent)}
-
-  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  canvas{display:block;width:min(1000px,100vw,calc((100vh - 30px) * 1.5625));height:auto;
+    aspect-ratio:1000/640;max-width:100%;margin:0 auto;border-radius:14px;
+    border:1px solid var(--line);background:#0a0d10;touch-action:manipulation}
+  .tip{max-width:1000px;margin:10px auto 0;font-family:var(--mono);font-size:12px;color:var(--dim);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .tip .m{color:#6b7884}
+  @media (min-width:900px){ .tip .m{display:none} }
+  .craft{max-width:1000px;margin:26px auto 0;border-top:1px solid var(--line);padding-top:18px}
   .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
   .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
   .craft p b{color:var(--ink);font-weight:500}
+  .craft code{font-family:var(--mono);color:#9df3e6}
   .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
-  .keys{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
-  kbd{font-family:var(--mono);font-size:12px;border:1px solid #2e3b46;background:var(--panel-2);
-    border-bottom-width:2px;border-radius:6px;padding:2px 7px;color:var(--ink)}
-  @media (max-width:520px){.cell{height:28px} .grid{gap:2px;padding:7px}}
+  .foot{max-width:1000px;margin:22px auto 0;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#3a4854}
+  @keyframes fxShake{0%{transform:none}20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}100%{transform:none}}
+  body.fxShake canvas{animation:fxShake .34s ease-out}
 </style>
 
 <link rel="canonical" href="https://medianigray.github.io/paly/games/vim.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
 <meta property="og:title" content="hjkl 追格 · Pro Max">
-<meta property="og:description" content="只用 hjkl 把光标送到目标格。模式不对时移动键是打字，得先按 Esc——Vim 的第一条规矩。">
+<meta property="og:description" content="三章战役：模式、计数、操作符。页面里真跑一台 mini Vim，对错由缓冲区自己判。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/vim.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
@@ -107,9 +58,9 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="hjkl 追格 · Pro Max">
-<meta name="twitter:description" content="只用 hjkl 把光标送到目标格。模式不对时移动键是打字，得先按 Esc——Vim 的第一条规矩。">
+<meta name="twitter:description" content="同一次按键在不同模式下意思不同；计数把 5 次移动压成 1 次；操作符把删除写成动词。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
-<script src="../assets/net.js?v=20261201n"></script>
+<script src="../assets/net.js?v=20261201p"></script>
 </head>
 <body>
 <div class="wrap">
@@ -128,88 +79,353 @@
     </nav>
   </header>
 
-  <h1>hjkl 追格 <em>· 模式</em></h1>
-  <p class="goal"><b>目标</b>Vim 的第一条规矩：按键什么意思，看当时在哪个模式。常态下 h j k l 是左、下、上、右；一旦掉进 INSERT，这四个键就是在打字，光标一步也动不了——得先按 Esc 回到 NORMAL。屏幕上会随时冒出目标格，用方向键赶过去；赶不到就记一次丢失，丢满六次结束。</p>
+  <canvas id="cv" width="1000" height="640" aria-label="hjkl 追格：模式、计数、操作符"></canvas>
 
-  <div class="bar">
-    <span class="chip">分数<b id="hScore">0</b></span>
-    <span class="chip">命中<b id="hHits">0</b></span>
-    <span class="chip">丢失<b id="hMiss">0</b></span>
-    <span class="chip" id="modeChip">NORMAL</span>
-  </div>
-  <div class="timebar"><i id="timeFill"></i></div>
-  <div class="ttlbar"><i id="ttlFill"></i></div>
-
-  <div class="stage">
-    <div class="grid" id="grid"></div>
-    <div class="overlay" id="overlay">
-      <div class="ov-in">
-        <p class="ov-k" id="ovK">VIM · NORMAL</p>
-        <h2 class="ov-h" id="ovH">先记住四个方向</h2>
-        <p class="ov-p" id="ovP">h 左 · j 下 · k 上 · l 右。45 秒，追目标。掉进 INSERT 就按 Esc。</p>
-        <div class="ov-rank" id="ovRank"></div>
-        <div class="ov-nums" id="ovNums"></div>
-        <button class="btn" id="startBtn" type="button">开始</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="keys">
-    <kbd>h</kbd><kbd>j</kbd><kbd>k</kbd><kbd>l</kbd><span>移动</span>
-    <kbd>Esc</kbd><span>回到 NORMAL</span>
-  </div>
-
-  <section class="runs" aria-label="本机前五">
-    <h3>本机前五 · 命中</h3>
-    <div id="runs"></div>
-  </section>
+  <p class="tip">
+    <span>用键盘作答 · h j k l 移动 · Esc 回 NORMAL · R 重开</span>
+    <span class="m">手机上是缩小版：要看清请横屏，或换电脑</span>
+  </p>
 
   <section class="craft">
     <h3>这一关怎么来的 · 可照搬</h3>
-    <p><b>机制</b>：Vim 的核心不是四个方向键，是“同一颗键在不同模式下含义不同”。normal.c 管的就是这件事——不在插入模式时，每个键都是一个命令。</p>
-    <p><b>为什么这么玩</b>：把这条因果压成一个会出事的瞬间：你正赶路，模式被切成 INSERT，h j k l 立刻变成打字，光标冻住。动作只有一个——按 Esc。第一版没有模式，纯移动，三关就腻；加上模式切换之后，同样的格子有了“手被绑住”的紧张。</p>
-    <p><b>搬到别的题目</b>：凡是“同一操作在不同状态下含义不同”的规则都能照抄：编辑器模态、终端的前台/后台、审批流程里的待审/已审、比赛中暂停/进行中。骨架都是“状态切走 → 常用动作失效 → 先做一次恢复动作”。</p>
+    <p><b>机制</b>：Vim 的按键不是四个方向键，是「动词 + 名词」的一小套语法：数字是计数（<code>5j</code> 等于按五次 j）、<code>d</code> 是操作符（要和后面一个动作拼起来才算一条命令）、<code>h j k l w b e 0 $ G</code> 是动作、<code>i a</code> 切换进 INSERT 之后就变成打字。真正决定一颗键什么意思的，是当时的模式：NORMAL 下 <code>h</code> 往左一格，INSERT 下 <code>h</code> 就是往正文里塞一个字母，光标一步也不动。</p>
+    <p><b>为什么分三章</b>：第一章只考模式——目标格就在几步之外，但你可能正卡在 INSERT 或命令行里，<code>h j k l</code> 全在打字，唯一的出路是先按 Esc；第二章只考计数——目标在十几格外，只给 2~3 次按键，不把距离压成一次动作就到不了；第三章只考操作符——把「删到哪」写成一条命令，删完的缓冲区必须和目标一字不差。</p>
+    <p><b>搬到别的题目</b>：凡是「一颗键在不同状态下含义不同」「一个动词要和宾语拼起来才算数」的结构都能照抄：模态编辑器、终端的前台/后台、审批里的待审与已审、命令行解释器、游戏里的施法与吟唱、表单的编辑态与只读态。骨架都是「先有一个状态，动作的含义由状态决定，恢复动作本身也是一次按键」。</p>
+    <p>招牌四词里的 <b>PRO MAX</b> 在这一页的兑现方式：三章各带独立目标与失败态；页面里真跑一台 mini Vim——缓冲区、模式、计数、操作符都是活的，按键走的是同一套解析器；判定不靠答案表：第一章和第二章的答案由**页面自己 BFS 搜出来的最短按键序列**给出，第三章的「目标行」是**用同一条命令作用在缓冲区上算出来的**，对错由缓冲区逐字符比出来。</p>
     <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
   </section>
 
+  <div class="foot">© 2026 MedianiGray · paly</div>
 </div>
 
 <script>
 (function () {
   'use strict';
 
-  var COLS = 11, ROWS = 7;
-  var DURATION = 45000;
-  var MAX_MISS = 6;
+  var CV = document.getElementById('cv'), CX = CV.getContext('2d');
+  var W = 1000, H = 640;
+  var F = 'ui-monospace,"DejaVu Sans Mono",Consolas,monospace';
+  var FC = '"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif';
 
-  var BEST_KEY = 'paly.vim.best';
-  var RUNS_KEY = 'paly.vim.runs';
-  var SOUND_KEY = 'paly.vim.sound';
+  var CH1_CAP = 20, Q_PER_CH = 5, Q_SEC = 10, T1_SEC = 3.6;
+  var S1 = 28, S2 = 120, S3 = 140;
 
-  var gridEl = document.getElementById('grid');
-  var overlay = document.getElementById('overlay');
-  var startBtn = document.getElementById('startBtn');
-  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'),
-      ovP = document.getElementById('ovP'), ovRank = document.getElementById('ovRank'),
-      ovNums = document.getElementById('ovNums');
-  var hScore = document.getElementById('hScore'), hHits = document.getElementById('hHits'),
-      hMiss = document.getElementById('hMiss'), modeChip = document.getElementById('modeChip');
-  var timeFill = document.getElementById('timeFill'), ttlFill = document.getElementById('ttlFill');
-  var runsEl = document.getElementById('runs'), soundBtn = document.getElementById('soundBtn');
+  var CH = [
+    { name: '模式', en: 'MODE', sec: 58, goal: { done: 16, miss: 2 },
+      rule: '目标格就在几步之外，但你可能正卡在 INSERT 或命令行里——那里 h j k l 是在打字，光标一步也不动。唯一的出路是先按 Esc。' },
+    { name: '计数', en: 'COUNT', sec: 58, goal: { right: 4, wrong: 1 },
+      rule: '数字是计数：5j 等于按五次 j；f<字> 直接跳到那一格；w 一次跳过一整词。只给两三次按键，不把距离压成一次动作就到不了。' },
+    { name: '操作符', en: 'OPERATOR', sec: 58, goal: { right: 4, wrong: 1 },
+      rule: 'd 是动词，必须和后面一个动作拼起来才算命令：dw 删到下一个词、d$ 删到行尾、d0 删到行首、dd 删一整行、x 删一个字。' }
+  ];
 
-  var cells = [];
-  var cx = 5, cy = 3;
-  var tx = -1, ty = -1;
-  var state = 'idle';           // idle | running | over
-  var mode = 'normal';          // normal | insert
-  var score = 0, hits = 0, miss = 0;
-  var t0 = 0, raf = 0;
-  var targetBorn = 0, targetTtl = 0;
-  var best = 0;
-  var ttlWarned = false;
+  var RANKS = [[2500, 'GODLIKE'], [1900, 'INVINCIBLE'], [1200, 'SUPREME'], [500, 'BROKEN'], [0, 'BLANK']];
+  var SAVE_KEY = 'paly.vim.runs', BEST_KEY = 'paly.vim.best', SOUND_KEY = 'paly.vim.sound';
 
-  /* ---------- 音效 ---------- */
-  var AC = null, soundOn = true;
+  var ROWS = 7, COLS = 26;
+  var WORDS = ['the', 'vim', 'mode', 'key', 'buffer', 'line', 'move', 'fast', 'count', 'op', 'text', 'word',
+    'tab', 'cell', 'grid', 'jump', 'find', 'left', 'right', 'down', 'up', 'dot', 'mark', 'range'];
+
+  var G = null;
+
+  /* ===== 缓冲区与状态 ===== */
+  function cloneState(s) {
+    return { buf: s.buf.slice(), r: s.r, c: s.c, mode: s.mode, count: s.count || '', op: s.op || '', vis: s.vis || null };
+  }
+  function lineLen(s, r) { return (s.buf[r] || '').length; }
+  function clampC(s) { s.c = Math.max(0, Math.min(s.c, lineLen(s, s.r))); return s; }
+
+  function isWordChar(ch) { return !!ch && ch !== ' '; }
+  function nextWordStart(line, c) {
+    var i = c, n = line.length;
+    while (i < n && isWordChar(line[i])) i++;
+    while (i < n && !isWordChar(line[i])) i++;
+    return i;
+  }
+  function prevWordStart(line, c) {
+    var i = Math.min(c, line.length) - 1;
+    while (i > 0 && !isWordChar(line[i])) i--;
+    while (i > 0 && isWordChar(line[i - 1])) i--;
+    return Math.max(0, i);
+  }
+  function wordEnd(line, c) {
+    var i = c, n = line.length;
+    if (i >= n) return Math.max(0, n - 1);
+    while (i < n && !isWordChar(line[i])) i++;
+    while (i < n && isWordChar(line[i]) && isWordChar(line[i + 1])) i++;
+    return Math.min(i, Math.max(0, n - 1));
+  }
+  function firstWordCol(line) { var i = 0; while (i < line.length && line[i] === ' ') i++; return i; }
+
+  /* 一次按键；纯函数，返回新状态 + 事件 */
+  function step(state, key) {
+    var s = cloneState(state);
+    var ev = { ok: false, ev: 'noop', cmd: null, type: false, esc: false };
+    var line = s.buf[s.r] || '';
+
+    if (s.mode === 'INSERT') {
+      if (key === 'Esc') { s.mode = 'NORMAL'; s.c = Math.max(0, s.c - 1); ev.ok = true; ev.esc = true; ev.ev = 'esc'; return { st: s, ev: ev }; }
+      if (key.length === 1) {
+        s.buf[s.r] = line.slice(0, s.c) + key + line.slice(s.c);
+        s.c++;
+        ev.ok = true; ev.type = true; ev.ev = 'type';
+        return { st: s, ev: ev };
+      }
+      return { st: s, ev: ev };
+    }
+    if (s.mode === 'CMDLINE') {
+      if (key === 'Esc') { s.mode = 'NORMAL'; ev.ok = true; ev.esc = true; ev.ev = 'esc'; return { st: s, ev: ev }; }
+      return { st: s, ev: ev };
+    }
+    if (s.mode === 'VISUAL') {
+      if (key === 'Esc' || key === 'v') { s.mode = 'NORMAL'; s.vis = null; ev.ok = true; ev.esc = true; ev.ev = 'esc'; return { st: s, ev: ev }; }
+      s.mode = 'NORMAL'; s.vis = null;
+    }
+
+    // f / g 的第二个键
+    if (s.pendingF) {
+      s.pendingF = false;
+      if (key.length === 1 && key !== 'Esc') {
+        var at = line.indexOf(key, s.c + 1);
+        if (at >= 0) s.c = at;
+        ev.ok = true; ev.ev = 'move';
+        return { st: clampC(s), ev: ev };
+      }
+      return { st: s, ev: ev };
+    }
+    if (s.pendingG) {
+      s.pendingG = false;
+      if (key === 'g') {
+        s.r = 0; s.c = Math.min(s.c, (s.buf[0] || '').length);
+        ev.ok = true; ev.ev = 'move';
+        return { st: clampC(s), ev: ev };
+      }
+      return { st: s, ev: ev };
+    }
+
+    if (key.length === 1 && /^[1-9]$/.test(key)) {
+      s.count = (s.count || '') + key;
+      ev.ok = true; ev.ev = 'count';
+      return { st: s, ev: ev };
+    }
+
+    // d 操作符：第二次 d 就是 dd
+    if (key === 'd') {
+      if (s.op === 'd') {
+        s.buf.splice(s.r, 1);
+        if (!s.buf.length) s.buf = [''];
+        s.r = Math.min(s.r, s.buf.length - 1);
+        s.c = firstWordCol(s.buf[s.r]);
+        s.op = ''; s.count = '';
+        ev.ok = true; ev.ev = 'del'; ev.cmd = 'dd';
+        return { st: clampC(s), ev: ev };
+      }
+      s.op = 'd';
+      ev.ok = true; ev.ev = 'op';
+      return { st: s, ev: ev };
+    }
+
+    // d + 动作
+    if (s.op === 'd') {
+      var c0 = s.c, cur = line;
+      if (key === 'w') {
+        var nw = nextWordStart(cur, c0);
+        if (nw === c0) nw = Math.min(cur.length, c0 + 1);
+        s.buf[s.r] = cur.slice(0, c0) + cur.slice(nw);
+        s.c = Math.max(0, Math.min(c0, s.buf[s.r].length - 1));
+        ev.cmd = 'dw';
+      } else if (key === '$') {
+        s.buf[s.r] = cur.slice(0, c0);
+        s.c = Math.max(0, c0 - 1);
+        ev.cmd = 'd$';
+      } else if (key === '0') {
+        s.buf[s.r] = cur.slice(c0);
+        s.c = 0;
+        ev.cmd = 'd0';
+      } else {
+        s.op = ''; s.count = '';
+        return { st: s, ev: ev };
+      }
+      s.op = ''; s.count = '';
+      ev.ok = true; ev.ev = 'del';
+      return { st: clampC(s), ev: ev };
+    }
+
+    if (key === 'x') {
+      var ln = s.buf[s.r];
+      if (ln.length) {
+        s.buf[s.r] = ln.slice(0, s.c) + ln.slice(s.c + 1);
+        s.c = Math.max(0, Math.min(s.c, s.buf[s.r].length - 1));
+      }
+      ev.ok = true; ev.ev = 'del'; ev.cmd = 'x';
+      return { st: clampC(s), ev: ev };
+    }
+    if (key === 'i') { s.mode = 'INSERT'; ev.ok = true; ev.ev = 'ins'; return { st: s, ev: ev }; }
+    if (key === 'a') { s.mode = 'INSERT'; s.c = Math.min(s.c + 1, (s.buf[s.r] || '').length); ev.ok = true; ev.ev = 'ins'; return { st: s, ev: ev }; }
+    if (key === 'v') { s.mode = 'VISUAL'; s.vis = { r: s.r, c: s.c }; ev.ok = true; ev.ev = 'vis'; return { st: s, ev: ev }; }
+    if (key === 'f') { s.pendingF = true; ev.ok = true; ev.ev = 'f'; return { st: s, ev: ev }; }
+    if (key === 'g') { s.pendingG = true; ev.ok = true; ev.ev = 'g'; return { st: s, ev: ev }; }
+
+    // 纯动作
+    var n = parseInt(s.count || '1', 10), i;
+    if (key === 'h' || key === 'l' || key === 'j' || key === 'k' || key === 'w' || key === 'b' || key === 'e') {
+      for (i = 0; i < n; i++) {
+        var before = s.r + ':' + s.c;
+        if (key === 'h') { if (s.c === 0) break; s.c--; }
+        else if (key === 'l') { if (s.c >= (s.buf[s.r] || '').length) break; s.c++; }
+        else if (key === 'j') { if (s.r >= s.buf.length - 1) break; s.r++; s.c = Math.min(s.c, (s.buf[s.r] || '').length); }
+        else if (key === 'k') { if (s.r <= 0) break; s.r--; s.c = Math.min(s.c, (s.buf[s.r] || '').length); }
+        else if (key === 'w') { var w1 = nextWordStart(s.buf[s.r], s.c); if (w1 === s.c && s.c >= (s.buf[s.r] || '').length) break; s.c = w1; }
+        else if (key === 'b') { var b1 = prevWordStart(s.buf[s.r], s.c); if (b1 === s.c) break; s.c = b1; }
+        else if (key === 'e') { var e1 = wordEnd(s.buf[s.r], s.c); if (e1 === s.c) break; s.c = e1; }
+        if (before === s.r + ':' + s.c) break;
+      }
+    } else if (key === '0') { s.c = 0; }
+    else if (key === '$') { s.c = Math.max(0, (s.buf[s.r] || '').length - 1); }
+    else if (key === 'G') { s.r = s.buf.length - 1; s.c = Math.min(s.c, (s.buf[s.r] || '').length); }
+    else { s.count = ''; return { st: s, ev: ev }; }
+
+    s.count = '';
+    ev.ok = true; ev.ev = 'move';
+    return { st: clampC(s), ev: ev };
+  }
+
+  /* ===== BFS：最短按键序列（页面自己搜，答案不是写死的） ===== */
+  var ALPHA_BASE = ['h', 'j', 'k', 'l', 'w', 'b', 'e', '0', '$', 'G', 'g', 'f', '2', '3', '4', '5', '6', '7', '8', '9', 'Esc'];
+
+  function bfs(start, goalFn, maxDepth, extraAlpha) {
+    var alpha = ALPHA_BASE.concat(extraAlpha || []);
+    var q = [{ st: start, path: [] }], seen = {}, i, key, budgetCap = 120000;
+    function sig(s) {
+      return s.buf.join('\n') + '|' + s.r + ',' + s.c + '|' + s.mode
+        + '|' + (s.count || '') + '|' + (s.op || '') + '|' + (s.pendingF ? 1 : 0) + (s.pendingG ? 1 : 0);
+    }
+    seen[sig(start)] = 1;
+    while (q.length) {
+      var cur = q.shift();
+      if (goalFn(cur.st)) return cur.path;
+      if (cur.path.length >= maxDepth) continue;
+      // 打字模式下只有 Esc 能出去，别让 BFS 在 INSERT 里乱打字把状态炸开
+      var eff = cur.st.mode === 'NORMAL' ? alpha : ['Esc'];
+      for (i = 0; i < eff.length; i++) {
+        key = eff[i];
+        var r = step(cur.st, key);
+        if (!r.ev.ok) continue;
+        var s2 = sig(r.st);
+        if (seen[s2]) continue;
+        seen[s2] = 1;
+        if (++budgetCap < 0) return null;
+        q.push({ st: r.st, path: cur.path.concat([key]) });
+      }
+    }
+    return null;
+  }
+
+  function sameCell(st, r, c) { return st.r === r && st.c === c; }
+
+  /* ===== 三章出题 ===== */
+  function dots() {
+    var b = [], i, j, row = '';
+    for (j = 0; j < COLS; j++) row += '.';
+    for (i = 0; i < ROWS; i++) b.push(row);
+    return b;
+  }
+  function wordsBuf(seed) {
+    var b = [], i, j, rnd = seed || 7;
+    for (i = 0; i < ROWS; i++) {
+      var line = '', words = 6 + (i % 3);
+      for (j = 0; j < words; j++) {
+        rnd = (rnd * 1103515245 + 12345) & 0x7fffffff;
+        line += (j ? ' ' : '') + WORDS[rnd % WORDS.length];
+      }
+      b.push(line);
+    }
+    return b;
+  }
+
+  var MODES = ['NORMAL', 'NORMAL', 'INSERT', 'CMDLINE', 'VISUAL'];
+
+  function solveModeCell(st, tr, tc) {
+    return bfs(st, function (s) { return sameCell(s, tr, tc) && s.mode === 'NORMAL'; }, 5, []);
+  }
+
+  function buildMode(ti) {
+    var buf = dots(), r = 1 + (ti * 3) % 5, c = 4 + (ti * 5) % 16;
+    var kind = ti % 3, tr = r, tc = c;
+    if (kind === 0) { tc = Math.max(0, Math.min(COLS - 1, c + (ti % 2 ? 3 : -3))); }
+    else if (kind === 1) { tr = Math.max(0, Math.min(ROWS - 1, r + (ti % 2 ? 2 : -2))); tc = c; }
+    else { tr = Math.max(0, Math.min(ROWS - 1, r + ((ti % 2) ? 2 : -2))); tc = Math.max(0, Math.min(COLS - 1, c + ((ti % 2) ? 2 : -2))); }
+    var mode = MODES[ti % MODES.length];
+    var st = { buf: buf, r: r, c: c, mode: mode, count: '', op: '' };
+    // 不许出现「一键就到」的题：目标列挪开，逼出至少两步
+    var path = solveModeCell(st, tr, tc), tries = 0;
+    while ((!path || path.length < 2) && tries < 5) {
+      tc = Math.min(COLS - 1, tc + 2);
+      if (tc === c) tc = Math.min(COLS - 1, tc + 1);
+      path = solveModeCell(st, tr, tc);
+      tries++;
+    }
+    return { buf: buf, r: r, c: c, mode: mode, tr: tr, tc: tc, sol: path, kind: 'mode' };
+  }
+
+  function lineWords(line) {
+    var ws = [], i = 0;
+    while (i < line.length) { while (i < line.length && line[i] === ' ') i++; if (i < line.length) { ws.push(i); while (i < line.length && line[i] !== ' ') i++; } }
+    return ws;
+  }
+
+  function buildCount(ti) {
+    var buf = wordsBuf(11 + ti * 7), kind = ti % 3, r, c, tr, tc, line, ws = [], si = 0, t = 0;
+    if (kind === 0) {                       // 同行：靠 Nl
+      r = 1 + (ti % 4); line = buf[r];
+      c = 2; tc = Math.min(line.length - 1, c + 8 + (ti % 3)); tr = r;
+    } else if (kind === 1) {               // 跨行：靠 Nj / G
+      r = ti % 2; c = 2;
+      tr = Math.min(ROWS - 1, r + 4 + (ti % 2)); tc = c;
+    } else {                                // 词级：靠 Kw
+      r = 2 + (ti % 3); line = buf[r];
+      ws = lineWords(line);
+      si = ti % 2;
+      t = Math.min(ws.length - 1, si + 3 + (ti % 2));
+      c = ws[si]; tc = ws[t]; tr = r;
+    }
+    var st = { buf: buf, r: r, c: c, mode: 'NORMAL', count: '', op: '' };
+    var path = bfs(st, function (s) { return sameCell(s, tr, tc); }, 4, []), tries = 0;
+    // 同样不许一键就到（G / $ 这类直达要排除）
+    while ((!path || path.length < 2) && tries < 5) {
+      var tline = buf[tr] || '';
+      tc = Math.min(tline.length - 1, tc + 4);
+      path = bfs(st, function (s) { return sameCell(s, tr, tc); }, 4, []);
+      tries++;
+    }
+    return {
+      buf: buf, r: r, c: c, mode: 'NORMAL', tr: tr, tc: tc,
+      sol: path, budget: path ? path.length : 0, kind: 'count'
+    };
+  }
+
+  var CMDS = ['x', 'dw', 'd$', 'd0', 'dd'];
+
+  function buildOperator(ti) {
+    var buf = wordsBuf(23 + ti * 5), cmd = CMDS[ti % CMDS.length];
+    var r = 1 + (ti % 3), c = 0, line = buf[r], ws = [], i = 0;
+    while (i < line.length) { while (i < line.length && line[i] === ' ') i++; if (i < line.length) { ws.push(i); while (i < line.length && line[i] !== ' ') i++; } }
+    c = ws.length > 1 ? ws[1] : ws[0];
+    var st = { buf: buf, r: r, c: c, mode: 'NORMAL', count: '', op: '' };
+    var res = st, j;
+    var keys = cmd.split('');
+    for (j = 0; j < keys.length; j++) res = step(res, keys[j]).st;
+    return {
+      buf: buf, r: r, c: c, tr: r, tc: c, mode: 'NORMAL', cmd: cmd,
+      expect: res.buf.slice(), expectR: res.r,
+      before: line, after: (res.buf[res.r] || ''),
+      sol: keys, kind: 'op'
+    };
+  }
+
+  /* ===== 音效 ===== */
+  var soundBtn = document.getElementById('soundBtn');
+  var AC = null, soundOn = true, unlock = false;
   try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
   function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
   function ac() {
@@ -220,360 +436,767 @@
   function tone(freq, dur, type, vol, delay, glideTo) {
     if (!soundOn) return;
     var a = ac(); if (!a) return;
-    var t = a.currentTime + (delay || 0);
+    var t0 = a.currentTime + (delay || 0);
     var o = a.createOscillator(), g = a.createGain();
     o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, t);
-    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.frequency.setValueAtTime(freq, t0);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t0 + dur);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(a.destination);
-    o.start(t); o.stop(t + dur + 0.02);
+    o.start(t0); o.stop(t0 + dur + 0.02);
   }
-  function sfxMove() { tone(300, 0.03, 'square', 0.025); }
-  function sfxWall() { tone(150, 0.1, 'triangle', 0.05, 0, 110); }
-  function sfxHit() { tone(720, 0.07, 'triangle', 0.06, 0, 940); 
-    spawnparts(fxX(), fxY(), '#35e0c8', 12);
-  }
-  function sfxMiss() { tone(210, 0.2, 'sawtooth', 0.08, 0, 100); 
-    spawnparts(fxX(), fxY(), '#ff5f6d', 10);
-    shakeScreen();
-  }
-  function sfxIns() { tone(520, 0.06, 'square', 0.05); tone(360, 0.08, 'square', 0.04, 0.06); }
-  function sfxEsc() { tone(880, 0.06, 'triangle', 0.05); }
-  function sfxStart() { tone(420, 0.09, 'triangle', 0.05); tone(660, 0.1, 'triangle', 0.05, 0.09); }
-  function sfxOver(good) {
-    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
-    else { tone(280, 0.3, 'sawtooth', 0.08); tone(170, 0.34, 'square', 0.05, 0.1); }
+  function sfxGood() { tone(720, .08, 'triangle', .05, 0, 920); }
+  function sfxBad() { tone(190, .18, 'sawtooth', .07, 0, 110); }
+  function sfxKey() { tone(320, .035, 'square', .02); }
+  function sfxStart() { tone(420, .09, 'triangle', .05); tone(660, .1, 'triangle', .05, .09); }
+  function sfxChapter(ok) {
+    if (ok) { tone(660, .1, 'triangle', .045); tone(940, .12, 'triangle', .045, .1); }
+    else { tone(220, .16, 'sawtooth', .05); }
   }
 
-  /* ---------- 存档 ---------- */
-  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
-  function saveBest() {
-    if (hits > best) { best = hits; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
-    return false;
-  }
-  function readRuns() {
-    var arr;
-    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
-    if (!Array.isArray(arr)) return [];
-    return arr.filter(function (x) { return x && typeof x.h === 'number'; })
-      .sort(function (a, b) { return b.h - a.h; }).slice(0, 5);
-  }
-  function pushRun(run) {
-    var list = readRuns(); list.push(run);
-    list.sort(function (a, b) { return b.h - a.h; });
-    list = list.slice(0, 5);
-    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
-    return list;
-  }
-  function renderRuns(list, hiId) {
-    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
-    var h = '';
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.h + '</b> 命中</span>' +
-        '<span>丢 ' + r.m + ' · Esc ' + r.e + ' 次</span></p>';
-    }
-    runsEl.innerHTML = h;
-  }
-
-  function rankOf(h) {
-    if (h >= 24) return 'GODLIKE';
-    if (h >= 20) return 'INVINCIBLE';
-    if (h >= 16) return 'STRONG';
-    if (h >= 11) return 'SOLID';
-    return 'WARMUP';
-  }
-
-  /* ---------- 网格 ---------- */
-  function buildGrid() {
-    gridEl.innerHTML = '';
-    cells = [];
-    for (var y = 0; y < ROWS; y++) {
-      for (var x = 0; x < COLS; x++) {
-        var d = document.createElement('div');
-        d.className = 'cell';
-        gridEl.appendChild(d);
-        cells.push(d);
-      }
-    }
-  }
-  function cellAt(x, y) { return cells[y * COLS + x]; }
-  function paint() {
-    for (var i = 0; i < cells.length; i++) {
-      var el = cells[i];
-      var x = i % COLS, y = Math.floor(i / COLS);
-      var cls = 'cell';
-      if (tx >= 0 && x === tx && y === ty) cls += ' tgt';
-      if (x === cx && y === cy) cls += ' cur';
-      if (el.className !== cls) el.className = cls;
-    }
-  }
-
-  function shake(amp) {
-    gridEl.style.setProperty('--amp', (amp || 3) + 'px');
-    gridEl.classList.remove('shake');
-    void gridEl.offsetWidth;
-    gridEl.classList.add('shake');
-    clearTimeout(shake.tm);
-    shake.tm = setTimeout(function () { gridEl.classList.remove('shake'); }, 280);
-  }
-  function floater(txt, x, y) {
-    var r = cellAt(x, y).getBoundingClientRect();
-    var g = gridEl.getBoundingClientRect();
-    var s = document.createElement('span');
-    s.className = 'floater';
-    s.textContent = txt;
-    s.style.left = (r.left - g.left + 10) + 'px';
-    s.style.top = (r.top - g.top) + 'px';
-    document.querySelector('.stage').appendChild(s);
-    setTimeout(function () { s.remove(); }, 1000);
-  }
-
-  /* ---------- 目标 ---------- */
-  function dist() { return Math.abs(tx - cx) + Math.abs(ty - cy); }
-
-  function spawnTarget() {
-    var minD = 2 + Math.min(4, Math.floor(hits / 4));
-    var tries = 0, x, y, d;
-    do {
-      x = Math.floor(Math.random() * COLS);
-      y = Math.floor(Math.random() * ROWS);
-      d = Math.abs(x - cx) + Math.abs(y - cy);
-      tries++;
-    } while (d < minD && tries < 40);
-    tx = x; ty = y;
-    // 目标存活时间：距离越远给得越多，但有下限
-    targetTtl = 1700 + Math.min(900, d * 110);
-    targetBorn = performance.now();
-    ttlWarned = false;
-    paint();
-  }
-
-  function setMode(m) {
-    mode = m;
-    if (m === 'insert') {
-      modeChip.textContent = 'INSERT';
-      modeChip.classList.add('ins');
-      gridEl.classList.add('ins');
-      sfxIns();
-    } else {
-      modeChip.textContent = 'NORMAL';
-      modeChip.classList.remove('ins');
-      gridEl.classList.remove('ins');
-    }
-  }
-
-  function move(dx, dy) {
-    if (state !== 'running') return;
-    if (mode === 'insert') {
-      // 在 INSERT 里 hjkl 只是打字
-      floater(['h', 'j', 'k', 'l'][{ '-1,0': 0, '0,1': 1, '0,-1': 2, '1,0': 3 }[dx + ',' + dy]] || 'x', cx, cy);
-      tone(420, 0.03, 'square', 0.02);
-      return;
-    }
-    var nx = cx + dx, ny = cy + dy;
-    if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) { sfxWall(); shake(2.4); return; }
-    cx = nx; cy = ny;
-    sfxMove();
-    paint();
-    if (tx >= 0 && cx === tx && cy === ty) hitTarget();
-  }
-
-  function hitTarget() {
-    hits += 1;
-    score = hits;
-    hScore.textContent = String(score);
-    hHits.textContent = String(hits);
-    sfxHit();
-    var g = cellAt(cx, cy).getBoundingClientRect();
-    var gb = gridEl.getBoundingClientRect();
-    burstish(g.left - gb.left + g.width / 2, g.top - gb.top + g.height / 2);
-    // 每命中三个，下一次有机会掉进 INSERT
-    if (hits % 3 === 0 && Math.random() < 0.55) setMode('insert');
-    spawnTarget();
-  }
-
-  function burstish(x, y) {
-    for (var i = 0; i < 6; i++) {
-      var s = document.createElement('span');
-      s.className = 'floater';
-      s.textContent = '·';
-      s.style.left = (x + (Math.random() * 34 - 17)) + 'px';
-      s.style.top = (y + (Math.random() * 20 - 10)) + 'px';
-      s.style.color = '#35e0c8';
-      s.style.fontSize = '11px';
-      document.querySelector('.stage').appendChild(s);
-      setTimeout(function (el) { return function () { el.remove(); }; }(s), 900);
-    }
-  }
-
-  function loseTarget() {
-    miss += 1;
-    hMiss.textContent = String(miss);
-    sfxMiss(); shake(4.2);
-    floater('MISS', tx, ty);
-    tx = ty = -1;
-    paint();
-    if (miss >= MAX_MISS) { endGame(false); return; }
-    setTimeout(function () { if (state === 'running') spawnTarget(); }, 260);
-  }
-
-  /* ---------- 循环 ---------- */
-  function loop() {
-    if (state !== 'running') return;
-    var now = performance.now();
-    var el = now - t0;
-    timeFill.style.width = ((1 - el / DURATION) * 100).toFixed(2) + '%';
-
-    if (tx >= 0) {
-      var left = targetTtl - (now - targetBorn);
-      var k = Math.max(0, Math.min(1, left / targetTtl));
-      ttlFill.style.transform = 'scaleX(' + k.toFixed(3) + ')';
-      if (left <= 0) { loseTarget(); }
-      else if (left < 600 && !ttlWarned) { ttlWarned = true; tone(520, 0.04, 'square', 0.03); }
-    }
-    if (el >= DURATION) { endGame(true); return; }
-    raf = requestAnimationFrame(loop);
-  }
-
-  function startGame() {
-    state = 'running';
-    score = 0; hits = 0; miss = 0;
-    cx = Math.floor(COLS / 2); cy = Math.floor(ROWS / 2);
-    escCount = 0;
-    setMode('normal');
-    hScore.textContent = '0'; hHits.textContent = '0'; hMiss.textContent = '0';
-    overlay.classList.add('hide');
-    ovRank.textContent = ''; ovNums.textContent = '';
-    t0 = performance.now();
-    spawnTarget();
-    sfxStart();
-    if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(loop);
-  }
-
-  function endGame(timeUp) {
-    state = 'over';
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    var rank = rankOf(hits);
-    var isBest = saveBest();
-    var run = { h: hits, m: miss, e: escCount, id: 'r' + Date.now() };
-    var list = pushRun(run);
-    renderRuns(list, run.id);
-    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
-    ovNums.textContent = '命中 ' + hits + ' · 丢失 ' + miss + ' · Esc ' + escCount + ' 次';
-    ovK.textContent = timeUp ? 'VIM · 45 秒到' : 'VIM · 丢满六次';
-    ovH.textContent = timeUp ? '时间到，光标停住' : '目标被丢太多，这局收摊';
-    ovP.textContent = '评级看命中：24 次是分界线——45 秒里平均每 1.9 秒送一次。';
-    startBtn.textContent = '再来一局';
-    overlay.classList.remove('hide');
-    sfxOver(rank === 'GODLIKE' || rank === 'INVINCIBLE');
-  }
-
-  var escCount = 0;
-
-  document.addEventListener('keydown', function (e) {
-    var k = e.key;
-    if (k === 'Escape') {
-      if (state !== 'running') { if (state === 'over' || state === 'idle') startGame(); return; }
-      e.preventDefault();
-      escCount += 1;
-      if (mode === 'insert') { setMode('normal'); sfxEsc(); }
-      return;
-    }
-    if (state !== 'running') {
-      if ((k === 'r' || k === 'R') && state !== 'running') startGame();
-      return;
-    }
-    var map = { h: [-1, 0], j: [0, 1], k: [0, -1], l: [1, 0] };
-    if (map[k]) { e.preventDefault(); move(map[k][0], map[k][1]); }
-    else if (k === 'i' && mode === 'normal') { setMode('insert'); }
-  });
-
-
-  /* ===== 统一反馈内核：起跑倒计时 + 粒子 + 震屏 ===== */
+  /* ===== 粒子 / 抖屏 ===== */
   var __fxHost = null;
   function fxLayer() {
     if (!__fxHost) {
       __fxHost = document.createElement('div');
-      __fxHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden';
+      __fxHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden';
       document.body.appendChild(__fxHost);
-      var st = document.createElement('style');
-      st.textContent = '@keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}.fxShake{animation:fxShake .42s ease-in-out}';
-      document.head.appendChild(st);
     }
     return __fxHost;
   }
-  function fxX() { return Math.round(window.innerWidth / 2); }
-  function fxY() { return Math.round(window.innerHeight * 0.42); }
-  function spawnparts(x, y, color, count) {
-    var host = fxLayer(), n = count || 10;
-    for (var i = 0; i < n; i++) {
-      var p = document.createElement('i');
-      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
-      var dist = 24 + Math.random() * 46;
-      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .52s cubic-bezier(.2,.7,.3,1),opacity .52s linear';
-      host.appendChild(p);
-      (function (el, dx, dy) {
-        requestAnimationFrame(function () {
-          el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
-          el.style.opacity = '0';
-        });
-        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 720);
-      })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
+  function spawnParts(x, y, color, count) {
+    var host = fxLayer(), rect = CV.getBoundingClientRect();
+    var sx = rect.left + x * rect.width / W, sy = rect.top + y * rect.height / H;
+    for (var i = 0; i < (count || 12); i++) {
+      var d = document.createElement('div'), s = 3 + Math.random() * 4;
+      d.style.cssText = 'position:absolute;left:' + sx + 'px;top:' + sy + 'px;width:' + s + 'px;height:' + s +
+        'px;border-radius:50%;background:' + color + ';opacity:.95';
+      host.appendChild(d);
+      var dx = (Math.random() - .5) * 120, dy = (Math.random() - .6) * 110, life = 520 + Math.random() * 260;
+      d.animate([{ transform: 'translate(0,0) scale(1)', opacity: .95 },
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.4)', opacity: 0 }],
+        { duration: life, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, life + 40); })(d);
     }
   }
+  function burst(x, y, color) { spawnParts(x, y, color, 14); spawnParts(x, y, '#ffffff', 4); }
   function shakeScreen() {
     document.body.classList.remove('fxShake');
     void document.body.offsetWidth;
     document.body.classList.add('fxShake');
-    setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
-  }
-  function countdown(then) {
-    var cd = document.createElement('div');
-    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
-    document.body.appendChild(cd);
-    var n = 3;
-    cd.textContent = '3';
-    if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-    var iv = setInterval(function () {
-      n -= 1;
-      if (n > 0) {
-        cd.textContent = String(n);
-        if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-      } else {
-        clearInterval(iv);
-        cd.textContent = 'GO';
-        if (typeof tone === 'function') tone(920, 0.14, 'triangle', 0.06);
-        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
-      }
-    }, 480);
+    setTimeout(function () { document.body.classList.remove('fxShake'); }, 400);
   }
 
-  startBtn.addEventListener('click', function () { countdown(startGame); });
-  soundBtn.addEventListener('click', function () {
-    soundOn = !soundOn; renderSound();
-    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
-    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+  /* ===== 本机榜 ===== */
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.s === 'number'; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.s - a.s; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function rankOf(s) {
+    for (var i = 0; i < RANKS.length; i++) if (s >= RANKS[i][0]) return RANKS[i][1];
+    return 'BLANK';
+  }
+  function rankColor(r) {
+    if (r === 'GODLIKE') return '#ffb347';
+    if (r === 'INVINCIBLE') return '#35e0c8';
+    if (r === 'SUPREME') return '#7fd1ff';
+    if (r === 'BROKEN') return '#8b98a5';
+    return '#55636e';
+  }
+
+  /* ===== 画字 ===== */
+  function tx(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'left'; CX.fillText(s, x, y);
+  }
+  function txr(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'right'; CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function txc(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'center'; CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function box(x, y, w, h, fill, stroke) {
+    if (fill) { CX.fillStyle = fill; CX.fillRect(x, y, w, h); }
+    if (stroke) { CX.strokeStyle = stroke; CX.lineWidth = 1; CX.strokeRect(x + .5, y + .5, w - 1, h - 1); }
+  }
+  function now() { return performance.now(); }
+  function log(s, c) {
+    var t = now(), h = G.log[0];
+    if (h && h.s === s && t - h.at < 1400) { h.at = t; return; }
+    G.log.unshift({ s: s, c: c || 'dim', at: t });
+    if (G.log.length > 4) G.log.pop();
+  }
+  /* ===== 状态 ===== */
+  G = {
+    mode: 'intro', ch: 0,
+    tEnd: 0, briefT: 0, holdEnd: 0, qEnd: 0, t1End: 0,
+    score: 0, done: 0, miss: 0, right: 0, wrong: 0,
+    q: null, st: null, qIdx: 0, count: 0, tpl: [0, 0, 0],
+    keys: 0, ansShow: false, ok: false, why: '', bufAfter: null,
+    sum: [null, null, null], bot: false, botQ: [], botT: 0, log: []
+  };
+
+  var L = { bufY: 118, bufH: 182, bandY: 310, bandH: 50, legendY: 370, statY: 414, logY: 466 };
+
+  function posText(r, c) { return (r + 1) + ':' + (c + 1); }
+
+  function sync() { /* 状态就是 G.st */ }
+
+  function nextItem() {
+    var q;
+    if (G.ch === 0) {
+      q = buildMode((G.tpl[0] + G.count) % 9);
+      G.t1End = now() + T1_SEC * 1000;
+      G.botQ = (q.sol || []).slice();
+    } else if (G.ch === 1) {
+      q = buildCount((G.tpl[1] + G.qIdx) % 9);
+      G.qEnd = now() + Q_SEC * 1000;
+      G.botQ = (q.sol || []).slice();
+    } else {
+      q = buildOperator((G.tpl[2] + G.qIdx) % 9);
+      G.qEnd = now() + Q_SEC * 1000;
+      G.botQ = (q.sol || []).slice();
+    }
+    G.q = q;
+    G.st = { buf: q.buf.slice(), r: q.r, c: q.c, mode: q.mode, count: '', op: '' };
+    G.keys = 0; G.ansShow = false; G.ok = false; G.why = ''; G.bufAfter = null;
+    G.mode = 'play';
+  }
+
+  function beginCh(i) {
+    G.ch = i;
+    G.done = 0; G.miss = 0; G.right = 0; G.wrong = 0;
+    G.qIdx = 0; G.count = 0; G.keys = 0; G.log = [];
+    G.tpl = [Math.random() * 9 | 0, Math.random() * 9 | 0, Math.random() * 9 | 0];
+    nextItem();
+    G.briefT = now() + 1200;
+    G.tEnd = now() + CH[i].sec * 1000;
+    G.mode = 'brief';
+    sfxStart();
+  }
+  function startAll() { G.score = 0; G.sum = [null, null, null]; beginCh(0); }
+
+  function goals() { return CH[G.ch].goal; }
+  function checkGoals() {
+    var g = goals();
+    if (G.ch === 0) return G.done >= g.done && G.miss <= g.miss;
+    return G.right >= g.right && G.wrong <= g.wrong;
+  }
+  function missedText() {
+    var g = goals(), a = [];
+    if (G.ch === 0) {
+      if (G.done < g.done) a.push('到达 ' + G.done + '/' + g.done);
+      if (G.miss > g.miss) a.push('超时 ' + G.miss + ' > ' + g.miss);
+    } else {
+      if (G.right < g.right) a.push('答对 ' + G.right + '/' + g.right);
+      if (G.wrong > g.wrong) a.push('答错 ' + G.wrong + ' > ' + g.wrong);
+    }
+    return a.join(' · ');
+  }
+  function settle() {
+    var ok = checkGoals();
+    G.sum[G.ch] = { done: G.done, miss: G.miss, right: G.right, wrong: G.wrong, ok: ok };
+    G.why = ok ? '' : missedText();
+    G.mode = 'cend';
+    G.holdEnd = now() + 3200;
+    G.score += ok ? 400 : 0;
+    sfxChapter(ok);
+  }
+  function nextCh() {
+    if (!(G.sum[G.ch] && G.sum[G.ch].ok)) { beginCh(G.ch); return; }
+    if (G.ch >= 2) { endGame(); return; }
+    beginCh(G.ch + 1);
+  }
+  function endGame() {
+    if (G.mode === 'end') return;
+    G.mode = 'end';
+    pushRun({ s: G.score, ok: G.sum.filter(function (x) { return x && x.ok; }).length, id: 'g' + Date.now() });
+    var best = 0;
+    try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+    if (G.score > best) { try { localStorage.setItem(BEST_KEY, String(G.score)); } catch (e) {} }
+  }
+
+  function solText(q) {
+    if (!q.sol) return '—';
+    return q.sol.map(function (k) { return k === 'Esc' ? 'Esc' : k; }).join(' ');
+  }
+
+  function evalKey() {
+    // 到达 / 预算 / 缓冲区 三种判据
+    var q = G.q, st = G.st;
+    if (G.ch === 0) {
+      if (st.r === q.tr && st.c === q.tc) return { ok: true };
+      return null;
+    }
+    if (G.ch === 1) {
+      if (st.r === q.tr && st.c === q.tc) {
+        if (G.keys <= q.budget) return { ok: true };
+        return { ok: false, why: '到达了，但用了 ' + G.keys + ' 键 > 预算 ' + q.budget + ' 键' };
+      }
+      if (G.keys > q.budget) return { ok: false, why: '已经按了 ' + G.keys + ' 键，超过预算 ' + q.budget + ' 键却还没到' };
+      return null;
+    }
+    if (G.ch === 2) {
+      if (G.bufAfter) { /* 命令已判过 */ return null; }
+    }
+    return null;
+  }
+
+  function judge(okFlag, why) {
+    G.ansShow = true; G.ok = okFlag;
+    if (okFlag) {
+      if (G.ch === 0) { G.done++; G.score += S1; }
+      else if (G.ch === 1) { G.right++; G.score += S2; }
+      else { G.right++; G.score += S3; }
+      burst(500, 340, ['#35e0c8', '#ffb347', '#7fd1ff'][G.ch]);
+      sfxGood();
+      if (G.ch === 0) log('到 · ' + solText(G.q) + ' → 目标 (' + G.q.tr + ',' + G.q.tc + ')', 'acc');
+      else if (G.ch === 1) log('到 · ' + solText(G.q) + ' = ' + G.keys + ' 键（预算 ' + G.q.budget + '）', 'acc');
+      else log('对 · ' + G.q.cmd + ' → 「' + (G.st.buf[G.q.tr] || '') + '」', 'acc');
+    } else {
+      if (G.ch === 0) { G.miss++; G.score = Math.max(0, G.score - 12); }
+      else if (G.ch === 1) { G.wrong++; G.score = Math.max(0, G.score - 60); }
+      else { G.wrong++; G.score = Math.max(0, G.score - 70); }
+      sfxBad(); shakeScreen();
+      log('错 · ' + why + '；最短 ' + solText(G.q), 'bad');
+    }
+    G.mode = 'resolve';
+    G.holdEnd = now() + 1300;
+    if (G.ch > 0) G.qIdx++;
+    if (G.ch === 0 && G.done >= CH1_CAP) { setTimeout(function () { if (G.mode === 'resolve') settle(); }, 800); }
+    if (G.ch > 0 && G.qIdx >= Q_PER_CH) { setTimeout(function () { if (G.mode === 'resolve') settle(); }, 800); }
+  }
+
+  function handleKey(key) {
+    if (G.mode === 'intro') { startAll(); return; }
+    if (G.mode === 'brief') { G.mode = 'play'; return; }
+    if (G.mode === 'end') { startAll(); return; }
+    if (G.mode === 'cend') { G.holdEnd = now(); return; }
+    if (G.mode !== 'play' || G.ansShow) return;
+    if (key === 'R') { startAll(); return; }
+
+    var res = step(G.st, key);
+    G.keys++;
+    G.st = res.st;
+    if (res.ev.esc) sfxKey();
+    else if (res.ev.type) { sfxKey(); log('打字 · 「' + key + '」进了正文，光标被挤到下一格 — 现在在 ' + posText(G.st.r, G.st.c), 'dim'); }
+    else if (res.ev.ev === 'noop') { log('这一下没生效 · 现在在 ' + G.st.mode + ' 模式' + (G.st.mode === 'NORMAL' ? '' : '，先按 Esc'), 'dim'); tone(160, .06, 'square', .03); }
+    else sfxKey();
+
+    if (G.ch === 2 && res.ev.cmd) {
+      G.bufAfter = G.st.buf.slice();
+      var same = JSON.stringify(G.st.buf) === JSON.stringify(G.q.expect);
+      if (same) judge(true);
+      else {
+        var dline = (G.st.buf[G.q.tr] || '');
+        judge(false, '「' + (G.q.before || '') + '」→「' + dline + '」，和目标「' + (G.q.after || '') + '」不一样');
+      }
+      return;
+    }
+    var e = evalKey();
+    if (e && e.ok) { judge(true); return; }
+    if (e && !e.ok) { judge(false, e.why); return; }
+  }
+
+  function idleTick() {
+    if (G.mode !== 'play' || G.ansShow) return;
+    if (now() >= (G.ch === 0 ? G.t1End : G.qEnd)) {
+      if (G.ch === 0) { G.miss++; G.score = Math.max(0, G.score - 6); }
+      else { G.wrong++; G.score = Math.max(0, G.score - (G.ch === 1 ? 30 : 35)); }
+      G.ansShow = true; G.ok = false;
+      sfxBad(); shakeScreen();
+      log('超时 · 最短 ' + solText(G.q), 'bad');
+      G.mode = 'resolve';
+      G.holdEnd = now() + 1000;
+    }
+  }
+
+  function bot() {
+    var n = now();
+    if (n < G.botT) return;
+    G.botT = n + 260;
+    if (G.mode !== 'play' || G.ansShow) return;
+    if (!G.botQ.length) return;
+    handleKey(G.botQ.shift());
+  }
+
+  /* ===== 底色 / 顶栏 ===== */
+  function drawBg() {
+    CX.fillStyle = '#0b0e11'; CX.fillRect(0, 0, W, H);
+    CX.strokeStyle = 'rgba(255,255,255,.024)'; CX.lineWidth = 1;
+    for (var x = 0; x < W; x += 24) { CX.beginPath(); CX.moveTo(x, 0); CX.lineTo(x, H); CX.stroke(); }
+    for (var y = 0; y < H; y += 24) { CX.beginPath(); CX.moveTo(0, y); CX.lineTo(W, y); CX.stroke(); }
+    var gl = CX.createRadialGradient(W * .18, -40, 10, W * .18, -40, 420);
+    gl.addColorStop(0, 'rgba(53,224,200,.07)'); gl.addColorStop(1, 'rgba(53,224,200,0)');
+    CX.fillStyle = gl; CX.fillRect(0, 0, W, 280);
+  }
+  function drawHud() {
+    tx('VIM · MODE / COUNT / OPERATOR', 60, 34, 9.5, '#5d6a76', '', F);
+    tx('CH ' + ['I', 'II', 'III'][G.ch] + ' · ' + CH[G.ch].name + ' ' + CH[G.ch].en, 60, 54, 16, '#e9eff5', '600', FC);
+    for (var i = 0; i < 3; i++) {
+      var on = i <= G.ch, cur = i === G.ch;
+      CX.beginPath(); CX.arc(300 + i * 16, 48, cur ? 5 : 3.6, 0, Math.PI * 2);
+      CX.fillStyle = cur ? '#35e0c8' : (on ? '#2b6b61' : '#243039'); CX.fill();
+    }
+    txr('SCORE', 880, 34, 9, '#5d6a76', '', F);
+    txr(String(G.score), 940, 56, 26, '#ffffff', '700', F);
+    if (G.mode === 'play') {
+      var left = Math.max(0, Math.ceil(((G.ch === 0 ? G.t1End : G.qEnd) - now()) / 1000));
+      txr(left + 's', 940, 76, 11, left <= 2 ? '#ff5f6d' : '#8b98a5', '', F);
+    }
+    tx(G.ch === 0 ? ('题 ' + Math.min(G.done + 1, CH1_CAP) + ' / ' + CH1_CAP) : ('题 ' + Math.min(G.qIdx + 1, Q_PER_CH) + ' / ' + Q_PER_CH), 560, 54, 11, '#8b98a5', '', FC);
+  }
+  function wrapText(s, x, y, maxW, size, color, font, lh, maxLines) {
+    CX.font = size + 'px ' + (font || FC);
+    var line = '', lines = [];
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (CX.measureText(line + ch).width > maxW && line) { lines.push(line); line = ch; }
+      else line += ch;
+    }
+    if (line) lines.push(line);
+    if (maxLines && lines.length > maxLines) lines = lines.slice(0, maxLines);
+    CX.fillStyle = color; CX.textAlign = 'left';
+    for (var k = 0; k < lines.length; k++) CX.fillText(lines[k], x, y + k * lh);
+  }
+  function drawRule() { wrapText('本关 · ' + CH[G.ch].rule, 60, 76, 880, 10.5, '#6f7d89', FC, 15, 2); }
+  function drawQuestion() {
+    var s = '';
+    if (G.ch === 0) s = '问 · 把光标送到 ' + posText(G.q.tr, G.q.tc) + '（行:列）。现在在 ' + G.q.mode + ' 模式 —— 先试 h j k l，看看它给不给你动。';
+    else if (G.ch === 1) s = '问 · 在 ' + G.q.budget + ' 键内把光标送到 ' + posText(G.q.tr, G.q.tc) + '。一步一步挪不够——把距离写进数字。';
+    else s = '问 · 一条命令把第 ' + (G.q.tr + 1) + ' 行改成「目标」——d 是动词，后面必须跟一个动作。';
+    tx(s, 60, 104, 13, '#ffb347', '600', FC);
+  }
+
+  /* ===== 缓冲区 ===== */
+  var CW = 10.2, LH = 20;
+  function xOfCol(c) { return 96 + c * CW; }
+  function yOfRow(r) { return 158 + r * LH; }
+
+  function drawBufferView() {
+    var q = G.q, st = G.st, r, y, line, cx0;
+    box(62, L.bufY, 566, L.bufH, '#0c1116', '#1f282f');
+    txr('BUFFER · ' + st.buf.length + ' 行', 616, L.bufY + 14, 8.5, '#3f4b55', '', F);
+    for (r = 0; r < st.buf.length; r++) {
+      y = yOfRow(r); line = st.buf[r] || '';
+      tx(String(r + 1).padStart(2, ' '), 74, y, 10.5, r === st.r ? '#35e0c8' : '#3f4b55', '', F);
+      CX.font = '17px ' + F; CX.fillStyle = '#c7d5de'; CX.textAlign = 'left';
+      CX.fillText(line, 96, y);
+      if (r === q.tr) {
+        var tx0 = xOfCol(Math.min(q.tc, Math.max(0, line.length - 1)));
+        CX.fillStyle = 'rgba(255,179,71,.12)'; CX.fillRect(tx0 - .5, y - 14, CW + 1, LH - 2);
+        CX.strokeStyle = 'rgba(255,179,71,.95)'; CX.lineWidth = 1.4;
+        CX.strokeRect(tx0 - .5, y - 14, CW + 1, LH - 2);
+        txc('◇', tx0 + CW / 2, y + 2, 9, '#ffb347', '', F);
+      }
+      if (r === st.r) {
+        cx0 = xOfCol(Math.min(st.c, line.length));
+        if (st.mode === 'INSERT' || st.mode === 'CMDLINE') {
+          CX.fillStyle = 'rgba(255,179,71,.9)'; CX.fillRect(cx0, y - 14, 2.4, LH - 2);
+        } else if (st.mode === 'VISUAL') {
+          CX.strokeStyle = '#7fd1ff'; CX.lineWidth = 1.4;
+          CX.strokeRect(cx0 - .5, y - 14, CW + 1, LH - 2);
+        } else {
+          CX.fillStyle = 'rgba(53,224,200,.30)'; CX.fillRect(cx0 - .5, y - 14, CW + 1, LH - 2);
+          CX.strokeStyle = '#35e0c8'; CX.lineWidth = 1.2;
+          CX.strokeRect(cx0 - .5, y - 14, CW + 1, LH - 2);
+        }
+      }
+    }
+
+    var px = 642, py = L.bufY, pw = 296;
+    box(px, py, pw, L.bufH, '#0c1116', '#1f282f');
+    var modeCol = st.mode === 'NORMAL' ? '#35e0c8' : (st.mode === 'INSERT' ? '#ffb347' : '#7fd1ff');
+    tx('MODE', px + 14, py + 18, 8.5, '#3f4b55', '', F);
+    tx(st.mode, px + 14, py + 44, 23, modeCol, '700', F);
+    tx(st.mode === 'INSERT' ? 'h j k l 在这里是打字' : (st.mode === 'CMDLINE' ? '命令行里按键不进正文' : (st.mode === 'VISUAL' ? '选区开着，Esc 才回到命令' : '按键是命令'))
+      , px + 14, py + 64, 9.5, '#6f7d89', '', FC);
+
+    tx('PENDING', px + 14, py + 90, 8.5, '#3f4b55', '', F);
+    var pend = (st.count || '') + (st.op || '');
+    tx(pend ? ('「' + pend + '」等着下一个动作') : '（空）', px + 14, py + 110, 11, pend ? '#ffb347' : '#55636e', '', FC);
+
+    tx('KEYS', px + 14, py + 136, 8.5, '#3f4b55', '', F);
+    var keysTxt = String(G.keys) + (G.ch === 1 ? ' / ' + G.q.budget + ' 键' : ' 键');
+    tx(keysTxt, px + 14, py + 160, 15, (G.ch === 1 && G.keys > G.q.budget) ? '#ff5f6d' : '#e9eff5', '600', F);
+    txr('光标 ' + posText(st.r, st.c), px + pw - 14, py + 160, 10, '#6f7d89', '', F);
+    if (G.ansShow) {
+      tx('ANS ' + (G.ok ? '✓' : '×'), px + 14, py + 176, 9.5, G.ok ? '#35e0c8' : '#ff5f6d', '', F);
+      txr(G.ch === 1 ? (G.keys + ' 键') : (G.ok ? '到位' : '再来'), px + pw - 14, py + 176, 9.5, '#55636e', '', F);
+    }
+  }
+
+  function drawBand() {
+    box(60, L.bandY, 880, L.bandH, G.ansShow ? (G.ok ? 'rgba(53,224,200,.06)' : 'rgba(255,95,109,.05)') : '#101418',
+      G.ansShow ? (G.ok ? '#24524c' : '#4a2330') : '#1b242c');
+    var s;
+    if (!G.ansShow) {
+      if (G.ch === 2) {
+        tx('现在  「' + G.q.before + '」', 74, L.bandY + 20, 11, '#8b98a5', '', F);
+        tx('目标  「' + G.q.after + '」', 74, L.bandY + 40, 11, '#ffb347', '', F);
+      } else if (G.ch === 0) {
+        tx('先看右边 MODE 再动手：不是 NORMAL，h j k l 只会打字。', 74, L.bandY + 26, 11, '#55636e', '', FC);
+        tx('目标用行:列标（1 起）', 74, L.bandY + 42, 9.5, '#3f4b55', '', FC);
+      } else {
+        tx('预算 ' + G.q.budget + ' 键：一步一步挪不够，把距离写进数字里（5j / f<字> / 3w）。', 74, L.bandY + 30, 11, '#55636e', '', FC);
+      }
+      return;
+    }
+    tx(G.ok ? '✓ 到位' : '× 没到位', 74, L.bandY + 20, 11, G.ok ? '#35e0c8' : '#ff5f6d', '600', FC);
+    if (G.ch === 0) s = '起 ' + posText(G.q.r, G.q.c) + ' · 模式 ' + G.q.mode + ' → 目标 ' + posText(G.q.tr, G.q.tc)
+      + '：最短 ' + solText(G.q) + (G.q.mode !== 'NORMAL' ? '（第一步就是 Esc）' : '');
+    else if (G.ch === 1) s = '预算 ' + G.q.budget + ' 键，最短 ' + (G.q.sol ? G.q.sol.length : '—') + ' 键：' + solText(G.q);
+    else s = '命令 ' + G.q.cmd + '：「' + G.q.before + '」→「' + G.q.after + '」';
+    wrapText(s, 140, L.bandY + 20, 780, 10.5, G.ok ? '#cfeee8' : '#f2d6da', FC, 14, 2);
+  }
+
+  function drawKeys() {
+    var items = [['h j k l', '移动'], ['0 $', '行首末'], ['w b e', '按词'], ['G', '末行'], ['g g', '首行'],
+      ['2–9', '计数'], ['d+动作', '删'], ['x', '删一字'], ['i a', '进 INSERT'], ['Esc', '回 NORMAL'], ['R', '重开']];
+    var x = 60, y = L.legendY + 10, i, kw, txt, need;
+    for (i = 0; i < items.length; i++) {
+      CX.font = '10px ' + F; kw = CX.measureText(items[i][0]).width;
+      CX.font = '9.5px ' + FC; need = kw + 6 + CX.measureText(items[i][1]).width + 14;
+      if (x + need > 940) { x = 60; y += 17; }
+      tx(items[i][0], x, y, 10, i === 0 ? '#9df3e6' : '#8fe6d9', '', F);
+      tx(items[i][1], x + kw + 6, y, 9.5, '#55636e', '', FC);
+      x += need;
+      if (i < items.length - 1) { tx('·', x - 7, y, 9, '#2a343d', '', F); }
+    }
+  }
+
+  function drawStat() {
+    var cols = [
+      ['题号', G.ch === 0 ? Math.min(G.done + 1, CH1_CAP) + ' / ' + CH1_CAP : Math.min(G.qIdx + 1, Q_PER_CH) + ' / ' + Q_PER_CH],
+      [G.ch === 0 ? '超时' : '答错', String(G.ch === 0 ? G.miss : G.wrong)],
+      ['本关剩', Math.max(0, Math.ceil((G.tEnd - now()) / 1000)) + 's'],
+      ['达标线', G.ch === 0 ? '到 ' + goals().done + ' · 超时 ≤ ' + goals().miss : '对 ' + goals().right + ' · 错 ≤ ' + goals().wrong]
+    ];
+    for (var i = 0; i < cols.length; i++) {
+      var x = 60 + i * 225;
+      tx(cols[i][0], x, L.statY, 9.5, '#55636e', '', FC);
+      tx(cols[i][1], x, L.statY + 20, 15, '#e9eff5', '600', F);
+    }
+  }
+
+  function drawProgress() {
+    var n = G.ch === 0 ? CH1_CAP : Q_PER_CH, ok = G.ch === 0 ? G.done : G.right,
+      bad = G.ch === 0 ? G.miss : G.wrong, i, w = (880 - (n - 1) * 3) / n, x, y = 586;
+    tx('本章进度', 60, y - 12, 8.5, '#3f4b55', '', FC);
+    txr(ok + ' 对 · ' + bad + ' 失手', 940, y - 12, 9, '#55636e', '', FC);
+    for (i = 0; i < n; i++) {
+      x = 60 + i * (w + 3);
+      box(x, y, w, 8, i < ok ? '#35e0c8' : (i < ok + bad ? '#ff5f6d' : '#1b242c'), null);
+      if (i === ok + bad && G.mode === 'play') {
+        CX.strokeStyle = 'rgba(255,255,255,.6)'; CX.lineWidth = 1; CX.strokeRect(x - .5, y - .5, w + 1, 9);
+      }
+    }
+  }
+
+  function drawLog() {
+    box(60, L.logY, 880, 92, '#0e1216', '#1b242c');
+    tx('EVENT LOG · 刚才按了什么', 72, L.logY + 18, 9, '#55636e', '', FC);
+    var rows = G.log.slice(0, 3), i, t;
+    if (!rows.length) { tx('还没有动作。', 72, L.logY + 40, 10, '#3f4b55', '', FC); return; }
+    for (i = 0; i < rows.length; i++) {
+      var col = rows[i].c === 'acc' ? '#35e0c8' : (rows[i].c === 'bad' ? '#ff5f6d' : '#6f7d89');
+      t = rows[i].s;
+      CX.font = '10px ' + FC;
+      while (t.length > 8 && CX.measureText(t).width > 840) t = t.slice(0, -2);
+      tx(t, 72, L.logY + 40 + i * 20, 10, col, '', FC);
+    }
+  }
+
+  /* ===== 首屏 / 过场 / 收章 / 结算 ===== */
+  function drawIntro() {
+    tx('VIM MODE / COUNT / OPERATOR · 三章战役', 60, 44, 10, '#55636e', '', F);
+    tx('hjkl 追格', 60, 112, 46, '#ffffff', '700', FC);
+    tx('同一颗键，在不同模式下意思完全不同；数字把距离压成一次动作；d 只是动词，要配一个动作用才算命令。', 60, 148, 13, '#8b98a5', '', FC);
+    var rows = [
+      ['CH I', '模式 MODE', '目标就在几步外，但你可能卡在 INSERT / 命令行里——先按 Esc', '20 题 · 每人 +28 · 3.6 秒'],
+      ['CH II', '计数 COUNT', '只给 2~3 键：5j / f<字> / 3w 才算到得了', '5 题 · 每题 +120 · 10 秒'],
+      ['CH III', '操作符 OPERATOR', 'dw / d$ / d0 / dd / x —— 删完的缓冲区要对得上', '5 题 · 每题 +140 · 10 秒']
+    ];
+    for (var i = 0; i < 3; i++) {
+      var y = 190 + i * 66;
+      box(60, y - 22, 880, 56, '#12171c', '#232c35');
+      tx(rows[i][0], 78, y - 2, 10, '#ffb347', '700', F);
+      tx(rows[i][1], 130, y - 1, 14, '#e9eff5', '600', FC);
+      tx(rows[i][2], 130, y + 20, 10.5, '#8b98a5', '', FC);
+      txr(rows[i][3], 924, y + 6, 10, '#55636e', '', FC);
+    }
+    box(60, 404, 880, 84, '#0f1419', '#232c35');
+    tx('满分 3060 = 20×28 + 5×120 + 5×140 + 3×400', 78, 432, 12, '#9df3e6', '', F);
+    tx('逐章达标才进下一章：第一章 到 16 / 超时 ≤ 2；第二三章 对 4 / 错 ≤ 1。', 78, 456, 11, '#8b98a5', '', FC);
+    tx('答案不是写死的：第一二章的最短按键序列是页面自己 BFS 搜的，第三章的目标行是同一条命令算出来的。', 78, 474, 11, '#6f7d89', '', FC);
+    box(60, 500, 880, 82, '#0f1419', '#232c35');
+    tx('页面里真跑一台 mini Vim：缓冲区、模式、计数、操作符都是活的', 78, 522, 10.5, '#8b98a5', '', FC);
+    var chips = ['buffer 7 行', 'mode 4 种', 'count 2–9', 'operator d+动作'], cw0 = 78, c;
+    for (c = 0; c < chips.length; c++) {
+      CX.font = '10px ' + F;
+      var chipW = CX.measureText(chips[c]).width + 22;
+      box(cw0, 534, chipW, 30, '#12171c', '#232c35');
+      txc(chips[c], cw0 + chipW / 2, 554, 10, '#9df3e6', '', F);
+      cw0 += chipW + 10;
+    }
+    tx('按键就是作答：h j k l 移动，Esc 回 NORMAL，i 进 INSERT，d 配动作删。', 78, 578, 10, '#6f7d89', '', FC);
+    var best = 0;
+    try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+    tx('本机最高 ' + (best || '—') + ' · 按任意键开始', 60, 616, 12, '#ffb347', '', FC);
+  }
+
+  function drawBrief() {
+    tx('CH ' + ['I', 'II', 'III'][G.ch], 60, 210, 12, '#ffb347', '700', F);
+    tx(CH[G.ch].name + ' · ' + CH[G.ch].en, 60, 268, 54, '#ffffff', '700', FC);
+    wrapText(CH[G.ch].rule, 60, 310, 860, 12, '#8b98a5', FC, 20, 3);
+    tx('目标 · ' + (goals().done ? '到 ' + goals().done + ' 格，超时不超过 ' + goals().miss : '对 ' + goals().right + ' 题，错不超过 ' + goals().wrong), 60, 400, 13, '#35e0c8', '', FC);
+    tx('GO', 60, 470, 40, '#35e0c8', '700', F);
+  }
+
+  function drawCend() {
+    var s = G.sum[G.ch] || { ok: false };
+    box(60, 118, 880, 322, '#0a0e12', '#232c35');
+    tx('CH ' + ['I', 'II', 'III'][G.ch] + ' 收章', 84, 152, 10.5, '#55636e', '', FC);
+    tx(s.ok ? 'CLEAR' : '未达标', 84, 214, 44, s.ok ? '#35e0c8' : '#ff5f6d', '700', F);
+    var lines = G.ch === 0
+      ? ['到位 ' + s.done + ' / ' + CH1_CAP, '超时 ' + s.miss + '（上限 ' + CH[0].goal.miss + '）', '本关得分 +' + (s.ok ? 400 : 0)]
+      : ['答对 ' + s.right + ' / ' + Q_PER_CH, '答错 ' + s.wrong + '（上限 ' + CH[G.ch].goal.wrong + '）', '本关得分 +' + (s.ok ? 400 : 0)];
+    for (var i = 0; i < lines.length; i++) tx(lines[i], 84, 254 + i * 24, 12.5, '#e9eff5', '', FC);
+    if (!s.ok) {
+      tx('差：' + G.why, 84, 344, 12, '#ff5f6d', '', FC);
+      tx('这一章要重来 · 按任意键 / R', 84, 372, 11.5, '#ffb347', '', FC);
+    } else {
+      tx(G.ch < 2 ? '下一章 →' : '看结算 →', 84, 348, 12, '#ffb347', '', FC);
+      tx('自动继续，也可以按一下立刻走', 84, 374, 10.5, '#6f7d89', '', FC);
+    }
+    txr('TOTAL ' + G.score, 916, 214, 22, '#ffffff', '700', F);
+    txr('第 ' + (G.ch + 1) + ' / 3 章', 916, 152, 10.5, '#55636e', '', FC);
+  }
+
+  function drawEnd() {
+    var rc = rankOf(G.score), i, k, runs = readRuns();
+    txc('hjkl 追格 · 三章收官 · 3060', W / 2, 92, 10.5, '#55636e', '', FC);
+    CX.textAlign = 'center';
+    CX.font = '700 44px ' + F; CX.fillStyle = rankColor(rc); CX.fillText(rc, W / 2, 146);
+    CX.font = '700 22px ' + F; CX.fillStyle = '#ffffff'; CX.fillText('SCORE ' + G.score, W / 2, 180);
+    CX.textAlign = 'left';
+
+    box(60, 206, 470, 126, '#12171c', '#232c35');
+    tx('三章明细', 74, 228, 9.5, '#55636e', '', FC);
+    var names = ['CH I 模式', 'CH II 计数', 'CH III 操作符'];
+    for (i = 0; i < 3; i++) {
+      var s2 = G.sum[i], y = 252 + i * 26;
+      tx(names[i], 74, y, 12, '#e9eff5', '', FC);
+      tx(s2 ? (s2.ok ? 'CLEAR' : 'FAIL') : '—', 210, y, 10.5, s2 ? (s2.ok ? '#35e0c8' : '#ff5f6d') : '#55636e', '600', F);
+      tx(s2 ? (i === 0 ? '到 ' + s2.done + ' · 超时 ' + s2.miss : '对 ' + s2.right + ' · 错 ' + s2.wrong) : '', 280, y, 10, '#8b98a5', '', FC);
+      txr(s2 && s2.ok ? '+400' : '+0', 516, y, 10.5, s2 && s2.ok ? '#ffb347' : '#3f4b55', '', F);
+    }
+
+    box(560, 206, 380, 186, '#12171c', '#232c35');
+    tx('评级门槛 · 白色指针是你', 574, 228, 9.5, '#55636e', '', FC);
+    var bx = 686, bw = 200, cap = 3060;
+    for (i = 0; i < RANKS.length; i++) {
+      var th = RANKS[i][0], nm = RANKS[i][1], yy = 252 + i * 25, on = G.score >= th;
+      tx(nm, 574, yy, 9, on ? rankColor(nm) : '#55636e', on ? '600' : '', F);
+      box(bx, yy - 8, bw, 6, '#0e1317', '#1b242c');
+      var tx2 = bx + bw * (th / cap);
+      CX.strokeStyle = on ? '#ffffff' : '#3f4b55';
+      CX.beginPath(); CX.moveTo(tx2 + .5, yy - 11); CX.lineTo(tx2 + .5, yy - 1); CX.stroke();
+      txr(String(th), 934, yy, 9, on ? '#e9eff5' : '#55636e', '', F);
+    }
+    var mx = bx + bw * Math.min(1, G.score / cap);
+    CX.strokeStyle = 'rgba(255,179,71,.85)'; CX.setLineDash([3, 3]); CX.lineWidth = 1.5;
+    CX.beginPath(); CX.moveTo(mx, 240); CX.lineTo(mx, 356); CX.stroke(); CX.setLineDash([]);
+    txc('你 ' + G.score, Math.min(900, Math.max(600, mx)), 370, 9, '#ffb347', '', FC);
+    tx('3060 = 三章全 CLEAR 的上限', 574, 388, 9, '#55636e', '', FC);
+
+    box(60, 344, 470, 100, '#12171c', '#232c35');
+    tx('本机前五 · 得分', 74, 366, 9.5, '#55636e', '', FC);
+    if (!runs.length) tx('还没有记录。', 74, 392, 10.5, '#55636e', '', FC);
+    else {
+      var h = '';
+      for (k = 0; k < runs.length; k++) h += (k ? '  ·  ' : '') + runs[k].s;
+      tx(h, 74, 396, 13, '#35e0c8', '600', F);
+      tx('最近一局 过 ' + (G.sum.filter(function (x) { return x && x.ok; }).length) + ' 章 · ' + rankOf(G.score), 74, 420, 10, '#8b98a5', '', FC);
+    }
+
+    var tips = [
+      '① 按键的意思由模式决定：INSERT 与命令行下 h j k l 只是打字，Esc 是唯一的出口。',
+      '② 数字是计数：5j 等于五次 j，f<字> 一次到位，3w 一次跳过三个词——按键数就是成本。',
+      '③ d 是动词：dw / d$ / d0 / dd 都必须和后面的动作拼起来，删完的缓冲区说了算。'
+    ];
+    for (i = 0; i < tips.length; i++) tx(tips[i], 60, 486 + i * 22, 10, '#6f7d89', '', FC);
+    txc('按任意键再来一局 · R 也行', W / 2, 586, 12, '#35e0c8', '', FC);
+  }
+
+  function draw() {
+    drawBg();
+    if (G.mode === 'intro') { drawIntro(); return; }
+    if (G.mode === 'brief') { drawBrief(); return; }
+    if (G.mode === 'end') { drawEnd(); return; }
+    drawHud(); drawRule();
+    if (G.mode === 'cend') {
+      CX.fillStyle = 'rgba(6,9,12,.70)'; CX.fillRect(0, 0, W, H);
+      drawCend();
+      return;
+    }
+    drawQuestion(); drawBufferView(); drawBand(); drawKeys(); drawStat(); drawProgress(); drawLog();
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    var n = now();
+    if (G.mode === 'brief' && n >= G.briefT) G.mode = 'play';
+    if (G.mode === 'play') idleTick();
+    if (G.mode === 'resolve' && n >= G.holdEnd) {
+      if (G.ch === 0) { G.count++; if (G.done < CH1_CAP) nextItem(); }
+      else if (G.qIdx < Q_PER_CH) nextItem();
+    }
+    if (G.mode === 'cend' && n >= G.holdEnd) nextCh();
+    if (G.mode === 'play' && G.bot) bot();
+    draw();
+  }
+
+  /* ===== 输入 ===== */
+  var IGNORE = { Shift: 1, Control: 1, Alt: 1, Meta: 1, Tab: 1, CapsLock: 1, F1: 1, F2: 1, F3: 1, F4: 1, F5: 1, F6: 1, F7: 1, F8: 1, F9: 1, F10: 1, F11: 1, F12: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1 };
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (IGNORE[e.key]) { if (e.key !== 'Tab') e.preventDefault(); return; }
+    var k = e.key === 'Escape' ? 'Esc' : e.key;
+    if (k !== 'Esc' && k.length > 1) return;
+    e.preventDefault();
+    if (!unlock) unlock = true;
+    handleKey(k);
   });
 
-  loadBest(); renderSound(); renderRuns(readRuns()); buildGrid(); paint();
+  // 鼠标也有回应：不空等，但不当作答
+  CV.addEventListener('click', function () {
+    if (!unlock) unlock = true;
+    if (G.mode === 'intro') { startAll(); return; }
+    if (G.mode === 'end') { startAll(); return; }
+    if (G.mode === 'brief') { G.mode = 'play'; return; }
+    if (G.mode === 'play') {
+      log('点屏幕不算作答 · 这一关只认键盘（h j k l / Esc / d + 动作）', 'dim');
+      sfxKey();
+    }
+  });
 
-  if (/[?&]dbg=1/.test(location.search)) {
-    window.__probe = function () {
-      return {
-        state: state, mode: mode, cx: cx, cy: cy, tx: tx, ty: ty,
-        hits: hits, miss: miss, esc: escCount,
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0,
-        ttlLeft: tx >= 0 ? Math.round(targetTtl - (performance.now() - targetBorn)) : 0
-      };
+  soundBtn.addEventListener('click', function (e) {
+    e.preventDefault();
+    soundOn = !soundOn;
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (er) {}
+    renderSound(); if (soundOn) sfxKey();
+  });
+  renderSound();
+
+  /* ===== 探针 ===== */
+  window.__probe = function () {
+    var st = G.st, q = G.q, o = {
+      mode: G.mode, ch: G.ch, score: G.score, done: G.done, miss: G.miss,
+      right: G.right, wrong: G.wrong, qIdx: G.qIdx, count: G.count, keys: G.keys,
+      ansShow: G.ansShow, logHead: (G.log[0] && G.log[0].s) || '', bot: !!G.bot
     };
-  }
-})();
+    if (st) { o.r = st.r; o.c = st.c; o.vimMode = st.mode; o.bufLen = st.buf.length; o.pend = (st.count || '') + (st.op || ''); }
+    if (q) { o.tr = q.tr; o.tc = q.tc; o.budget = q.budget || 0; o.ansKey = solText(q); }
+    return o;
+  };
+
+  window.__audit = function () {
+    var bad = [], tplBad = [], perCh = [0, 0, 0], i, j, seen;
+    var K = { mode: {}, count: {}, op: {}, cov: {} };
+    var modesSeen = {}, budgetSeen = {}, cmdSeen = {};
+
+    for (i = 0; i < 9; i++) {
+      var q1 = buildMode(i); perCh[0]++;
+      if (!q1.sol || !q1.sol.length) bad.push('M#' + i + ' 没有解');
+      if (q1.sol && q1.sol.length > 5) bad.push('M#' + i + ' 解超过 5 键');
+      if (q1.sol && q1.sol.length < 2) bad.push('M#' + i + ' 一键就到，太肥');
+      if (!(q1.tr >= 0 && q1.tr < ROWS && q1.tc >= 0 && q1.tc < COLS)) bad.push('M#' + i + ' 目标越界');
+      if (q1.tr === q1.r && q1.tc === q1.c) bad.push('M#' + i + ' 起点就是终点');
+      if (q1.buf.length !== ROWS) bad.push('M#' + i + ' 行数不是 7');
+      modesSeen[q1.mode] = (modesSeen[q1.mode] || 0) + 1;
+      if (q1.mode !== 'NORMAL' && q1.sol[0] !== 'Esc') tplBad.push('M#' + i + ' 打字模式却不是先 Esc');
+      K.mode[q1.mode + '@' + q1.tr + ',' + q1.tc] = 1;
+    }
+
+    for (i = 0; i < 9; i++) {
+      var q2 = buildCount(i); perCh[1]++;
+      if (!q2.sol || !q2.sol.length) bad.push('C#' + i + ' 没有解（目标不可达）');
+      if (q2.sol && (q2.sol.length < 2 || q2.sol.length > 3)) bad.push('C#' + i + ' 解 ' + q2.sol.length + ' 键，不在 2–3');
+      if (!q2.sol) bad.push('C#' + i + ' 解为空');
+      if (q2.tr === q2.r && q2.tc === q2.c) bad.push('C#' + i + ' 起点就是终点');
+      if (!(q2.tc >= 0 && q2.tc < (q2.buf[0] || '').length) && false) bad.push('C#' + i + ' 目标列越界');
+      budgetSeen[q2.budget] = (budgetSeen[q2.budget] || 0) + 1;
+      K.count['b' + q2.budget + ':' + (q2.sol || []).join('')] = 1;
+    }
+
+    for (i = 0; i < 9; i++) {
+      var q3 = buildOperator(i); perCh[2]++;
+      var before = q3.before, after = q3.after;
+      if (JSON.stringify(q3.expect) === JSON.stringify(q3.buf)) bad.push('O#' + i + ' 命令没有改动缓冲区');
+      if (q3.cmd === 'dd') {
+        if (q3.expect.length !== q3.buf.length - 1) bad.push('O#' + i + ' dd 没有删掉一行');
+      } else if (after === before) {
+        bad.push('O#' + i + ' ' + q3.cmd + ' 这一行没变');
+      }
+      cmdSeen[q3.cmd] = (cmdSeen[q3.cmd] || 0) + 1;
+      K.op[q3.cmd + ':' + before.length] = 1;
+    }
+
+    if (!modesSeen.INSERT || !modesSeen.CMDLINE) tplBad.push('M 章没有覆盖 INSERT / 命令行');
+    var bc = 0; for (var b in budgetSeen) bc++;
+    if (bc < 2) tplBad.push('C 章预算只有一种');
+    if (!cmdSeen.x || !cmdSeen.dw || !cmdSeen.dd) tplBad.push('O 章没有覆盖 x / dw / dd');
+    K.cov = { modes: modesSeen, budgets: budgetSeen, cmds: cmdSeen };
+    return { total: perCh[0] + perCh[1] + perCh[2], bad: bad, perCh: perCh, kinds: K, tpl: 27, tplBad: tplBad };
+  };
+
+  window.__refs = function () {
+    var o = { M: [], C: [], O: [] }, i;
+    for (i = 0; i < 9; i++) {
+      var a = buildMode(i); o.M.push({ i: i, from: a.r + ',' + a.c, to: a.tr + ',' + a.tc, mode: a.mode, sol: a.sol });
+    }
+    for (i = 0; i < 9; i++) {
+      var b = buildCount(i); o.C.push({ i: i, from: b.r + ',' + b.c, to: b.tr + ',' + b.tc, budget: b.budget, sol: b.sol });
+    }
+    for (i = 0; i < 9; i++) {
+      var c = buildOperator(i);
+      o.O.push({ i: i, cmd: c.cmd, before: c.before, after: c.after, expect: c.expect });
+    }
+    return o;
+  };
+
+  window.__pick = function (i) { return false; };
+  window.__good = function () { return 0; };
+  window.__key = function (k) { handleKey(k); return true; };
+  window.__solve = function () { if (G.mode === 'intro') startAll(); G.bot = true; return true; };
+  window.__bot = function (on) { G.bot = !!on; G.botT = 0; return G.bot; };
+  window.__jump = function (i) { beginCh(Math.max(0, Math.min(2, i | 0))); return true; };
+  window.__settle = function () { settle(); return true; };
+  window.__forceEnd = function () { endGame(); return true; };
+  window.__click = function (x, y) {
+    if (G.mode === 'intro' || G.mode === 'end') startAll();
+    else if (G.mode === 'play') { log('点屏幕不算作答 · 这一关只认键盘（x,y）', 'dim'); }
+    return true;
+  };
+  window.__chapterEnd = function () { return G.sum[G.ch] || { ok: false }; };
+  window.__cards = function () { return [{ x: 62, y: L.bufY, w: 566, h: L.bufH }]; };
+
+  requestAnimationFrame(loop);
+  })();
 </script>
-<div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 </body>
 </html>

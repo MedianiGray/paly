@@ -217,7 +217,7 @@
     <tr><td><b>Git</b></td><td>提交的父哈希把历史串成一条链</td><td>链尾的码与每块的 parent</td><td>接唯一能接的那块</td></tr>
     <tr><td><b>FFmpeg</b></td><td>帧序看 pts、换算看 time_base、起点看 key_frame</td><td>一条播放头 + 四张候选帧 / 一组 pts+time_base / 一张 GOP 表</td><td>三章：点下一帧、算毫秒、认 I 帧</td></tr>
     <tr><td><b>OpenSSL</b></td><td>公私钥共享同一个模数 n</td><td>每张卡尾部那几位</td><td>配出同 n 的不同类</td></tr>
-    <tr><td><b>Vim</b></td><td>模式决定按键的含义</td><td>当前模式与目标格</td><td>hjkl 把光标送过去</td></tr>
+    <tr><td><b>Vim</b></td><td>模式决定按键的含义；计数把距离压成一次动作；d 是动词要配动作</td><td>当前模式 / 已按几键 / 删完的缓冲区</td><td>hjkl + Esc、5j / f&lt;字&gt; / 3w、dw / d$ / d0 / dd / x</td></tr>
     <tr><td><b>CPython</b></td><td>栈机：一条指令弹两个、压一个</td><td>栈顶两个数与指令名</td><td>选新栈顶的值</td></tr>
     <tr><td><b>ReAct</b></td><td>观察决定你此刻能不能动手：信息不够不能改，改完要汇报</td><td>当前观察写到的已知 / 未知</td><td>四选一，选与观察相符的那个动作</td></tr>
     <tr><td><b>scrcpy</b></td><td>跟不上就得丢帧保延迟，但丢了 P 帧要连着丢到关键帧才能重同步</td><td>当前延迟 + 这一帧耗时 与 100ms 上限；当前是正常态还是丢帧态</td><td>二选一：收 / 丢</td></tr>
@@ -283,10 +283,13 @@
   </div>
 
   <div class="case">
-    <h3>Vim · hjkl 追格：把“模式”也变成判据</h3>
-    <p><span class="num">难点</span>只做“把光标移到目标格”，那就是纯反应速度题，跟 Vim 没关系。Vim 真正的机制是<b>模式决定按键含义</b>：同一个键在 Normal 和 Insert 里的意思完全不同。</p>
-    <p><span class="num">改法</span>把模式摆到屏幕上，并且让“掉进 Insert”成为真实后果——你得按 Esc 才回得来，不按就一直错。判据从“手快”变成“手快 + 知道自己在哪个模式”。</p>
-    <p><span class="num">验收</span>脚本跑满 45 秒：命中 66–70、丢失 0、Esc 十几次。评级见页内 `rankOf`。</p>
+    <h3>Vim · hjkl 追格：三章都在一台真跑的 mini Vim 上</h3>
+    <p><span class="num">判据</span>Vim 的全部本事是一句话：<b>按键的含义由当前状态决定</b>。所以判据不能是“手快把光标挪过去”，得是“你知道自己在哪个模式、距离能不能压成一次动作、一条命令删完的缓冲区对不对”。三章各考一条。</p>
+    <p><span class="num">旧版的名不副实</span>旧页只有一件事：45 秒里把光标追到目标格，丢满 6 次结束。三处问题：① <b>“模式”只当装饰</b>——掉进 INSERT 按一下 Esc 就回来，除了多按一键没有任何代价，Vim 最要紧的那条规则没被考到；② 距离全靠一格一格挪，<b>计数、f、w 这些真正省键的东西一个都没用上</b>；③ 目标格常常一键可达（G 直接到末行、$ 直接到行尾），题目白送。</p>
+    <p><span class="num">改法</span>页面里真跑一台 mini Vim：缓冲区 7 行、状态机 <code>step(state,key)</code> 纯函数、四种模式、计数前缀、<code>d</code> 操作符待定、<code>f</code>/<code>g</code> 待定键，全都能被按键真的推动。<b>CH I 模式</b>（20 题 3.6 秒）：目标就在几步外，但你可能正卡在 INSERT / 命令行 / 选区里，那里 hjkl 是在<b>往正文里塞字</b>，唯一出路是 Esc；<b>CH II 计数</b>（5 题 10 秒）：只给 2–3 键，一步一步挪不够，<code>5j</code> / <code>f&lt;字&gt;</code> / <code>3w</code> 才到得了；<b>CH III 操作符</b>（5 题 10 秒）：<code>x</code> / <code>dw</code> / <code>d$</code> / <code>d0</code> / <code>dd</code> 作用在真缓冲区，判据是<b>逐字符比对整块缓冲区</b>，不是选一个按钮。满分 3060 = 20×28 + 5×120 + 5×140 + 3×400。</p>
+    <p><span class="num">踩坑</span>① BFS 里把 <code>i</code>/<code>a</code>/<code>v</code> 放进字母表，于是 INSERT 状态下每个字母都能打字，状态空间炸到百万级，<code>__audit()</code> 跑 120 秒不返回——改成“非 NORMAL 只允许 Esc”，27 套降到 <b>227 毫秒</b>。② <code>G</code>、<code>$</code> 让目标一键可达，题目白送——加“最少 2 键”约束并挪开目标列，audit 里断言“不许一键就到”。③ keydown 里 <code>k.length &gt; 1</code> 一律丢弃，把映射成 <code>'Esc'</code>（三字符）的 Esc 一起吞了，<b>Esc 永远无效</b>，玩家卡死在 INSERT——只有把 probe 打出来才看见 mode 还在 INSERT。④ 第三章只写“改成目标的样子”却没把目标行摆上屏幕，玩家无从判断——把「现在 / 目标」两行写进判词条。⑤ 进度条画进了日志框、按键图例换行压到统计行——纵向四段重排：缓冲区 118–300、判词 310–360、图例 370–404、统计 414–434、日志 466–558、进度 586。</p>
+    <p><span class="num">可证伪</span>① <code>__audit()</code> 27 套零缺陷：九套模式题里 INSERT 2 / 命令行 2 / 选区 1，并断言“打字模式的解第一键必须是 Esc”“起点不是终点”“解不超过 5 键且不少于 2 键”；九套计数题的预算是 2–3 键、最短解由页面自己 BFS 现搜（答案不写死）；九套操作题全覆盖 x / dw / d$ / d0 / dd，并断言“这条命令确实改动了缓冲区、dd 确实少一行”。② bot 三章满分 <b>3060 / 65.5 秒</b>零报错。③ 点空白 <b>0.4 毫秒</b>回话、按键 <b>0.9 毫秒</b>生效。④ 线上同页 <code>__audit()</code> 同样 27 套零缺陷、bot 同样 3060。</p>
+    <p><span class="num">验收</span>本地验收台 40 页 316 条全绿；线上同页 audit 27 套 0 缺陷、bot 3060；手机 390 竖屏只做缩略（页面已写明“手机是缩小版，看清请横屏或换电脑”）。</p>
   </div>
 
   <div class="case">
