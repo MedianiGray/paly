@@ -437,10 +437,23 @@
     document.body.classList.add('fxShake');
     setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
   }
+  var __cdDone = false;
   function countdown(then) {
+    state = 'countdown';   // 立刻换状态：点下去就有反应，倒计时只是开场的仪式
     var cd = document.createElement('div');
     cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
     document.body.appendChild(cd);
+    function done() {
+      __cdDone = true;
+      if (cd.parentNode) cd.parentNode.removeChild(cd);
+      then();
+    }
+    if (__cdDone) {          // 第二次起不再数三下
+      cd.textContent = 'GO';
+      tone(920, 0.1, 'triangle', 0.05);
+      setTimeout(done, 140);
+      return;
+    }
     var n = 3;
     cd.textContent = '3';
     tone(620, 0.09, 'triangle', 0.05);
@@ -453,9 +466,9 @@
         clearInterval(iv);
         cd.textContent = 'GO';
         tone(920, 0.14, 'triangle', 0.06);
-        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
+        setTimeout(done, 190);
       }
-    }, 480);
+    }, 400);
   }
 
   /* ---------- 存档 ---------- */
@@ -698,6 +711,13 @@
     }, 1500);
   });
 
+  /* 首屏也可以点任意处开跑（和站里其它页一致） */
+  overlay.addEventListener('click', function (e) {
+    if (state !== 'idle') return;
+    if (e.target && e.target.closest && e.target.closest('button')) return;
+    countdown(startGame);
+  });
+
   startBtn.addEventListener('click', function () { countdown(startGame); });
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn; renderSound();
@@ -714,6 +734,7 @@
         cmd: cur ? cur.t.join(' ') : '', score: score, hit: hit, miss: miss,
         streak: streak, q: qno, lock: lock,
         win: winNow(), gap: gapNow(),
+        hint: (document.getElementById('tip') || {}).textContent || '',
         elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
       };
     };
