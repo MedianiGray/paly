@@ -67,6 +67,25 @@
   .board ol { margin: 0; padding-left: 18px; font-size: 13px; }
   .board li { padding: 2px 0; }
   .board .sc { font-family: var(--mono); color: var(--accent); }
+  .bayboard { max-width: 1080px; margin: 30px auto 0; padding: 0 24px; }
+  .bb-wrap { border: 1px solid var(--line); border-radius: 12px; background: rgba(18,23,28,.72); overflow: hidden; }
+  .bb-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #1c242b; flex-wrap: wrap; }
+  .bb-head h3 { margin: 0; font-size: 12px; letter-spacing: .18em; color: var(--dim); font-family: var(--mono); font-weight: 600; }
+  .bb-head select { background: #0d1216; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; min-width: 200px; }
+  .bb-head select:focus { outline: none; border-color: var(--accent); }
+  .bb-head .go { margin-left: auto; }
+  .bb-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  @media (max-width: 760px) { .bb-cols { grid-template-columns: 1fr; } }
+  .bb-col { padding: 14px 16px; }
+  .bb-col + .bb-col { border-left: 1px solid #1c242b; }
+  @media (max-width: 760px) { .bb-col + .bb-col { border-left: 0; border-top: 1px solid #1c242b; } }
+  .bb-col h4 { margin: 0 0 10px; font-size: 11px; letter-spacing: .14em; color: var(--dim); font-family: var(--mono); font-weight: 600; }
+  .bb-row { display: grid; grid-template-columns: 22px 1fr auto auto; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed #192026; font-size: 13.5px; }
+  .bb-row:last-child { border-bottom: 0; }
+  .bb-row .rk { font-family: var(--mono); font-size: 11px; color: #55626e; }
+  .bb-row .sc { font-family: var(--mono); color: var(--accent); }
+  .bb-row .tg { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+  .bb-empty { font-size: 13px; color: var(--dim); padding: 6px 0; }
   .idx { max-width: 1080px; margin: 34px auto 0; padding: 0 24px; }
   .idx h2 { font-size: 15px; color: var(--dim); letter-spacing: .14em; font-family: var(--mono); margin: 0 0 12px; font-weight: 600; }
   .idx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
@@ -164,6 +183,26 @@
     </div>
   </section>
 
+  <section class="bayboard" aria-label="选舱看榜">
+    <div class="bb-wrap">
+      <div class="bb-head">
+        <h3>BAY BOARD · 选一舱看两边的榜</h3>
+        <select id="baySel" aria-label="选择舱室"></select>
+        <a class="btn go" id="bayGo" href="games/lru.html">进入这一舱 →</a>
+      </div>
+      <div class="bb-cols">
+        <div class="bb-col">
+          <h4>LOCAL · 本机前五</h4>
+          <div id="bbLocal"><div class="bb-empty">这一舱还没开过机。</div></div>
+        </div>
+        <div class="bb-col">
+          <h4>CLOUD · 云端前五</h4>
+          <div id="bbCloud"><div class="bb-empty">未接云端。接上后这里是全站共用的那张榜。</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="idx">
     <h2>BAY INDEX · 舱室索引</h2>
     <div class="idx-grid" id="idxGrid"></div>
@@ -182,7 +221,7 @@
   <p class="fnote">四十页 / 三百一十六条断言 · 复跑：<a href="verify.html">验收台</a></p>
 </footer>
 
-<script src="assets/net.js?v=20261201m"></script>
+<script src="assets/net.js?v=20261201n"></script>
 <script>
 (function () {
   'use strict';
@@ -369,9 +408,8 @@
       if (r && r.ok) {
         lamp.className = 'lamp on';
         txt.textContent = '已连通 · v' + r.v + ' · ' + (r.pages || '?') + ' 页';
-        NET.top('lru', 5).then(function (t) {
-          if (t && t.ok) showBoard(t.rows);
-        }).catch(function () {});
+        NET.top('lru', 5).then(function (t) { if (t && t.ok) showBoard(t.rows); }).catch(function () {});
+        if (typeof paintBay === 'function') paintBay(sel.value);
         // 顺手拿一张榜做展示
       } else {
         lamp.className = 'lamp bad';
@@ -419,10 +457,63 @@
     paintMode(); board.innerHTML = '<div class="b1">CLOUD TOP 5 · 接上后出现在这里</div>';
   });
 
+  /* ---------- 选舱看榜 ---------- */
+  var sel = document.getElementById('baySel'), goBtn = document.getElementById('bayGo');
+  var bbLocal = document.getElementById('bbLocal'), bbCloud = document.getElementById('bbCloud');
+
+  all.forEach(function (b) {
+    var o = document.createElement('option');
+    o.value = b.k; o.textContent = b.d + ' · ' + b.n + (live[b.k] ? '（' + live[b.k] + ' 局）' : '');
+    sel.appendChild(o);
+  });
+  var preKey = arc.best.key || 'lru';
+  sel.value = preKey;
+
+  function rows(local) {
+    var arr = [];
+    try { arr = JSON.parse(localStorage.getItem('paly.' + local + '.runs') || '[]') || []; } catch (e) {}
+    return arr;
+  }
+  function paintLocal(k) {
+    var arr = rows(k);
+    if (!arr.length) { bbLocal.innerHTML = '<div class="bb-empty">这一舱还没开过机。</div>'; return; }
+    var h = '';
+    arr.slice(0, 5).forEach(function (r, i) {
+      var sc = Number(r.s != null ? r.s : r.score != null ? r.score : r.points) || 0;
+      h += '<div class="bb-row"><span class="rk">' + (i + 1) + '</span><span>' +
+           new Date(Number(r.ts || r.t || r.at) || Date.now()).toLocaleDateString('zh-CN') + '</span>' +
+           '<span class="sc">' + sc + '</span><span class="tg">' + (r.r || r.rank || (r.ok ? r.ok + ' 章' : '')) + '</span></div>';
+    });
+    bbLocal.innerHTML = h;
+  }
+  function paintCloud(k) {
+    if (NET.mode !== 'cloud') { bbCloud.innerHTML = '<div class="bb-empty">未接云端。接上后这里是全站共用的那张榜。</div>'; return; }
+    bbCloud.innerHTML = '<div class="bb-empty">读云端…</div>';
+    NET.top(k, 5).then(function (t) {
+      if (!t || !t.ok) { bbCloud.innerHTML = '<div class="bb-empty">云端没回话：' + String(t && t.err || '') + '</div>'; return; }
+      if (!t.rows || !t.rows.length) { bbCloud.innerHTML = '<div class="bb-empty">这张榜还是空的——先打一局，结算会自动投上去。</div>'; return; }
+      var h = '';
+      t.rows.slice(0, 5).forEach(function (r, i) {
+        h += '<div class="bb-row"><span class="rk">' + (i + 1) + '</span><span>' +
+             new Date(Number(r.t) || Date.now()).toLocaleDateString('zh-CN') + '</span>' +
+             '<span class="sc">' + r.s + '</span><span class="tg">' + (r.ch ? r.ch + ' 章' : (r.r || '')) + '</span></div>';
+      });
+      bbCloud.innerHTML = h;
+    }).catch(function (e) { bbCloud.innerHTML = '<div class="bb-empty">读不到：' + String(e && e.message || e).slice(0, 50) + '</div>'; });
+  }
+  function paintBay(k) {
+    paintLocal(k); paintCloud(k);
+    goBtn.href = 'games/' + k + '.html';
+    NET.top && 0;
+  }
+  sel.addEventListener('change', function () { paintBay(sel.value); });
+  paintBay(preKey);
+
   /* 探针：给验收台与截图用 */
   window.__probe = function () {
     return { bays: all.length, live: arc.keys.length, runs: arc.total, best: arc.best,
-             net: NET.mode, endpoint: NET.endpoint, decks: DECK.map(function (d) { return d.bays.length; }) };
+             net: NET.mode, endpoint: NET.endpoint, decks: DECK.map(function (d) { return d.bays.length; }),
+             bay: sel.value, autoreport: !!NET.autoreport };
   };
   window.__net = NET;
 })();

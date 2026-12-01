@@ -105,5 +105,57 @@
     }
   };
 
+
+  /* ---------- 自动上报：全站零侵入 ----------
+   * 每页存榜都走 localStorage.setItem('paly.<页>.runs', ...)。
+   * 这里包一层：键命中、且已接云端时，把这次写入里最高的那条投上去。
+   * 没接云端就什么都不做——本地档的行为一个字都不变。
+   */
+  var SENT_KEY = 'paly.mono.sent';
+  var sent = {};
+  try { (JSON.parse(root.localStorage.getItem(SENT_KEY) || '[]') || []).forEach(function (f) { sent[f] = 1; }); } catch (e) {}
+
+  function persistSent() {
+    var keys = Object.keys(sent);
+    if (keys.length > 120) keys = keys.slice(-120);
+    try { root.localStorage.setItem(SENT_KEY, JSON.stringify(keys)); } catch (e) {}
+  }
+
+  function hookStore() {
+    var proto = root.Storage && root.Storage.prototype;
+    if (!proto || proto.setItem.__paly) return;
+    var orig = proto.setItem;
+    var wrapped = function (k, v) {
+      orig.call(this, k, v);
+      try {
+        if (!NET.autoreport || NET.mode !== 'cloud') return;
+        var m = /^paly\.([a-z0-9]+)\.runs$/.exec(String(k || ''));
+        if (!m) return;
+        var list = JSON.parse(v || '[]');
+        if (!Array.isArray(list) || !list.length) return;
+        var best = null, bs = -1;
+        for (var i = 0; i < list.length; i++) {
+          var r = list[i] || {};
+          var sc = Number(r.s != null ? r.s : r.score != null ? r.score : r.points) || 0;
+          if (sc > bs) { bs = sc; best = r; }
+        }
+        if (!best || bs <= 0) return;
+        var fp = m[1] + '|' + JSON.stringify(best).slice(0, 72);
+        if (sent[fp]) return;
+        sent[fp] = 1; persistSent();
+        NET.submit({
+          k: m[1], s: bs,
+          r: String(best.r || best.rank || '').toUpperCase(),
+          ch: Number(best.ch || best.chapter || best.ok || 0) || 0
+        }, true);
+      } catch (e) {}
+    };
+    wrapped.__paly = 1;
+    proto.setItem = wrapped;
+  }
+
+  NET.autoreport = true;
+  hookStore();
+
   root.PALY_NET = NET;
 })(window);
