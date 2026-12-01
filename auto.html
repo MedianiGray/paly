@@ -317,18 +317,19 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
       }
     },
     {
-      key: 'frames', name: '帧序', file: 'games/frames.html', ttl: 70000, group: '十根柱子', dbg: true,
+      key: 'frames', name: '帧序', file: 'games/frames.html', ttl: 120000, group: '十根柱子', dbg: true,
       drive: function (w) {
-        poller(w, 110, function (w, p) {
-          var fs = q('#grid .fr', w.document);
-          var bi = -1;
-          for (var i = 0; i < p.pool.length; i++) {
-            var v = p.pool[i];
-            var pts = (v && typeof v === 'object') ? v.pts : v;
-            if (pts === p.min) { bi = i; break; }
-          }
-          if (bi >= 0 && fs[bi]) fs[bi].click();
+        var started = false;
+        poller(w, 1100, function (w, p) {
+          if (!p) return;
+          if (p.mode === 'intro' && !started && w.__solve) { w.__solve(); started = true; return; }
+          if (w.__bot) w.__bot(true);
         });
+      },
+      done: function (w) { var p = w.__probe ? w.__probe() : null; return !!(p && p.mode === 'end'); },
+      ev: function (w) {
+        var p = w.__probe ? w.__probe() : null;
+        return '得分 ' + (p ? p.score : '—') + ' · 章 ' + (p ? p.ch + 1 : '—') + ' · 本机榜 ' + runs(w, 'frames') + ' 条';
       }
     },
     {
