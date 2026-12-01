@@ -255,14 +255,19 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
       }
     },
     {
-      key: 'nginx', name: '连接分派', file: 'games/nginx.html', ttl: 70000, group: '十根柱子', dbg: true,
+      key: 'nginx', name: '连接分派', file: 'games/nginx.html', ttl: 240000, group: '十根柱子', dbg: true,
       drive: function (w) {
-        poller(w, 105, function (w, p) {
-          var ws = q('#workers .wk', w.document);
-          var bi = -1, mn = 1e9;
-          for (var i = 0; i < p.load.length; i++) { if (p.load[i] < mn) { mn = p.load[i]; bi = i; } }
-          if (bi >= 0 && ws[bi]) ws[bi].click();
+        var started = false;
+        poller(w, 1200, function (w, p) {
+          if (!p) return;
+          if (p.mode === 'intro' && !started && w.__solve) { w.__solve(); started = true; return; }
+          if (w.__bot) w.__bot(true);
         });
+      },
+      done: function (w) { var p = w.__probe ? w.__probe() : null; return !!(p && p.mode === 'end'); },
+      ev: function (w) {
+        var p = w.__probe ? w.__probe() : null;
+        return '得分 ' + (p ? p.score : '—') + ' · 过了 ' + (p ? p.chPass : '—') + ' · 本机榜 ' + runs(w, 'nginx') + ' 条';
       }
     },
     {

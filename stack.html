@@ -197,7 +197,7 @@
       <li><b>Linux</b> → 页框置换：四个页框满了，按“最久没用”挑一个挤出去<span class="st on">已上线</span></li>
       <li><b>Redis</b> → 缓存倒计时：九个键各有 TTL，过期前点掉<span class="st on">已上线</span></li>
       <li><b>SQLite</b> → B 树插位：把一串键插进有序叶子里，走错分支算错<span class="st on">已上线</span></li>
-      <li><b>Nginx</b> → 连接分派：请求涌进来，丢给最闲的那个 worker<span class="st on">已上线</span></li>
+      <li><b>Nginx</b> → 分派：四 worker 六格槽，均匀 / 尖峰 / 慢连接三章战役<span class="st on">已上线</span></li>
       <li><b>Git</b> → 提交链：按父哈希把打乱的提交接回一条线<span class="st on">已上线</span></li>
       <li><b>FFmpeg</b> → 帧序：按时间戳把帧排回正确顺序<span class="st on">已上线</span></li>
       <li><b>PostgreSQL</b> → 可见性：同一行有多个版本，选出该被读到的那一个<span class="st on">已上线</span></li>

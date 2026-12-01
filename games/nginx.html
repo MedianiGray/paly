@@ -3,122 +3,60 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>连接分派 · Pro Max</title>
-<meta name="description" content="四个 worker，每个最多扛六条连接。请求不断涌进来，你得及时分摊；把同一个塞满就过载，入口堆满就拒。">
+<title>分派 · Pro Max</title>
+<meta name="description" content="四个 worker，每个六格槽。均匀、尖峰、慢连接三章：容量怎么被吃掉，不排队这件事到底意味着什么。">
 <meta name="theme-color" content="#0b0e11">
 <link rel="icon" href="../favicon.ico">
 <style>
   :root{
-    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --bg:#0b0e11; --panel:#12171c; --line:#232c35;
     --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
-    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    --mono:ui-monospace,"DejaVu Sans Mono","Cascadia Code",Consolas,monospace;
   }
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-    background:radial-gradient(900px 520px at 80% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    background:radial-gradient(900px 520px at 80% -10%,rgba(53,224,200,.07),transparent 62%),var(--bg);
     -webkit-font-smoothing:antialiased}
-  .wrap{max-width:720px;margin:0 auto;padding:18px 18px 48px}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .wrap{max-width:1030px;margin:0 auto;padding:16px 16px 40px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 12px;flex-wrap:wrap}
   .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
   .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
-    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+    background:#161c22;border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
   .brand-name{font-weight:600;letter-spacing:.4px}
   .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
     border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
   .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
   .nav a{color:var(--dim);text-decoration:none}
   .nav a:hover{color:var(--ink)}
-
-  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
-  h1 em{font-style:normal;color:var(--accent)}
-  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
-  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
-
-  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
-  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
-  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
-  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
-  .chip.warn b{color:var(--accent-2)}
-
-  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
-  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
-
-  .stage{position:relative}
-  .inbox{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);
-    border-radius:14px;padding:12px 14px;margin-bottom:12px}
-  .inbox .lab{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--dim)}
-  .inbox .num{font-family:var(--mono);font-size:34px;line-height:1;color:var(--accent);min-width:56px}
-  .inbox .num.hot{color:var(--bad)}
-  .inbox .hint{font-size:12.5px;color:var(--dim);margin-left:auto;text-align:right;line-height:1.5}
-  .dots{display:flex;gap:3px;margin-top:6px}
-  .dot{width:9px;height:9px;border-radius:3px;background:#0e1317;border:1px solid #1b2229}
-  .dot.on{background:var(--accent);border-color:var(--accent)}
-  .dot.on.hi{background:var(--accent-2);border-color:var(--accent-2)}
-  .dot.on.max{background:var(--bad);border-color:var(--bad)}
-
-  .workers{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-  .wk{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:10px 9px;cursor:pointer;
-    user-select:none;transition:border-color .12s, transform .08s;text-align:center}
-  .wk:hover{border-color:#2e3b46}
-  .wk:active{transform:scale(.985)}
-  .wk .name{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim)}
-  .wk .cnt{font-family:var(--mono);font-size:26px;line-height:1.1;color:var(--ink);margin:2px 0 4px}
-  .wk .cnt.hi{color:var(--accent-2)}
-  .wk .cnt.max{color:var(--bad)}
-  .wk .segs{display:flex;flex-direction:column-reverse;gap:2px;height:54px;justify-content:flex-start}
-  .seg{height:6px;border-radius:3px;background:#0e1317;border:1px solid #1b2229}
-  .seg.on{background:#17544c;border-color:#24524c}
-  .seg.on.hi{background:#5a4415;border-color:#6b4d1c}
-  .seg.on.max{background:#5a2027;border-color:#6b2a30}
-  .wk.over{border-color:#6b2a30;background:#1c1013}
-  .wk.cd{opacity:.45}
-  .wk .k{font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:5px}
-  .workers.shake{animation:shk .26s ease-out}
-  @keyframes shk{0%{transform:translateX(calc(var(--amp,3px) * -1))}30%{transform:translateX(var(--amp,3px))}
-    60%{transform:translateX(calc(var(--amp,3px) * -.5))}100%{transform:translateX(0)}}
-
-  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.87);
-    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
-  .overlay.hide{display:none}
-  .ov-in{max-width:430px}
-  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
-  .ov-h{font-size:20px;margin:0 0 6px}
-  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px}
-  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
-  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
-  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
-    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
-  .btn:hover{border-color:var(--accent);color:var(--accent)}
-
-  .runs{margin-top:22px}
-  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
-  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
-    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
-  .run b{color:var(--ink)}
-  .run.hi b{color:var(--accent)}
-
-  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .nav a.on{color:var(--accent)}
+  canvas{display:block;width:min(1000px,100vw,calc((100vh - 30px) * 1.5625));height:auto;
+    aspect-ratio:1000/640;max-width:100%;margin:0 auto;border-radius:14px;
+    border:1px solid var(--line);background:#0a0d10;touch-action:manipulation}
+  .tip .m{color:#6b7884}
+  @media (min-width:900px){ .tip .m{display:none} }
+  .tip{max-width:1000px;margin:10px auto 0;font-family:var(--mono);font-size:12px;color:var(--dim);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .craft{max-width:1000px;margin:26px auto 0;border-top:1px solid var(--line);padding-top:18px}
   .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
   .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
   .craft p b{color:var(--ink);font-weight:500}
   .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
-  @media (max-width:520px){.wk .cnt{font-size:20px} .wk .segs{height:44px} .inbox .num{font-size:26px}}
+  .foot{max-width:1000px;margin:22px auto 0;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#3a4854}
 </style>
 
 <link rel="canonical" href="https://medianigray.github.io/paly/games/nginx.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
-<meta property="og:title" content="连接分派 · Pro Max">
-<meta property="og:description" content="四个 worker，每个最多扛六条连接。请求不断涌进来，你得及时分摊；把同一个塞满就过载，入口堆满就拒。">
+<meta property="og:title" content="分派 · Pro Max">
+<meta property="og:description" content="四个 worker，每个六格槽。均匀、尖峰、慢连接三章：容量怎么被吃掉，不排队这件事到底意味着什么。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/nginx.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="连接分派 · Pro Max">
-<meta name="twitter:description" content="四个 worker，每个最多扛六条连接。请求不断涌进来，你得及时分摊；把同一个塞满就过载，入口堆满就拒。">
+<meta name="twitter:title" content="分派 · Pro Max">
+<meta name="twitter:description" content="四个 worker，每个六格槽。均匀、尖峰、慢连接三章：容量怎么被吃掉，不排队这件事到底意味着什么。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 </head>
 <body>
@@ -138,96 +76,86 @@
     </nav>
   </header>
 
-  <h1>连接分派 <em>· worker</em></h1>
-  <p class="goal"><b>目标</b>四个 worker，每个最多扛五条连接，扛满再派就是过载。请求不断往入口堆，你要及时把它分出去：点哪个 worker，就给它一条。每条连接撑 5.2 秒自己断开。入口堆到 8 条还分不出去，就算一次拒绝；拒满五次结束。六十秒里分出去的条数就是成绩。</p>
+  <canvas id="cv" width="1000" height="640" aria-label="分派：nginx 连接容量三章战役"></canvas>
 
-  <div class="bar">
-    <span class="chip">派出<b id="hScore">0</b></span>
-    <span class="chip warn">过载<b id="hOver">0</b></span>
-    <span class="chip warn">被拒<b id="hMiss">0</b></span>
-  </div>
-  <div class="timebar"><i id="timeFill"></i></div>
-
-  <div class="stage">
-    <div class="inbox">
-      <div>
-        <div class="lab">待派 · INCOMING</div>
-        <div class="num" id="inNum">0</div>
-      </div>
-      <div class="hint" id="hintBox">点一个 worker 领走一条<br>入口满 8 条开始拒</div>
-    </div>
-
-    <div class="workers" id="workers"></div>
-
-    <div class="overlay" id="overlay">
-      <div class="ov-in">
-        <p class="ov-k" id="ovK">NGINX · IDLE</p>
-        <h2 class="ov-h" id="ovH">四个 worker 已经起来</h2>
-        <p class="ov-p" id="ovP">60 秒。谁闲就往谁那儿送，别把同一个塞满。</p>
-        <div class="ov-rank" id="ovRank"></div>
-        <div class="ov-nums" id="ovNums"></div>
-        <button class="btn" id="startBtn" type="button">开始</button>
-      </div>
-    </div>
-  </div>
-
-  <section class="runs" aria-label="本机前五">
-    <h3>本机前五 · 派出条数</h3>
-    <div id="runs"></div>
-  </section>
+  <p class="tip">
+    <span>键 1–4 派给对应 worker · 0 掐掉最老的慢连接 · 点已占用的槽 = 超时清理 · R 重开</span>
+    <span class="m">手机上是缩小版：要看清请横屏，或换电脑</span>
+  </p>
 
   <section class="craft">
     <h3>这一关怎么来的 · 可照搬</h3>
-    <p><b>机制</b>：Nginx 一个 worker 能扛的连接数是有限的（worker_connections），满了就排队，排不下就拒。这是它负载模型里唯一不能删的约束——不承认上限，就没有“分发”这回事。</p>
-    <p><b>为什么这么玩</b>：把上限做成必须手工分摊的压力：每个 worker 五条，点一下给它一条，5.2 秒自己断。你如果习惯性只点最左边那个，它很快满，再点就过载；入口堆到八条，开始被拒。第一版没有过载惩罚，玩家会一直点同一个，分派就没有意义了。</p>
-    <p><b>搬到别的题目</b>：凡是“容量有限 + 上游持续来量”的系统都能照抄：客服坐席、银行窗口、打印队列、宿舍报修、食堂打饭窗口。骨架都是“有限容量 → 手工分摊 → 堆满就拒”。</p>
+    <p><b>机制</b>：nginx 的每个 worker 只有固定的 <i>worker_connections</i> 个槽。槽满了它不排队，也不换人扛——直接拒。所以“四核分担”这句宣传语的真相是：容量是硬的，分摊是人做的，而慢客户端会把槽攥在手里不放。</p>
+    <p><b>为什么分三章</b>：均匀章只教一件事——别把同一个塞满。尖峰章把到达改成一阵一阵：平均速率没变，但瞬时三连会把“每秒够不够”这套算法打穿。慢连接章让三分之一请求攥着槽 14 秒，于是容量被静态吃掉，光分摊不够，必须主动踢掉占着不动的那些——踢错普通连接就是误杀，三次收工。</p>
+    <p><b>搬到别的题目</b>：凡是“容量硬 + 上游成阵 + 有人赖着不走”的系统都能照抄：客服坐席、窗口、打印队列、连接池、线程池、停车位。骨架都是“硬顶 → 分摊 → 清理”。</p>
+    <p>招牌四词里的 <b>PRO MAX</b> 在这一页的兑现方式：三章各带独立目标与失败态，三章共二十七种到达节奏，逐章达标才进下一章。</p>
     <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
   </section>
 
+  <div class="foot">© 2026 MedianiGray · paly</div>
 </div>
 
 <script>
 (function () {
   'use strict';
 
-  var WORKERS = 4;
-  var CAP = 5;
-  var DURATION = 60000;
-  var MAX_MISS = 5;
-  var HOLD = 5200;         // 一条连接撑多久
-  var INBOX_CAP = 8;
+  var CV = document.getElementById('cv'), CX = CV.getContext('2d');
+  var W = 1000, H = 640;
+  var F = 'ui-monospace,"DejaVu Sans Mono",Consolas,monospace';
+  var FC = '"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif';
 
+  var CAP = 6, WN = 4, IBC = 8;
+  var FAST = 2600, SLOW = 14000;
+  var MISS_LIMIT = 4, OVER_LIMIT = 7, KILL_LIMIT = 3;
+
+  var CH = [
+    { n: '均匀', tag: 'FLOW', sec: 58, gap: 760, batch: 1, jit: .12, slow: 0,
+      goal: { sends: 40, over: 2, refuse: 0, clean: 0, kills: 0 },
+      hint: '四条 worker 各六槽。连接自己会断，别把同一个塞满。' },
+    { n: '尖峰', tag: 'BURST', sec: 58, gap: 2000, batch: 3, jit: .28, slow: .08,
+      goal: { sends: 42, over: 3, refuse: 0, clean: 0, kills: 0 },
+      hint: '平静两秒，然后一次来三条。平均速率没变，瞬时速率变了。' },
+    { n: '慢连接', tag: 'SLOWLORIS', sec: 58, gap: 660, batch: 1, jit: .15, slow: .34,
+      goal: { sends: 38, over: 3, refuse: 1, clean: 6, kills: 2 },
+      hint: '三分之一攥着槽十秒不放。点占用的槽就是超时清理，掐错普通连接记误杀。' }
+  ];
+  var ROMAN = ['I', 'II', 'III'];
+
+  var TPL = [];
+  (function () {
+    for (var c = 0; c < 3; c++) {
+      var b = CH[c];
+      for (var v = 0; v < 9; v++) {
+        TPL.push({
+          ch: c, v: v,
+          gap: Math.round(b.gap * (0.85 + v * 0.035)),
+          batch: Math.min(4, b.batch + (v === 7 ? 1 : 0)),
+          jit: Math.min(.4, b.jit + v * 0.02),
+          slow: b.slow === 0 ? 0 : Math.min(.5, b.slow + v * 0.015)
+        });
+      }
+    }
+  })();
+
+  var SAVE_KEY = 'paly.nginx.runs';
   var BEST_KEY = 'paly.nginx.best';
-  var RUNS_KEY = 'paly.nginx.runs';
   var SOUND_KEY = 'paly.nginx.sound';
 
-  var workersEl = document.getElementById('workers');
-  var overlay = document.getElementById('overlay');
-  var startBtn = document.getElementById('startBtn');
-  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'),
-      ovP = document.getElementById('ovP'), ovRank = document.getElementById('ovRank'),
-      ovNums = document.getElementById('ovNums');
-  var hScore = document.getElementById('hScore'), hOver = document.getElementById('hOver'),
-      hMiss = document.getElementById('hMiss'), inNum = document.getElementById('inNum');
-  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
   var soundBtn = document.getElementById('soundBtn');
-
-  var state = 'idle';
-  var wk = [];             // {list:[endTime], cd:0, el, cnt, segs, over}
-  var incoming = 0, nextArrive = 0;
-  var dispatched = 0, overloads = 0, refused = 0;
-  var t0 = 0, raf = 0, lastT = 0;
-  var best = 0;
-
-  /* ---------- 音效 ---------- */
   var AC = null, soundOn = true;
   try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
   function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
   function ac() {
-    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (!AC) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      AC = new C();
+      unlock = true;
+    }
     if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
     return AC;
   }
+  var unlock = false;
   function tone(freq, dur, type, vol, delay, glideTo) {
     if (!soundOn) return;
     var a = ac(); if (!a) return;
@@ -237,208 +165,25 @@
     o.frequency.setValueAtTime(freq, t);
     if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(a.destination);
     o.start(t); o.stop(t + dur + 0.02);
   }
-  function sfxSend() { tone(620, 0.05, 'triangle', 0.05, 0, 780); 
-    spawnparts(fxX(), fxY(), '#35e0c8', 12);
-  }
-  function sfxOver() { tone(190, 0.16, 'sawtooth', 0.08, 0, 110); }
-  function sfxRefuse() { tone(260, 0.22, 'square', 0.08, 0, 120); 
-    spawnparts(fxX(), fxY(), '#ff5f6d', 10);
-    shakeScreen();
-  }
-  function sfxArrive() { tone(460, 0.03, 'square', 0.018); }
-  function sfxStart() { tone(420, 0.09, 'triangle', 0.05); tone(660, 0.1, 'triangle', 0.05, 0.09); }
-  function sfxOver2(good) {
-    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
-    else { tone(280, 0.3, 'sawtooth', 0.08); tone(170, 0.34, 'square', 0.05, 0.1); }
+  function sfxSend() { tone(620, .05, 'triangle', .05, 0, 800); }
+  function sfxSlow() { tone(420, .08, 'triangle', .05, 0, 560); }
+  function sfxOver() { tone(190, .16, 'sawtooth', .07, 0, 110); }
+  function sfxMiss() { tone(260, .22, 'square', .08, 0, 120); }
+  function sfxClean() { tone(880, .09, 'sine', .06); tone(1180, .1, 'sine', .05, .06); }
+  function sfxKill() { tone(150, .26, 'sawtooth', .09); }
+  function sfxArrive() { tone(460, .03, 'square', .015); }
+  function sfxStart() { tone(420, .09, 'triangle', .05); tone(660, .1, 'triangle', .05, .09); }
+  function sfxChapter(good) {
+    if (good) { tone(700, .12, 'sine', .07); tone(980, .14, 'sine', .06, .1); }
+    else { tone(300, .24, 'sawtooth', .07); tone(190, .28, 'square', .05, .09); }
   }
 
-  /* ---------- 存档 ---------- */
-  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
-  function saveBest() {
-    if (dispatched > best) { best = dispatched; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
-    return false;
-  }
-  function readRuns() {
-    var arr;
-    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
-    if (!Array.isArray(arr)) return [];
-    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
-      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
-  }
-  function pushRun(run) {
-    var list = readRuns(); list.push(run);
-    list.sort(function (a, b) { return b.d - a.d; });
-    list = list.slice(0, 5);
-    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
-    return list;
-  }
-  function renderRuns(list, hiId) {
-    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
-    var h = '';
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 条</span>' +
-        '<span>过载 ' + r.o + ' · 被拒 ' + r.m + '</span></p>';
-    }
-    runsEl.innerHTML = h;
-  }
-
-  function rankOf(d) {
-    if (d >= 72) return 'GODLIKE';
-    if (d >= 62) return 'INVINCIBLE';
-    if (d >= 50) return 'STRONG';
-    if (d >= 36) return 'SOLID';
-    return 'WARMUP';
-  }
-
-  /* ---------- 建四个 worker ---------- */
-  function buildWorkers() {
-    workersEl.innerHTML = '';
-    wk = [];
-    for (var i = 0; i < WORKERS; i++) {
-      var el = document.createElement('div');
-      el.className = 'wk';
-      var segs = '';
-      for (var s = 0; s < CAP; s++) segs += '<div class="seg"></div>';
-      el.innerHTML = '<div class="name">WORKER ' + (i + 1) + '</div>' +
-        '<div class="cnt">0</div><div class="segs">' + segs + '</div>' +
-        '<div class="k">' + (i + 1) + '</div>';
-      workersEl.appendChild(el);
-      wk.push({ list: [], cd: 0, el: el, cnt: el.querySelector('.cnt'),
-        segs: el.querySelectorAll('.seg') });
-      (function (idx) {
-        el.addEventListener('click', function () { send(idx); });
-      })(i);
-    }
-  }
-
-  function shake(amp) {
-    workersEl.style.setProperty('--amp', (amp || 3) + 'px');
-    workersEl.classList.remove('shake');
-    void workersEl.offsetWidth;
-    workersEl.classList.add('shake');
-    clearTimeout(shake.tm);
-    shake.tm = setTimeout(function () { workersEl.classList.remove('shake'); }, 260);
-  }
-
-  function send(i) {
-    if (state !== 'running') return;
-    var w = wk[i];
-    var now = performance.now();
-    prune(w, now);
-    if (w.cd > now) return;              // 冷却中
-    if (incoming <= 0) { tone(300, 0.03, 'square', 0.02); return; }
-    if (w.list.length >= CAP) {
-      overloads += 1;
-      hOver.textContent = String(overloads);
-      sfxOver(); shake(4.4);
-      w.el.classList.add('over');
-      setTimeout(function () { w.el.classList.remove('over'); }, 300);
-      w.cd = now + 700;
-      w.el.classList.add('cd');
-      setTimeout(function () { w.el.classList.remove('cd'); }, 700);
-      return;
-    }
-    incoming -= 1;
-    dispatched += 1;
-    hScore.textContent = String(dispatched);
-    w.list.push(now + HOLD);
-    sfxSend();
-    render();
-  }
-
-  function prune(w, now) {
-    if (!w.list.length) return;
-    var keep = [];
-    for (var i = 0; i < w.list.length; i++) if (w.list[i] > now) keep.push(w.list[i]);
-    w.list = keep;
-  }
-
-  function render() {
-    var now = performance.now();
-    for (var i = 0; i < wk.length; i++) {
-      var w = wk[i];
-      prune(w, now);
-      var n = w.list.length;
-      w.cnt.textContent = String(n);
-      w.cnt.className = 'cnt' + (n >= CAP ? ' max' : n >= 4 ? ' hi' : '');
-      for (var s = 0; s < CAP; s++) {
-        var on = s < n;
-        w.segs[s].className = 'seg' + (on ? ' on' : '') + (on && n >= CAP ? ' max' : on && n >= 4 ? ' hi' : '');
-      }
-    }
-    inNum.textContent = String(incoming);
-    inNum.className = 'num' + (incoming >= INBOX_CAP ? ' hot' : '');
-    hMiss.textContent = String(refused);
-  }
-
-  function arriveInterval(p) { return 900 - 300 * p; }
-
-  function loop() {
-    if (state !== 'running') return;
-    var now = performance.now();
-    var el = now - t0;
-    var p = Math.min(1, el / DURATION);
-    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
-
-    if (now >= nextArrive) {
-      incoming += 1;
-      nextArrive = now + arriveInterval(p);
-      sfxArrive();
-      if (incoming > INBOX_CAP) {
-        incoming = INBOX_CAP;
-        refused += 1;
-        sfxRefuse();
-        shake(3.4);
-        render();
-        if (refused >= MAX_MISS) { endGame(false); return; }
-      }
-    }
-    render();
-    if (el >= DURATION) { endGame(true); return; }
-    raf = requestAnimationFrame(loop);
-  }
-
-  function startGame() {
-    state = 'running';
-    dispatched = 0; overloads = 0; refused = 0; incoming = 0;
-    hScore.textContent = '0'; hOver.textContent = '0'; hMiss.textContent = '0';
-    for (var i = 0; i < wk.length; i++) { wk[i].list = []; wk[i].cd = 0; wk[i].el.classList.remove('over', 'cd'); }
-    overlay.classList.add('hide');
-    ovRank.textContent = ''; ovNums.textContent = '';
-    t0 = performance.now();
-    nextArrive = t0 + 700;
-    render();
-    sfxStart();
-    if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(loop);
-  }
-
-  function endGame(timeUp) {
-    state = 'over';
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    var rank = rankOf(dispatched);
-    var isBest = saveBest();
-    var run = { d: dispatched, o: overloads, m: refused, id: 'r' + Date.now() };
-    var list = pushRun(run);
-    renderRuns(list, run.id);
-    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
-    ovNums.textContent = '派出 ' + dispatched + ' 条 · 过载 ' + overloads + ' 次 · 被拒 ' + refused + ' 次';
-    ovK.textContent = timeUp ? 'NGINX · 60 秒到' : 'NGINX · 拒满五次';
-    ovH.textContent = timeUp ? '时间到，连接清完了' : '入口堆太久，开始整片拒';
-    ovP.textContent = '评级看派出条数：72 条是分界线。';
-    startBtn.textContent = '再来一局';
-    overlay.classList.remove('hide');
-    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
-  }
-
-
-  /* ===== 统一反馈内核：起跑倒计时 + 粒子 + 震屏 ===== */
+  /* ---------- 特效层 ---------- */
   var __fxHost = null;
   function fxLayer() {
     if (!__fxHost) {
@@ -451,14 +196,12 @@
     }
     return __fxHost;
   }
-  function fxX() { return Math.round(window.innerWidth / 2); }
-  function fxY() { return Math.round(window.innerHeight * 0.42); }
-  function spawnparts(x, y, color, count) {
+  function pxy(x, y, color, count) {
     var host = fxLayer(), n = count || 10;
     for (var i = 0; i < n; i++) {
       var p = document.createElement('i');
       var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
-      var dist = 24 + Math.random() * 46;
+      var dist = 22 + Math.random() * 44;
       p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .52s cubic-bezier(.2,.7,.3,1),opacity .52s linear';
       host.appendChild(p);
       (function (el, dx, dy) {
@@ -470,60 +213,628 @@
       })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
     }
   }
+  function spawnParts(x, y, color, count) {
+    var r = CV.getBoundingClientRect();
+    pxy(r.left + x * r.width / W, r.top + y * r.height / H, color, count);
+  }
   function shakeScreen() {
     document.body.classList.remove('fxShake');
     void document.body.offsetWidth;
     document.body.classList.add('fxShake');
     setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
   }
-  function countdown(then) {
-    var cd = document.createElement('div');
-    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
-    document.body.appendChild(cd);
-    var n = 3;
-    cd.textContent = '3';
-    if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-    var iv = setInterval(function () {
-      n -= 1;
-      if (n > 0) {
-        cd.textContent = String(n);
-        if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-      } else {
-        clearInterval(iv);
-        cd.textContent = 'GO';
-        if (typeof tone === 'function') tone(920, 0.14, 'triangle', 0.06);
-        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
-      }
-    }, 480);
+
+  /* ---------- 存档 ---------- */
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.s === 'number'; })
+      .sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.s - a.s; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function rankOf(s) {
+    if (s >= 3600) return 'GODLIKE';
+    if (s >= 2600) return 'INVINCIBLE';
+    if (s >= 1700) return 'SUPREME';
+    if (s >= 800) return 'BROKEN';
+    return 'BLANK';
   }
 
-  startBtn.addEventListener('click', function () { countdown(startGame); });
+  /* ---------- 状态 ---------- */
+  var G = {
+    mode: 'intro',        // intro | brief | play | cend | end
+    ch: 0, tpl: 1,
+    tEnd: 0, briefT: 0, holdEnd: 0,
+    score: 0, streak: 0, streakMark: 0,
+    sends: 0, over: 0, refuse: 0, clean: 0, kills: 0,
+    inbox: [], workers: [], nextAt: 0,
+    chS: {}, chPass: false, chWhy: '',
+    sum: [null, null, null],
+    log: [], parts: 0, errs: [], bot: false, last: 0, hover: -1
+  };
+  var RANKS = [[3600, 'GODLIKE'], [2600, 'INVINCIBLE'], [1700, 'SUPREME'], [800, 'BROKEN'], [0, 'BLANK']];
+  function rank() { return rankOf(G.score); }
+  for (var _i = 0; _i < 4; _i++) G.workers.push([null, null, null, null, null, null]);
+
+  function resetCh() {
+    G.inbox = []; G.nextAt = 0;
+    for (var i = 0; i < WN; i++) for (var k = 0; k < CAP; k++) G.workers[i][k] = null;
+    G.sends = 0; G.over = 0; G.refuse = 0; G.clean = 0; G.kills = 0;
+    G.streak = 0; G.streakMark = now();
+    G.log = [];
+  }
+  function now() { return performance.now(); }
+
+  function log(s, c) {
+    G.log.unshift({ s: s, c: c || 'dim', at: now() });
+    if (G.log.length > 6) G.log.pop();
+  }
+
+  function beginCh(i, keepScore) {
+    G.ch = i;
+    G.tpl = i * 9 + (Math.random() * 9 | 0);
+    resetCh();
+    if (!keepScore) { /* 章内分数累加，跨章不清 */ }
+    G.briefT = 1300;
+    G.mode = 'brief';
+    G.tEnd = now() + CH[i].sec * 1000;
+    G.nextAt = now() + 900;
+    sfxStart();
+  }
+
+  function startAll() {
+    G.score = 0; G.sum = [null, null, null];
+    beginCh(0, false);
+  }
+
+  /* ---------- 分派 / 清理 ---------- */
+  function slotCount(i) {
+    var w = G.workers[i], n = 0;
+    for (var k = 0; k < CAP; k++) if (w[k]) n++;
+    return n;
+  }
+
+  function send(i) {
+    if (G.mode !== 'play') return;
+    var w = G.workers[i];
+    var n = slotCount(i);
+    if (n >= CAP) {
+      G.over++; G.score = Math.max(0, G.score - 2);
+      log('W' + (i + 1) + ' 已满 · 过载 +1', 'bad');
+      sfxOver(); shakeScreen();
+      if (G.over >= OVER_LIMIT) fail('过载满 ' + OVER_LIMIT + ' 次，worker 被打穿');
+      return;
+    }
+    if (!G.inbox.length) { tone(300, .03, 'square', .015); log('入口空着，没东西可派', 'dim'); return; }
+    var req = G.inbox.shift();
+    var k = -1;
+    for (var j = 0; j < CAP; j++) if (!w[j]) { k = j; break; }
+    if (k < 0) return;
+    w[k] = { end: now() + (req.type === 's' ? SLOW : FAST), type: req.type };
+    G.sends++; G.score += 10;
+    if (req.type === 's') sfxSlow(); else sfxSend();
+    spawnParts(300, wy(i) + 33, '#35e0c8', 7);
+  }
+
+  function killSlot(i, k) {
+    if (G.mode !== 'play') return;
+    var w = G.workers[i], s = w[k];
+    if (!s) return;
+    w[k] = null;
+    if (s.type === 's') {
+      G.clean++; G.score += 14; sfxClean();
+      log('W' + (i + 1) + ' 掐掉慢连接 · 清理 +1', 'acc');
+    } else {
+      G.kills++; G.score = Math.max(0, G.score - 12);
+      sfxKill(); shakeScreen();
+      log('W' + (i + 1) + ' 掐断的是普通连接 · 误杀 +1', 'bad');
+      if (G.kills >= KILL_LIMIT) fail('误杀满 ' + KILL_LIMIT + ' 次，接不了真请求');
+    }
+  }
+
+  function oldestSlow() {
+    var best = null;
+    for (var i = 0; i < WN; i++) for (var k = 0; k < CAP; k++) {
+      var s = G.workers[i][k];
+      if (s && s.type === 's' && (!best || s.end > best.end)) best = { i: i, k: k, end: s.end };
+    }
+    return best;
+  }
+
+  /* ---------- 到达 ---------- */
+  function arrive() {
+    var t = TPL[G.tpl];
+    var batch = t.batch;
+    for (var b = 0; b < batch; b++) {
+      if (G.inbox.length >= IBC) {
+        G.refuse++; G.score = Math.max(0, G.score - 6);
+        log('入口满 ' + IBC + ' · 整条被拒 +1', 'bad');
+        sfxMiss(); shakeScreen();
+        if (G.refuse >= MISS_LIMIT) { fail('被拒满 ' + MISS_LIMIT + ' 次，入口开始整片丢'); return; }
+      } else {
+        G.inbox.push({ type: Math.random() < t.slow ? 's' : 'f' });
+        sfxArrive();
+      }
+    }
+    var jit = 1 + (Math.random() * 2 - 1) * t.jit;
+    G.nextAt = now() + t.gap * jit;
+  }
+
+  /* ---------- 结算 ---------- */
+  function goals() { return CH[G.ch].goal; }
+  function checkGoals() {
+    var g = goals();
+    return G.sends >= g.sends && G.over <= g.over && G.refuse <= g.refuse
+      && G.clean >= g.clean && G.kills <= g.kills;
+  }
+
+  function settle() {
+    var ok = checkGoals();
+    G.chPass = ok;
+    G.sum[G.ch] = { sends: G.sends, over: G.over, refuse: G.refuse, clean: G.clean, kills: G.kills, ok: ok };
+    G.chWhy = ok ? '' : missed();
+    G.mode = 'cend';
+    G.holdEnd = now() + 3200;
+    G.score += ok ? 260 : 0;
+    sfxChapter(ok);
+    if (!ok) log('CHAPTER FAILED · 差一点', 'bad');
+  }
+  function missed() {
+    var g = goals(), a = [];
+    if (G.sends < g.sends) a.push('派出 ' + G.sends + '/' + g.sends);
+    if (G.over > g.over) a.push('过载 ' + G.over + '>' + g.over);
+    if (G.refuse > g.refuse) a.push('被拒 ' + G.refuse + '>' + g.refuse);
+    if (G.clean < g.clean) a.push('清理 ' + G.clean + '/' + g.clean);
+    if (G.kills > g.kills) a.push('误杀 ' + G.kills + '>' + g.kills);
+    return a.join(' · ');
+  }
+  function fail(why) {
+    G.chPass = false;
+    G.sum[G.ch] = { sends: G.sends, over: G.over, refuse: G.refuse, clean: G.clean, kills: G.kills, ok: false };
+    G.chWhy = why;
+    G.mode = 'cend';
+    G.holdEnd = now() + 3200;
+    sfxChapter(false);
+    log('CHAPTER FAILED · ' + why, 'bad');
+  }
+
+  function nextCh() {
+    if (!G.chPass) { beginCh(G.ch, true); return; }
+    if (G.ch >= 2) { endGame(); return; }
+    beginCh(G.ch + 1, true);
+  }
+
+  function endGame() {
+    G.mode = 'end';
+    var run = { s: G.score, ok: G.sum.filter(function (x) { return x && x.ok; }).length, id: 'r' + Date.now() };
+    pushRun(run);
+    var best = 0;
+    try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+    if (G.score > best) { try { localStorage.setItem(BEST_KEY, String(G.score)); } catch (e) {} }
+  }
+
+  /* ---------- 帧循环 ---------- */
+  function tick(dt) {
+    var n = now();
+    if (G.mode === 'brief') {
+      G.briefT -= dt;
+      if (G.briefT <= 0) { G.mode = 'play'; sfxStart(); }
+    } else if (G.mode === 'play') {
+      var t = TPL[G.tpl];
+      if (n >= G.nextAt) arrive();
+      // 过期槽清理
+      for (var i = 0; i < WN; i++) for (var k = 0; k < CAP; k++) {
+        var s = G.workers[i][k];
+        if (s && s.end <= n) G.workers[i][k] = null;
+      }
+      // 连击：连续 12 秒无过载无拒
+      if (n - G.streakMark > 12000) {
+        G.streak++; G.streakMark = n; G.score += 20 * G.streak;
+        log('连击 ' + G.streak + ' · 十二秒没出事', 'acc');
+      }
+      if (G.bot) bot();
+      if (n >= G.tEnd) settle();
+    } else if (G.mode === 'cend') {
+      if (G.bot && n >= G.holdEnd) { if (G.chPass) nextCh(); else endGame(); }
+    }
+  }
+
+  /* 机器人：auto 验收用 */
+  function bot() {
+    var n = now();
+    G.botT = G.botT || 0;
+    if (n < G.botT) return;
+    G.botT = n + 90;
+    if (G.inbox.length) {
+      var bi = -1, mn = 999;
+      for (var i = 0; i < WN; i++) {
+        var c = slotCount(i);
+        if (c < CAP && c < mn) { mn = c; bi = i; }
+      }
+      if (bi >= 0) send(bi);
+    }
+    var o = oldestSlow();
+    if (o && (o.end - n) > 4000) killSlot(o.i, o.k);
+  }
+
+  /* ---------- 绘制 ---------- */
+  function rr(x, y, w, h, r) {
+    CX.beginPath();
+    CX.moveTo(x + r, y);
+    CX.lineTo(x + w - r, y); CX.quadraticCurveTo(x + w, y, x + w, y + r);
+    CX.lineTo(x + w, y + h - r); CX.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    CX.lineTo(x + r, y + h); CX.quadraticCurveTo(x, y + h, x, y + h - r);
+    CX.lineTo(x, y + r); CX.quadraticCurveTo(x, y, x + r, y);
+    CX.closePath();
+  }
+  function box(x, y, w, h, fill, stroke) {
+    rr(x, y, w, h, 10);
+    if (fill) { CX.fillStyle = fill; CX.fill(); }
+    if (stroke) { CX.lineWidth = 1; CX.strokeStyle = stroke; CX.stroke(); }
+  }
+  function tx(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'left';
+    CX.fillText(s, x, y);
+  }
+  function txr(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'right';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function txc(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'center';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+
+  var L = {
+    pool: [36, 84, 464, 332],
+    inbox: [516, 84, 448, 96],
+    gauge: [516, 190, 448, 112],
+    log: [516, 310, 448, 114],
+    read: [36, 432, 928, 62],
+    stat: [36, 500, 928, 40]
+  };
+
+  function drawBg() {
+    CX.fillStyle = '#0b0e11'; CX.fillRect(0, 0, W, H);
+    CX.strokeStyle = 'rgba(255,255,255,.028)'; CX.lineWidth = 1;
+    for (var x = 0; x < W; x += 24) { CX.beginPath(); CX.moveTo(x, 0); CX.lineTo(x, H); CX.stroke(); }
+    for (var y = 0; y < H; y += 24) { CX.beginPath(); CX.moveTo(0, y); CX.lineTo(W, y); CX.stroke(); }
+  }
+
+  function drawHud() {
+    var ch = CH[G.ch];
+    tx('CH ' + ROMAN[G.ch] + ' · ' + ch.n + ' ' + ch.tag, 40, 40, 13, '#8b98a5', '600');
+    // 章进度点
+    for (var i = 0; i < 3; i++) {
+      var on = i <= G.ch;
+      CX.beginPath(); CX.arc(300 + i * 16, 36, 4, 0, Math.PI * 2);
+      CX.fillStyle = on ? (G.sum[i] && G.sum[i].ok ? '#35e0c8' : '#ffb347') : '#232c35';
+      CX.fill();
+    }
+    txc('STREAK ' + G.streak, 740, 40, 13, G.streak > 0 ? '#ffb347' : '#8b98a5', '600');
+    txr('SCORE ' + G.score, 958, 40, 15, '#e9eff5', '700');
+
+    var p = 0;
+    if (G.mode === 'play' || G.mode === 'brief') p = Math.max(0, Math.min(1, (G.tEnd - now()) / (ch.sec * 1000)));
+    if (G.mode === 'cend') p = 0;
+    if (G.mode === 'end') p = 0;
+    box(640, 52, 318, 6, '#12171c', '#1b2229');
+    CX.fillStyle = p > .35 ? '#35e0c8' : '#ffb347';
+    CX.fillRect(641, 53, Math.max(0, 316 * p), 4);
+    var secs = Math.max(0, (G.tEnd - now()) / 1000);
+    txr(secs.toFixed(1) + 's', 958, 76, 11, '#8b98a5');
+  }
+
+  function drawPool() {
+    var n = now();
+    box(L.pool[0], L.pool[1], L.pool[2], L.pool[3], 'rgba(18,23,28,.55)', '#1b2229');
+    tx('POOL · 四条 worker', L.pool[0] + 16, L.pool[1] + 24, 11, '#8b98a5', '600');
+    for (var i = 0; i < WN; i++) {
+      var y = wy(i);
+      var hv = (G.hover === i && G.mode === 'play');
+      var cnt = slotCount(i);
+      box(52, y, 432, 64, hv ? '#18212a' : '#12171c', hv ? '#35e0c8' : '#232c35');
+      tx('W' + (i + 1), 68, y + 26, 18, cnt >= CAP ? '#ff5f6d' : '#e9eff5', '700');
+      tx(cnt + '/' + CAP, 106, y + 26, 12, cnt >= CAP ? '#ff5f6d' : (cnt >= 4 ? '#ffb347' : '#8b98a5'));
+      // 槽
+      for (var k = 0; k < CAP; k++) {
+        var sx = 148 + k * 54, sy = y + 12, sw = 48, sh = 36;
+        var s = G.workers[i][k];
+        box(sx, sy, sw, sh, '#0c1116', '#26313b');
+        if (s) {
+          var dur = s.type === 's' ? SLOW : FAST;
+          var rem = Math.max(0, Math.min(1, (s.end - n) / dur));
+          CX.fillStyle = s.type === 's' ? 'rgba(176,124,255,.22)' : 'rgba(53,224,200,.18)';
+          CX.fillRect(sx + 1, sy + 1, sw - 2, sh - 2);
+          CX.fillStyle = s.type === 's' ? '#b07cff' : '#35e0c8';
+          CX.fillRect(sx + 1, sy + sh - 3, (sw - 2) * rem, 2);
+          txc(s.type === 's' ? 'S' : 'F', sx + sw / 2, sy + 24, 11, s.type === 's' ? '#c9acff' : '#7ff0e2', '700');
+        }
+      }
+    }
+  }
+
+  function drawInbox() {
+    box(L.inbox[0], L.inbox[1], L.inbox[2], L.inbox[3], 'rgba(18,23,28,.55)', '#1b2229');
+    tx('INCOMING · 入口 ' + G.inbox.length + '/' + IBC, L.inbox[0] + 14, L.inbox[1] + 22, 11, G.inbox.length >= IBC ? '#ff5f6d' : '#8b98a5', '600');
+    var nx = Math.max(0, (G.nextAt - now()) / 1000);
+    txr(G.mode === 'play' ? 'next ' + nx.toFixed(1) + 's' : '', L.inbox[0] + L.inbox[2] - 14, L.inbox[1] + 22, 11, '#8b98a5');
+    for (var k = 0; k < IBC; k++) {
+      var x = L.inbox[0] + 14 + k * 54, y = L.inbox[1] + 36;
+      var has = k < G.inbox.length;
+      box(x, y, 46, 46, has ? (G.inbox[k].type === 's' ? 'rgba(176,124,255,.2)' : 'rgba(53,224,200,.16)') : '#0e1317',
+        has ? (G.inbox[k].type === 's' ? '#b07cff' : '#35e0c8') : '#1e262e');
+      if (has) txc(G.inbox[k].type === 's' ? 'S' : 'F', x + 23, y + 28, 13, G.inbox[k].type === 's' ? '#c9acff' : '#7ff0e2', '700');
+    }
+  }
+
+  function drawGauge() {
+    var g = goals();
+    box(L.gauge[0], L.gauge[1], L.gauge[2], L.gauge[3], 'rgba(18,23,28,.55)', '#1b2229');
+    tx('LIMITS · 这一章的硬顶', L.gauge[0] + 14, L.gauge[1] + 22, 11, '#8b98a5', '600');
+    var rows = [
+      ['OVER', G.over, g.over, '≤', '#ffb347'],
+      ['REFUSE', G.refuse, g.refuse, '≤', '#ff5f6d'],
+      ['KILLS', G.kills, g.kills, '≤', '#ff5f6d'],
+      ['CLEAN', G.clean, g.clean, '≥', '#35e0c8']
+    ];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], y = L.gauge[1] + 46 + i * 20;
+      tx(r[0], L.gauge[0] + 14, y, 11, '#8b98a5', '600');
+      var s = r[1] + '   ' + r[3] + (r[2] === 0 ? '禁' : r[2]);
+      var bad = r[3] === '≤' ? r[1] > r[2] : r[1] < r[2];
+      tx(s, L.gauge[0] + 96, y, 12, bad ? '#ff5f6d' : '#7ff0e2', '600');
+      // mini bar
+      var bw = 210, bx = L.gauge[0] + 200;
+      box(bx, y - 7, bw, 8, '#0e1317', '#1e262e');
+      var ratio = r[2] > 0 ? Math.min(1, r[1] / r[2]) : (r[1] > 0 ? 1 : 0);
+      CX.fillStyle = bad ? '#ff5f6d' : r[4];
+      CX.fillRect(bx + 1, y - 6, Math.max(0, (bw - 2) * ratio), 6);
+    }
+  }
+
+  function drawLog() {
+    box(L.log[0], L.log[1], L.log[2], L.log[3], 'rgba(18,23,28,.55)', '#1b2229');
+    tx('EVENT LOG · 刚才发生了什么', L.log[0] + 14, L.log[1] + 22, 11, '#8b98a5', '600');
+    var cols = { dim: '#8b98a5', acc: '#35e0c8', bad: '#ff5f6d', warn: '#ffb347' };
+    for (var i = 0; i < Math.min(5, G.log.length); i++) {
+      var e = G.log[i];
+      tx(e.s, L.log[0] + 14, L.log[1] + 44 + i * 18, 11, cols[e.c] || '#8b98a5');
+    }
+    if (!G.log.length) tx('还没事发生。', L.log[0] + 14, L.log[1] + 44, 11, '#5d6a76');
+  }
+
+  function drawRead() {
+    var ch = CH[G.ch], g = ch.goal;
+    box(L.read[0], L.read[1], L.read[2], L.read[3], 'rgba(18,23,28,.55)', '#1b2229');
+    var line1 = 'CH ' + ROMAN[G.ch] + ' 目标：派出 ≥ ' + g.sends + ' · 过载 ≤ ' + g.over + ' · 被拒 ' + g.refuse
+      + (g.clean ? ' · 清理 ≥ ' + g.clean : '') + (g.kills ? ' · 误杀 ≤ ' + g.kills : '');
+    tx(line1, L.read[0] + 16, L.read[1] + 26, 13, '#e9eff5', '500', FC);
+    tx(ch.hint, L.read[0] + 16, L.read[1] + 48, 12, '#8b98a5', null, FC);
+  }
+
+  function drawStat() {
+    var items = [
+      ['SENDS', String(G.sends), '#e9eff5'],
+      ['OVER', String(G.over), G.over > 0 ? '#ffb347' : '#8b98a5'],
+      ['REFUSE', String(G.refuse), G.refuse > 0 ? '#ff5f6d' : '#8b98a5'],
+      ['CLEAN', String(G.clean), G.clean > 0 ? '#35e0c8' : '#8b98a5'],
+      ['KILLS', String(G.kills), G.kills > 0 ? '#ff5f6d' : '#8b98a5'],
+      ['LEFT', Math.max(0, (G.tEnd - now()) / 1000).toFixed(0) + 's', '#e9eff5']
+    ];
+    for (var i = 0; i < items.length; i++) {
+      var x = 36 + i * 158;
+      tx(items[i][0], x, L.stat[1] + 16, 10, '#5d6a76', '600');
+      tx(items[i][1], x, L.stat[1] + 36, 17, items[i][2], '700');
+    }
+  }
+
+  function drawIntro() {
+    CX.fillStyle = 'rgba(8,11,14,.86)'; CX.fillRect(0, 0, W, H);
+    tx('分派', 60, 168, 76, '#e9eff5', '800', FC);
+    tx('DISPATCH · worker_connections', 64, 206, 15, '#35e0c8', '600');
+    tx('一台 nginx 不排队：槽满了直接拒。', 64, 250, 14, '#8b98a5', null, FC);
+    tx('三章讲三种把容量吃掉的方式。', 64, 274, 14, '#8b98a5', null, FC);
+    for (var i = 0; i < 3; i++) {
+      var y = 330 + i * 44;
+      tx('CH ' + ROMAN[i], 64, y, 13, '#ffb347', '700');
+      tx(CH[i].n + ' · ' + CH[i].tag + ' · ' + CH[i].sec + 's', 140, y, 14, '#e9eff5', '600', FC);
+      tx(CH[i].goal.sends + ' 派出 · 过载 ≤ ' + CH[i].goal.over + ' · 被拒 ≤ ' + CH[i].goal.refuse
+        + (CH[i].goal.clean ? ' · 清理 ≥ ' + CH[i].goal.clean : ''), 430, y, 12, '#8b98a5');
+    }
+    var blink = (now() % 1600) < 800;
+    txc('点任意处开始', W / 2, 560, 15, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+    tx('键 1–4 派 · 0 掐慢 · 点槽清理', W / 2 - 170, 592, 11, '#5d6a76');
+  }
+
+  function drawBrief() {
+    CX.fillStyle = 'rgba(9,12,15,.92)'; CX.fillRect(0, 0, W, H);
+    box(276, 236, 448, 128, '#0c1116', '#232c35');
+    box(276, 236, 448, 3, '#35e0c8', null);
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n + ' ' + CH[G.ch].tag, 500, 286, 24, '#e9eff5', '700', FC);
+    var g = CH[G.ch].goal;
+    txc(g.sends + ' 派出 · 过载 ≤ ' + g.over + ' · 被拒 ≤ ' + (g.refuse === 0 ? 0 : g.refuse)
+      + (g.clean ? ' · 清理 ≥ ' + g.clean : ''), 500, 320, 13, '#7ff0e2');
+    txc('开始', 500, 344, 11, '#5d6a76');
+  }
+
+  function panel() {
+    CX.fillStyle = '#090c0f'; CX.fillRect(0, 0, W, H);
+    box(210, 64, 580, 512, '#0c1116', '#232c35');
+    box(210, 64, 580, 3, '#35e0c8', null);
+  }
+
+  function drawCend() {
+    panel();
+    var ok = G.chPass;
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n + ' · ' + CH[G.ch].tag, 500, 108, 12, '#8b98a5', '600');
+    txc(ok ? 'CHAPTER CLEAR' : 'CHAPTER FAILED', 500, 156, 34, ok ? '#35e0c8' : '#ff5f6d', '700');
+    var g = goals(), rows = [
+      ['派出', G.sends, g.sends, '≥'], ['过载', G.over, g.over, '≤'],
+      ['被拒', G.refuse, g.refuse, '≤']
+    ];
+    if (g.clean > 0) rows.push(['清理', G.clean, g.clean, '≥']);
+    rows.push(['误杀', G.kills, g.kills, '≤']);
+    var y0 = 216;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], y = y0 + i * 34;
+      var pass = r[3] === '≥' ? r[1] >= r[2] : r[1] <= r[2];
+      txr(r[0], 420, y, 13, '#8b98a5');
+      txc(String(r[1]), 500, y, 17, pass ? '#e9eff5' : '#ff5f6d', '700');
+      tx(r[3] + ' ' + r[2], 524, y, 12, '#5d6a76');
+    }
+    var yy = y0 + rows.length * 34 + 14;
+    if (!ok) txc(G.chWhy, 500, yy, 12, '#ffb347');
+    txc(ok ? '点继续 · 下一章' : '点重试本章', 500, yy + 44, 14, ok ? '#35e0c8' : '#ffb347', '700', FC);
+    txc('SCORE ' + G.score + '   ·   R 也可', 500, yy + 78, 11, '#5d6a76');
+  }
+
+  function drawEnd() {
+    panel();
+    var r = rank();
+    txc('分派 · 三章收官', 500, 108, 12, '#8b98a5', '600');
+    txc(r, 500, 176, 46, r === 'GODLIKE' ? '#ffb347' : '#35e0c8', '800');
+    txc('SCORE ' + G.score, 500, 212, 17, '#e9eff5', '700');
+    var pass = G.sum.filter(function (x) { return x && x.ok; }).length;
+    txc('三章过了 ' + pass + ' 章', 500, 240, 12, '#8b98a5');
+    for (var i = 0; i < 3; i++) {
+      var s2 = G.sum[i], y = 282 + i * 26;
+      txc('CH ' + ROMAN[i] + '  ' + (s2 ? (s2.ok ? 'CLEAR' : 'FAIL') : '未战') +
+        (s2 ? '   派出 ' + s2.sends + ' · 拒 ' + s2.refuse + ' · 清理 ' + s2.clean : ''),
+        500, y, 12, s2 && s2.ok ? '#7ff0e2' : '#8b98a5');
+    }
+    var runs = readRuns();
+    tx('本机前五', 400, 396, 11, '#5d6a76', '600');
+    if (!runs.length) tx('还没有记录。', 414, 422, 12, '#5d6a76');
+    for (var j = 0; j < Math.min(3, runs.length); j++) {
+      tx(runs[j].s + ' 分 · 过 ' + runs[j].ok + ' 章', 414, 422 + j * 20, 12, j === 0 ? '#35e0c8' : '#8b98a5');
+    }
+    var blink = (now() % 1400) < 700;
+    txc('点再来一局 · R 也行', 500, 506, 14, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+  }
+
+  function draw() {
+    drawBg();
+    if (G.mode === 'intro') { drawIntro(); return; }
+    drawHud(); drawPool(); drawInbox(); drawGauge(); drawLog(); drawRead(); drawStat();
+    if (G.mode === 'brief') drawBrief();
+    if (G.mode === 'cend') drawCend();
+    if (G.mode === 'end') drawEnd();
+    // 底部一行
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 616, 10, '#3f4d59');
+  }
+
+  function wy(i) { return 128 + i * 72; }
+
+  var lastT = 0;
+  function loop(ts) {
+    var dt = lastT ? ts - lastT : 16;
+    lastT = ts;
+    tick(Math.min(80, dt));
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- 输入 ---------- */
+  function toCv(ev) {
+    var r = CV.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height };
+  }
+  CV.addEventListener('mousemove', function (ev) {
+    var p = toCv(ev);
+    G.hover = -1;
+    for (var i = 0; i < WN; i++) {
+      var y = 132 + i * 78;
+      if (p.x >= 52 && p.x <= 484 && p.y >= wy(i) && p.y <= wy(i) + 64) G.hover = i;
+    }
+    CV.style.cursor = G.hover >= 0 && G.mode === 'play' ? 'pointer' : 'default';
+  });
+  CV.addEventListener('click', function (ev) {
+    var p = toCv(ev);
+    if (G.mode === 'intro') { ac(); startAll(); return; }
+    if (G.mode === 'cend') { nextCh(); return; }
+    if (G.mode === 'end') { startAll(); return; }
+    if (G.mode !== 'play') return;
+    for (var i = 0; i < WN; i++) {
+      var y = wy(i);
+      if (p.x >= 52 && p.x <= 484 && p.y >= y && p.y <= y + 64) {
+        for (var k = 0; k < CAP; k++) {
+          var sx = 148 + k * 54, sy = y + 12;
+          if (p.x >= sx && p.x <= sx + 48 && p.y >= sy && p.y <= sy + 36) { killSlot(i, k); return; }
+        }
+        send(i); return;
+      }
+    }
+  });
   document.addEventListener('keydown', function (e) {
-    if (state !== 'running') { if (e.key === 'r' || e.key === 'R') startGame(); return; }
     var k = e.key;
+    if (G.mode === 'cend') { if (k === 'r' || k === 'R' || k === 'Enter' || k === ' ') { e.preventDefault(); nextCh(); } return; }
+    if (G.mode === 'end') { if (k === 'r' || k === 'R' || k === 'Enter') { e.preventDefault(); startAll(); } return; }
+    if (k === 'r' || k === 'R') { startAll(); return; }
+    if (G.mode !== 'play') return;
     if (k >= '1' && k <= '4') { e.preventDefault(); send(parseInt(k, 10) - 1); }
+    if (k === '0') { e.preventDefault(); var o = oldestSlow(); if (o) killSlot(o.i, o.k); }
   });
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn; renderSound();
     try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
-    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+    if (soundOn) tone(720, .1, 'triangle', .06);
   });
 
-  loadBest(); renderSound(); renderRuns(readRuns()); buildWorkers();
-  hMiss.textContent = '0';
-
-  if (/[?&]dbg=1/.test(location.search)) {
-    window.__probe = function () {
-      var now = performance.now();
-      return {
-        state: state, dispatched: dispatched, over: overloads, refused: refused, incoming: incoming,
-        load: wk.map(function (w) { var n = w.list.filter(function (t) { return t > now; }).length; return n; }),
-        elapsed: state === 'running' ? Math.round(now - t0) : 0
-      };
+  /* ---------- 探针 ---------- */
+  function chapterEnd() { return G.sum[G.ch] || { ok: false }; }
+  window.__probe = function () {
+    var n = now();
+    return {
+      mode: G.mode, ch: G.ch, tpl: G.tpl, score: G.score, streak: G.streak,
+      sends: G.sends, over: G.over, refuse: G.refuse, clean: G.clean, kills: G.kills,
+      inbox: G.inbox.length, loads: G.workers.map(function (w) { var c = 0; for (var k = 0; k < CAP; k++) if (w[k]) c++; return c; }),
+      left: Math.max(0, Math.round((G.tEnd - n) / 100) / 10), pass: G.chPass, why: G.chWhy,
+      bot: G.bot, errs: G.errs.length
     };
-  }
+  };
+  window.__audit = function () {
+    var bad = [], tplBad = [], perCh = [0, 0, 0];
+    for (var i = 0; i < TPL.length; i++) {
+      var t = TPL[i]; perCh[t.ch]++;
+      var cap = WN * CAP / (FAST / 1000);
+      var arr = t.batch * 1000 / t.gap;
+      var need = CH[t.ch].goal.sends / CH[t.ch].sec;
+      if (t.gap < 400) tplBad.push(i + ':gap');
+      else if (t.batch > 4 || t.batch < 1) tplBad.push(i + ':batch');
+      else if (t.slow > .5 || t.slow < 0) tplBad.push(i + ':slow');
+      else if (arr > cap * 0.92) tplBad.push(i + ':arr>cap');
+      else if (need > arr * 0.95) tplBad.push(i + ':goal>arr');
+    }
+    return { total: TPL.length, bad: bad, tpl: TPL.length, tplBad: tplBad, perCh: perCh };
+  };
+  window.__refs = function () { return { SAVE_KEY: SAVE_KEY, CAP: CAP, WN: WN, TPL: TPL.length, ranks: RANKS }; };
+  window.__solve = function () { if (G.mode === 'intro') startAll(); G.bot = true; return true; };
+  window.__jump = function (i) { G.score = G.score || 0; beginCh(Math.max(0, Math.min(2, i | 0)), true); return true; };
+  window.__forceEnd = function () { endGame(); return true; };
+  window.__settle = function () { settle(); return true; };
+  window.__send = function (i) { send(i); return true; };
+  window.__kill = function (i, k) { killSlot(i, k); return true; };
+  window.__click = function (x, y) {
+    var r = CV.getBoundingClientRect();
+    CV.dispatchEvent(new MouseEvent('click', { clientX: r.left + x * r.width / W, clientY: r.top + y * r.height / H, bubbles: true }));
+    return true;
+  };
+  window.__bot = function (on) { G.bot = !!on; return G.bot; };
+
+  renderSound();
+  requestAnimationFrame(loop);
 })();
 </script>
-<div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 </body>
 </html>
