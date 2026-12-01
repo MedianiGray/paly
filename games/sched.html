@@ -396,6 +396,7 @@ function showOv(node){
 }
 function hideOv(){
   [el.ovTitle, el.ovPause, el.ovCodex, el.ovSet, el.ovEnd].forEach(n=> n && n.classList.remove('on'));
+  if (typeof schedDirty !== 'undefined') schedDirty = true;
 }
 
 /* ---------- 章节 ---------- */
@@ -1310,11 +1311,19 @@ window.addEventListener('keydown', e=>{
 });
 
 /* ---------- 主循环 ---------- */
+function schedCovered(){
+  return ['ovTitle','ovPause','ovCodex','ovSet','ovEnd'].some(function(k){
+    var n = el[k]; return n && n.classList && n.classList.contains('on');
+  });
+}
+var schedDirty = true;
 function loop(ts){
   const dt = Math.min(0.05, (ts - (G.last||ts))/1000);
   G.last = ts;
+  if (schedCovered()) { schedDirty = true; musicTick(G.upt); requestAnimationFrame(loop); return; }
   update(dt);
   render();
+  schedDirty = false;
   musicTick(G.upt);
   requestAnimationFrame(loop);
 }

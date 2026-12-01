@@ -1600,3 +1600,37 @@ LRU 的内核只有一句话：**挤走「最久没用」的那个**。三章把
 - 本地验收台 40 页 316 条全绿（65 秒）；`site_health.py` 47 文件 bad 0（typing 偶发 429，复跑即消）。
 - 线上：`vim.html` sha256 `2f877a2b…` 与本地一致（58376 字节；Pages 前两次返回 26273 字节的壳，第三次拿到真体）；线上 `__audit()` 27/0/0；线上 bot **3060 / 65.1 秒 / 零 pageerror**；线上 `verify.html` **40 页 316 条全绿（209 秒）**；线上点空白 **0.1 毫秒**。
 - 接线：`verify.html` vim 条目 `ritual:['countdown']→['chapterEnd']`、`extra` 补 `spawnParts` `unlock`；`auto.html` 旧驱动（按 `cx/cx` 方向键、`ttl:56000`）换成 `__solve()` + `__bot(true)`、`ttl:180000`、`done` 判 `end`；`stack.html` 文案改「三章 · 模式 / 计数 / 操作符 · 满分 3060」；`craft.html` 的 Vim 案例整段重写。
+
+---
+
+## 三十九、把"看不见的画布"关掉：三页 27–31ms/帧 → 16.5ms；开局锁 604ms → 75ms
+
+### 现象：全站 load 段帧间隔审计
+39 页各采 1500 毫秒 rAF 间隔，只有三页超过 20ms：`layout` **27.9ms（35fps）**、`raster` **27.6ms**、`sched` **31.3ms**。
+
+### 病因：浮层盖住画布，底下还在每帧重绘
+三页的标题浮层都是 `rgba(4,7,10,.9~.96)` + `backdrop-filter: blur(3px)` 全屏铺满 —— 画布一个像素都看不见，但 `requestAnimationFrame` 里的 `update + draw + syncHud` 照跑，于是 blur 每帧都要重新模糊一张没人看的画。
+
+对照实验（同一页，三种状态各采 2000 毫秒）：
+- 标题页 **27.87ms**；点「新建」进对局 **16.56ms**；把浮层 `display:none` **16.59ms** —— 与绘制本身无关，纯粹是浮层下的空转。
+
+### 改法
+- `boardCovered()` 判断 `title / pause / codex / set / end` 五个浮层，任一 `on` 就**停 update、停 draw、停 HUD**，只保留 rAF 心跳；退出浮层时用 `dirty` 标记补画一帧（不然会黑屏）。
+- `layout` 与 `raster` 是同一套 `frame()`，同一补丁；`sched` 的 `loop()` 在浮层期早退（`musicTick` 留着，标题音乐还要响）。
+
+### 结果
+| 页 | 改前 | 改后 |
+| --- | --- | --- |
+| layout | 27.9ms / 35fps | **16.64ms / 60fps** |
+| raster | 27.6ms | **16.59ms** |
+| sched | 31.3ms | **16.51ms** |
+
+复跑：39 页同条件采样，**无一页超过 17.5ms**。
+
+### g2048：开局的 604 毫秒锁
+`startNew()` 里 16 格逐格扫亮（24ms/格）+ 220ms 尾部，`state='playing'` 要等到 **604ms** 才落下，且每次「重开」都重播一遍 —— 这段时间按键全被 `if (state !== 'playing') return` 吞掉，玩家只觉得"按了没反应"。
+- 改法：**第一局仍播扫亮（仪式）**；之后重开 70ms 落子。开局那一瞬按下的方向存进 `pendingDir`，第一张牌落下立刻走。
+- 读数：连按三次重开，`state → playing` 为 **75 / 76 / 77ms**（旧 604ms）；重开后 30ms 就按 `←`，400ms 时 `moves` 已是 **1**（旧版这一下直接丢）。
+
+### 验收
+- 本地验收台 40 页 316 条全绿（65 秒）；`site_health.py` 47 文件 bad 0。

@@ -664,19 +664,29 @@ function syncHud() {
 
 /* ---------------- loop ---------------- */
 var last = performance.now();
+/* 浮层盖住画布时，底下的 canvas 无人可见；再每帧重绘只是让 backdrop-filter
+   反复模糊一张没人看的画。浮层期间停画，退出时补画一帧。 */
+function boardCovered() {
+  return (ovTitle && ovTitle.classList.contains('on')) || (ovEnd && ovEnd.classList.contains('on')) ||
+    (ovPause && ovPause.classList.contains('on')) || (ovCodex && ovCodex.classList.contains('on')) ||
+    (ovSet && ovSet.classList.contains('on'));
+}
+var dirty = true;
 function frame(now) {
   var dt = Math.min(0.2, (now - last) / 1000); last = now;
+  if (boardCovered()) { dirty = true; requestAnimationFrame(frame); return; }
   if (G.mode === 'play') update(dt * 1000); else tickParticles(dt * 1000);
-  draw(now); syncHud();
+  draw(now); syncHud(); dirty = false;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 setInterval(function () {
+  if (boardCovered()) { dirty = true; return; }
   var now = performance.now(), dt = Math.min(0.2, (now - last) / 1000);
-  if (dt > 0.09) {
+  if (dt > 0.09 || dirty) {
     last = now;
     if (G.mode === 'play') update(dt * 1000); else tickParticles(dt * 1000);
-    draw(now); syncHud();
+    draw(now); syncHud(); dirty = false;
   }
 }, 80);
 

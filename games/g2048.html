@@ -722,6 +722,7 @@ button:focus-visible{outline:2px solid rgba(53,224,200,.55); outline-offset:2px}
   function hideOverlay() { overlay.classList.remove('show'); }
 
   /* ---------- 开局 ---------- */
+  var introDone = false, pendingDir = null;
   function startNew() {
     clearIntro();
     sizeFx();
@@ -738,16 +739,19 @@ button:focus-visible{outline:2px solid rgba(53,224,200,.55); outline-offset:2px}
     liveEl.textContent = '发牌';
     newBtn.textContent = '重开';
 
-    // 16 格逐格扫亮，然后落两子
-    for (var i = 0; i < tiles.length; i++) {
-      (function (idx) {
-        var tm = setTimeout(function () {
-          tiles[idx].classList.add('lit');
-          if (idx % 4 === 0 || soundOn) sfxScan(idx);
-          setTimeout(function () { tiles[idx].classList.remove('lit'); }, 150);
-        }, idx * 24);
-        introTimers.push(tm);
-      })(i);
+    // 扫亮只在第一局播（仪式），之后重开不再让人干等 604 毫秒
+    var first = !introDone;
+    if (first) {
+      for (var i = 0; i < tiles.length; i++) {
+        (function (idx) {
+          var tm = setTimeout(function () {
+            tiles[idx].classList.add('lit');
+            if (idx % 4 === 0 || soundOn) sfxScan(idx);
+            setTimeout(function () { tiles[idx].classList.remove('lit'); }, 150);
+          }, idx * 24);
+          introTimers.push(tm);
+        })(i);
+      }
     }
 
     var tEnd = setTimeout(function () {
@@ -760,7 +764,9 @@ button:focus-visible{outline:2px solid rgba(53,224,200,.55); outline-offset:2px}
       state = 'playing';
       liveEl.textContent = '进行中';
       updateMeta();
-    }, tiles.length * 24 + 220);
+      if (pendingDir) { var d0 = pendingDir; pendingDir = null; move(d0); }
+    }, first ? (tiles.length * 24 + 220) : 70);
+    introDone = true;
     introTimers.push(tEnd);
   }
 
@@ -780,6 +786,8 @@ button:focus-visible{outline:2px solid rgba(53,224,200,.55); outline-offset:2px}
       e.preventDefault();
       if (e.repeat && Date.now() - lastMoveAt < 95) return;
       lastMoveAt = Date.now();
+      // 发牌那一瞬按下的方向不丢：存起来，落在第一张牌立即走
+      if (state === 'intro') { pendingDir = dir; liveEl.textContent = '这就走'; return; }
       move(dir);
     }
     if (e.key === 'r' || e.key === 'R') startNew();
