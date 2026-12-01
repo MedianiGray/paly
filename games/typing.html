@@ -4,347 +4,427 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>打字冲刺 · Pro Max</title>
-<meta name="description" content="一个打字工作台：12 关三章（手感 / 代码 / 冲刺）、实时 WPM 与准确率、每键热图、逐键回放、成绩导出、本机存档。">
+<meta name="description" content="一屏一台打字机：12 关三章、实时 WPM 与准确率、逐键回放、成绩导出、本机存档，零外部资源离线可跑。">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
 <meta property="og:title" content="打字冲刺 · Pro Max">
-<meta property="og:description" content="12 关三章打字工作台：实时指标、每键热图、逐键回放、成绩导出、本机存档，全部离线可跑。">
+<meta property="og:description" content="12 关三章打字冲刺：一屏一个世界，读数、热图、回放、复盘都在菜单里。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/typing.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="theme-color" content="#0b0e11">
+<meta name="theme-color" content="#070a0c">
 <link rel="icon" href="../favicon.ico">
 <style>
   :root{
-    --bg:#0a0d10; --panel:#12171c; --panel2:#0f151b; --line:#232c35;
-    --ink:#e9eff5; --dim:#8b98a5; --mid:#6b7884;
-    --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d; --good:#7ff0dc;
+    --bg:#070a0c; --hud:#0c1116; --line:#1b242c; --line2:#131a20;
+    --ink:#e8eff5; --dim:#8d9aa6; --mid:#5d6a76;
+    --acc:#33ddc5; --acc2:#ffb347; --bad:#ff5f6d; --good:#7ff0dc;
     --mono:ui-monospace,"DejaVu Sans Mono","Cascadia Code",Consolas,monospace;
   }
   *{box-sizing:border-box}
-  html,body{height:100%}
-  body{
-    margin:0; color:var(--ink); background:var(--bg);
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);overflow-x:hidden;
     font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-    -webkit-font-smoothing:antialiased; overscroll-behavior:none;
-  }
-  .shell{max-width:1440px;margin:0 auto;padding:14px 16px 26px}
+    -webkit-font-smoothing:antialiased;overscroll-behavior:none}
 
-  /* ---------- 顶栏 ---------- */
-  .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 0 12px;
-    border-bottom:1px solid var(--line)}
-  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
-  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
-    background:#161c22;border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
-  .brand-name{font-weight:600;letter-spacing:.4px}
-  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
-    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
-  .crumbs{display:flex;gap:6px;font-family:var(--mono);font-size:11px;color:var(--mid)}
-  .crumbs b{color:var(--dim);font-weight:500}
-  .top-right{margin-left:auto;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-  .nav{display:flex;gap:13px;font-size:12.5px;color:var(--dim)}
-  .nav a{color:var(--dim);text-decoration:none}
-  .nav a:hover{color:var(--ink)}
-  .clock{font-family:var(--mono);font-size:12px;color:var(--mid);letter-spacing:.06em}
-  .clock b{color:var(--accent);font-weight:600}
+  /* ============ 一屏骨架：HUD / 世界 / 状态条 ============ */
+  .app{height:100%;display:flex;flex-direction:column;min-height:0}
+  .hud{flex:0 0 auto;height:48px;display:flex;align-items:center;gap:18px;
+    padding:0 16px;background:var(--hud);border-bottom:1px solid var(--line)}
+  .mark{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;flex:0 0 auto;
+    border:1px solid var(--line);background:#10161c;color:var(--acc);font-family:var(--mono);
+    font-size:13px;font-weight:700;text-decoration:none}
+  .hud-title{font-size:13px;letter-spacing:.8px;color:#c8d4de;white-space:nowrap}
+  .hud-title b{color:var(--acc2);font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+    border:1px solid #3a2f1c;background:#191310;border-radius:4px;padding:1px 5px;margin-left:7px;vertical-align:1px}
+  .hud-lv{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+    letter-spacing:.1em;color:var(--mid);white-space:nowrap}
+  .hud-lv b{color:var(--dim);font-weight:500}
+  .hud-sp{flex:1 1 auto}
+  .hud-read{display:flex;align-items:baseline;gap:14px;font-family:var(--mono);white-space:nowrap}
+  .hud-read .s{font-size:10px;letter-spacing:.14em;color:var(--mid)}
+  .hud-read .v{font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .hud-read .m{font-size:10px;color:#43505b}
+  .hud-read .t{font-size:10px;color:var(--mid);letter-spacing:.08em}
+  .hud-act{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+  .hud-act button{font-family:inherit;font-size:12px;color:var(--dim);background:none;border:0;
+    padding:6px 9px;border-radius:6px;cursor:pointer;letter-spacing:.4px}
+  .hud-act button:hover{color:var(--ink);background:#121a21}
+  .hud-act .sep{width:1px;height:14px;background:var(--line);margin:0 6px}
 
-  /* ---------- 三栏 ---------- */
-  .grid{display:grid;grid-template-columns:302px minmax(0,1fr) 318px;gap:14px;margin-top:14px;align-items:start}
-  @media (max-width:1180px){ .grid{grid-template-columns:270px minmax(0,1fr)} .col-right{grid-column:1 / -1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px} }
-  @media (max-width:820px){ .grid{grid-template-columns:minmax(0,1fr)} .col-right{grid-template-columns:repeat(2,1fr)} }
+  .main{flex:1 1 auto;min-height:0;display:grid;
+    grid-template-columns:198px minmax(0,1fr) 130px}
+  .main>*{min-width:0}
+  @media (max-width:1080px){ .main{grid-template-columns:172px minmax(0,1fr) 112px} }
 
-  .card{background:linear-gradient(180deg,#141a20,#0e1318);border:1px solid var(--line);
-    border-radius:14px;padding:12px 14px}
-  .card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
-  .card-h h3{margin:0;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--mid);font-weight:500}
-  .card-h .tag{font-family:var(--mono);font-size:10px;color:var(--accent-2)}
+  /* ---- 左：12 关轨 ---- */
+  .rail{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);
+    background:#080c10}
+  .rail-h{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+    padding:11px 13px 7px;font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;color:var(--mid)}
+  .rail-h b{color:var(--acc);font-weight:500}
+  .levels{flex:1 1 auto;min-height:0;overflow:auto;padding:0 6px 10px}
+  .chapter{display:flex;align-items:center;justify-content:space-between;padding:9px 7px 4px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.13em;color:#6d5a35}
+  .chapter:first-child{padding-top:2px}
+  .lv{display:grid;grid-template-columns:20px 1fr 34px;column-gap:7px;align-items:center;
+    padding:4px 8px;border-radius:6px;cursor:pointer;line-height:1.2}
+  .lv:hover{background:#111a21}
+  .lv.on{background:rgba(51,221,197,.09);box-shadow:inset 2px 0 0 var(--acc)}
+  .lv .n{font-family:var(--mono);font-size:10.5px;color:#4e5b66}
+  .lv.on .n{color:var(--acc)}
+  .lv .t{font-size:12px;color:#aebac5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lv.on .t{color:#eaf3f8}
+  .lv .m{font-family:var(--mono);font-size:9.5px;color:#46525c;text-align:right;white-space:nowrap}
+  .lv .m.ok{color:var(--acc)}
+  .lv .m.no{color:var(--acc2)}
+  .lv .bar{display:none}
 
-  /* 关卡列表 */
-  .levels{max-height:640px;overflow:auto;padding-right:2px}
-  .chapter{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--accent-2);
-    margin:10px 0 6px;display:flex;justify-content:space-between}
-  .lv{display:grid;grid-template-columns:22px 1fr auto;column-gap:8px;row-gap:0;align-items:center;
-    padding:7px 8px;border:1px solid transparent;border-radius:9px;cursor:pointer;
-    transition:background .15s,border-color .15s}
-  .lv:hover{background:#151c23;border-color:#2b3843}
-  .lv.on{background:rgba(53,224,200,.09);border-color:rgba(53,224,200,.42)}
-  .lv .n{font-family:var(--mono);font-size:11px;color:var(--mid)}
-  .lv.on .n{color:var(--accent)}
-  .lv .t{font-size:12.5px;color:#c3ced8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .lv .m{font-family:var(--mono);font-size:10px;color:var(--mid);white-space:nowrap}
-  .lv .m.ok{color:var(--accent)}
-  .lv .m.no{color:var(--accent-2)}
+  /* ---- 中：世界 ---- */
+  .world{position:relative;min-height:0;min-width:0;display:flex;flex-direction:column;
+    padding:12px 14px 0;background:radial-gradient(120% 90% at 50% 0%,#0a0f14,#060809 70%)}
+  .viewbox{position:relative;flex:1 1 auto;min-height:300px}
+  #view{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    border-radius:10px;box-shadow:0 0 0 1px #161e25,0 18px 50px rgba(0,0,0,.5);
+    touch-action:manipulation}
+  .judge{flex:0 0 auto;margin:11px 0 0;font-size:12.5px;line-height:1.55;color:#7d8b97;
+    border-left:2px solid #22303a;padding-left:10px;min-height:20px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .judge.hot{color:var(--good);border-left-color:var(--acc)}
+  .judge.bad{color:#ff9fa4;border-left-color:var(--bad)}
+  .meta{flex:0 0 auto;display:flex;gap:14px;flex-wrap:wrap;padding:8px 0 10px;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;color:#4b5862}
+  .meta b{color:#8794a0;font-weight:500}
 
-  /* 主视图 */
-  .stage{position:relative}
-  #view{display:block;width:100%;aspect-ratio:1200/560;border-radius:12px;
-    border:1px solid var(--line);background:#080b0e;touch-action:manipulation}
-  .judge{min-height:38px;display:flex;align-items:center;padding:9px 13px;margin-top:9px;
-    border-left:2px solid rgba(53,224,200,.45);background:rgba(15,21,27,.7);
-    font-size:13px;color:var(--dim);line-height:1.6}
-  .judge.hot{color:var(--good);border-left-color:var(--accent)}
-  .judge.bad{color:#ff9f9f;border-left-color:var(--bad)}
-  .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:9px;font-family:var(--mono);font-size:10.5px;color:var(--mid)}
-  .meta span{display:inline-flex;gap:5px}
-  .meta b{color:var(--dim);font-weight:500}
+  /* ---- 右：读数条 ---- */
+  .nums{min-height:0;border-left:1px solid var(--line);background:#080c10;
+    display:flex;flex-direction:column;padding:9px 0}
+  .nums .n{padding:9px 12px;border-bottom:1px solid var(--line2)}
+  .nums .n i{display:block;font-style:normal;font-family:var(--mono);font-size:8.5px;
+    letter-spacing:.16em;color:#4d5a65;margin-bottom:2px}
+  .nums .n b{font-family:var(--mono);font-size:15px;color:#cfdae3;font-variant-numeric:tabular-nums;font-weight:500}
+  .nums .n.big{padding-top:14px;padding-bottom:12px}
+  .nums .n.big b{font-size:29px;color:var(--ink);letter-spacing:-.5px}
+  .nums .st{display:flex;align-items:center;gap:6px;padding:10px 12px;margin-top:auto;
+    font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#4d5a65}
+  .nums .st b{color:var(--acc);font-weight:500}
+  .nums .st .d{width:6px;height:6px;border-radius:50%;background:#2c3843}
+  .nums .st.live .d{background:var(--acc);box-shadow:0 0 8px rgba(51,221,197,.7)}
 
-  /* 右栏指标 */
-  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-  .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-  .kpi .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--mid)}
-  .kpi .v{font-family:var(--mono);font-size:19px;color:var(--ink);margin-top:3px;font-variant-numeric:tabular-nums}
-  .kpi .v small{font-size:10px;color:var(--mid);margin-left:3px}
-  #kbd,#curve{display:block;width:100%;border-radius:9px;border:1px solid var(--line);background:#080b0e}
-  .diag{font-family:var(--mono);font-size:10px;color:var(--mid);line-height:1.8}
-  .diag b{color:var(--dim);font-weight:500}
+  /* ---- 底：状态条 ---- */
+  .bar{flex:0 0 auto;height:32px;display:flex;align-items:center;gap:12px;padding:0 15px;
+    background:var(--hud);border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:#4c5862;white-space:nowrap;overflow:hidden}
+  .bar .k{color:var(--acc);opacity:.8}
+  .bar span{overflow:hidden;text-overflow:ellipsis}
+  .bar .sp{flex:1 1 auto}
+  .bar button{font-family:inherit;font-size:9.5px;letter-spacing:.08em;color:#6d7a86;
+    background:none;border:1px solid var(--line);border-radius:5px;padding:3px 7px;cursor:pointer}
+  .bar button:hover{color:var(--acc);border-color:rgba(51,221,197,.4)}
 
-  /* 控制台 */
-  .console{margin-top:14px;background:linear-gradient(180deg,#10161c,#0b1014);
-    border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  .console-h{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--line);
-    font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--mid)}
-  .console-h .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);opacity:.8}
-  .console-h .r{margin-left:auto;color:#4a5762}
-  .log{height:96px;overflow:auto;padding:8px 12px;font-family:var(--mono);font-size:11px;line-height:1.75;color:#7d8b98}
-  .log .t{color:#4a5762}
-  .log .ok{color:var(--accent)}
-  .log .no{color:#ff9f9f}
-  .log .warn{color:var(--accent-2)}
-  .cmdline{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 12px}
-  .cmdline span{font-family:var(--mono);font-size:11px;color:var(--accent)}
-  .cmdline input{flex:1;background:transparent;border:0;outline:0;color:var(--ink);
-    font-family:var(--mono);font-size:11.5px;padding:4px 0}
-  .cmdline input::placeholder{color:#46525d}
-
-  /* 打字输入区（隐藏 textarea，保证移动端也能弹键盘） */
+  /* 隐藏输入 */
   #sink{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}
 
-  .hint{max-width:1440px;margin:12px auto 0;font-family:var(--mono);font-size:11px;color:var(--mid);
-    display:flex;gap:14px;flex-wrap:wrap}
-
-  /* ---------- 浮层 ---------- */
-  .ov{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:18px;
-    background:rgba(6,8,10,.84);backdrop-filter:blur(7px);overflow:auto}
+  /* ============ 浮层：菜单 / 手册 / 结算 ============ */
+  /* 不做 backdrop-filter：全屏毛玻璃在低端机上是掉帧元凶，压实背景更快也更干净 */
+  .ov{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:24px;
+    background:rgba(3,5,7,.94);overflow:auto}
   .ov.on{display:grid}
-  .panel{width:min(100%,760px);background:linear-gradient(180deg,#141a20,#0e1318);
-    border:1px solid var(--line);border-radius:18px;padding:22px 24px;
-    box-shadow:0 30px 90px rgba(0,0,0,.55)}
-  .panel h1{margin:0 0 4px;font-size:30px;letter-spacing:2px;font-weight:600}
-  .panel h1 span{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--accent-2);margin-left:10px}
-  .panel .sub{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:#6b7884;margin-bottom:14px}
-  .panel .desc{font-size:14px;line-height:1.85;color:#b9c5d0;margin-bottom:12px}
-  .panel .desc b{color:var(--ink)}
-  .tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0 16px}
-  .tbl th,.tbl td{border:1px solid var(--line);padding:6px 9px;text-align:left;color:#aab6c2}
-  .tbl th{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:#6b7884;background:#0f151a;font-weight:500}
-  .tbl td b{color:var(--accent-2);font-family:var(--mono)}
-  .btns{display:flex;gap:10px;flex-wrap:wrap}
-  .btn{font-family:inherit;font-size:13px;padding:9px 16px;border-radius:10px;cursor:pointer;
-    background:#1a222a;border:1px solid var(--line);color:#cbd6e0;transition:all .16s}
-  .btn:hover{border-color:rgba(53,224,200,.5);color:#fff}
-  .btn.pri{background:linear-gradient(180deg,#2fbfae,#1d8d80);border-color:#3fd8c4;color:#04120f;font-weight:600}
-  .btn.pri:hover{filter:brightness(1.12)}
-  .btn.sm{padding:6px 11px;font-size:12px}
-  .rank{font-family:var(--mono);font-size:34px;letter-spacing:4px;color:var(--accent);font-weight:700}
-  .rankcn{font-size:13px;color:#8b98a5;margin:2px 0 12px}
-  .grid3{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:10px 0}
-  .cell2{border:1px solid var(--line);border-radius:10px;padding:9px;background:#10161b}
-  .cell2 .k{font-size:10px;letter-spacing:.1em;color:#6b7884;margin-bottom:4px;font-family:var(--mono)}
-  .cell2 .v{font-family:var(--mono);font-size:17px;color:var(--ink)}
-  .book{max-height:62vh;overflow:auto;padding-right:6px}
-  .book h2{font-size:17px;margin:16px 0 6px;color:var(--ink)}
-  .book p{font-size:13.5px;line-height:1.9;color:#b9c5d0;margin:0 0 10px}
-  .book code{font-family:var(--mono);font-size:12px;color:var(--accent);background:#131a21;padding:1px 5px;border-radius:4px}
-  .row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1a222a;font-size:13.5px;color:#b9c5d0}
-  .sw{width:42px;height:22px;border-radius:999px;background:#1d262f;border:1px solid var(--line);position:relative;cursor:pointer;flex:0 0 auto}
-  .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:999px;background:#5e6c79;transition:all .18s}
-  .sw.on{background:rgba(53,224,200,.18);border-color:rgba(53,224,200,.6)}
-  .sw.on::after{left:22px;background:var(--accent)}
-  .foot{max-width:1440px;margin:20px auto 0;padding-top:12px;border-top:1px solid var(--line);
-    font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:#5b6875;text-align:center}
+  .panel{width:min(100%,600px);background:#0d1318;border:1px solid var(--line);border-radius:14px;
+    padding:22px 24px;box-shadow:0 26px 80px rgba(0,0,0,.6)}
+  .panel.wide{width:min(100%,980px)}
+  .panel h1{margin:0;font-size:25px;letter-spacing:2px;font-weight:600}
+  .panel h1 span{font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;color:var(--acc2);margin-left:9px}
+  .panel .sub{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:#5a6772;margin:5px 0 14px}
+  .panel .desc{font-size:13px;line-height:1.75;color:#a3b0bb;margin:0 0 14px}
+  .panel .desc b{color:var(--ink);font-weight:600}
+  .btns{display:flex;gap:9px;flex-wrap:wrap}
+  .btn{font-family:inherit;font-size:13px;padding:8px 15px;border-radius:8px;cursor:pointer;
+    background:#141c23;border:1px solid #26323c;color:#c3cfd9;transition:all .15s}
+  .btn:hover{border-color:rgba(51,221,197,.45);color:#fff}
+  .btn.pri{background:linear-gradient(180deg,#2ec4b2,#1a9184);border-color:#45d9c7;color:#04120f;font-weight:600}
+  .btn.pri:hover{filter:brightness(1.1)}
+  .btn.sm{padding:5px 10px;font-size:12px}
 
+  /* 标题屏 */
+  #ovTitle .panel{background:none;border:0;box-shadow:none;text-align:center;padding:0}
+  .lit{font-family:var(--mono);font-size:9.5px;letter-spacing:.32em;color:#5f6c77;margin-bottom:16px}
+  .big-t{font-size:52px;font-weight:700;letter-spacing:8px;line-height:1.1;
+    background:linear-gradient(180deg,#f2f8fb,#9fb2c0);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .big-en{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--acc);margin:10px 0 3px}
+  .big-sub{font-size:13px;color:#8d9aa6;line-height:1.7;margin:10px auto 24px;max-width:420px}
+  .chs{display:flex;gap:8px;justify-content:center;margin-bottom:26px}
+  .chs div{border:1px solid var(--line);border-radius:8px;padding:9px 14px;min-width:104px;
+    background:#0a1015;cursor:default}
+  .chs i{display:block;font-style:normal;font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;color:#5b6873;margin-bottom:3px}
+  .chs b{font-size:14px;color:#d5e0e9;letter-spacing:1px;font-weight:600}
+  .chs s{display:block;text-decoration:none;font-family:var(--mono);font-size:9px;color:#4e5b66;margin-top:3px}
+  .start{display:flex;gap:10px;justify-content:center;align-items:center}
+  .start .btn{padding:11px 26px;font-size:14px}
+  .tiny{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:#464f59;margin-top:20px}
 
-  .panel.wide{width:min(100%,1120px)}
-  .endx{font-family:var(--mono);font-size:10.5px;color:#7d8b98;margin-top:8px;line-height:1.7}
+  /* 手册 / 设置 / 导出 */
+  .book{max-height:64vh;overflow:auto;padding-right:8px}
+  .book h2{font-size:14px;margin:15px 0 5px;color:#dce6ee;font-weight:600}
+  .book h2:first-child{margin-top:0}
+  .book p{font-size:12.5px;line-height:1.8;color:#9dabb7;margin:0 0 7px}
+  .book code{font-family:var(--mono);font-size:11.5px;color:var(--acc);background:#101820;padding:1px 5px;border-radius:4px}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;
+    border-bottom:1px solid #141c23;font-size:12.5px;color:#a3b0bb}
+  .sw{width:38px;height:20px;border-radius:999px;background:#182028;border:1px solid var(--line);position:relative;cursor:pointer;flex:0 0 auto}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:999px;background:#5b6873;transition:all .16s}
+  .sw.on{background:rgba(51,221,197,.16);border-color:rgba(51,221,197,.55)}
+  .sw.on::after{left:20px;background:var(--acc)}
 
-  .rep-iki{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;padding-top:10px;border-top:1px solid #1b242c;
-    font-family:var(--mono);font-size:10.5px;color:#7d8b98}
-  .rep-iki b{color:var(--accent);font-weight:600}
+  /* 结算 */
+  .rank{font-family:var(--mono);font-size:30px;letter-spacing:3px;color:var(--acc);font-weight:700}
+  .rankcn{font-size:12px;color:#8d9aa6;margin:3px 0 12px;font-family:var(--mono)}
+  .grid3{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+  .cell2{border:1px solid #18222a;border-radius:8px;padding:8px 9px;background:#0b1116}
+  .cell2 .k{font-size:9px;letter-spacing:.1em;color:#5b6873;margin-bottom:3px;font-family:var(--mono)}
+  .cell2 .v{font-family:var(--mono);font-size:15px;color:#dbe6ef}
+  .runs{font-family:var(--mono);font-size:10px;color:#6d7a86;line-height:1.7}
+  .endx{font-family:var(--mono);font-size:10px;color:#5b6873;margin-top:6px;line-height:1.65}
 
-  .plan{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
-  .plan .d{border:1px solid var(--line);border-radius:10px;padding:8px;background:#0d1217;cursor:pointer}
-  .plan .d.now{border-color:rgba(53,224,200,.5);background:rgba(53,224,200,.06)}
-  .plan .d .dw{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:#6b7884}
-  .plan .d .lv{font-size:10.5px;color:#c3ced8;margin:3px 0 2px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .plan .d .st{font-family:var(--mono);font-size:9px;color:#5e6c79}
-  .plan .d .st.ok{color:var(--accent)}
+  /* 章过场 */
+  #ovChapter .panel{background:none;border:0;box-shadow:none;text-align:center}
+  .chid{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:#7a6540}
+  .chname{font-size:40px;font-weight:700;letter-spacing:6px;margin:9px 0 5px}
+  .chstat{font-family:var(--mono);font-size:12px;color:var(--acc);margin-bottom:9px}
+  .chline{font-size:12.5px;color:#94a2ae;line-height:1.8;margin:0 auto 14px;max-width:400px}
+  .chbar{height:3px;background:#141c23;border-radius:2px;overflow:hidden;max-width:380px;margin:0 auto}
+  .chbar b{display:block;height:3px;width:0;background:linear-gradient(90deg,#1c6f66,var(--acc));transition:width 1.4s linear}
+  .chnext{margin-top:11px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:#4e5b66}
 
-  .chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px}
-  .chips b{font-family:var(--mono);font-size:10.5px;font-weight:500;color:#7d8b98;border:1px solid var(--line);
-    border-radius:6px;padding:3px 7px;cursor:pointer;background:#0b1015}
-  .chips b:hover{color:var(--accent);border-color:rgba(53,224,200,.4)}
+  /* 分析（热图 / 曲线 / 诊断） */
+  .an-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .an-grid h3{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:#5b6873;margin:0 0 6px;font-weight:500}
+  .an-grid canvas{display:block;width:100%;border:1px solid #161e25;border-radius:8px;background:#070b0e}
+  .diag{font-family:var(--mono);font-size:10px;line-height:1.9;color:#63707c}
+  .diag b{color:#9aabb8;font-weight:500}
 
-  .chid{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--accent-2)}
-  .chname{font-size:44px;font-weight:700;letter-spacing:6px;margin:8px 0 4px;color:var(--ink)}
-  .chstat{font-family:var(--mono);font-size:13px;color:var(--accent);margin-bottom:10px}
-  .chline{font-size:13.5px;color:#b9c5d0;line-height:1.9;margin:0 auto 14px;max-width:460px}
-  .chbar{height:4px;background:#151d25;border-radius:3px;overflow:hidden;max-width:420px;margin:0 auto}
-  .chbar b{display:block;height:4px;width:0;background:linear-gradient(90deg,#1e6f66,#35e0c8);transition:width 1.4s linear}
-  .chnext{margin-top:12px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:#5e6c79}
-  .daily{display:flex;gap:8px;align-items:center;font-family:var(--mono);font-size:10.5px;color:#8b98a5}
+  /* 控制台 */
+  .chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+  .chips b{font-family:var(--mono);font-size:10px;font-weight:500;color:#77848f;border:1px solid #1c2831;
+    border-radius:5px;padding:3px 6px;cursor:pointer}
+  .chips b:hover{color:var(--acc);border-color:rgba(51,221,197,.4)}
+  .log{height:180px;overflow:auto;padding:9px 11px;background:#070b0e;border:1px solid #161e25;
+    border-radius:8px;font-family:var(--mono);font-size:10.5px;line-height:1.8;color:#7b8894}
+  .log .t{color:#454f59}
+  .log .ok{color:var(--acc)}
+  .log .no{color:#ff9fa4}
+  .log .warn{color:var(--acc2)}
+  .cmdline{display:flex;align-items:center;gap:7px;margin-top:8px;border:1px solid #1c2831;border-radius:7px;padding:6px 10px;background:#0a1014}
+  .cmdline span{font-family:var(--mono);font-size:11px;color:var(--acc)}
+  .cmdline input{flex:1;background:none;border:0;outline:0;color:var(--ink);font-family:var(--mono);font-size:11.5px}
 
-  .lv .bar{grid-column:1/-1;display:block;height:3px;border-radius:2px;background:#151d25;margin:1px 0 0 26px}
-  .lv .bar b{display:block;height:3px;border-radius:2px;background:linear-gradient(90deg,#1e6f66,#35e0c8)}
+  /* 复盘 / 档案 */
+  .rep-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .rep-grid h3{font-size:10px;letter-spacing:.14em;color:#61707c;font-family:var(--mono);margin:10px 0 6px;font-weight:500}
+  .rep-grid h3:first-child{margin-top:0}
+  .rep-grid canvas{display:block;width:100%;border:1px solid #161e25;border-radius:8px}
+  .rep-table .r{display:grid;grid-template-columns:24px 22px minmax(0,1fr) 86px 44px 40px 34px;gap:5px;padding:4px 0;
+    border-bottom:1px solid #131b22;font-family:var(--mono);font-size:10px;color:#8794a0}
+  .rep-table .r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rep-table .h{color:#4e5b66;font-size:9px;border-bottom:1px solid #1e2a33}
+  .rep-table .ok{color:var(--acc)}
+  .rep-table .no{color:#ff9299}
+  .rep-table .idle{color:#495661}
+  .rep-err .b{display:flex;align-items:center;gap:7px;margin:4px 0;font-family:var(--mono);font-size:10.5px;color:#b4c0ca}
+  .rep-err .b span.k{width:22px;text-align:center;border:1px solid #1c2831;border-radius:4px;color:#ffb4b9}
+  .rep-err .b i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,#ff5f6d,var(--acc2));opacity:.7}
+  .rep-err .b em{font-style:normal;color:#5b6873}
+  .rep-iki{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;padding-top:9px;border-top:1px solid #141c23;
+    font-family:var(--mono);font-size:10px;color:#6d7a86}
+  .rep-iki b{color:var(--acc);font-weight:500}
+  .rep-tips{margin-top:9px}
+  .rep-tips p{margin:3px 0;font-size:12px;line-height:1.7;color:#9dabb7}
+  .rep-tips p b{color:var(--acc)}
+  .pro-grid{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
+  .pro-stats .c{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #131b22;
+    font-size:12px;color:#9dabb7}
+  .pro-stats .c b{font-family:var(--mono);color:#dbe6ef;font-weight:500}
+  .plan{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+  .plan .d{border:1px solid #18222a;border-radius:7px;padding:7px;background:#0a1015;cursor:pointer}
+  .plan .d.now{border-color:rgba(51,221,197,.45);background:rgba(51,221,197,.05)}
+  .plan .d .dw{font-family:var(--mono);font-size:9px;color:#5b6873}
+  .plan .d .lv{font-size:10px;color:#b4c0ca;margin:3px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plan .d .st{font-family:var(--mono);font-size:8.5px;color:#4e5b66}
+  .plan .d .st.ok{color:var(--acc)}
+  #expText{width:100%;height:220px;background:#070b0e;color:#a3b0bb;border:1px solid #161e25;
+    border-radius:8px;padding:9px;font-family:var(--mono);font-size:11px;line-height:1.7;resize:vertical}
+  #impFile{display:none}
+  #impMsg{font-family:var(--mono);font-size:10px;color:#6d7a86;margin-top:7px}
 
-  .rep-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
-  .rep-grid h3{font-size:12px;letter-spacing:.12em;color:#7d8b98;font-family:var(--mono);margin:4px 0 8px}
-  .rep-table .r{display:grid;grid-template-columns:30px 34px 1fr 92px 58px 52px 44px;gap:6px;padding:5px 0;
-    border-bottom:1px solid #161d24;font-family:var(--mono);font-size:11.5px;color:#9aa7b3}
-  .rep-table .h{color:#5e6c79;font-size:10px;letter-spacing:.08em;border-bottom:1px solid #22303a}
-  .rep-table .r .ok{color:var(--accent)}
-  .rep-table .r .no{color:#ff8a92}
-  .rep-table .r .idle{color:#4f5c68}
-  .rep-err .b{display:flex;align-items:center;gap:8px;margin:5px 0;font-family:var(--mono);font-size:11.5px;color:#c3cdd7}
-  .rep-err .b span.k{width:26px;text-align:center;border:1px solid var(--line);border-radius:5px;color:#ffb4b9}
-  .rep-err .b i{display:block;height:7px;border-radius:4px;background:linear-gradient(90deg,#ff5f6d,#ffb347);opacity:.75}
-  .rep-err .b em{font-style:normal;color:#6b7884}
-  .rep-tips{margin-top:12px;border-top:1px solid #1b242c;padding-top:10px}
-  .rep-tips p{margin:4px 0;font-size:12.5px;line-height:1.8;color:#a9b5c0}
-  .rep-tips p b{color:var(--accent);font-weight:600}
-  .pro-grid{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
-  .pro-stats .c{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #17202a;
-    font-size:12.5px;color:#a9b5c0}
-  .pro-stats .c b{font-family:var(--mono);color:var(--ink)}
-  @media (max-width:520px){
-    .panel{padding:16px 14px}
-    .panel h1{font-size:22px}
-    .tbl{font-size:11px}
+  @media (max-height:640px) and (min-width:861px){
+    .hud{height:42px} .panel{padding:16px 18px}
+  }
+  /* 手机：允许竖滚，只到「能看」 */
+  @media (max-width:860px){
+    body{overflow:auto}
+    .app{height:auto;min-height:100%}
+    .main{grid-template-columns:1fr}
+    .hud{height:auto;flex-wrap:wrap;gap:10px;padding:9px 12px}
+    .hud-act{gap:0;margin-left:auto}
+    .hud-lv{display:none}
+    .world{order:1;padding:10px 12px 0}
+    .viewbox{height:36vh;min-height:250px;max-height:340px}
+    .rail{order:2;border-right:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .rail-h{padding:8px 12px 0}
+    .levels{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:7px 10px 10px;max-height:none;
+      width:100%;max-width:100vw;scrollbar-width:none}
+    .levels::-webkit-scrollbar{display:none}
+    .chapter{display:none}
+    .lv{flex:0 0 auto;grid-template-columns:auto;column-gap:0;padding:5px 9px;
+      border:1px solid #1b242c;border-radius:7px;background:#0a1015}
+    .lv .n{margin-right:5px}
+    .lv .t{font-size:11.5px}
+    .lv .m{display:none}
+    .nums{display:grid;grid-template-columns:repeat(4,1fr);border-left:0;border-top:1px solid var(--line);padding:0}
+    .nums .n{border-bottom:0;border-right:1px solid var(--line2);padding:7px 9px}
+    .nums .n.big{padding:7px 9px}
+    .nums .n.big b{font-size:20px}
+    .nums .n:nth-child(4){border-right:0}
+    .nums .n.tgt{display:none}
+    .nums .st{grid-column:1/-1;margin-top:0;border-top:1px solid var(--line2);padding:6px 9px}
+    .judge{white-space:normal}
+    .bar{flex-wrap:wrap;height:auto;padding:6px 12px;row-gap:4px}
+    .panel,.panel.wide{width:100%;padding:18px 16px}
+    .big-t{font-size:36px;letter-spacing:5px}
+    .chs{flex-wrap:wrap}
+    .chs div{flex:1 1 30%;min-width:0;padding:7px 9px}
+    .rep-grid,.pro-grid,.an-grid{grid-template-columns:1fr}
     .grid3{grid-template-columns:repeat(2,1fr)}
-    .rep-grid,.pro-grid{grid-template-columns:1fr}
-    .log{height:88px}
+    .plan{grid-template-columns:repeat(4,1fr)}
+    .log{height:130px}
   }
 </style>
 </head>
 <body>
-<div class="shell">
-  <div class="top">
-    <a class="brand" href="../index.html">
-      <span class="brand-mark">G</span>
-      <span class="brand-name">Godlike</span>
-      <span class="brand-pro">PRO MAX</span>
-    </a>
-    <div class="crumbs"><b>WORKBENCH</b> / <span id="crumbCh">CHAPTER Ⅰ</span> / <span id="crumbLv">LEVEL 01</span></div>
-    <div class="top-right">
-      <div class="nav">
-        <a href="../index.html">首页</a>
-        <a href="../bench.html">底座</a>
-        <a href="../craft.html">方法</a>
-        <a href="#" id="navReport">复盘</a>
-        <a href="#" id="navPro">档案</a>
-        <a href="#" id="navBook">手册</a>
-        <a href="#" id="navSound">音效 开</a>
-      </div>
-      <div class="clock">SCORE <b id="clockScore">0</b> / 3060　·　<span id="clockTime">0:00</span></div>
+<div class="app">
+  <!-- HUD 一行 -->
+  <header class="hud">
+    <a class="mark" href="../index.html" title="回站首页">G</a>
+    <div class="hud-title">打字冲刺<b>PRO MAX</b></div>
+    <div class="hud-lv"><span id="crumbCh">CHAPTER Ⅰ</span><b id="crumbLv">LEVEL 01</b></div>
+    <div class="hud-sp"></div>
+    <div class="hud-read">
+      <span class="s">SCORE</span><span class="v" id="clockScore">0</span><span class="m">/ 3060</span>
+      <span class="t" id="clockTime">0:00</span>
     </div>
-  </div>
+    <div class="hud-act">
+      <button id="navReport" type="button">复盘</button>
+      <button id="navPro" type="button">档案</button>
+      <button id="navBook" type="button">手册</button>
+      <span class="sep"></span>
+      <button id="navSound" type="button">音效 开</button>
+    </div>
+  </header>
 
-  <div class="grid">
-    <!-- 左：关卡表 -->
-    <div class="card col-left">
-      <div class="card-h"><h3>LEVELS · 12</h3><span class="tag" id="lvDone">0 / 12</span></div>
+  <div class="main">
+    <!-- 左：12 关 -->
+    <aside class="rail">
+      <div class="rail-h"><span>LEVELS</span><b id="lvDone">0 / 12</b></div>
       <div class="levels" id="levels"></div>
-    </div>
+    </aside>
 
-    <!-- 中：主视图 -->
-    <div class="col-center">
-      <div class="card stage">
-        <canvas id="view" width="1200" height="480"></canvas>
-        <div class="judge" id="judge">按 开始 进入 CHAPTER Ⅰ —— 先把手指放对位置。</div>
-        <div class="meta">
-          <span>关卡 <b id="mLevel">—</b></span>
-          <span>进度 <b id="mProg">0 / 0</b></span>
-          <span>本关剩余 <b id="mLeft">—</b></span>
-          <span>种子 <b id="mSeed">—</b></span>
-          <span>回放 <b id="mRep">待录</b></span>
-        </div>
+    <!-- 中：世界 -->
+    <section class="world">
+      <div class="viewbox"><canvas id="view" width="1200" height="640"></canvas></div>
+      <p class="judge" id="judge">敲键盘开始 · 第 Ⅰ 章 手感</p>
+      <div class="meta">
+        <span>进度 <b id="mProg">0 / 0</b></span>
+        <span>剩余 <b id="mLeft">—</b></span>
+        <span>本关 <b id="mLevel">—</b></span>
+        <span>种子 <b id="mSeed">—</b></span>
+        <span>回放 <b id="mRep">待录</b></span>
       </div>
-    </div>
+    </section>
 
-    <!-- 右：指标 + 热图 + 曲线 + 诊断 -->
-    <div class="col-right">
-      <div class="card">
-        <div class="card-h"><h3>LIVE · 读数</h3><span class="tag" id="liveTag">IDLE</span></div>
-        <div class="kpis">
-          <div class="kpi"><div class="k">WPM</div><div class="v" id="kWpm">0</div></div>
-          <div class="kpi"><div class="k">准确率</div><div class="v" id="kAcc">100<small>%</small></div></div>
-          <div class="kpi"><div class="k">一致性</div><div class="v" id="kCons">—</div></div>
-          <div class="kpi"><div class="k">错键</div><div class="v" id="kErr">0</div></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-h"><h3>KEYMAP · 每键</h3><span class="tag">错误 / 次数</span></div>
-        <canvas id="kbd" width="600" height="220"></canvas>
-      </div>
-      <div class="card">
-        <div class="card-h"><h3>PACE · 曲线</h3><span class="tag">最近 60 秒</span></div>
-        <canvas id="curve" width="600" height="200"></canvas>
-      </div>
-      <div class="card">
-        <div class="card-h"><h3>DIAG</h3><span class="tag" id="diagTag">OK</span></div>
-        <div class="diag" id="diag">—</div>
-      </div>
-    </div>
+    <!-- 右：读数 -->
+    <aside class="nums">
+      <div class="n big"><i>WPM</i><b id="kWpm">0</b></div>
+      <div class="n"><i>准确率</i><b id="kAcc">100<small>%</small></b></div>
+      <div class="n"><i>错键</i><b id="kErr">0</b></div>
+      <div class="n"><i>一致性</i><b id="kCons">—</b></div>
+      <div class="n tgt"><i>本关目标</i><b id="kTgt">—</b></div>
+      <div class="st" id="liveWrap"><span class="d"></span><b id="liveTag">IDLE</b></div>
+    </aside>
   </div>
 
-  <div class="console">
-    <div class="console-h"><span class="dot"></span>CONSOLE<span class="r" id="logCount">0 lines</span></div>
-    <div class="chips" id="chips">
-      <b>help</b><b>start</b><b>jump 8</b><b>seed 123</b><b>replay</b><b>export</b><b>report</b><b>daily</b><b>metro</b><b>bpm 92</b>
-    </div>
-    <div class="log" id="log"></div>
-    <div class="cmdline"><span>:</span><input id="cmd" autocomplete="off" spellcheck="false" placeholder="help · start · jump 8 · seed 123 · replay · export · diag"></div>
-  </div>
-
-  <div class="hint">
-    <span id="tip">直接敲键盘就能开始（或点主视图）· 退格可改 · Esc 暂停 · 1 手册</span>
-    <span>零外部资源 · 离线可跑 · 逐键回放 · 成绩可导出</span>
-  </div>
-
-  <div class="foot">© 2026 MedianiGray · paly · typing workbench</div>
+  <!-- 状态条 -->
+  <footer class="bar">
+    <span class="k">›</span>
+    <span id="tip">直接敲键盘开始 · Esc 暂停 · 退格可改 · 点开「分析」看热图与曲线</span>
+    <span class="sp"></span>
+    <button id="btnAn" type="button">分析</button>
+    <button id="btnCmd" type="button">命令</button>
+  </footer>
 </div>
 
 <input id="sink" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="typing input">
 
-<!-- 标题 -->
+<!-- 标题屏 -->
 <div class="ov on" id="ovTitle">
   <div class="panel">
-    <h1>打字冲刺 <span>TYPING WORKBENCH</span></h1>
-    <div class="sub">12 LEVELS · 3 CHAPTERS · LIVE METRICS · REPLAY · EXPORT</div>
-    <div class="desc">
-      不是"打完一句给个分数"，而是一台<b>工作台</b>：左边是 12 关（手感 / 代码 / 冲刺），中间是逐字符判定，右边实时给 WPM、准确率、一致性、每键热图与节奏曲线；底下是控制台，<b>每一次按键都记进回放</b>，成绩能导出。<br>
-      12 关 × 180 + 三章各 300 = <b>3060</b>。每关都有达标线，过了才拿满。
+    <div class="lit">GODLIKE INVINCIBLE FUN ZONE</div>
+    <div class="big-t">打字冲刺</div>
+    <div class="big-en">TYPING · 12 LEVELS · 3 CHAPTERS</div>
+    <p class="big-sub">一屏一个世界：左边 12 关，中间逐字符判定，右边三颗读数。<br>零外部资源，离线可跑。</p>
+    <div class="chs">
+      <div><i>CHAPTER Ⅰ</i><b>手感</b><s>01–04 · 词 → 句 → 长句</s></div>
+      <div><i>CHAPTER Ⅱ</i><b>代码</b><s>05–08 · JS · PY · JSON · RE</s></div>
+      <div><i>CHAPTER Ⅲ</i><b>冲刺</b><s>09–12 · 数字 · 限时 · 长文</s></div>
     </div>
-    <table class="tbl">
-      <tr><th>章</th><th>关</th><th>语料</th><th>达标</th><th>单关</th></tr>
-      <tr><td>Ⅰ 手感</td><td>01–04</td><td>常用词 → 短句 → 长句 → 无空格串</td><td>WPM ≥ 28 / 32 / 36 / 40</td><td><b>180</b></td></tr>
-      <tr><td>Ⅱ 代码</td><td>05–08</td><td>JS 一行 → Python 缩进 → JSON → 正则与符号</td><td>WPM ≥ 26 且准确 ≥ 96%</td><td><b>180</b></td></tr>
-      <tr><td>Ⅲ 冲刺</td><td>09–12</td><td>数字符号 → 混合段 → 限时 30s → 长文 240 字</td><td>WPM ≥ 34 / 38 / 40 / 42</td><td><b>180</b></td></tr>
-    </table>
-    <div class="btns">
-      <button class="btn pri" id="btnStart" type="button">开始 · CHAPTER Ⅰ</button>
+    <div class="start">
+      <button class="btn pri" id="btnStart" type="button">开始</button>
       <button class="btn" id="btnResume" type="button">继续上一次</button>
       <button class="btn" id="btnDaily" type="button">今日挑战</button>
-      <button class="btn" id="btnBook" type="button">手册</button>
-      <button class="btn" id="btnSet" type="button">设置</button>
     </div>
+    <div class="tiny">12 × 180 + 三章 300 × 3 = 3060　·　每关有达标线，过了才拿满</div>
+  </div>
+</div>
+
+<!-- 分析 -->
+<div class="ov" id="ovStats">
+  <div class="panel wide">
+    <h1>分析 <span>LIVE ANALYSIS</span></h1>
+    <div class="sub">每键热图 / 最近六十秒曲线 / 运行诊断</div>
+    <div class="an-grid">
+      <div>
+        <h3>KEYMAP · 每键（错 / 次）</h3>
+        <canvas id="kbd" width="600" height="220"></canvas>
+      </div>
+      <div>
+        <h3>PACE · 曲线（最近 60 秒）</h3>
+        <canvas id="curve" width="600" height="200"></canvas>
+      </div>
+    </div>
+    <h3 style="font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:#5b6873;margin:14px 0 6px">DIAGNOSTICS · <span id="diagTag">OK</span></h3>
+    <div class="diag" id="diag">—</div>
+    <div class="btns" style="margin-top:16px"><button class="btn" id="btnAnClose" type="button">关闭</button></div>
+  </div>
+</div>
+
+<!-- 命令 -->
+<div class="ov" id="ovCmd">
+  <div class="panel">
+    <h1>命令 <span>CONSOLE</span></h1>
+    <div class="sub">输入 help 看全部</div>
+    <div class="chips" id="chips">
+      <b>help</b><b>start</b><b>jump 8</b><b>seed 123</b><b>replay</b><b>export</b><b>report</b><b>daily</b><b>metro</b><b>bpm 92</b>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="cmdline"><span>:</span><input id="cmd" autocomplete="off" spellcheck="false" placeholder="help · jump 8 · seed 123 · diag"></div>
+    <div class="btns" style="margin-top:12px"><button class="btn" id="btnCmdClose" type="button">关闭</button></div>
   </div>
 </div>
 
 <!-- 手册 -->
 <div class="ov" id="ovBook">
   <div class="panel">
-    <h1 style="font-size:23px">手册 <span>MANUAL</span></h1>
+    <h1>手册 <span>MANUAL</span></h1>
     <div class="book" id="bookBody"></div>
     <div class="btns" style="margin-top:14px"><button class="btn" id="btnBookBack" type="button">返回</button></div>
   </div>
@@ -353,15 +433,14 @@
 <!-- 设置 -->
 <div class="ov" id="ovSet">
   <div class="panel">
-    <h1 style="font-size:23px">设置 <span>SETTINGS</span></h1>
+    <h1>设置 <span>SETTINGS</span></h1>
     <div class="row"><span>音效（键声 / 错误 / 过关）</span><span class="sw on" id="swSound" role="switch" aria-checked="true"></span></div>
     <div class="row"><span>错误必须改正才能前进</span><span class="sw on" id="swStop" role="switch" aria-checked="true"></span></div>
-    <div class="row"><span>显示每键热图</span><span class="sw on" id="swKbd" role="switch" aria-checked="true"></span></div>
     <div class="row"><span>记录回放（逐键时间戳）</span><span class="sw on" id="swRep" role="switch" aria-checked="true"></span></div>
-    <div class="row"><span>热图用物理键位（关掉=按热度排序）</span><span class="sw on" id="swPhys" role="switch" aria-checked="true"></span></div>
+    <div class="row"><span>热图用物理键位（关掉=按热度排）</span><span class="sw on" id="swPhys" role="switch" aria-checked="true"></span></div>
     <div class="row"><span>节拍器（每拍四个字符）</span><span class="sw" id="swMetro" role="switch" aria-checked="false"></span></div>
-    <div class="row"><span>速度 <b id="bpmVal" style="font-family:var(--mono);color:var(--accent)">84</b> BPM</span>
-      <input id="bpm" type="range" min="50" max="140" step="2" value="84" style="width:180px;accent-color:#35e0c8"></span></div>
+    <div class="row"><span>速度 <b id="bpmVal" style="font-family:var(--mono);color:var(--acc)">84</b> BPM</span>
+      <input id="bpm" type="range" min="50" max="140" step="2" value="84" style="width:170px;accent-color:#33ddc5"></div>
     <div class="btns" style="margin-top:14px"><button class="btn" id="btnSetBack" type="button">返回</button></div>
   </div>
 </div>
@@ -369,8 +448,8 @@
 <!-- 暂停 -->
 <div class="ov" id="ovPause">
   <div class="panel">
-    <h1 style="font-size:23px">暂停 <span>PAUSED</span></h1>
-    <div class="desc">计时停了，光标还在原地。回来接着敲。</div>
+    <h1>暂停 <span>PAUSED</span></h1>
+    <div class="desc">计时停住了，光标在原地等。</div>
     <div class="btns">
       <button class="btn pri" id="btnResume2" type="button">继续</button>
       <button class="btn" id="btnQuit" type="button">回标题</button>
@@ -381,7 +460,7 @@
 <!-- 回放 -->
 <div class="ov" id="ovReplay">
   <div class="panel">
-    <h1 style="font-size:23px">回放 <span>REPLAY</span></h1>
+    <h1>回放 <span>REPLAY</span></h1>
     <div class="desc" id="repDesc">—</div>
     <div class="btns">
       <button class="btn pri" id="btnRep1" type="button">1× 回放</button>
@@ -391,12 +470,12 @@
   </div>
 </div>
 
-<!-- 导出 -->
+<!-- 成绩单 -->
 <div class="ov" id="ovExport">
   <div class="panel">
-    <h1 style="font-size:23px">成绩单 <span>EXPORT</span></h1>
-    <div class="desc">下面是这一局的纯文本成绩单，可以复制，也可以下载成 <code>.txt</code>。</div>
-    <textarea id="expText" readonly style="width:100%;height:240px;background:#0b1014;color:#b9c5d0;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:var(--mono);font-size:11.5px;line-height:1.7;resize:vertical"></textarea>
+    <h1>成绩单 <span>EXPORT</span></h1>
+    <div class="sub">可复制，也可下载</div>
+    <textarea id="expText" readonly></textarea>
     <div class="btns" style="margin-top:12px">
       <button class="btn pri" id="btnDownload" type="button">下载 .txt</button>
       <button class="btn" id="btnCopy" type="button">复制</button>
@@ -405,11 +484,9 @@
   </div>
 </div>
 
-
-
-<!-- 章过场 CHAPTER CARD -->
+<!-- 章过场 -->
 <div class="ov" id="ovChapter">
-  <div class="panel" style="max-width:620px;text-align:center">
+  <div class="panel" style="max-width:560px">
     <div class="chid" id="chCardId">CHAPTER I</div>
     <div class="chname" id="chCardName">手感</div>
     <div class="chstat" id="chCardStat">0 / 4 达标</div>
@@ -419,57 +496,57 @@
   </div>
 </div>
 
-<!-- 复盘 REPORT -->
+<!-- 复盘 -->
 <div class="ov" id="ovReport">
   <div class="panel wide">
-    <h1 style="font-size:23px">复盘 <span>REPORT</span></h1>
-    <div class="desc">把这一局拆开看：每关离达标有多远、你的按键间隔分布在哪、哪几个键最费手。</div>
+    <h1>复盘 <span>REPORT</span></h1>
+    <div class="sub">这一局拆开看</div>
     <div class="rep-grid">
       <div>
-        <h3>十二关成绩</h3>
+        <h3>十二关</h3>
         <div id="repTable" class="rep-table"></div>
+        <div id="repIki" class="rep-iki"></div>
+        <div id="repTips" class="rep-tips"></div>
       </div>
       <div>
-        <h3>按键间隔分布 <span id="histNote" style="color:var(--dim);font-weight:400">本关</span></h3>
-        <canvas id="hist" width="620" height="190" style="width:100%;border:1px solid var(--line);border-radius:10px"></canvas>
-        <h3 style="margin-top:14px">每关离达标线</h3>
-        <canvas id="bars" width="620" height="150" style="width:100%;border:1px solid var(--line);border-radius:10px"></canvas>
-        <h3 style="margin-top:14px">这一局的时间线</h3>
-        <canvas id="timeline" width="620" height="110" style="width:100%;border:1px solid var(--line);border-radius:10px"></canvas>
-        <h3 style="margin-top:14px">最容易错的键</h3>
+        <h3>按键间隔</h3>
+        <canvas id="hist" width="620" height="170"></canvas>
+        <h3>离达标线</h3>
+        <canvas id="bars" width="620" height="140"></canvas>
+        <h3>时间线</h3>
+        <canvas id="timeline" width="620" height="100"></canvas>
+        <h3>最容易错的键</h3>
         <div id="repErr" class="rep-err"></div>
       </div>
     </div>
-    <div id="repIki" class="rep-iki"></div>
-    <div id="repTips" class="rep-tips"></div>
     <div class="btns" style="margin-top:14px">
       <button class="btn pri" id="btnDrill" type="button">弱点专练</button>
-      <button class="btn" id="btnJson" type="button">导出 JSON</button>
-      <button class="btn" id="btnImp" type="button">导入 JSON 对照</button>
       <button class="btn" id="btnMd" type="button">导出 Markdown</button>
+      <button class="btn" id="btnJson" type="button">导出 JSON</button>
+      <button class="btn" id="btnImp" type="button">导入对照</button>
       <button class="btn" id="btnRepClose2" type="button">关闭</button>
-      <input id="impFile" type="file" accept=".json,application/json" style="display:none">
+      <input id="impFile" type="file" accept=".json,application/json">
     </div>
-    <div id="impMsg" style="font-family:var(--mono);font-size:10.5px;color:#7d8b98;margin-top:8px"></div>
+    <div id="impMsg"></div>
   </div>
 </div>
 
-<!-- 档案 PROFILE -->
+<!-- 档案 -->
 <div class="ov" id="ovPro">
   <div class="panel wide">
-    <h1 style="font-size:23px">档案 <span>PROFILE</span></h1>
-    <div class="desc">本机累计的东西：一共打了几局、多少键、生涯最好的一次，以及最近二十局的 WPM 走向。</div>
+    <h1>档案 <span>PROFILE</span></h1>
+    <div class="sub">本机累计 · 最近二十局</div>
     <div class="pro-grid">
       <div id="proStats" class="pro-stats"></div>
-      <canvas id="proCanvas" width="620" height="230" style="width:100%;border:1px solid var(--line);border-radius:10px"></canvas>
+      <canvas id="proCanvas" width="620" height="220"></canvas>
     </div>
-    <h3 style="font-size:12px;letter-spacing:.12em;color:#7d8b98;font-family:var(--mono);margin:16px 0 8px">本周训练计划 <span id="planNote" style="color:#5e6c79;font-weight:400"></span></h3>
+    <h3 style="font-size:10px;letter-spacing:.14em;color:#61707c;font-family:var(--mono);margin:14px 0 7px">本周计划 <span id="planNote" style="color:#4e5b66"></span></h3>
     <div id="planBody" class="plan"></div>
-    <h3 style="font-size:12px;letter-spacing:.12em;color:#7d8b98;font-family:var(--mono);margin:16px 0 8px">每日挑战记录</h3>
+    <h3 style="font-size:10px;letter-spacing:.14em;color:#61707c;font-family:var(--mono);margin:14px 0 7px">每日挑战</h3>
     <div id="dailyHist" class="rep-table"></div>
     <div class="btns" style="margin-top:14px">
       <button class="btn" id="btnProClose" type="button">关闭</button>
-      <button class="btn" id="btnProClear" type="button">清空本机档案</button>
+      <button class="btn" id="btnProClear" type="button">清空档案</button>
     </div>
   </div>
 </div>
@@ -481,18 +558,17 @@
     <div class="rankcn" id="ovRankCn">—</div>
     <div class="desc" id="ovLine">—</div>
     <div class="grid3">
-      <div class="cell2"><div class="k">手感 · 达标关</div><div class="v" id="ovS1">—</div></div>
-      <div class="cell2"><div class="k">代码 · 达标关</div><div class="v" id="ovS2">—</div></div>
-      <div class="cell2"><div class="k">冲刺 · 达标关</div><div class="v" id="ovS3">—</div></div>
-      <div class="cell2"><div class="k">总 WPM 均值</div><div class="v" id="ovS4">—</div></div>
+      <div class="cell2"><div class="k">手感 达标</div><div class="v" id="ovS1">—</div></div>
+      <div class="cell2"><div class="k">代码 达标</div><div class="v" id="ovS2">—</div></div>
+      <div class="cell2"><div class="k">冲刺 达标</div><div class="v" id="ovS3">—</div></div>
+      <div class="cell2"><div class="k">WPM 均值</div><div class="v" id="ovS4">—</div></div>
     </div>
     <div class="runs" id="ovRuns"></div>
     <div class="endx" id="ovExtremes">—</div>
-    <div class="endx" style="color:#6b7884">得分：12 关 × 180（完成 130 + 达标 50）+ 三章各 300 = 3060</div>
     <div class="btns" style="margin-top:12px">
       <button class="btn pri" id="btnAgain" type="button">再来一局</button>
-      <button class="btn" id="btnRep3" type="button">看看复盘</button>
-      <button class="btn" id="btnExp2" type="button">导出成绩单</button>
+      <button class="btn" id="btnRep3" type="button">复盘</button>
+      <button class="btn" id="btnExp2" type="button">成绩单</button>
       <button class="btn" id="btnHome" type="button">回标题</button>
     </div>
   </div>
@@ -1183,14 +1259,32 @@ const kctx = kbd.getContext('2d');
 const curve = document.getElementById('curve');
 const cctx = curve.getContext('2d');
 
-const VW = 1200, VH = 480;
-const FONT = '500 29px ui-monospace,"DejaVu Sans Mono","Cascadia Code",monospace';
-let layout = { lines: [], lineH: 46, padX: 40, padY: 92 };
+/* 画布随容器等比伸缩：桌面横屏一屏，手机竖屏一屏；内部按容器比例重算尺寸，不拉伸不变形 */
+let VW = 1200, VH = 560, FS = 31, LH = 58, PAD = 74;
+let layout = { lines: [], lineH: 58, padX: 74 };
+
+function fitView() {
+  const box = document.querySelector('.viewbox');
+  if (!box) return;
+  const w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return;
+  const narrow = w < 560;
+  VW = narrow ? 620 : 1200;
+  FS = narrow ? 23 : 31;
+  LH = Math.round(FS * 1.9);
+  PAD = narrow ? 30 : 74;
+  VH = Math.max(260, Math.round(VW * h / w));
+  view.width = VW; view.height = VH;
+  layout.lineH = LH; layout.padX = PAD;
+  view.style.width = Math.round(w) + 'px';
+  view.style.height = Math.round(h) + 'px';
+  computeLayout();
+}
 
 function computeLayout() {
   vctx.save();
-  vctx.font = FONT;
-  const maxW = VW - layout.padX * 2;
+  vctx.font = '500 ' + FS + 'px ui-monospace,"DejaVu Sans Mono","Cascadia Code",monospace';
+  const maxW = VW - PAD * 2;
   const chars = G.text.split('');
   const lines = [];
   let cur = '', w = 0;
@@ -1202,141 +1296,90 @@ function computeLayout() {
     cur += c; w += cw;
   }
   if (cur.length) lines.push({ text: cur, start: chars.length - cur.length });
+  if (!lines.length) lines.push({ text: '', start: 0 });
   layout.lines = lines;
   vctx.restore();
 }
 
 function drawView() {
   vctx.clearRect(0, 0, VW, VH);
-  const g = vctx.createLinearGradient(0, 0, 0, VH);
-  g.addColorStop(0, '#0a0e13'); g.addColorStop(1, '#070a0d');
-  vctx.fillStyle = g; vctx.fillRect(0, 0, VW, VH);
-
-  // 顶部信息条
-  vctx.fillStyle = 'rgba(15,21,27,.92)'; vctx.fillRect(0, 0, VW, 62);
-  vctx.strokeStyle = 'rgba(35,48,60,.9)'; vctx.lineWidth = 1;
-  vctx.beginPath(); vctx.moveTo(0, 61.5); vctx.lineTo(VW, 61.5); vctx.stroke();
+  const bg = vctx.createRadialGradient(VW / 2, -VH * .2, 40, VW / 2, VH * .6, VH * 1.3);
+  bg.addColorStop(0, '#0b1218'); bg.addColorStop(1, '#05080a');
+  vctx.fillStyle = bg; vctx.fillRect(0, 0, VW, VH);
 
   const lv = LEVELS[G.lv] || LEVELS[0];
+  const lines = layout.lines;
+
+  /* 稿纸：整幅淡横线，只给纹理，不当装饰 */
   vctx.save();
-  vctx.textBaseline = 'alphabetic';
-  mono('CHAPTER ' + CHS[lv.ch].id + ' · ' + CHS[lv.ch].name, 34, 28, 12, C.mid, 'left');
-  mono('LEVEL ' + pad2(lv.i) + ' · ' + lv.name, 34, 48, 15, C.ink, 'left');
-  const acc = G.acc, wpm = G.wpm;
-  mono('WPM ' + wpm.toFixed(1), VW - 34, 30, 22, wpm >= lv.wpm ? C.good : C.ink, 'right');
-  mono('目标 ' + lv.wpm + ' · 准确 ' + acc.toFixed(1) + '%', VW - 34, 50, 11, C.mid, 'right');
-
-  // 节拍器脉冲点
-  if (G.metroOn) {
-    vctx.save();
-    vctx.globalAlpha = 0.25 + G.metroPulse * 0.6;
-    vctx.fillStyle = C.accent2;
-    vctx.beginPath(); vctx.arc(300, 40, 3 + G.metroPulse * 5, 0, 6.2832); vctx.fill();
-    vctx.restore();
-  }
-
-  // 进度条
-  const pTw = VW - 34 - 316;
-  const ratio = G.text.length ? G.pos / G.text.length : 0;
-  const px = 316, py = 34, pw = Math.max(120, VW - 34 - 480), ph = 8;
-  vctx.fillStyle = '#121a21'; rr(vctx, px, py, pw, ph, 4); vctx.fill();
-  vctx.fillStyle = C.typed; rr(vctx, px, py, Math.max(2, pw * ratio), ph, 4); vctx.fill();
-  mono(G.pos + ' / ' + G.text.length, px + pw + 12, 42, 10, C.mid, 'left');
-  vctx.restore();
-
-  // 稿纸横线
-  vctx.save();
-  vctx.strokeStyle = 'rgba(255,255,255,.035)'; vctx.lineWidth = 1;
-  for (let y = layout.padY + 12; y < VH - 130; y += layout.lineH) {
-    vctx.beginPath(); vctx.moveTo(24, y); vctx.lineTo(VW - 24, y); vctx.stroke();
+  vctx.strokeStyle = 'rgba(255,255,255,.022)'; vctx.lineWidth = 1;
+  for (let y = Math.round(VH * .18); y < VH - Math.round(VH * .1); y += Math.round(LH * .8)) {
+    vctx.beginPath(); vctx.moveTo(PAD * .4, y); vctx.lineTo(VW - PAD * .4, y); vctx.stroke();
   }
   vctx.restore();
 
-  // 文本
+  /* 文本块：垂直居中，多长都在视野里 */
+  const blockH = (lines.length - 1) * LH;
+  const firstY = Math.max(FS * 4, (VH - blockH) / 2 + FS * .8);
+
   vctx.save();
-  vctx.font = FONT;
+  vctx.font = '500 ' + FS + 'px ui-monospace,"DejaVu Sans Mono","Cascadia Code",monospace';
   vctx.textBaseline = 'alphabetic';
-  const padX = layout.padX, lineH = layout.lineH, padY = layout.padY;
-  const caret = (Math.floor(G.t * 2) % 2) === 0;
-  for (let li = 0; li < layout.lines.length; li++) {
-    const line = layout.lines[li];
-    let x = padX;
-    const y = padY + li * lineH;
-    if (y > VH - 96) break;
+  const blink = (Math.floor(G.t * 2.4) % 2) === 0;
+  for (let li = 0; li < lines.length; li++) {
+    const line = lines[li];
+    let x = PAD;
+    const y = firstY + li * LH;
     for (let ci = 0; ci < line.text.length; ci++) {
       const idx = line.start + ci;
       const ch = line.text.charAt(ci);
       const cw = vctx.measureText(ch).width;
       let color = C.type;
-      if (idx < G.pos) color = G.typed[idx] && G.typed[idx].ok === false ? '#7a3b42' : C.typed;
-      const isCaret = idx === G.pos;
-      if (isCaret) {
-        vctx.fillStyle = 'rgba(53,224,200,.16)';
-        vctx.fillRect(x - 2, y - 30, cw + 4, 40);
-        if (caret) { vctx.fillStyle = C.caret; vctx.fillRect(x - 2, y - 30, 2, 40); }
+      if (idx < G.pos) color = (G.typed[idx] && G.typed[idx].ok === false) ? '#8a4147' : C.typed;
+      if (idx === G.pos) {
+        vctx.fillStyle = 'rgba(51,221,197,.10)';
+        vctx.fillRect(x - 3, y - FS * 1.1, cw + 6, FS * 1.5);
+        if (blink) { vctx.fillStyle = C.caret; vctx.fillRect(x - 3, y - FS * 1.1, 3, FS * 1.5); }
       }
       vctx.fillStyle = color;
       vctx.fillText(ch, x, y);
       if (idx < G.pos && G.typed[idx] && G.typed[idx].ok === false) {
-        vctx.strokeStyle = 'rgba(255,95,109,.85)'; vctx.lineWidth = 2;
-        vctx.beginPath(); vctx.moveTo(x, y + 6); vctx.lineTo(x + cw, y + 6); vctx.stroke();
+        vctx.strokeStyle = 'rgba(255,95,109,.9)'; vctx.lineWidth = 2;
+        vctx.beginPath(); vctx.moveTo(x, y + FS * .22); vctx.lineTo(x + cw, y + FS * .22); vctx.stroke();
       }
       x += cw;
     }
   }
   vctx.restore();
 
-  // 空白区：章水印 + 目标仪表
+  /* 底部一条进度线 */
+  const ratio = G.text.length ? G.pos / G.text.length : 0;
+  const py = VH - Math.round(FS * 0.9);
+  const lw = VW - PAD * 2;
+  vctx.fillStyle = 'rgba(255,255,255,.05)'; vctx.fillRect(PAD, py, lw, 2);
+  vctx.fillStyle = C.typed; vctx.fillRect(PAD, py, lw * ratio, 2);
+  vctx.fillStyle = C.caret; vctx.fillRect(PAD + lw * ratio - 1, py - 4, 2, 10);
+
+  /* 章号水印，很淡 */
   vctx.save();
-  vctx.globalAlpha = 0.05;
-  vctx.fillStyle = '#e7eef5';
-  vctx.font = '700 210px ui-monospace,monospace';
-  vctx.textAlign = 'right';
-  vctx.fillText(pad2(lv.ch + 1), VW - 40, VH - 86);
+  vctx.globalAlpha = .035; vctx.fillStyle = '#e7eef5';
+  vctx.font = '700 ' + Math.round(FS * 6.6) + 'px ui-monospace,monospace'; vctx.textAlign = 'right';
+  vctx.fillText(pad2(lv.ch + 1), VW - PAD * .5, VH - FS * 1.8);
   vctx.restore();
 
-  const gaugeY = VH - 116, gx = 40, gw = VW - 80;
-  const target = lv.wpm, span = Math.max(target * 2.4, 60);
-  vctx.fillStyle = 'rgba(255,255,255,.03)'; rr(vctx, gx, gaugeY, gw, 26, 8); vctx.fill();
-  const tPos = clamp(target / span, 0, 1), wPos = clamp(wpm / span, 0, 1);
-  vctx.fillStyle = 'rgba(53,224,200,.10)';
-  rr(vctx, gx, gaugeY, gw * wPos, 26, 8); vctx.fill();
-  vctx.strokeStyle = C.accent2; vctx.lineWidth = 2; vctx.setLineDash([4, 4]);
-  vctx.beginPath(); vctx.moveTo(gx + gw * tPos, gaugeY - 6); vctx.lineTo(gx + gw * tPos, gaugeY + 32); vctx.stroke();
-  vctx.setLineDash([]);
-  vctx.fillStyle = C.caret; vctx.fillRect(gx + gw * wPos - 1, gaugeY - 4, 3, 34);
-  mono('0', gx + 2, gaugeY + 20, 9, C.mid, 'left');
-  mono(Math.round(span) + ' WPM', gx + gw - 2, gaugeY + 20, 9, C.mid, 'right');
-  mono('目标 ' + target + ' 线 · 现在 ' + wpm.toFixed(0), gx + gw * tPos + 8, gaugeY - 10, 10, C.accent2, 'left');
-
-  // 底部 pace 条：每个字符一格，完成青、错误红、未打暗
-  const barY = VH - 64, barH = 14, barX = 40, barW = VW - 80;
-  vctx.fillStyle = '#0d1319'; rr(vctx, barX, barY, barW, barH, 4); vctx.fill();
-  const n = G.text.length;
-  for (let i = 0; i < n; i++) {
-    const segW = barW / n;
-    if (i >= G.pos) break;
-    vctx.fillStyle = (G.typed[i] && G.typed[i].ok === false) ? '#7a3b42' : '#2f8f84';
-    vctx.fillRect(barX + i * segW, barY, Math.max(1, segW - 0.6), barH);
+  if (G.metroOn) {
+    vctx.save(); vctx.globalAlpha = .3 + G.metroPulse * .6; vctx.fillStyle = C.accent2;
+    vctx.beginPath(); vctx.arc(VW - PAD, FS * 1.2, 2 + G.metroPulse * 4, 0, 6.2832); vctx.fill(); vctx.restore();
   }
-  const cx = barX + barW * ratio;
-  vctx.fillStyle = C.caret; vctx.fillRect(cx - 1, barY - 4, 2, barH + 8);
-  mono('0', barX, VH - 36, 9, C.mid, 'left');
-  mono(String(n), barX + barW, VH - 36, 9, C.mid, 'right');
-  mono('已打 ' + G.pos + ' · 错 ' + G.errors + ' · ' + (G.cons == null ? '一致 —' : '一致 ' + G.cons.toFixed(0) + '%'), barX + barW / 2, VH - 36, 10, C.mid, 'center');
 
-  // 粒子与闪光
   for (let i = 0; i < G.parts.length; i++) {
-    const p = G.parts[i];
-    vctx.save(); vctx.globalAlpha = Math.max(0, p.life);
-    vctx.fillStyle = p.color; vctx.beginPath(); vctx.arc(p.x, p.y, p.r, 0, 6.2832); vctx.fill(); vctx.restore();
+    const pt = G.parts[i];
+    vctx.save(); vctx.globalAlpha = Math.max(0, pt.life);
+    vctx.fillStyle = pt.color; vctx.beginPath(); vctx.arc(pt.x, pt.y, pt.r, 0, 6.2832); vctx.fill(); vctx.restore();
   }
   if (G.shake > 0) {
-    vctx.save();
-    vctx.globalAlpha = Math.min(0.25, G.shake);
-    vctx.strokeStyle = C.bad; vctx.lineWidth = 3;
-    vctx.strokeRect(2, 2, VW - 4, VH - 4);
-    vctx.restore();
+    vctx.save(); vctx.globalAlpha = Math.min(.2, G.shake); vctx.strokeStyle = C.bad; vctx.lineWidth = 3;
+    vctx.strokeRect(2, 2, VW - 4, VH - 4); vctx.restore();
   }
 }
 
@@ -1535,7 +1578,10 @@ function renderKpis() {
   setText('kAcc', (G.phase === 'typing' ? G.acc.toFixed(1) : (G.levelsDone[G.lv] ? G.levelsDone[G.lv].acc.toFixed(1) : '100')) + '%');
   setText('kCons', G.cons == null ? '—' : G.cons.toFixed(0) + '%');
   setText('kErr', String(G.errors));
+  setText('kTgt', lv.wpm + ' WPM');
   setText('liveTag', G.mode === 'work' ? (G.phase === 'typing' ? 'LIVE' : G.phase.toUpperCase()) : 'IDLE');
+  const lw = document.getElementById('liveWrap');
+  if (lw) lw.classList.toggle('live', G.mode === 'work' && G.phase === 'typing');
   setText('mLevel', 'LV ' + pad2(lv.i) + ' · ' + lv.name);
   setText('mProg', G.pos + ' / ' + G.text.length);
   setText('mLeft', G.phase === 'typing' ? (G.text.length - G.pos) + ' 字符' : '—');
@@ -1555,7 +1601,7 @@ function renderKpis() {
 }
 function setText(id, v) { const el = document.getElementById(id); if (el && el.textContent !== v) el.textContent = v; }
 // ===== E · 浮层 / 手册 / 导出 / 控制台 / 回放 / 主循环 =====
-const ovIds = ['ovTitle', 'ovBook', 'ovSet', 'ovPause', 'ovReplay', 'ovExport', 'ovEnd', 'ovReport', 'ovPro', 'ovChapter'];
+const ovIds = ['ovTitle', 'ovBook', 'ovSet', 'ovPause', 'ovReplay', 'ovExport', 'ovEnd', 'ovReport', 'ovPro', 'ovChapter', 'ovStats', 'ovCmd'];
 function hideAllOv() { ovIds.forEach(function (id) { const el = document.getElementById(id); if (el) el.classList.remove('on'); }); }
 function showOv(id) { const el = document.getElementById(id); if (el) el.classList.add('on'); }
 function openOv(id) { hideAllOv(); showOv(id); }
@@ -2118,7 +2164,7 @@ function renderPlan() {
       + '<div class="st' + (done ? ' ok' : '') + '">' + (done ? '已过线' : '目标 ' + lv.wpm) + '</div></div>';
   }).join('');
   const note = document.getElementById('planNote');
-  if (note) note.textContent = '· 本周 ' + w.key + ' · 点一格直接开那一关';
+  if (note) note.textContent = '· ' + w.key + ' 起 · 点一格直接开那一关';
   el.querySelectorAll('.d').forEach(function (n) {
     n.addEventListener('click', function () {
       const lv = +n.getAttribute('data-lv');
@@ -2222,12 +2268,13 @@ function bindInput() {
       if (v === 'report') { renderReport(); openOv('ovReport'); return; }
       if (v === 'daily') { startDaily(); return; }
       runCmd(v);
-      focusSink();
+      hideAllOv(); focusSink();
     });
   });
   const cmd = document.getElementById('cmd');
   cmd.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); runCmd(cmd.value); cmd.value = ''; focusSink(); }
+    if (e.key === 'Enter') { e.preventDefault(); runCmd(cmd.value); cmd.value = ''; hideAllOv(); focusSink(); }
+    if (e.key === 'Escape') { e.preventDefault(); hideAllOv(); focusSink(); }
   });
 }
 
@@ -2253,6 +2300,10 @@ function bindButtons() {
   b('btnSet', function () { syncSwitches(); openOv('ovSet'); });
   b('btnSetBack', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovTitle'); });
   b('btnResume2', function () { G.paused = false; hideAllOv(); focusSink(); });
+  b('btnAn', function () { openOv('ovStats'); });
+  b('btnAnClose', function () { hideAllOv(); if (G.mode === 'work') focusSink(); });
+  b('btnCmd', function () { openOv('ovCmd'); renderLog(); setTimeout(function () { const c = document.getElementById('cmd'); if (c) c.focus(); }, 60); });
+  b('btnCmdClose', function () { hideAllOv(); if (G.mode === 'work') focusSink(); });
   b('btnQuit', function () { G.paused = false; G.mode = 'title'; REP.on = false; hideAllOv(); showOv('ovTitle'); });
   b('btnAgain', function () { restartRun(); });
   b('btnHome', function () { G.mode = 'title'; hideAllOv(); showOv('ovTitle'); });
@@ -2351,10 +2402,13 @@ function loop(now) {
 }
 
 let lastKpi = 0;
+/* 重浮层开着时不再重画世界：视野静止，把帧留给浮层 */
+const HEAVY_OV = ['ovStats', 'ovReport', 'ovPro', 'ovBook', 'ovSet', 'ovCmd', 'ovExport'];
+function heavyOv() { for (let i = 0; i < HEAVY_OV.length; i++) if (ovOn(HEAVY_OV[i])) return true; return false; }
+
 function drawAll() {
-  drawView();
-  if (G.kbdOn) drawKeymap(); else { kctx.clearRect(0, 0, 600, 220); kctx.fillStyle = '#080b0e'; kctx.fillRect(0, 0, 600, 220); }
-  drawCurve();
+  if (!heavyOv()) drawView();
+  if (ovOn('ovStats')) { if (G.kbdOn) drawKeymap(); drawCurve(); }
   if (G.t - lastKpi > 0.12) { lastKpi = G.t; renderKpis(); }
 }
 
@@ -2484,6 +2538,12 @@ function boot() {
   bindInput();
   bindButtons();
   computeLayout();
+  fitView();
+  window.addEventListener('resize', fitView);
+  if (window.ResizeObserver) {
+    const box = document.querySelector('.viewbox');
+    if (box) new ResizeObserver(function () { fitView(); }).observe(box);
+  }
   renderKpis();
   const rs = loadRun();
   const rb = document.getElementById('btnResume');
