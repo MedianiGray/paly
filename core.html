@@ -255,7 +255,7 @@
   /* 线上偶发：assets/net.js 还没执行到就轮到本页，PALY_NET 尚未挂上。
      这里退一步——没有网点数据就画空剖面，页面其余部分照常，不整页崩。 */
   if (!NET || typeof NET.archive !== 'function') {
-    NET = { archive: function () { return { keys: [], perKey: {} }; }, KEYS: [] };
+    NET = { archive: function () { return { keys: [], perKey: {}, total: 0, best: { score: -1 }, last: null }; }, KEYS: [] };
   }
   var arc = NET.archive();
   var live = {};
@@ -375,11 +375,11 @@
       kpiRuns = document.getElementById('kpiRuns'), kpiLive = document.getElementById('kpiLive'),
       kpiNet = document.getElementById('kpiNet'), sysMode = document.getElementById('sysMode');
 
-  elRuns.textContent = arc.total;
+  elRuns.textContent = arc.total || 0;
   kpiRuns.textContent = arc.total;
   elLive.textContent = arc.keys.length + ' / 39';
   kpiLive.textContent = arc.keys.length;
-  elBest.textContent = arc.best.score >= 0 ? (arc.best.score + (arc.best.rank ? ' · ' + arc.best.rank : '')) : '—';
+  elBest.textContent = (arc.best && arc.best.score >= 0) ? (arc.best.score + (arc.best.rank ? ' · ' + arc.best.rank : '')) : '—';
   elLast.textContent = arc.last ? new Date(arc.last).toLocaleString('zh-CN', { hour12: false }) : '—';
 
   var urlIn = document.getElementById('netUrl'), pingBtn = document.getElementById('netPing'),
