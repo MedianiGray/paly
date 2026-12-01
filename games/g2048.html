@@ -156,11 +156,12 @@
   .runs{font-family:var(--mono);font-size:10px;color:#6d7a86;line-height:1.7}
   .endx{font-family:var(--mono);font-size:10px;color:#5b6873;margin-top:8px;line-height:1.65}
   #ovChapter .panel{background:none;border:0;box-shadow:none;text-align:center}
-  .chid{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:#7a6540}
-  .chname{font-size:38px;font-weight:700;letter-spacing:6px;margin:9px 0 5px}
-  .chstat{font-family:var(--mono);font-size:12px;color:var(--acc2);margin-bottom:9px}
-  .chline{font-size:12.5px;color:#94a2ae;line-height:1.8;margin:0 auto 14px;max-width:420px}
-  .chbar{height:3px;background:#141c23;border-radius:2px;overflow:hidden;max-width:380px;margin:0 auto}
+  .chid{font-family:var(--mono);font-size:11px;letter-spacing:.42em;color:#836c45}
+  .chname{font-size:62px;font-weight:700;letter-spacing:14px;margin:16px 0 10px;text-indent:14px;
+    background:linear-gradient(180deg,#f4f8fb,#a9b8c4);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .chstat{font-family:var(--mono);font-size:13px;color:var(--acc2);margin-bottom:12px;letter-spacing:.1em}
+  .chline{font-size:13px;color:#94a2ae;line-height:1.9;margin:0 auto 18px;max-width:460px}
+  .chbar{height:3px;background:#141c23;border-radius:2px;overflow:hidden;max-width:520px;margin:0 auto}
   .chbar b{display:block;height:3px;width:0;background:linear-gradient(90deg,#7a5316,var(--acc2));transition:width 1.4s linear}
   .chnext{margin-top:11px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:#4e5b66}
   .an-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:700px}
@@ -201,6 +202,10 @@
     font-family:var(--mono);font-size:10px;color:#6d7a86}
   .rep-iki b{color:var(--acc2);font-weight:500}
   .rep-tips{margin-top:9px}
+  .rep-ch .r{display:grid;grid-template-columns:20px 60px 44px 1fr;gap:6px;padding:4px 0;
+    border-bottom:1px solid #131b22;font-family:var(--mono);font-size:10.5px;color:#8794a0}
+  .rep-ch .ok{color:var(--acc2)}
+  .rep-ch .idle{color:#4e5b66}
   .rep-tips p{margin:3px 0;font-size:12px;line-height:1.7;color:#9dabb7}
   .rep-tips p b{color:var(--acc2)}
   .pro-grid{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
@@ -436,10 +441,13 @@
         <div id="repTable" class="rep-table"></div>
         <div id="repIki" class="rep-iki"></div>
         <div id="repTips" class="rep-tips"></div>
+        <h3>章赏</h3>
+        <div id="repCh" class="rep-ch"></div>
       </div>
       <div>
-        <h3>新块落点热图</h3>
+        <h3>新块落点 · 最后一关</h3>
         <canvas id="repHeat" width="330" height="330"></canvas>
+        <div class="cap" id="repHeatCap">—</div>
         <h3>每关最高块 / 要到</h3>
         <canvas id="repBars" width="330" height="118"></canvas>
         <h3>这一局的走向</h3>
@@ -1311,6 +1319,14 @@
         + '<span>空格 <b>' + emptyNow() + '</b></span>';
     }
     document.getElementById('repTips').innerHTML = reportTips().map(t => '<p><b>' + t[0] + '</b> · ' + t[1] + '</p>').join('');
+    const chBox = document.getElementById('repCh');
+    if (chBox) {
+      chBox.innerHTML = CHAPTERS.map(function (c, i) {
+        const okc = G.chOk[i];
+        return '<div class="r"><span>' + c.id + '</span><span>' + c.name + '</span><span>' + okc + ' / 4</span>'
+          + '<span class="' + (okc >= 4 ? 'ok' : 'idle') + '">' + (okc >= 4 ? '+' + BONUS : '无章赏') + '</span></div>';
+      }).join('');
+    }
     drawRepHeat(); drawRepBars(); drawRepLine();
   }
 
@@ -1338,13 +1354,16 @@
       c.fillStyle = '#0d141a'; c.fillRect(ox + x * cell, oy + y * cell, cell - 1, cell - 1);
     }
     const by = {};
-    G.allSpawns.forEach(s => { if (s.n === n) by[s.y * n + s.x] = (by[s.y * n + s.x] || 0) + 1; });
+    const lvl = G.lv;
+    G.allSpawns.forEach(s => { if (s.n === n && s.lv === lvl) by[s.y * n + s.x] = (by[s.y * n + s.x] || 0) + 1; });
     const max = Math.max(1, Object.keys(by).reduce((a, k) => Math.max(a, by[k]), 0));
     Object.keys(by).forEach(k => {
       const x = (+k) % n, y = Math.floor((+k) / n);
       c.fillStyle = 'rgba(255,179,71,' + (.16 + .7 * by[k] / max) + ')';
       c.fillRect(ox + x * cell, oy + y * cell, cell - 1, cell - 1);
     });
+    const cap = document.getElementById('repHeatCap');
+    if (cap) cap.textContent = 'LV' + pad2(G.lv + 1) + ' · ' + n + '×' + n + ' · 新块 ' + G.allSpawns.filter(s => s.lv === lvl).length + ' 次 · 越亮越常落';
   }
 
   function drawRepBars() {
