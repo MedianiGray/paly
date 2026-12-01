@@ -1598,4 +1598,5 @@ LRU 的内核只有一句话：**挤走「最久没用」的那个**。三章把
 - 本地 bot：**3060 / 三章 CLEAR / 65.5 秒 / 零 pageerror**。
 - 点空白 **0.4 毫秒**回话（写 EVENT LOG、不扣分），按键 **0.9 毫秒**生效。
 - 本地验收台 40 页 316 条全绿（65 秒）；`site_health.py` 47 文件 bad 0（typing 偶发 429，复跑即消）。
+- 线上：`vim.html` sha256 `2f877a2b…` 与本地一致（58376 字节；Pages 前两次返回 26273 字节的壳，第三次拿到真体）；线上 `__audit()` 27/0/0；线上 bot **3060 / 65.1 秒 / 零 pageerror**；线上 `verify.html` **40 页 316 条全绿（209 秒）**；线上点空白 **0.1 毫秒**。
 - 接线：`verify.html` vim 条目 `ritual:['countdown']→['chapterEnd']`、`extra` 补 `spawnParts` `unlock`；`auto.html` 旧驱动（按 `cx/cx` 方向键、`ttl:56000`）换成 `__solve()` + `__bot(true)`、`ttl:180000`、`done` 判 `end`；`stack.html` 文案改「三章 · 模式 / 计数 / 操作符 · 满分 3060」；`craft.html` 的 Vim 案例整段重写。
