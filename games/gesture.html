@@ -612,6 +612,13 @@
   }
 
   startBtn.addEventListener('click', function () { countdown(startGame); });
+/* 首屏点任意处就开跑：按钮之外的空处也算，点了立刻进读秒 */
+overlay.addEventListener('click', function (e) {
+  if (e.target && e.target.closest && e.target.closest('button')) return;
+  if (state !== 'idle') return;
+  countdown(startGame);
+});
+
   document.addEventListener('keydown', function (e) {
     if (e.key === 'r' || e.key === 'R') { if (state === 'over') countdown(startGame); }
   });

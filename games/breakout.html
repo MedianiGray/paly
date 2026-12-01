@@ -790,6 +790,15 @@ canvas{display:block; width:100%; height:100%; touch-action:none}
     togglePause();
   });
   restartBtn.addEventListener('click', startCd);
+/* 首屏点任意处就开跑：画布与浮层都算，点了立刻进读秒 */
+function openOnTap(e) {
+  if (e.target && e.target.closest && e.target.closest('button')) return;
+  if (state !== 'ready') return;
+  startCd();
+}
+overlay.addEventListener('click', openOnTap);
+stage.addEventListener('click', openOnTap);
+
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn;
     renderSoundBtn();

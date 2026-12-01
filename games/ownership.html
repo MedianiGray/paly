@@ -1215,6 +1215,13 @@ window.addEventListener('keydown', function(ev){
 /* ---------------- ui ---------------- */
 document.getElementById('btnNew').addEventListener('click', function(){ audio(); startChapter(0); });
 document.getElementById('btnCont').addEventListener('click', function(){ audio(); var s=loadSave(); startChapter(s&&s.ch!=null?Number(s.ch):0); });
+/* 首屏点任意处就开跑：不必瞄准那个按钮，点正文也有回话 */
+ovTitle.addEventListener('click', function (e) {
+  if (e.target && e.target.closest && e.target.closest('button')) return;
+  if (!ovTitle.classList.contains('on')) return;
+  audio(); startChapter(0);
+});
+
 document.getElementById('btnCodex').addEventListener('click', function(){ renderCodex(); ovCodex.classList.add('on'); });
 document.getElementById('btnCodexBack').addEventListener('click', function(){ ovCodex.classList.remove('on'); });
 document.getElementById('btnSet').addEventListener('click', function(){ renderSet(); ovSet.classList.add('on'); });
