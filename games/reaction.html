@@ -437,7 +437,8 @@
     G.build = buildAll(G.seed);
     G.items = c === 0 ? G.build.ch1 : c === 1 ? G.build.ch2 : G.build.ch3;
     G.step = 0; G.seqFail = false;
-    G.cur = { ch: c, hit: 0, foul: 0, clean: 0, wrong: 0, wave: 0, rtSum: 0, rtN: 0 };
+    G.cur = { ch: c, hit: 0, foul: 0, clean: 0, wrong: 0, burst: 0, rtSum: 0, rtN: 0 };
+    G.log = [];
     judgeLine('CHAPTER ' + CH[c].key + ' · ' + CH[c].name + ' · ' + CH[c].sub + ' —— ' + CH[c].pass, 'dim');
     logLine('[chapter] ' + CH[c].key + ' ' + CH[c].name + ' · ' + CH[c].n + (c === 1 ? ' 组' : c === 2 ? ' 波' : ' 题'), 'dim');
     sfxCd();
@@ -890,7 +891,7 @@
     text('真目标', 56, y, '11px ' + SANS, '#8b98a5');
     ring(112, y - 5, 8, '#8a3a48', 'rgba(255,95,109,.1)', 1.5);
     text('假目标', 128, y, '11px ' + SANS, '#8b98a5');
-    text('编号 = 顺序', 186, y, '11px ' + SANS, '#5c6975');
+    text(G.ch === 0 ? '间距 ≥150px' : G.ch === 1 ? '编号 = 顺序' : '假目标 2–4', 186, y, '11px ' + SANS, '#5c6975');
 
     var avg = G.rtN ? Math.round(G.rtSum / G.rtN) : '—';
     var chips = ['命中 ' + G.hit, '抢跑 ' + G.foul, '点错 ' + G.wrong, '均值 ' + avg + 'ms'];
