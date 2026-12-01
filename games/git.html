@@ -4,108 +4,50 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>提交链 · Pro Max</title>
-<meta name="description" content="每个提交只认它爹的哈希。你手上是一堆提交，链尾的码摆在那里，找到 parent 对得上的那一块接上去，接错就断。">
+<meta name="description" content="三章战役：认父、改写、合并。哈希覆盖内容，改一格下游全变——这条因果链不是背出来的，是点出来的。">
 <meta name="theme-color" content="#0b0e11">
 <link rel="icon" href="../favicon.ico">
 <style>
   :root{
-    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --bg:#0b0e11; --panel:#12171c; --line:#232c35;
     --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
-    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+    --mono:ui-monospace,"DejaVu Sans Mono","Cascadia Code",Consolas,monospace;
   }
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    background:radial-gradient(900px 520px at 80% -10%,rgba(53,224,200,.07),transparent 62%),var(--bg);
     -webkit-font-smoothing:antialiased}
-  .wrap{max-width:760px;margin:0 auto;padding:18px 18px 48px}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .wrap{max-width:1030px;margin:0 auto;padding:16px 16px 40px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 12px;flex-wrap:wrap}
   .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
   .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
-    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+    background:#161c22;border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
   .brand-name{font-weight:600;letter-spacing:.4px}
   .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
     border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
   .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
   .nav a{color:var(--dim);text-decoration:none}
   .nav a:hover{color:var(--ink)}
-
-  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
-  h1 em{font-style:normal;color:var(--accent)}
-  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:670px}
-  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
-
-  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
-  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
-  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
-  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
-  .chip.warn b{color:var(--accent-2)}
-  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 14px}
-  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
-
-  .stage{position:relative;display:grid;grid-template-columns:186px 1fr;gap:12px}
-  .chain{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;
-    min-height:340px;max-height:340px;display:flex;flex-direction:column;gap:5px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
-  .chain .lane{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim);margin-bottom:2px}
-  .node{border:1px solid #24524c;background:#10211f;border-radius:8px;padding:5px 7px;flex:0 0 auto}
-  .node .code{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.06em}
-  .node .lb{font-size:11px;color:var(--dim);margin-top:1px}
-  .node.root{border-color:#3a3f45;background:#141a20}
-  .node.root .code{color:var(--accent-2)}
-  .node.fresh{animation:in .3s ease-out}
-  @keyframes in{from{opacity:.2;transform:translateY(-6px)}to{opacity:1;transform:none}}
-  .tailbox{margin-top:auto;border-top:1px solid var(--line);padding-top:8px}
-  .tailbox .k{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--dim)}
-  .tailbox .v{font-family:var(--mono);font-size:20px;color:var(--accent-2);letter-spacing:.08em}
-
-  .poolbox{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px;min-height:340px}
-  .pool{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .blk{background:var(--panel-2);border:1px solid #26313a;border-radius:10px;padding:8px 9px;cursor:pointer;
-    user-select:none;transition:border-color .12s,transform .08s}
-  .blk:hover{border-color:#3a4a56}
-  .blk:active{transform:scale(.985)}
-  .blk .own{font-family:var(--mono);font-size:13px;color:var(--ink);letter-spacing:.06em}
-  .blk .par{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:3px}
-  .blk .par b{color:#7fb6ad;font-weight:500}
-  .blk .lb{font-size:11px;color:#6f7d8a;margin-top:3px}
-  .blk.bad{border-color:var(--bad);background:#1e1114;animation:shk .22s}
-  .blk.hit{border-color:var(--accent);background:#0f2422}
-  @keyframes shk{0%{transform:translateX(-4px)}50%{transform:translateX(4px)}100%{transform:none}}
-
-  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.88);
-    border-radius:14px;backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
-  .overlay.hide{display:none}
-  .ov-in{max-width:420px}
-  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
-  .ov-h{font-size:19px;margin:0 0 6px}
-  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.6}
-  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
-  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px}
-  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
-    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
-  .btn:hover{border-color:var(--accent);color:var(--accent)}
-
-  .runs{margin-top:22px}
-  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
-  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
-    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
-  .run b{color:var(--ink)}
-  .run.hi b{color:var(--accent)}
-
-  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  canvas{display:block;width:min(1000px,100vw,calc((100vh - 30px) * 1.5625));height:auto;
+    aspect-ratio:1000/640;max-width:100%;margin:0 auto;border-radius:14px;
+    border:1px solid var(--line);background:#0a0d10;touch-action:manipulation}
+  .tip{max-width:1000px;margin:10px auto 0;font-family:var(--mono);font-size:12px;color:var(--dim);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .tip .m{color:#6b7884}
+  @media (min-width:900px){ .tip .m{display:none} }
+  .craft{max-width:1000px;margin:26px auto 0;border-top:1px solid var(--line);padding-top:18px}
   .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
   .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
   .craft p b{color:var(--ink);font-weight:500}
   .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
-  @media (max-width:640px){.stage{grid-template-columns:1fr;grid-template-rows:auto auto}
-    .chain{min-height:0;max-height:220px} .poolbox{min-height:0}}
+  .foot{max-width:1000px;margin:22px auto 0;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#3a4854}
 </style>
 
 <link rel="canonical" href="https://medianigray.github.io/paly/games/git.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
 <meta property="og:title" content="提交链 · Pro Max">
-<meta property="og:description" content="每个提交只认它爹的哈希。你手上是一堆提交，链尾的码摆在那里，找到 parent 对得上的那一块接上去，接错就断。">
+<meta property="og:description" content="三章战役：认父、改写、合并。哈希覆盖内容，改一格下游全变。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/git.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
@@ -113,7 +55,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="提交链 · Pro Max">
-<meta name="twitter:description" content="每个提交只认它爹的哈希。你手上是一堆提交，链尾的码摆在那里，找到 parent 对得上的那一块接上去，接错就断。">
+<meta name="twitter:description" content="三章战役：认父、改写、合并。哈希覆盖内容，改一格下游全变。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 </head>
 <body>
@@ -133,90 +75,118 @@
     </nav>
   </header>
 
-  <h1>提交链 <em>· parent</em></h1>
-  <p class="goal"><b>目标</b>一堆提交散在右边，每块只认它爹的哈希：<code>#a7 → #c1</code> 意思是“我叫 a7，我接在 c1 后面”。左边链尾摆着一个码，你找 parent 对得上的那块点上去。接对链长一格，接错算一次断裂。六十秒里接上多少格就是成绩，断满八次结束。</p>
+  <canvas id="cv" width="1000" height="640" aria-label="提交链：认父、改写、合并三章战役"></canvas>
 
-  <div class="bar">
-    <span class="chip">接上<b id="hDone">0</b></span>
-    <span class="chip warn">断裂<b id="hMiss">0</b></span></span>
-  </div>
-  <div class="timebar"><i id="timeFill"></i></div>
-
-  <div class="stage">
-    <div class="chain" id="chain"></div>
-    <div class="poolbox">
-      <div class="pool" id="pool"></div>
-      <div class="overlay" id="overlay">
-        <div class="ov-in">
-          <p class="ov-k" id="ovK">GIT · IDLE</p>
-          <h2 class="ov-h" id="ovH">一个还没长起来的仓库</h2>
-          <p class="ov-p" id="ovP">链尾的码就是唯一的接口。找 parent 等于它的块。</p>
-          <div class="ov-rank" id="ovRank"></div>
-          <div class="ov-nums" id="ovNums"></div>
-          <button class="btn" id="startBtn" type="button">开始</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <section class="runs" aria-label="本机前五">
-    <h3>本机前五 · 接上格数</h3>
-    <div id="runs"></div>
-  </section>
+  <p class="tip">
+    <span>点卡片执行 · 键 1–5 选卡 · R 重开</span>
+    <span class="m">手机上是缩小版：要看清请横屏，或换电脑</span>
+  </p>
 
   <section class="craft">
     <h3>这一关怎么来的 · 可照搬</h3>
-    <p><b>机制</b>：Git 的提交不是靠时间排序的，每个提交里存着上一版的哈希；沿 parent 一路回溯才是一条链。这是它唯一不可省的因果：不知道爹是谁，仓库就不成链。</p>
-    <p><b>为什么这么玩</b>：把“认爹”做成唯一的动作——链尾只挂一个码，池里只留一块对得上，其余全是诱饵。你每次点下去都是在做一次哈希比对，接错立刻断，不需要解释。第一版我让池子里随时有三块都能接，结果玩家懵了：不是不会点，是不知道点哪个才对，那不是难，是乱。</p>
-    <p><b>搬到别的题目</b>：所有“靠唯一键前后相接”的东西都能照抄：文件系统 inode 链、任务依赖 DAG、工单流转、乐谱小节接续、家族谱系、供应链批次追溯。骨架都是“只有一块接口对得上，其余都是诱饵”。</p>
+    <p><b>机制</b>：提交不靠时间排序，每个提交里存着上一版的哈希，沿 parent 回溯才是一条链。哈希覆盖内容：改了某一格的内容，它自己的哈希变，它下游每一格的 parent 也变，于是整条尾巴重算。git 说“历史不可变”，不是不许改，是改一次要连带改掉后面的全部——这页把这句话变成看得见的连锁。</p>
+    <p><b>为什么分三章</b>：认父章只练一件事——链尾只有一个接口对得上，其余全是诱饵。改写章把 amend / rebase / revert / cherry-pick 摆在一起：amend 最新只动一格，rebase 中间动尾巴，revert 和 cherry-pick 反而一个哈希都不动（它们是新增提交）。合并章考两个父：普通 merge 产生双亲提交，已 fast-forward 时一个都不产生。</p>
+    <p><b>搬到别的题目</b>：凡是「内容决定身份、身份被下游引用」的系统都能照抄：区块链、内容寻址存储、构建产物哈希、包锁文件、缓存键、版本号发布。骨架都是「改一格，尾巴全变」。</p>
+    <p>招牌四词里的 <b>PRO MAX</b> 在这一页的兑现方式：三章各带独立目标与失败态，二十七种题面与生成参数，逐章达标才进下一章。</p>
     <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
   </section>
 
+  <div class="foot">© 2026 MedianiGray · paly</div>
 </div>
 
 <script>
 (function () {
   'use strict';
 
-  var DURATION = 60000;
-  var MAX_MISS = 8;
-  var POOL_MIN = 5, POOL_MAX = 8;
+  var CV = document.getElementById('cv'), CX = CV.getContext('2d');
+  var W = 1000, H = 640;
+  var F = 'ui-monospace,"DejaVu Sans Mono",Consolas,monospace';
+  var FC = '"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif';
 
-  var BEST_KEY = 'paly.git.best';
-  var RUNS_KEY = 'paly.git.runs';
-  var SOUND_KEY = 'paly.git.sound';
+  var CH1_CAP = 20;
+  var CHAIN_MAX = 9;
+  var Q_PER_CH = 5;
+  var Q_SEC = 9;
 
-  var chainEl = document.getElementById('chain');
-  var poolEl = document.getElementById('pool');
-  var overlay = document.getElementById('overlay');
-  var startBtn = document.getElementById('startBtn');
-  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'),
-      ovP = document.getElementById('ovP'), ovRank = document.getElementById('ovRank'),
-      ovNums = document.getElementById('ovNums');
-  var hDone = document.getElementById('hDone'), hMiss = document.getElementById('hMiss');
-  var timeFill = document.getElementById('timeFill'), runsEl = document.getElementById('runs');
-  var soundBtn = document.getElementById('soundBtn');
+  var CH = [
+    { n: '认父', tag: 'PARENT', sec: 58, goal: { done: 18, miss: 2 }, hint: '链尾只挂一个哈希，池里只有一张卡的 parent 对得上。' },
+    { n: '改写', tag: 'REWRITE', sec: 58, goal: { right: 4, wrong: 1 }, hint: '点出改写之后哈希会变的格；一个都不变的操作也是答案。' },
+    { n: '合并', tag: 'MERGE', sec: 58, goal: { right: 4, wrong: 1 }, hint: 'merge 产生的新提交认两个父；已经 fast-forward 时一个都不产生。' }
+  ];
+  var ROMAN = ['I', 'II', 'III'];
+  var MSGS = ['init', 'schema', 'api', 'fix', 'docs', 'test', 'build', 'lint', 'perf', 'auth'];
 
-  var state = 'idle';
-  var tail = '';
-  var pool = [];         // {own,parent,label}
-  var done = 0, miss = 0;
-  var usedCodes = {};
-  var t0 = 0, raf = 0;
-  var best = 0;
+  function hashOf(s) {
+    var h = 2166136261, i;
+    for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    var x = (h >>> 8).toString(16).toUpperCase();
+    while (x.length < 6) x = '0' + x;
+    return x.slice(x.length - 6);
+  }
 
-  var LABELS = [
-    'add probe', 'fix ttl', 'refactor rank', 'docs rules', 'test chain', 'chore assets',
-    'add tune', 'fix seed', 'perf rAF', 'feat rank', 'wip sfx', 'style nav',
-    'add guard', 'fix chain', 'merge main', 'revert oops'
+  var T2 = [
+    { op: 'git commit --amend 改掉最新提交的信息', ans: [5], note: '只动 tip：c6 的哈希变，前面没人引用它，安全。',
+      cards: [['只有 c6', [5]], ['c1–c6 全部', [0, 1, 2, 3, 4, 5]], ['前面五格', [0, 1, 2, 3, 4]], ['一格都不变', []]] },
+    { op: 'git commit --amend 但工作区没有任何改动', ans: [5], note: 'amend 会重写提交对象：即使 tree 没变，新对象也是新哈希，c6 变。这也正是“改了就得重算”的狠处。',
+      cards: [['只有 c6', [5]], ['一格都不变', []], ['c5 和 c6', [4, 5]], ['c1–c6 全部', [0, 1, 2, 3, 4, 5]]] },
+    { op: 'git rebase -i 把 c3 的提交信息改了', ans: [2, 3, 4, 5], note: 'c3 哈希变 → c4 的 parent 变 → c5、c6 跟着全变：尾巴整段重算。',
+      cards: [['c3–c6', [2, 3, 4, 5]], ['只有 c3', [2]], ['只有 c6', [5]], ['c1–c6 全部', [0, 1, 2, 3, 4, 5]]] },
+    { op: 'git rebase -i 改 c5', ans: [4, 5], note: 'c5 变，c6 的 parent 跟着变；c1–c4 不受影响。',
+      cards: [['只有 c5', [4]], ['c5 和 c6', [4, 5]], ['c3–c6', [2, 3, 4, 5]], ['一格都不变', []]] },
+    { op: 'git rebase -i 把 c1 的内容改了', ans: [0, 1, 2, 3, 4, 5], note: '根被改，整条链从第二格开始全部重算。',
+      cards: [['c1–c6 全部', [0, 1, 2, 3, 4, 5]], ['只有 c1', [0]], ['c1 和 c2', [0, 1]], ['c2–c6', [1, 2, 3, 4, 5]]] },
+    { op: 'git revert c4', ans: [], note: 'revert 不重写历史，它新增一个反向提交：旧格子一个都不变。',
+      cards: [['一格都不变', []], ['只有 c4', [3]], ['c4–c6', [3, 4, 5]], ['c1–c6 全部', [0, 1, 2, 3, 4, 5]]] },
+    { op: 'git cherry-pick c2 接到 tip 上', ans: [], note: 'cherry-pick 是把 c2 的改动在新位置再提交一次：新提交，旧链不动。',
+      cards: [['一格都不变', []], ['只有 c2', [1]], ['c2–c6', [1, 2, 3, 4, 5]], ['只有 c6', [5]]] },
+    { op: 'git reset --soft c2 之后不再提交', ans: [2, 3, 4, 5], note: '链上 c3–c6 消失，HEAD 回到 c2：后面四格不存在了，等于全变。',
+      cards: [['c3–c6 不存在了', [2, 3, 4, 5]], ['只有 c6', [5]], ['一格都不变', []], ['c1–c6 全部', [0, 1, 2, 3, 4, 5]]] },
+    { op: 'git tag v1.0 c3', ans: [], note: 'tag 是指向已有提交的另一个名字，不改内容、不改哈希。',
+      cards: [['一格都不变', []], ['只有 c3', [2]], ['c3–c6', [2, 3, 4, 5]], ['c1–c6 全部', [0, 1, 2, 3, 4, 5]]] }
   ];
 
-  /* ---------- 音效 ---------- */
-  var AC = null, soundOn = true;
+  var T3 = [
+    { op: '在 main 上 git merge feature（feature 比 main 多两个提交）', ans: [2, 5], note: '普通 merge 造一个新提交，两个父：main 的尾和 feature 的尾。',
+      cards: [['main 尾 + feature 尾', [2, 5]], ['只有 main 尾', [2]], ['只有 feature 尾', [5]], ['不产生新提交', []]] },
+    { op: 'git merge --ff-only feature（feature 已经在 main 的历史里）', ans: [], note: '能快进就不造提交，指针前移而已，一个哈希都不新生。',
+      cards: [['不产生新提交', []], ['main 尾 + feature 尾', [2, 5]], ['只有 feature 尾', [5]], ['只有 main 尾', [2]]] },
+    { op: 'git merge --no-ff feature（可以快进但强制造提交）', ans: [2, 5], note: '--no-ff 就是要那一个双亲提交，两个父缺一不可。',
+      cards: [['main 尾 + feature 尾', [2, 5]], ['不产生新提交', []], ['只有 main 尾', [2]], ['只有 feature 尾', [5]]] },
+    { op: '先把 feature rebase 到 main，再 merge', ans: [2, 5], note: 'rebase 把 feature 的哈希全换了，但合并时仍然认两个父：新的 feature 尾和 main 尾。',
+      cards: [['main 尾 + 新 feature 尾', [2, 5]], ['main 尾 + 旧 feature 尾', [2, 4]], ['不产生新提交', []], ['只有 main 尾', [2]]] },
+    { op: 'octopus 合并：git merge a b（两条侧枝）', ans: [2, 5], note: '八爪鱼合并的提交有三个父：main 尾加两条侧枝的尾；这里只画了 main 和一条侧枝，所以选项里认“两条尾”。',
+      cards: [['两条尾都要', [2, 5]], ['只要 main 尾', [2]], ['不产生新提交', []], ['只要侧枝尾', [5]]] },
+    { op: 'merge 到一半有冲突，还没解决就想提交', ans: [], note: '冲突未解决时索引里是空位，git 拒绝提交：一个提交都不产生。',
+      cards: [['不产生新提交', []], ['main 尾 + feature 尾', [2, 5]], ['只有 main 尾', [2]], ['只有 feature 尾', [5]]] },
+    { op: '把 main 合到 feature（方向反过来）', ans: [2, 5], note: '方向反了，父却还是那两个：feature 尾和 main 尾。',
+      cards: [['feature 尾 + main 尾', [2, 5]], ['只有 feature 尾', [5]], ['只有 main 尾', [2]], ['不产生新提交', []]] },
+    { op: 'git merge feature 但 feature 早已在 main 里，其后 main 又提交了两次', ans: [], note: '已经是“已合并”状态，git 只提示 Already up to date：不造提交。',
+      cards: [['不产生新提交', []], ['只有 main 尾', [2]], ['main 尾 + feature 尾', [2, 5]], ['只有 feature 尾', [5]]] },
+    { op: 'git merge 一个不存在的分支名', ans: [], note: '名字错了就在第一步报错，链上什么都不会发生。',
+      cards: [['不产生新提交', []], ['main 尾 + feature 尾', [2, 5]], ['只有 main 尾', [2]], ['只有 feature 尾', [5]]] }
+  ];
+
+  var T1 = [];
+  (function () {
+    for (var i = 0; i < 9; i++) {
+      T1.push({ pool: 5, decoy: 4 - (i % 2), gc: 6000 + i * 400, samePrefix: i % 3 === 0, oldHash: i % 2 === 1 });
+    }
+  })();
+
+  var SAVE_KEY = 'paly.git.runs';
+  var BEST_KEY = 'paly.git.best';
+  var SOUND_KEY = 'paly.git.sound';
+
+  var soundBtn = document.getElementById('soundBtn');
+  var AC = null, soundOn = true, unlock = false;
   try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
   function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
   function ac() {
-    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (!AC) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      AC = new C(); unlock = true;
+    }
     if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
     return AC;
   }
@@ -229,226 +199,19 @@
     o.frequency.setValueAtTime(freq, t);
     if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(40, glideTo), t + dur);
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(a.destination);
     o.start(t); o.stop(t + dur + 0.02);
   }
-  function sfxLink() { tone(520, 0.06, 'triangle', 0.055, 0, 700); 
-    spawnparts(fxX(), fxY(), '#35e0c8', 12);
-  }
-  function sfxBreak() { tone(200, 0.18, 'sawtooth', 0.085, 0, 110); 
-    spawnparts(fxX(), fxY(), '#ff5f6d', 10);
-    shakeScreen();
-  }
-  function sfxStart() { tone(440, 0.1, 'triangle', 0.05); tone(680, 0.1, 'triangle', 0.05, 0.1); }
-  function sfxOver2(good) {
-    if (good) { tone(880, 0.13, 'sine', 0.08); tone(1180, 0.16, 'sine', 0.07, 0.11); tone(1500, 0.2, 'sine', 0.06, 0.24); }
-    else { tone(280, 0.3, 'sawtooth', 0.08); tone(170, 0.34, 'square', 0.05, 0.1); }
+  function sfxGood() { tone(700, .09, 'triangle', .05, 0, 900); }
+  function sfxBad() { tone(200, .18, 'sawtooth', .07, 0, 120); }
+  function sfxStart() { tone(420, .09, 'triangle', .05); tone(660, .1, 'triangle', .05, .09); }
+  function sfxChapter(ok) {
+    if (ok) { tone(700, .12, 'sine', .07); tone(980, .14, 'sine', .06, .1); }
+    else { tone(300, .24, 'sawtooth', .07); tone(190, .28, 'square', .05, .09); }
   }
 
-  /* ---------- 存档 ---------- */
-  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
-  function saveBest() {
-    if (done > best) { best = done; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
-    return false;
-  }
-  function readRuns() {
-    var arr;
-    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
-    if (!Array.isArray(arr)) return [];
-    return arr.filter(function (x) { return x && typeof x.d === 'number'; })
-      .sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
-  }
-  function pushRun(run) {
-    var list = readRuns(); list.push(run);
-    list.sort(function (a, b) { return b.d - a.d; });
-    list = list.slice(0, 5);
-    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
-    return list;
-  }
-  function renderRuns(list, hiId) {
-    if (!list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
-    var h = '';
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.d + '</b> 格</span>' +
-        '<span>断裂 ' + r.m + ' · ' + r.t + 's</span></p>';
-    }
-    runsEl.innerHTML = h;
-  }
-  function rankOf(d) {
-    if (d >= 60) return 'GODLIKE';
-    if (d >= 50) return 'INVINCIBLE';
-    if (d >= 38) return 'STRONG';
-    if (d >= 26) return 'SOLID';
-    return 'WARMUP';
-  }
-
-  /* ---------- 码与块 ---------- */
-  var historical = [];   // 出现过的码，只用来给诱饵挑一个像样的 parent
-
-  function randCode() {
-    var tries = 0, c;
-    do {
-      c = Math.floor(Math.random() * 256).toString(16);
-      if (c.length < 2) c = '0' + c;
-      tries++;
-    } while (usedCodes[c] && tries < 400);
-    usedCodes[c] = true;
-    historical.push(c);
-    return c;
-  }
-  function label() { return LABELS[Math.floor(Math.random() * LABELS.length)]; }
-
-  // 正确的一块：parent 就是当前链尾
-  function newCorrect() {
-    return { own: randCode(), parent: tail, label: label() };
-  }
-  // 诱饵：parent 取自历史里任意一个不是链尾的码
-  function newDecoy() {
-    var own = randCode();
-    var cands = historical.filter(function (k) { return k !== tail && k !== own; });
-    var parent = cands.length ? cands[Math.floor(Math.random() * cands.length)] : tail;
-    return { own: own, parent: parent, label: label() };
-  }
-  function hasSolvable() {
-    for (var i = 0; i < pool.length; i++) if (pool[i].parent === tail) return true;
-    return false;
-  }
-  function poolSize(p) {
-    var n = POOL_MIN + Math.round((POOL_MAX - POOL_MIN) * p);
-    return Math.max(POOL_MIN, Math.min(POOL_MAX, n));
-  }
-  // 每次接上之后重建池：恰好一块对得上，其余是诱饵，顺序打乱
-  function rebuildPool() {
-    var p = Math.min(1, (performance.now() - t0) / DURATION);
-    var n = poolSize(p);
-    pool = [newCorrect()];
-    while (pool.length < n) pool.push(newDecoy());
-    for (var i = pool.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
-    }
-  }
-
-  /* ---------- 渲染 ---------- */
-  function renderChain() {
-    var nodes = chainEl.querySelectorAll('.node');
-    // 只追加，不整体重绘（保住滚动位置）
-    if (!nodes.length) {
-      chainEl.innerHTML = '<div class="lane">HEAD · 起点</div>';
-      var root = document.createElement('div');
-      root.className = 'node root';
-      root.innerHTML = '<div class="code">#' + tail + '</div><div class="lb">origin</div>';
-      chainEl.appendChild(root);
-      var tb = document.createElement('div');
-      tb.className = 'tailbox';
-      tb.innerHTML = '<div class="k">链尾 · 等 parent 对得上</div><div class="v" id="tailV">#' + tail + '</div>';
-      chainEl.appendChild(tb);
-    } else {
-      var tv = chainEl.querySelector('#tailV');
-      if (tv) tv.textContent = '#' + tail;
-    }
-  }
-  function appendNode(b) {
-    var tb = chainEl.querySelector('.tailbox');
-    var n = document.createElement('div');
-    n.className = 'node fresh';
-    n.innerHTML = '<div class="code">#' + b.own + '</div><div class="lb">' + b.label + '</div>';
-    chainEl.insertBefore(n, tb);
-    chainEl.scrollTop = chainEl.scrollHeight;
-  }
-
-  function renderPool(justHit, justBad) {
-    poolEl.innerHTML = '';
-    for (var i = 0; i < pool.length; i++) {
-      (function (b, idx) {
-        var el = document.createElement('div');
-        el.className = 'blk' + (idx === justHit ? ' hit' : idx === justBad ? ' bad' : '');
-        el.innerHTML = '<div class="own">#' + b.own + '</div>' +
-          '<div class="par">parent <b>#' + b.parent + '</b></div>' +
-          '<div class="lb">' + b.label + '</div>';
-        el.addEventListener('click', function () { tap(idx); });
-        poolEl.appendChild(el);
-      })(pool[i], i);
-    }
-  }
-
-  function tap(idx) {
-    if (state !== 'running') return;
-    var b = pool[idx];
-    if (!b) return;
-    if (b.parent === tail) {
-      done += 1;
-      hDone.textContent = String(done);
-      appendNode(b);
-      tail = b.own;
-      renderChain();
-      rebuildPool();
-      sfxLink();
-      renderPool(-1, -1);
-    } else {
-      miss += 1;
-      hMiss.textContent = String(miss);
-      sfxBreak();
-      renderPool(-1, idx);
-      if (miss >= MAX_MISS) setTimeout(function () { endGame(false); }, 220);
-    }
-  }
-
-  function loop() {
-    if (state !== 'running') return;
-    var now = performance.now();
-    var el = now - t0;
-    var p = Math.min(1, el / DURATION);
-    timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
-    if (el >= DURATION) { endGame(true); return; }
-    raf = requestAnimationFrame(loop);
-  }
-
-  function startGame() {
-    state = 'running';
-    done = 0; miss = 0; pool = [];
-    usedCodes = {}; historical = [];
-    hDone.textContent = '0'; hMiss.textContent = '0';
-    tail = Math.floor(Math.random() * 256).toString(16);
-    if (tail.length < 2) tail = '0' + tail;
-    usedCodes[tail] = true;
-    historical.push(tail);
-    chainEl.innerHTML = '';
-    renderChain();
-    t0 = performance.now();
-    rebuildPool();
-    renderPool(-1, -1);
-    overlay.classList.add('hide');
-    ovRank.textContent = ''; ovNums.textContent = '';
-    sfxStart();
-    if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(loop);
-  }
-
-  function endGame(timeUp) {
-    if (state !== 'running') return;
-    state = 'over';
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    var rank = rankOf(done);
-    var isBest = saveBest();
-    var run = { d: done, m: miss, t: Math.round((performance.now() - t0) / 1000), id: 'r' + Date.now() };
-    var list = pushRun(run);
-    renderRuns(list, run.id);
-    ovRank.textContent = rank + (isBest ? ' · 本机新高' : '');
-    ovNums.textContent = '接上 ' + done + ' 格 · 断裂 ' + miss + ' 次';
-    ovK.textContent = timeUp ? 'GIT · 60 秒到' : 'GIT · 断满八次';
-    ovH.textContent = timeUp ? '时间到，链停在这里' : '接错太多次，链断了';
-    ovP.textContent = '评级看接上格数：60 格是分界线。';
-    startBtn.textContent = '再来一局';
-    overlay.classList.remove('hide');
-    sfxOver2(rank === 'GODLIKE' || rank === 'INVINCIBLE');
-  }
-
-
-  /* ===== 统一反馈内核：起跑倒计时 + 粒子 + 震屏 ===== */
   var __fxHost = null;
   function fxLayer() {
     if (!__fxHost) {
@@ -461,24 +224,27 @@
     }
     return __fxHost;
   }
-  function fxX() { return Math.round(window.innerWidth / 2); }
-  function fxY() { return Math.round(window.innerHeight * 0.42); }
-  function spawnparts(x, y, color, count) {
-    var host = fxLayer(), n = count || 10;
+  function spawnParts(x, y, color, count) {
+    var r = CV.getBoundingClientRect(), host = fxLayer(), n = count || 10;
     for (var i = 0; i < n; i++) {
       var p = document.createElement('i');
-      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.7;
-      var dist = 24 + Math.random() * 46;
-      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .52s cubic-bezier(.2,.7,.3,1),opacity .52s linear';
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.8;
+      var dist = 22 + Math.random() * 46;
+      p.style.cssText = 'position:absolute;left:' + (r.left + x * r.width / W) + 'px;top:' + (r.top + y * r.height / H) + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s linear';
       host.appendChild(p);
       (function (el, dx, dy) {
         requestAnimationFrame(function () {
           el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)';
           el.style.opacity = '0';
         });
-        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 720);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
       })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
     }
+  }
+  function burst(x, y, color) {
+    // 一圈向外推的碎片：接对 / 答对时的"这一格对上了"的即时确认
+    spawnParts(x, y, color, 14);
+    spawnParts(x, y, '#ffffff', 4);
   }
   function shakeScreen() {
     document.body.classList.remove('fxShake');
@@ -486,53 +252,582 @@
     document.body.classList.add('fxShake');
     setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
   }
-  function countdown(then) {
-    var cd = document.createElement('div');
-    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.88);color:#35e0c8;font-family:ui-monospace,monospace;font-size:58px;letter-spacing:.1em';
-    document.body.appendChild(cd);
-    var n = 3;
-    cd.textContent = '3';
-    if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-    var iv = setInterval(function () {
-      n -= 1;
-      if (n > 0) {
-        cd.textContent = String(n);
-        if (typeof tone === 'function') tone(620, 0.09, 'triangle', 0.05);
-      } else {
-        clearInterval(iv);
-        cd.textContent = 'GO';
-        if (typeof tone === 'function') tone(920, 0.14, 'triangle', 0.06);
-        setTimeout(function () { if (cd.parentNode) cd.parentNode.removeChild(cd); then(); }, 190);
-      }
-    }, 480);
+
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.s === 'number'; })
+      .sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.s - a.s; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function rankOf(s) {
+    if (s >= 2500) return 'GODLIKE';
+    if (s >= 1900) return 'INVINCIBLE';
+    if (s >= 1200) return 'SUPREME';
+    if (s >= 500) return 'BROKEN';
+    return 'BLANK';
+  }
+  var RANKS = [[2500, 'GODLIKE'], [1900, 'INVINCIBLE'], [1200, 'SUPREME'], [500, 'BROKEN'], [0, 'BLANK']];
+
+  function now() { return performance.now(); }
+  function same(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
   }
 
-  startBtn.addEventListener('click', function () { countdown(startGame); });
+  var G = {
+    mode: 'intro', ch: 0,
+    tEnd: 0, briefT: 0, holdEnd: 0, poolEnd: 0,
+    score: 0, done: 0, miss: 0, right: 0, wrong: 0,
+    chain: [], pool: [], q: null, tpl1: 0, tpl2: 0, qIdx: 0, qEnd: 0,
+    pick: -1, ansShow: false, chPass: false, why: '',
+    sum: [null, null, null], bot: false, botT: 0, hover: -1, log: []
+  };
+
+  function log(s, c) {
+    var t = now(), h = G.log[0];
+    if (h && h.s === s && t - h.at < 1600) { h.at = t; return; }
+    G.log.unshift({ s: s, c: c || 'dim', at: t });
+    if (G.log.length > 5) G.log.pop();
+  }
+
+  function newChain(n) {
+    G.chain = [];
+    var prev = '';
+    for (var i = 0; i < n; i++) {
+      var msg = MSGS[i % MSGS.length];
+      var h = hashOf(prev + msg);
+      G.chain.push({ msg: msg, h: h });
+      prev = h;
+    }
+  }
+  function tip() { return G.chain.length ? G.chain[G.chain.length - 1].h : '000000'; }
+
+  function buildPool() {
+    var t = T1[G.tpl1];
+    var pool = [];
+    pool.push({ msg: MSGS[(G.chain.length + 3) % MSGS.length], parent: tip(), good: true });
+    for (var i = 0; i < t.pool - 1; i++) {
+      var msg = MSGS[(G.chain.length + i * 2 + 5) % MSGS.length];
+      var par;
+      if (t.oldHash && G.chain.length > 1 && Math.random() < .6) {
+        par = G.chain[(Math.random() * (G.chain.length - 1)) | 0].h;
+      } else if (t.samePrefix) {
+        par = tip().slice(0, 3) + hashOf('x' + i).slice(3);
+      } else {
+        par = hashOf('d' + i + G.done);
+      }
+      pool.push({ msg: msg, parent: par, good: false });
+    }
+    pool.sort(function () { return Math.random() - 0.5; });
+    G.pool = pool;
+    G.poolEnd = now() + t.gc;
+  }
+
+  function nextQ() {
+    var arr = G.ch === 1 ? T2 : T3;
+    var idx = G.qIdx % arr.length;
+    var q = arr[idx];
+    G.q = q;
+    G.qIdx++;
+    G.qEnd = now() + Q_SEC * 1000;
+    G.pick = -1; G.ansShow = false;
+    var cards = q.cards.slice();
+    cards.sort(function () { return Math.random() - 0.5; });
+    G.pool = cards.map(function (c) { return { label: c[0], idx: c[1], good: same(c[1], q.ans) }; });
+  }
+
+  function beginCh(i) {
+    G.ch = i;
+    G.done = 0; G.miss = 0; G.right = 0; G.wrong = 0;
+    G.qIdx = 0; G.pick = -1; G.ansShow = false;
+    G.chain = []; G.log = [];
+    if (i === 0) { G.tpl1 = Math.random() * 9 | 0; newChain(3); buildPool(); }
+    else { newChain(6); nextQ(); }
+    G.briefT = 1300;
+    G.tEnd = now() + CH[i].sec * 1000;
+    G.mode = 'brief';
+    sfxStart();
+  }
+  function startAll() { G.score = 0; G.sum = [null, null, null]; beginCh(0); }
+
+  function goals() { return CH[G.ch].goal; }
+  function checkGoals() {
+    var g = goals();
+    if (G.ch === 0) return G.done >= g.done && G.miss <= g.miss;
+    return G.right >= g.right && G.wrong <= g.wrong;
+  }
+  function missed() {
+    var g = goals(), a = [];
+    if (G.ch === 0) {
+      if (G.done < g.done) a.push('接上 ' + G.done + '/' + g.done);
+      if (G.miss > g.miss) a.push('断裂 ' + G.miss + '>' + g.miss);
+    } else {
+      if (G.right < g.right) a.push('答对 ' + G.right + '/' + g.right);
+      if (G.wrong > g.wrong) a.push('答错 ' + G.wrong + '>' + g.wrong);
+    }
+    return a.join(' · ');
+  }
+  function settle() {
+    var ok = checkGoals();
+    G.chPass = ok;
+    G.sum[G.ch] = { done: G.done, miss: G.miss, right: G.right, wrong: G.wrong, ok: ok };
+    G.why = ok ? '' : missed();
+    G.mode = 'cend';
+    G.holdEnd = now() + 3200;
+    G.score += ok ? 400 : 0;
+    sfxChapter(ok);
+  }
+  function nextCh() {
+    if (!G.chPass) { beginCh(G.ch); return; }
+    if (G.ch >= 2) { endGame(); return; }
+    beginCh(G.ch + 1);
+  }
+  function endGame() {
+    G.mode = 'end';
+    pushRun({ s: G.score, ok: G.sum.filter(function (x) { return x && x.ok; }).length, id: 'r' + Date.now() });
+    var best = 0;
+    try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+    if (G.score > best) { try { localStorage.setItem(BEST_KEY, String(G.score)); } catch (e) {} }
+  }
+
+  function qLabel() {
+    if (!G.q) return '';
+    for (var i = 0; i < G.q.cards.length; i++) if (same(G.q.cards[i][1], G.q.ans)) return G.q.cards[i][0];
+    return '';
+  }
+
+  function pickCard(i) {
+    if (G.mode !== 'play') return;
+    if (i < 0 || i >= G.pool.length) return;
+    var c = G.pool[i];
+    G.pick = i;
+    if (G.ch === 0) {
+      if (c.good) {
+        G.chain.push({ msg: c.msg, h: hashOf(tip() + c.msg) });
+        G.done++; G.score += 28;
+        if (G.done >= CH1_CAP) { buildPool(); settle(); return; }
+        burst(500, L.poolY + 26, '#35e0c8');
+        sfxGood();
+        log('接上 ' + c.msg + ' · 链长 ' + G.chain.length, 'acc');
+        buildPool();
+      } else {
+        G.miss++; G.score = Math.max(0, G.score - 12);
+        sfxBad(); shakeScreen();
+        log('parent 对不上 · 断裂 ' + G.miss, 'bad');
+        buildPool();
+        if (G.miss >= 5) { settle(); return; }
+      }
+      return;
+    }
+    if (c.good) {
+      G.right++; G.score += (G.ch === 1 ? 120 : 140);
+      burst(500, 300, '#ffb347');
+      sfxGood();
+      log('答对 · ' + c.label, 'acc');
+    } else {
+      G.wrong++; G.score = Math.max(0, G.score - 60);
+      sfxBad(); shakeScreen();
+      log('答错 · 应为 ' + (G.q.ans.length ? qLabel() : '不产生变化'), 'bad');
+    }
+    G.ansShow = true;
+    G.mode = 'resolve';
+    G.holdEnd = now() + 1100;
+  }
+
+  function bot() {
+    var n = now();
+    if (n < G.botT) return;
+    G.botT = n + 260;
+    if (G.mode !== 'play') return;
+    for (var j = 0; j < G.pool.length; j++) if (G.pool[j].good) { pickCard(j); return; }
+  }
+
+  function tick(dt) {
+    var n = now();
+    if (G.mode === 'brief') {
+      G.briefT -= dt;
+      if (G.briefT <= 0) G.mode = 'play';
+    } else if (G.mode === 'play') {
+      if (G.bot) bot();
+      if (G.ch === 0) { if (n >= G.poolEnd) buildPool(); }
+      else if (n >= G.qEnd) {
+        G.wrong++; G.score = Math.max(0, G.score - 40);
+        log('超时 · ' + Q_SEC + ' 秒没答', 'bad');
+        G.ansShow = true; G.mode = 'resolve'; G.holdEnd = n + 1100;
+      }
+      if (n >= G.tEnd) { settle(); return; }
+    } else if (G.mode === 'resolve') {
+      if (n >= G.holdEnd) {
+        if (n >= G.tEnd) { settle(); return; }
+        if (G.ch !== 0) {
+          if (G.right >= Q_PER_CH || G.wrong >= 3) { settle(); return; }
+          nextQ();
+        }
+        G.mode = 'play';
+      }
+    } else if (G.mode === 'cend') {
+      if (G.bot && n >= G.holdEnd) { if (G.chPass) nextCh(); else endGame(); }
+    }
+  }
+
+  function rr(x, y, w, h, r) {
+    CX.beginPath();
+    CX.moveTo(x + r, y);
+    CX.lineTo(x + w - r, y); CX.quadraticCurveTo(x + w, y, x + w, y + r);
+    CX.lineTo(x + w, y + h - r); CX.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    CX.lineTo(x + r, y + h); CX.quadraticCurveTo(x, y + h, x, y + h - r);
+    CX.lineTo(x, y + r); CX.quadraticCurveTo(x, y, x + r, y);
+    CX.closePath();
+  }
+  function box(x, y, w, h, fill, stroke) {
+    rr(x, y, w, h, 9);
+    if (fill) { CX.fillStyle = fill; CX.fill(); }
+    if (stroke) { CX.lineWidth = 1; CX.strokeStyle = stroke; CX.stroke(); }
+  }
+  function tx(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'left';
+    CX.fillText(s, x, y);
+  }
+  function txr(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'right';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+  function txc(s, x, y, size, color, weight, font) {
+    CX.font = (weight ? weight + ' ' : '') + size + 'px ' + (font || F);
+    CX.fillStyle = color; CX.textAlign = 'center';
+    CX.fillText(s, x, y); CX.textAlign = 'left';
+  }
+
+  var L = {
+    chainY: 86, chainH: 100, cw: 94, cg: 8,
+    readY: 218, readH: 76,
+    poolY: 304, poolH: 118, pg: 10,
+    statY: 452
+  };
+
+  function drawBg() {
+    CX.fillStyle = '#0b0e11'; CX.fillRect(0, 0, W, H);
+    CX.strokeStyle = 'rgba(255,255,255,.025)'; CX.lineWidth = 1;
+    for (var x = 0; x < W; x += 24) { CX.beginPath(); CX.moveTo(x, 0); CX.lineTo(x, H); CX.stroke(); }
+    for (var y = 0; y < H; y += 24) { CX.beginPath(); CX.moveTo(0, y); CX.lineTo(W, y); CX.stroke(); }
+  }
+
+  function drawHud() {
+    var ch = CH[G.ch];
+    tx('CH ' + ROMAN[G.ch] + ' · ' + ch.n + ' ' + ch.tag, 40, 40, 13, '#8b98a5', '600');
+    for (var i = 0; i < 3; i++) {
+      CX.beginPath(); CX.arc(300 + i * 16, 36, 4, 0, Math.PI * 2);
+      CX.fillStyle = G.sum[i] ? (G.sum[i].ok ? '#35e0c8' : '#ff5f6d') : (i <= G.ch ? '#ffb347' : '#232c35');
+      CX.fill();
+    }
+    var p = 0;
+    if (G.mode === 'play' || G.mode === 'brief' || G.mode === 'resolve') p = Math.max(0, Math.min(1, (G.tEnd - now()) / (ch.sec * 1000)));
+    box(640, 52, 318, 6, '#12171c', '#1b2229');
+    CX.fillStyle = p > .35 ? '#35e0c8' : '#ffb347';
+    CX.fillRect(641, 53, Math.max(0, 316 * p), 4);
+    txr(Math.max(0, (G.tEnd - now()) / 1000).toFixed(1) + 's', 958, 76, 11, '#8b98a5');
+    txr('SCORE ' + G.score, 958, 40, 15, '#e9eff5', '700');
+  }
+
+  function drawChain() {
+    tx('HISTORY · parent 一路回溯', 36, L.chainY - 8, 11, '#8b98a5', '600');
+    var n = G.chain.length;
+    var start = Math.max(0, n - 9);
+    for (var i = start; i < n; i++) {
+      var k = i - start;
+      var x = 36 + k * (L.cw + L.cg), y = L.chainY;
+      var c = G.chain[i];
+      var bad = G.ansShow && G.q && G.q.ans.indexOf(i) >= 0;
+      box(x, y, L.cw, L.chainH, bad ? 'rgba(255,95,109,.16)' : '#12171c', bad ? '#ff5f6d' : '#232c35');
+      tx('c' + (i + 1), x + 9, y + 18, 10, '#5d6a76', '600');
+      tx('#' + c.h, x + 9, y + 44, 12, bad ? '#ff8f98' : '#7ff0e2', '700');
+      tx(c.msg, x + 9, y + 66, 11, '#8b98a5');
+      tx(i === n - 1 ? 'HEAD' : '', x + 9, y + L.chainH - 8, 9, i === n - 1 ? '#ffb347' : '#3f4d59', '700');
+      if (i < n - 1) { CX.strokeStyle = '#26313b'; CX.beginPath(); CX.moveTo(x + L.cw + 1, y + L.chainH / 2); CX.lineTo(x + L.cw + L.cg - 1, y + L.chainH / 2); CX.stroke(); }
+    }
+    if (G.ch === 0) tx('链尾 = ' + tip() + ' —— 只有 parent 等于它的卡接得上', 36, L.chainY + L.chainH + 18, 12, '#8b98a5');
+  }
+
+  function drawRead() {
+    box(36, L.readY, 928, L.readH, 'rgba(18,23,28,.55)', '#1b2229');
+    if (G.ch === 0) {
+      tx('链尾挂着 ' + tip() + ' —— 在下面找 parent 等于它的那张卡', 52, L.readY + 30, 14, '#e9eff5', '500', FC);
+      tx(CH[0].hint + '　接上 +28，接错 −12。', 52, L.readY + 54, 12, '#8b98a5', null, FC);
+    } else {
+      var q = G.q;
+      tx((G.ch === 1 ? 'REWRITE · ' : 'MERGE · ') + (q ? q.op : ''), 52, L.readY + 30, 13, '#e9eff5', '500', FC);
+      var sub = G.ansShow ? (q ? q.note : '')
+        : ('点出「' + (G.ch === 1 ? '哈希会变的格' : '这个合并提交的父') + '」　第 ' + G.qIdx + ' / ' + Q_PER_CH
+          + ' 题 · 剩 ' + Math.max(0, (G.qEnd - now()) / 1000).toFixed(0) + ' 秒');
+      tx(sub, 52, L.readY + 54, 12, G.ansShow ? '#ffb347' : '#8b98a5', null, FC);
+    }
+  }
+
+  function drawPool() {
+    var n = G.pool.length;
+    if (!n) return;
+    var pw = n > 4 ? 182 : 226;
+    var total = n * pw + (n - 1) * L.pg;
+    var x0 = 500 - total / 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * (pw + L.pg), y = L.poolY;
+      var c = G.pool[i];
+      var hv = G.hover === i && G.mode === 'play';
+      var good = G.ansShow && c.good;
+      var badPick = G.ansShow && G.pick === i && !c.good;
+      box(x, y, pw, L.poolH,
+        good ? 'rgba(53,224,200,.1)' : (badPick ? 'rgba(255,95,109,.12)' : (hv ? '#18212a' : '#12171c')),
+        good ? '#35e0c8' : (badPick ? '#ff5f6d' : (hv ? '#35e0c8' : '#232c35')));
+      tx(String(i + 1), x + 9, y + 18, 10, '#5d6a76', '600');
+      if (G.ch === 0) {
+        tx('#' + c.parent, x + 10, y + 48, 13, '#ffb347', '700');
+        tx(c.msg, x + 10, y + 74, 12, '#e9eff5');
+        tx('parent ↑', x + 10, y + L.poolH - 12, 10, '#5d6a76');
+      } else {
+        var lab = c.label;
+        var l1 = lab.length > 13 ? lab.slice(0, 13) : lab;
+        var l2 = lab.length > 13 ? lab.slice(13, 26) : '';
+        tx(l1, x + 10, y + 50, 12, '#e9eff5', '500', FC);
+        if (l2) tx(l2, x + 10, y + 70, 12, '#e9eff5', '500', FC);
+        tx('选项 ' + (i + 1), x + 10, y + L.poolH - 12, 10, '#5d6a76');
+      }
+    }
+  }
+
+  function drawStat() {
+    var items;
+    if (G.ch === 0) {
+      items = [['接上', String(G.done), '#35e0c8'], ['断裂', String(G.miss), G.miss > 0 ? '#ff5f6d' : '#8b98a5'],
+        ['链长', String(G.chain.length), '#e9eff5'], ['剩时', Math.max(0, (G.tEnd - now()) / 1000).toFixed(0) + 's', '#8b98a5']];
+    } else {
+      items = [['答对', String(G.right), '#35e0c8'], ['答错', String(G.wrong), G.wrong > 0 ? '#ff5f6d' : '#8b98a5'],
+        ['题号', G.qIdx + ' / ' + Q_PER_CH, '#e9eff5'], ['剩时', Math.max(0, (G.tEnd - now()) / 1000).toFixed(0) + 's', '#8b98a5']];
+    }
+    for (var i = 0; i < items.length; i++) {
+      var x = 36 + i * 238;
+      tx(items[i][0], x, L.statY + 14, 10, '#5d6a76', '600');
+      tx(items[i][1], x, L.statY + 38, 18, items[i][2], '700');
+    }
+  }
+
+  function drawLog() {
+    box(36, 500, 928, 84, 'rgba(18,23,28,.55)', '#1b2229');
+    tx('EVENT LOG · 刚才发生了什么', 52, 522, 11, '#8b98a5', '600');
+    var cols = { dim: '#8b98a5', acc: '#35e0c8', bad: '#ff5f6d' };
+    if (!G.log.length) tx('还没事发生。', 52, 546, 11, '#5d6a76');
+    for (var j = 0; j < Math.min(3, G.log.length); j++) {
+      tx(G.log[j].s, 52, 546 + j * 18, 11, cols[G.log[j].c] || '#8b98a5');
+    }
+  }
+
+  function panel() {
+    CX.fillStyle = '#090c0f'; CX.fillRect(0, 0, W, H);
+    box(210, 64, 580, 512, '#0c1116', '#232c35');
+    box(210, 64, 580, 3, '#35e0c8', null);
+  }
+
+  function drawIntro() {
+    CX.fillStyle = 'rgba(9,12,15,.92)'; CX.fillRect(0, 0, W, H);
+    tx('提交链', 60, 164, 66, '#e9eff5', '800', FC);
+    tx('HISTORY · 哈希覆盖内容', 64, 200, 15, '#35e0c8', '600', FC);
+    tx('每个提交存着上一版的哈希，沿 parent 回溯才是一条链。', 64, 244, 14, '#8b98a5', null, FC);
+    tx('改一格，下游每一格的 parent 都变——这是「历史不可变」的真相。', 64, 268, 14, '#8b98a5', null, FC);
+    for (var i = 0; i < 3; i++) {
+      var y = 326 + i * 44;
+      tx('CH ' + ROMAN[i], 64, y, 13, '#ffb347', '700');
+      tx(CH[i].n + ' · ' + CH[i].tag + ' · ' + CH[i].sec + 's', 140, y, 14, '#e9eff5', '600', FC);
+      var g = CH[i].goal;
+      tx(i === 0 ? '接 ' + g.done + ' 张过章（满 ' + CH1_CAP + ' 收） · 断裂 ≤ ' + g.miss : g.right + ' 答对 · 答错 ≤ ' + g.wrong, 420, y, 12, '#8b98a5');
+    }
+    var blink = (now() % 1600) < 800;
+    txc('点任意处开始', W / 2, 548, 15, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+    txc('键 1–5 选卡 · R 重开', W / 2, 580, 11, '#5d6a76');
+  }
+
+  function drawBrief() {
+    CX.fillStyle = 'rgba(9,12,15,.92)'; CX.fillRect(0, 0, W, H);
+    box(276, 236, 448, 128, '#0c1116', '#232c35');
+    box(276, 236, 448, 3, '#35e0c8', null);
+    var g = CH[G.ch].goal;
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n + ' ' + CH[G.ch].tag, 500, 286, 24, '#e9eff5', '700', FC);
+    txc(G.ch === 0 ? '接 ' + g.done + ' 张过章（满 ' + CH1_CAP + ' 收） · 断裂 ≤ ' + g.miss : g.right + ' 答对 · 答错 ≤ ' + g.wrong, 500, 320, 13, '#7ff0e2');
+    txc('开始', 500, 344, 11, '#5d6a76');
+  }
+
+  function drawCend() {
+    panel();
+    var ok = G.chPass;
+    txc('CH ' + ROMAN[G.ch] + ' · ' + CH[G.ch].n + ' · ' + CH[G.ch].tag, 500, 108, 12, '#8b98a5', '600');
+    txc(ok ? 'CHAPTER CLEAR' : 'CHAPTER FAILED', 500, 156, 34, ok ? '#35e0c8' : '#ff5f6d', '700');
+    var g = goals(), rows = [];
+    if (G.ch === 0) rows = [['接上', G.done, g.done, '≥'], ['断裂', G.miss, g.miss, '≤']];
+    else rows = [['答对', G.right, g.right, '≥'], ['答错', G.wrong, g.wrong, '≤']];
+    var y0 = 232;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], y = y0 + i * 40;
+      var pass = r[3] === '≥' ? r[1] >= r[2] : r[1] <= r[2];
+      txr(r[0], 420, y, 14, '#8b98a5');
+      txc(String(r[1]), 500, y, 18, pass ? '#e9eff5' : '#ff5f6d', '700');
+      tx(r[3] + ' ' + r[2], 524, y, 12, '#5d6a76');
+    }
+    var yy = y0 + rows.length * 40 + 34;
+    if (!ok) txc(G.why, 500, yy, 12, '#ffb347');
+    txc(ok ? '点继续 · 下一章' : '点重试本章', 500, yy + 46, 14, ok ? '#35e0c8' : '#ffb347', '700', FC);
+    txc('SCORE ' + G.score + '   ·   R 也可', 500, yy + 80, 11, '#5d6a76');
+  }
+
+  function drawEnd() {
+    panel();
+    var r = rankOf(G.score);
+    txc('提交链 · 三章收官', 500, 108, 12, '#8b98a5', '600');
+    txc(r, 500, 176, 46, r === 'GODLIKE' ? '#ffb347' : '#35e0c8', '800');
+    txc('SCORE ' + G.score, 500, 212, 17, '#e9eff5', '700');
+    var pass = G.sum.filter(function (x) { return x && x.ok; }).length;
+    txc('三章过了 ' + pass + ' 章', 500, 240, 12, '#8b98a5');
+    for (var i = 0; i < 3; i++) {
+      var s2 = G.sum[i], y = 282 + i * 26;
+      txc('CH ' + ROMAN[i] + '  ' + (s2 ? (s2.ok ? 'CLEAR' : 'FAIL') : '未战') +
+        (s2 ? (i === 0 ? '   接上 ' + s2.done + ' · 断裂 ' + s2.miss : '   答对 ' + s2.right + ' · 答错 ' + s2.wrong) : ''),
+        500, y, 12, s2 && s2.ok ? '#7ff0e2' : '#8b98a5');
+    }
+    var runs = readRuns();
+    tx('本机前五', 400, 396, 11, '#5d6a76', '600');
+    if (!runs.length) tx('还没有记录。', 414, 422, 12, '#5d6a76');
+    for (var j = 0; j < Math.min(3, runs.length); j++) {
+      tx(runs[j].s + ' 分 · 过 ' + runs[j].ok + ' 章', 414, 422 + j * 20, 12, j === 0 ? '#35e0c8' : '#8b98a5');
+    }
+    var blink = (now() % 1400) < 700;
+    txc('点再来一局 · R 也行', 500, 506, 14, blink ? '#35e0c8' : '#2b6b62', '700', FC);
+  }
+
+  function draw() {
+    drawBg();
+    if (G.mode === 'intro') { drawIntro(); return; }
+    drawHud();
+    if (G.chain.length) drawChain();
+    drawRead(); drawPool(); drawStat(); drawLog();
+    if (G.mode === 'brief') drawBrief();
+    if (G.mode === 'cend') drawCend();
+    if (G.mode === 'end') drawEnd();
+    txr('GODLIKE INVINCIBLE FUN ZONE · PRO MAX', 958, 616, 10, '#3f4d59');
+  }
+
+  var lastT = 0;
+  function loop(ts) {
+    var dt = lastT ? ts - lastT : 16;
+    lastT = ts;
+    tick(Math.min(80, dt));
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function toCv(ev) {
+    var r = CV.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height };
+  }
+  function cardAt(p) {
+    var n = G.pool.length;
+    if (!n) return -1;
+    var pw = n > 4 ? 182 : 226;
+    var total = n * pw + (n - 1) * L.pg;
+    var x0 = 500 - total / 2;
+    for (var i = 0; i < n; i++) {
+      var x = x0 + i * (pw + L.pg);
+      if (p.x >= x && p.x <= x + pw && p.y >= L.poolY && p.y <= L.poolY + L.poolH) return i;
+    }
+    return -1;
+  }
+  CV.addEventListener('mousemove', function (ev) {
+    G.hover = cardAt(toCv(ev));
+    CV.style.cursor = G.hover >= 0 && G.mode === 'play' ? 'pointer' : 'default';
+  });
+  CV.addEventListener('click', function (ev) {
+    var p = toCv(ev);
+    if (G.mode === 'intro') { ac(); startAll(); return; }
+    if (G.mode === 'cend') { nextCh(); return; }
+    if (G.mode === 'end') { startAll(); return; }
+    var i = cardAt(p);
+    if (i >= 0 && G.mode === 'play') pickCard(i);
+  });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'r' || e.key === 'R') { if (state !== 'running') startGame(); }
+    var k = e.key;
+    if (G.mode === 'cend') { if (k === 'r' || k === 'R' || k === 'Enter' || k === ' ') { e.preventDefault(); nextCh(); } return; }
+    if (G.mode === 'end') { if (k === 'r' || k === 'R' || k === 'Enter') { e.preventDefault(); startAll(); } return; }
+    if (k === 'r' || k === 'R') { startAll(); return; }
+    if (G.mode === 'play' && k >= '1' && k <= '5') { e.preventDefault(); pickCard(parseInt(k, 10) - 1); }
   });
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn; renderSound();
     try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
-    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
+    if (soundOn) tone(720, .1, 'triangle', .06);
   });
 
-  loadBest(); renderSound(); renderRuns(readRuns());
-  tail = 'start';
-  chainEl.innerHTML = '<div class="lane">HEAD · 起点</div><div class="node root"><div class="code">#start</div><div class="lb">origin</div></div><div class="tailbox"><div class="k">链尾 · 等 parent 对得上</div><div class="v">#start</div></div>';
-
-  if (/[?&]dbg=1/.test(location.search)) {
-    window.__probe = function () {
-      return {
-        state: state, done: done, miss: miss, tail: tail,
-        pool: pool.map(function (b) { return b.own + '<' + b.parent; }),
-        solvable: hasSolvable(),
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
-      };
+  function chapterEnd() { return G.sum[G.ch] || { ok: false }; }
+  window.__probe = function () {
+    var n = now();
+    return {
+      mode: G.mode, ch: G.ch, score: G.score, done: G.done, miss: G.miss,
+      right: G.right, wrong: G.wrong, len: G.chain.length, tip: tip(),
+      pool: G.pool.map(function (c) { return c.good ? 'G' : '-'; }).join(''),
+      qIdx: G.qIdx, qLeft: Math.max(0, Math.round((G.qEnd - n) / 100) / 10),
+      pick: G.pick, ans: G.q ? G.q.ans.slice() : [], pass: G.chPass, why: G.why, bot: G.bot
     };
-  }
+  };
+  window.__audit = function () {
+    var tplBad = [], perCh = [0, 0, 0];
+    for (var i = 0; i < T1.length; i++) {
+      var t = T1[i]; perCh[0]++;
+      if (t.pool < 4 || t.pool > 6) tplBad.push('p1:' + i + ':pool');
+      else if (t.gc < 3000) tplBad.push('p1:' + i + ':gc');
+      else if (t.decoy < 0) tplBad.push('p1:' + i + ':decoy');
+    }
+    [[T2, 1], [T3, 2]].forEach(function (pair) {
+      var arr = pair[0], ci = pair[1];
+      for (var j = 0; j < arr.length; j++) {
+        var q = arr[j]; perCh[ci]++;
+        var hasAns = false, seen = {};
+        for (var k = 0; k < q.cards.length; k++) {
+          var key = q.cards[k][1].join(',');
+          if (seen[key]) tplBad.push('c' + (ci + 1) + ':' + j + ':dup');
+          seen[key] = 1;
+          if (same(q.cards[k][1], q.ans)) hasAns = true;
+        }
+        if (!hasAns) tplBad.push('c' + (ci + 1) + ':' + j + ':no-ans');
+        if (q.cards.length < 3 || q.cards.length > 4) tplBad.push('c' + (ci + 1) + ':' + j + ':cards');
+        if (!q.note || q.note.length < 8) tplBad.push('c' + (ci + 1) + ':' + j + ':note');
+      }
+    });
+    var total = T1.length + T2.length + T3.length;
+    return { total: total, bad: [], tpl: total, tplBad: tplBad, perCh: perCh };
+  };
+  window.__refs = function () { return { SAVE_KEY: SAVE_KEY, CHAIN_MAX: CHAIN_MAX, T2: T2.length, T3: T3.length, ranks: RANKS }; };
+  window.__pick = function (i) { pickCard(i); return true; };
+  window.__solve = function () { if (G.mode === 'intro') startAll(); G.bot = true; return true; };
+  window.__bot = function (on) { G.bot = !!on; return G.bot; };
+  window.__jump = function (i) { beginCh(Math.max(0, Math.min(2, i | 0))); return true; };
+  window.__settle = function () { settle(); return true; };
+  window.__forceEnd = function () { endGame(); return true; };
+  window.__click = function (x, y) {
+    var r = CV.getBoundingClientRect();
+    CV.dispatchEvent(new MouseEvent('click', { clientX: r.left + x * r.width / W, clientY: r.top + y * r.height / H, bubbles: true }));
+    return true;
+  };
+  window.__chapterEnd = chapterEnd;
+
+  renderSound();
+  requestAnimationFrame(loop);
 })();
 </script>
-<div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 </body>
 </html>
