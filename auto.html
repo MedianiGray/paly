@@ -348,13 +348,19 @@ button.mini{font-size:10px;padding:5px 9px;letter-spacing:.08em;margin-left:auto
       }
     },
     {
-      key: 'bytecode', name: '字节码栈', file: 'games/bytecode.html', ttl: 70000, group: '十根柱子', dbg: true,
+      key: 'bytecode', name: '字节码栈', file: 'games/bytecode.html', ttl: 120000, group: '十根柱子', dbg: true,
       drive: function (w) {
-        poller(w, 110, function (w, p) {
-          var ai = p.choices.indexOf(p.answer);
-          var os = q('#opts > *', w.document);
-          if (ai >= 0 && os[ai]) os[ai].click();
+        var started = false;
+        poller(w, 1100, function (w, p) {
+          if (!p) return;
+          if (p.mode === 'intro' && !started && w.__solve) { w.__solve(); started = true; return; }
+          if (w.__bot) w.__bot(true);
         });
+      },
+      done: function (w) { var p = w.__probe ? w.__probe() : null; return !!(p && p.mode === 'end'); },
+      ev: function (w) {
+        var p = w.__probe ? w.__probe() : null;
+        return '得分 ' + (p ? p.score : '—') + ' · 章 ' + (p ? p.ch + 1 : '—') + ' · 本机榜 ' + runs(w, 'stack') + ' 条';
       }
     },
     {

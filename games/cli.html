@@ -195,7 +195,7 @@
   var RUSH_AT = 15000;
   var RUSH_WIN = 0.62;
   var RUSH_GAP = 0.6;
-  var win_ms = 0, gap_ms = 0;
+  var win_ms = 0, gap_ms = 0, blankStamp = 0;
 
   var BEST_KEY = 'paly.cli.best';
   var RUNS_KEY = 'paly.cli.runs';
@@ -681,6 +681,22 @@
     var nodes = cmdEl.children;
     for (var i = 0; i < nodes.length; i++) nodes[i].disabled = true;
   }
+
+  /* 点在空白处：立刻回话，不记错、不改计时（旧版只能干等超时） */
+  document.addEventListener('click', function (e) {
+    if (state !== 'running' || lock || !cur) return;
+    var t = e.target;
+    if (t && t.getAttribute && t.getAttribute('data-i') !== null) return;
+    if (t && t.closest && (t.closest('.ov') || t.closest('.top') || t.closest('.ctl'))) return;
+    tip.className = 'tip show';
+    tip.innerHTML = '这一下没点在命令行的字上（' + Math.round(e.clientX) + ',' + Math.round(e.clientY) +
+      '）。会让它悄悄做错的那一处，就在下面这一排字里，点它。';
+    tone(300, .05, 'square', .03);
+    var stamp = ++blankStamp;
+    setTimeout(function () {
+      if (stamp === blankStamp && !lock && state === 'running') { tip.className = 'tip'; tip.textContent = ''; }
+    }, 1500);
+  });
 
   startBtn.addEventListener('click', function () { countdown(startGame); });
   soundBtn.addEventListener('click', function () {
