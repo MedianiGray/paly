@@ -814,6 +814,10 @@
   };
   window.__refs = function () { return { SAVE_KEY: SAVE_KEY, CHAIN_MAX: CHAIN_MAX, T2: T2.length, T3: T3.length, ranks: RANKS }; };
   window.__pick = function (i) { pickCard(i); return true; };
+  window.__good = function () {
+    for (var i = 0; i < G.pool.length; i++) if (G.pool[i].good) return i;
+    return -1;
+  };
   window.__solve = function () { if (G.mode === 'intro') startAll(); G.bot = true; return true; };
   window.__bot = function (on) { G.bot = !!on; return G.bot; };
   window.__jump = function (i) { beginCh(Math.max(0, Math.min(2, i | 0))); return true; };
