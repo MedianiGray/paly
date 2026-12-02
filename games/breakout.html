@@ -1431,6 +1431,7 @@
     for (let i = 0; i < 12; i++) {
       const d = G.done[i];
       if (d) { acc += 130 + (d.pass ? 50 : 0); any = true; }
+      if (i === 3 || i === 7 || i === 11) { const c = (i + 1) / 4 - 1; if (G.chOk[c] >= 4) acc += BONUS; }
       ys.push(acc);
     }
     if (!any) {
