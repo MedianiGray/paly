@@ -3,671 +3,1757 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>记忆翻牌 · Pro Max</title>
-<meta name="theme-color" content="#0b0e11">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0e11'/><text x='16' y='24' font-size='18' text-anchor='middle' fill='%2335e0c8'>?</text></svg>">
-<style>
-:root{
-  --bg:#0b0e11; --panel:#12171c; --line:#222b33; --ink:#e9eff5; --dim:#8b98a5;
-  --accent:#35e0c8; --accent-2:#ffb347;
-  --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
-}
-*{box-sizing:border-box}
-body{
-  margin:0; min-height:100vh;
-  background:radial-gradient(900px 600px at 50% -10%,rgba(53,224,200,.08),transparent 65%),var(--bg);
-  color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-  display:flex; flex-direction:column; align-items:center;
-  padding:16px 16px calc(20px + env(safe-area-inset-bottom));
-  -webkit-font-smoothing:antialiased; overscroll-behavior:none;
-}
-.bar{width:min(100%,460px); display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px}
-.back{
-  display:inline-flex; align-items:center; gap:7px; padding:7px 12px; border:1px solid var(--line);
-  border-radius:10px; color:var(--dim); text-decoration:none; font-size:13px; background:var(--panel);
-  transition:color .18s,border-color .18s;
-}
-.back:hover{color:var(--ink); border-color:rgba(53,224,200,.4)}
-.title{font-family:var(--mono); font-size:12.5px; letter-spacing:.18em; color:#6f7d8a; text-transform:uppercase}
-.hud{width:min(100%,460px); display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px}
-.stat{flex:1 1 84px; min-width:0; padding:9px 13px; border:1px solid var(--line); border-radius:12px; background:var(--panel); display:flex; align-items:baseline; justify-content:space-between; gap:8px}
-.stat .label{font-size:11.5px; letter-spacing:.1em; color:#6f7d8a; white-space:nowrap}
-.stat strong{font-family:var(--mono); font-size:19px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap}
-.stat.best strong{color:var(--accent-2); font-size:13px}
-.btns{display:flex; gap:8px}
-button{
-  font-family:inherit; font-size:13px; color:#c6d3de; background:var(--panel);
-  border:1px solid var(--line); border-radius:12px; padding:0 13px; height:auto; cursor:pointer;
-  transition:border-color .18s,color .18s; -webkit-tap-highlight-color:transparent;
-}
-button:hover{border-color:rgba(53,224,200,.45); color:var(--ink)}
-button:focus-visible{outline:2px solid rgba(53,224,200,.55); outline-offset:2px}
-.goal{
-  width:min(100%,460px); margin:0 0 12px; padding:9px 13px;
-  border-left:2px solid rgba(53,224,200,.5); background:rgba(18,23,28,.6);
-  font-size:12.5px; color:#8b98a5; line-height:1.6;
-}
-.goal b{font-family:var(--mono); font-size:11px; letter-spacing:.14em; color:var(--accent); margin-right:8px}
-
-.stage{position:relative; width:min(100%,460px)}
-.deck{
-  position:relative;
-  display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:8px;
-  background:var(--panel); border:1px solid var(--line); border-radius:16px;
-}
-.card{
-  position:relative; aspect-ratio:1; padding:0; border:0; background:transparent;
-  perspective:900px; cursor:pointer; -webkit-tap-highlight-color:transparent;
-}
-.card-inner{
-  position:relative; display:block; width:100%; height:100%;
-  transform-style:preserve-3d; transition:transform .38s cubic-bezier(.3,.9,.35,1);
-  border-radius:11px;
-}
-.card.flipped .card-inner{transform:rotateY(180deg)}
-.face{
-  position:absolute; inset:0; display:grid; place-items:center; border-radius:11px;
-  backface-visibility:hidden; -webkit-backface-visibility:hidden;
-}
-.face.back{
-  background:#1b232b; border:1px solid #263039;
-  color:#42505c; font-family:var(--mono); font-size:clamp(15px,4.6vw,20px);
-  background-image:linear-gradient(135deg,rgba(53,224,200,.06),transparent 60%);
-  transition:border-color .2s, box-shadow .2s;
-}
-.face.front{
-  transform:rotateY(180deg); background:#22303a; border:1px solid #2d3d49;
-  font-size:clamp(22px,7vw,34px); line-height:1;
-}
-/* 兜底：即使 backface-visibility 失效，未翻开的牌也只露背面 */
-.card:not(.flipped):not(.matched) .face.front{visibility:hidden}
-.card.flipped .face.back,
-.card.matched .face.back{visibility:hidden}
-.card.matched .card-inner{transform:rotateY(180deg)}
-.card.matched .face.front{
-  border-color:rgba(53,224,200,.55); background:#1a2f2c;
-  box-shadow:0 0 16px -6px rgba(53,224,200,.6);
-}
-.card.matched{cursor:default}
-.card.bad .face.front{animation:badflash .4s ease-out}
-@keyframes badflash{0%{border-color:rgba(255,120,90,.85); box-shadow:0 0 20px -4px rgba(255,120,90,.75)}100%{border-color:#2d3d49; box-shadow:none}}
-.card.pop .card-inner{animation:pop .22s ease-out}
-@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
-.card.shake .card-inner{animation:shake .34s ease-in-out}
-@keyframes shake{0%,100%{transform:rotateY(180deg) translateX(0)}22%{transform:rotateY(180deg) translateX(-5px)}55%{transform:rotateY(180deg) translateX(5px)}80%{transform:rotateY(180deg) translateX(-2px)}}
-.card.deal{animation:dealIn .34s cubic-bezier(.2,.9,.3,1) backwards}
-@keyframes dealIn{from{opacity:0; transform:translateY(-14px) rotate(-6deg) scale(.86)}to{opacity:1; transform:none}}
-
-.fx{position:absolute; inset:0; pointer-events:none; z-index:2}
-
-.overlay{
-  position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:8px;
-  padding:20px; text-align:center; border-radius:16px; background:rgba(8,11,14,.9);
-  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); z-index:3;
-}
-.overlay.show{display:flex}
-.rank{font-family:var(--mono); font-size:clamp(22px,7vw,34px); font-weight:700; letter-spacing:.06em; line-height:1}
-.rank.god{color:#ffd166; text-shadow:0 0 26px rgba(255,209,102,.6)}
-.rank.inv{color:var(--accent); text-shadow:0 0 20px rgba(53,224,200,.45)}
-.rank.str{color:#9fd2ff}
-.rank.sol{color:#c6d3de}
-.rank.warm{color:#8b98a5}
-.rankcn{font-size:11.5px; letter-spacing:.14em; color:#6f7d8a}
-.overlay h2{margin:2px 0 0; font-size:clamp(18px,5vw,23px); font-weight:650}
-.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; width:100%; margin-top:6px}
-.grid3 div{background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:9px; padding:7px 4px}
-.grid3 span{display:block; font-size:10.5px; letter-spacing:.08em; color:#6f7d8a}
-.grid3 b{display:block; font-family:var(--mono); font-size:16px; margin-top:3px; color:#dfe9f2}
-.tbl{width:100%; margin-top:4px; font-family:var(--mono); font-size:11px}
-.tbl .row{display:grid; grid-template-columns:20px 1fr 1fr; gap:6px; align-items:baseline; padding:3px 6px; border-radius:6px; color:#7b8894}
-.tbl .row.head{color:#556370; font-size:10px; letter-spacing:.08em}
-.tbl .row.now{background:rgba(53,224,200,.12); color:#bff7ee}
-.tbl .row i{font-style:normal; color:#556370}
-.tbl .row span:nth-child(3){text-align:right}
-.overlay button{height:38px; margin-top:6px; background:rgba(53,224,200,.14); border-color:rgba(53,224,200,.5); color:#d7fff9}
-
-.hint{width:min(100%,460px); margin:14px 0 0; color:#5c6772; font-size:12.5px; line-height:1.7; text-align:center}
-@media (max-width:420px){ .deck{gap:6px; padding:6px} .face{border-radius:9px} .tbl{font-size:10px} }
-@media (prefers-reduced-motion:reduce){ *{animation-duration:.01ms!important; transition-duration:.01ms!important} }
-</style>
-
-<meta name="description" content="记忆翻牌：成对翻开的那一下要记住位置，用最少步数清台。">
-<link rel="canonical" href="https://medianigray.github.io/paly/games/memory.html">
+<title>覆牌 · Pro Max</title>
+<meta name="description" content="一屏一个世界：12 关三章的翻牌配对，牌是盖着的，记性是有数的。逐手回放、翻错热图、复盘与档案，零外部资源离线可跑。">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
-<meta property="og:title" content="记忆翻牌 · Pro Max">
-<meta property="og:description" content="记忆翻牌：成对翻开的那一下要记住位置，用最少步数清台。">
+<meta property="og:title" content="覆牌 · Pro Max">
+<meta property="og:description" content="12 关三章：天干、地支、重卦。每一关一副盖着的牌，一段有限的步数。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/memory.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="记忆翻牌 · Pro Max">
-<meta name="twitter:description" content="记忆翻牌：成对翻开的那一下要记住位置，用最少步数清台。">
-<meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
-<script src="../assets/net.js?v=20261201n"></script>
+<meta name="theme-color" content="#070a0c">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#070a0c; --hud:#0c1116; --line:#1b242c; --line2:#131a20;
+    --ink:#e8eff5; --dim:#8d9aa6; --mid:#5d6a76;
+    --acc:#33ddc5; --acc2:#ffb347; --bad:#ff5f6d; --good:#7ff0dc;
+    --mono:ui-monospace,"DejaVu Sans Mono","Cascadia Code",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);overflow-x:hidden;
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;overscroll-behavior:none}
+  .app{height:100%;display:flex;flex-direction:column;min-height:0}
+  .hud{flex:0 0 auto;height:48px;display:flex;align-items:center;gap:18px;
+    padding:0 16px;background:var(--hud);border-bottom:1px solid var(--line)}
+  .mark{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;flex:0 0 auto;
+    border:1px solid var(--line);background:#10161c;color:var(--acc2);font-family:var(--mono);
+    font-size:13px;font-weight:700;text-decoration:none}
+  .hud-title{font-size:15px;line-height:1.35;letter-spacing:2px;color:#dbe6ef;white-space:nowrap;font-weight:600}
+  .hud-title b{color:var(--acc2);font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+    border:1px solid #3a2f1c;background:#191310;border-radius:4px;padding:1px 5px;margin-left:10px;vertical-align:1px}
+  .hud-lv{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+    letter-spacing:.1em;color:var(--mid);white-space:nowrap}
+  .hud-lv b{color:var(--dim);font-weight:500}
+  .hud-sp{flex:1 1 auto}
+  .hud-read{display:flex;align-items:baseline;gap:14px;font-family:var(--mono);white-space:nowrap}
+  .hud-read .s{font-size:10px;letter-spacing:.14em;color:var(--mid)}
+  .hud-read .v{font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .hud-read .m{font-size:10px;color:#43505b}
+  .hud-read .t{font-size:10px;color:var(--mid);letter-spacing:.08em}
+  .hud-act{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+  .hud-act button{font-family:inherit;font-size:12px;color:var(--dim);background:none;border:0;
+    padding:6px 9px;border-radius:6px;cursor:pointer;letter-spacing:.4px}
+  .hud-act button:hover{color:var(--ink);background:#121a21}
+  .hud-act .sep{width:1px;height:14px;background:var(--line);margin:0 6px}
+  .main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:198px minmax(0,1fr) 130px}
+  .main>*{min-width:0}
+  @media (max-width:1080px){ .main{grid-template-columns:172px minmax(0,1fr) 112px} }
+  .rail{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);background:#080c10}
+  .rail-h{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+    padding:11px 13px 7px;font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;color:var(--mid)}
+  .rail-h b{color:var(--acc);font-weight:500}
+  .levels{flex:1 1 auto;min-height:0;overflow:auto;padding:0 6px 10px}
+  .chapter{display:flex;align-items:center;justify-content:space-between;padding:9px 7px 4px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.13em;color:#6d5a35}
+  .chapter:first-child{padding-top:2px}
+  .lv{display:grid;grid-template-columns:20px 1fr 40px;column-gap:7px;align-items:center;
+    padding:4px 8px;border-radius:6px;cursor:pointer;line-height:1.2}
+  .lv:hover{background:#111a21}
+  .lv.on{background:rgba(255,179,71,.09);box-shadow:inset 2px 0 0 var(--acc2)}
+  .lv .n{font-family:var(--mono);font-size:10.5px;color:#4e5b66}
+  .lv.on .n{color:var(--acc2)}
+  .lv .t{font-size:12px;color:#aebac5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lv.on .t{color:#eaf3f8}
+  .lv .m{font-family:var(--mono);font-size:9.5px;color:#46525c;text-align:right;white-space:nowrap}
+  .lv .m.ok{color:var(--acc)}
+  .lv .m.no{color:var(--acc2)}
+  .world{position:relative;min-height:0;min-width:0;display:flex;flex-direction:column;
+    padding:12px 14px 0;background:radial-gradient(110% 80% at 50% 28%,#0a0f14,#060809 72%)}
+  .viewbox{position:relative;flex:1 1 auto;min-height:300px;border-radius:14px;background:radial-gradient(ellipse at 50% 46%,#0e1720 0%,#080c10 58%,#06090c 100%)}
+  #view{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none}
+  .judge{flex:0 0 auto;margin:11px 0 0;font-size:12.5px;line-height:1.55;color:#7d8b97;
+    border-left:2px solid #22303a;padding-left:10px;min-height:20px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .judge.hot{color:var(--good);border-left-color:var(--acc)}
+  .judge.bad{color:#ff9fa4;border-left-color:var(--bad)}
+  .meta{flex:0 0 auto;display:flex;gap:14px;flex-wrap:wrap;padding:8px 0 10px;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;color:#4b5862}
+  .meta b{color:#8794a0;font-weight:500}
+  .nums{min-height:0;border-left:1px solid var(--line);background:#080c10;display:flex;flex-direction:column;padding:9px 0}
+  .nums .n{padding:9px 12px;border-bottom:1px solid var(--line2)}
+  .nums .n i{display:block;font-style:normal;font-family:var(--mono);font-size:8.5px;
+    letter-spacing:.16em;color:#4d5a65;margin-bottom:2px}
+  .nums .n b{font-family:var(--mono);font-size:15px;color:#cfdae3;font-variant-numeric:tabular-nums;font-weight:500}
+  .nums .n.big{padding-top:14px;padding-bottom:12px}
+  .nums .n.big b{font-size:27px;color:var(--ink);letter-spacing:-.5px}
+  .nums .st{display:flex;align-items:center;gap:6px;padding:8px 12px;margin-top:8px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#4d5a65}
+  .nums .st b{color:var(--acc);font-weight:500}
+  .nums .st .d{width:6px;height:6px;border-radius:50%;background:#2c3843}
+  .nums .st.live .d{background:var(--acc);box-shadow:0 0 8px rgba(51,221,197,.7)}
+  .bar{flex:0 0 auto;height:32px;display:flex;align-items:center;gap:12px;padding:0 15px;
+    background:var(--hud);border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:#4c5862;white-space:nowrap;overflow:hidden}
+  .bar .k{color:var(--acc);opacity:.8}
+  .bar span{overflow:hidden;text-overflow:ellipsis}
+  .bar .sp{flex:1 1 auto}
+  .bar button{font-family:inherit;font-size:9.5px;letter-spacing:.08em;color:#6d7a86;
+    background:none;border:1px solid var(--line);border-radius:5px;padding:3px 7px;cursor:pointer}
+  .bar button:hover{color:var(--acc);border-color:rgba(51,221,197,.4)}
+  .mob-only{display:none}
+  .ov{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:24px;
+    background:radial-gradient(120% 90% at 50% 8%,#0a1016 0%,#06090c 45%,#030507 100%);overflow:auto}
+  .ov.on{display:grid}
+  .panel{width:min(100%,600px);background:#0d1318;border:1px solid var(--line);border-radius:14px;
+    padding:22px 24px;box-shadow:0 26px 80px rgba(0,0,0,.6)}
+  .panel.wide{width:min(100%,980px)}
+  .panel h1{margin:0;font-size:25px;letter-spacing:2px;font-weight:600}
+  .panel h1 span{font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;color:var(--acc2);margin-left:9px}
+  .panel .sub{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:#5a6772;margin:5px 0 14px}
+  .panel .desc{font-size:13px;line-height:1.75;color:#a3b0bb;margin:0 0 14px}
+  .btns{display:flex;gap:9px;flex-wrap:wrap}
+  .btn{font-family:inherit;font-size:13px;padding:8px 15px;border-radius:8px;cursor:pointer;
+    background:#141c23;border:1px solid #26323c;color:#c3cfd9;transition:all .15s}
+  .btn:hover{border-color:rgba(255,179,71,.45);color:#fff}
+  .btn.pri{background:linear-gradient(180deg,#f0a63e,#c07c1e);border-color:#ffc56a;color:#150c02;font-weight:600}
+  .btn.pri:hover{filter:brightness(1.08)}
+  #ovTitle{background:#06080a}
+  #ovTitle .panel{background:none;border:0;box-shadow:none;text-align:center;padding:0}
+  .lit{font-family:var(--mono);font-size:9.5px;letter-spacing:.32em;color:#6a7782;margin-bottom:22px}
+  #ovTitle .big-t{font-size:58px;font-weight:700;letter-spacing:14px;line-height:1.1;
+    background:linear-gradient(180deg,#fff6e8,#c9a06a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .big-en{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:#8ea0ac;margin:16px 0 4px}
+  .verse{margin:20px auto 8px;max-width:470px;font-size:13.5px;line-height:2.05;color:#95a5b2;letter-spacing:1.4px}
+  .verse i{display:block;font-style:normal}
+  .big-sub{font-size:12.5px;color:#71808c;line-height:1.7;margin:10px auto 22px;max-width:420px}
+  .chs{display:flex;gap:8px;justify-content:center;margin-bottom:24px}
+  .chs div{border:1px solid var(--line);border-radius:8px;padding:9px 16px;min-width:132px;background:#0a1015}
+  .chs i{display:block;font-style:normal;font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;color:#5b6873;margin-bottom:3px}
+  .chs b{font-size:14px;color:#d5e0e9;letter-spacing:1px;font-weight:600}
+  .chs s{display:block;text-decoration:none;font-family:var(--mono);font-size:9px;color:#4e5b66;margin-top:3px;white-space:nowrap}
+  .start{display:flex;gap:10px;justify-content:center;align-items:center}
+  .start .btn{padding:11px 26px;font-size:14px}
+  .tiny{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:#464f59;margin-top:18px}
+  .book{max-height:64vh;overflow:auto;padding-right:8px}
+  .book h2{font-size:14px;margin:15px 0 5px;color:#dce6ee;font-weight:600}
+  .book h2:first-child{margin-top:0}
+  .book p{font-size:12.5px;line-height:1.8;color:#9dabb7;margin:0 0 7px}
+  .book code{font-family:var(--mono);font-size:11.5px;color:var(--acc2);background:#101820;padding:1px 5px;border-radius:4px}
+  #ovEnd .panel{background:none;border:0;box-shadow:none;text-align:center;width:min(100%,760px);padding:0}
+  .rank{font-family:var(--mono);font-size:54px;letter-spacing:8px;font-weight:700;
+    background:linear-gradient(180deg,#fff2dd,#e0a24f 62%,#a86f20);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .rankcn{font-size:12px;color:#8d9aa6;margin:10px 0 16px;font-family:var(--mono);letter-spacing:.18em}
+  .grid3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:620px;margin:18px auto}
+  .cell2{background:none;border:0;border-top:1px solid #1d2831;border-radius:0;padding:9px 2px 0;text-align:left}
+  #ovEnd .btns{justify-content:center;margin-top:20px}
+  .cell2 .k{font-size:11px;letter-spacing:.06em;color:#7c8a96;margin-bottom:4px;font-family:var(--mono)}
+  .cell2 .v{font-family:var(--mono);font-size:17px;color:#dbe6ef}
+  .runs{font-family:var(--mono);font-size:10px;color:#6d7a86;line-height:1.7}
+  .endx{font-family:var(--mono);font-size:10px;color:#5b6873;margin-top:8px;line-height:1.65}
+  #ovChapter .panel{background:none;border:0;box-shadow:none;text-align:center}
+  .chid{font-family:var(--mono);font-size:11px;letter-spacing:.42em;color:#836c45}
+  .chname{font-size:62px;font-weight:700;letter-spacing:14px;margin:16px 0 10px;text-indent:14px;
+    background:linear-gradient(180deg,#f4f8fb,#a9b8c4);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .chstat{font-family:var(--mono);font-size:13px;color:var(--acc2);margin-bottom:12px;letter-spacing:.1em}
+  .chline{font-size:13px;color:#94a2ae;line-height:1.9;margin:0 auto 18px;max-width:460px}
+  .chbar{height:3px;background:#141c23;border-radius:2px;overflow:hidden;max-width:520px;margin:0 auto}
+  .chbar b{display:block;height:3px;width:0;background:linear-gradient(90deg,#7a5316,var(--acc2));transition:width 1.4s linear}
+  .chnext{margin-top:11px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:#4e5b66}
+  .an-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:700px}
+  .an-grid h3{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:#5b6873;margin:0 0 6px;font-weight:500}
+  .an-grid canvas{display:block;width:100%;border:1px solid #161e25;border-radius:8px;background:#070b0e}
+  .cap{font-family:var(--mono);font-size:9.5px;color:#525f6b;margin-top:6px;letter-spacing:.06em}
+  .diag{font-family:var(--mono);font-size:10px;line-height:1.9;color:#63707c}
+  .diagline{font-family:var(--mono);font-size:10px;color:#5f6c78;margin-top:14px;padding-top:10px;
+    border-top:1px solid #131b22;letter-spacing:.04em}
+  .mini{margin-top:12px;font-family:var(--mono);font-size:10.5px;line-height:2;color:#6d7a86}
+  .mini b{color:#c3d2dc;font-weight:500}
+  .diag b{color:#9aabb8;font-weight:500}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+  .chips b{font-family:var(--mono);font-size:10px;font-weight:500;color:#77848f;border:1px solid #1c2831;
+    border-radius:5px;padding:3px 6px;cursor:pointer}
+  .chips b:hover{color:var(--acc2);border-color:rgba(255,179,71,.4)}
+  .log{height:180px;overflow:auto;padding:9px 11px;background:#070b0e;border:1px solid #161e25;
+    border-radius:8px;font-family:var(--mono);font-size:10.5px;line-height:1.8;color:#7b8894}
+  .log .t{color:#454f59}
+  .log .ok{color:var(--acc)}
+  .log .no{color:#ff9fa4}
+  .log .warn{color:var(--acc2)}
+  .cmdline{display:flex;align-items:center;gap:7px;margin-top:8px;border:1px solid #1c2831;border-radius:7px;padding:6px 10px;background:#0a1014}
+  .cmdline span{font-family:var(--mono);font-size:11px;color:var(--acc2)}
+  .cmdline input{flex:1;background:none;border:0;outline:0;color:var(--ink);font-family:var(--mono);font-size:11.5px}
+  .rep-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .rep-grid h3{font-size:10px;letter-spacing:.14em;color:#61707c;font-family:var(--mono);margin:10px 0 6px;font-weight:500}
+  .rep-grid h3:first-child{margin-top:0}
+  .rep-grid canvas{display:block;width:100%;max-width:330px;border:1px solid #161e25;border-radius:8px}
+  .rep-table .r{display:grid;grid-template-columns:24px 22px minmax(0,1fr) 58px 44px 40px 34px;gap:5px;padding:4px 0;
+    border-bottom:1px solid #131b22;font-family:var(--mono);font-size:10px;color:#8794a0}
+  .rep-table .r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rep-table .h{color:#4e5b66;font-size:9px;border-bottom:1px solid #1e2a33}
+  .rep-table .ok{color:var(--acc)}
+  .rep-table .no{color:#ff9299}
+  .rep-table .idle{color:#495661}
+  .rep-iki{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;padding-top:9px;border-top:1px solid #141c23;
+    font-family:var(--mono);font-size:10px;color:#6d7a86}
+  .rep-iki b{color:var(--acc2);font-weight:500}
+  .rep-tips{margin-top:9px}
+  .rep-ch .r{display:grid;grid-template-columns:20px 60px 44px 1fr;gap:6px;padding:4px 0;
+    border-bottom:1px solid #131b22;font-family:var(--mono);font-size:10.5px;color:#8794a0}
+  .rep-ch .ok{color:var(--acc2)}
+  .rep-ch .idle{color:#4e5b66}
+  .rep-tips p{margin:3px 0;font-size:12px;line-height:1.7;color:#9dabb7}
+  .rep-tips p b{color:var(--acc2)}
+  .pro-grid{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
+  .pro-stats .c{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #131b22;
+    font-size:12px;color:#9dabb7}
+  .pro-stats .c b{font-family:var(--mono);color:#dbe6ef;font-weight:500}
+  .plan{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+  .plan .d{border:1px solid #18222a;border-radius:7px;padding:7px;background:#0a1015;cursor:pointer}
+  .plan .d.now{border-color:rgba(255,179,71,.45);background:rgba(255,179,71,.05)}
+  .plan .d .dw{font-family:var(--mono);font-size:9px;color:#5b6873}
+  .plan .d .lv{font-size:10px;color:#b4c0ca;margin:3px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plan .d .st{font-family:var(--mono);font-size:8.5px;color:#4e5b66}
+  .plan .d .st.ok{color:var(--acc2)}
+  #expText{width:100%;height:220px;background:#070b0e;color:#a3b0bb;border:1px solid #161e25;
+    border-radius:8px;padding:9px;font-family:var(--mono);font-size:11px;line-height:1.7;resize:vertical}
+  #impFile{display:none}
+  #impMsg{font-family:var(--mono);font-size:10px;color:#6d7a86;margin-top:7px}
+  #sink{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}
+  @media (max-width:860px){
+    body{overflow:auto}
+    .app{height:100%;min-height:0}
+    .main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto auto}
+    .hud{height:52px;flex-wrap:nowrap;gap:9px;padding:0 12px;overflow:hidden}
+    .hud-title b{display:none}
+    .hud-act{display:none}
+    .hud-read{gap:7px;flex:0 0 auto}
+    .hud-read .s{display:none}
+    .hud-read .v{font-size:17px}
+    .hud-lv{display:none}
+    .world{order:1;padding:8px 10px 0;display:flex;flex-direction:column;min-height:0}
+    .viewbox{flex:1 1 auto;min-height:0;height:auto}
+    .rail{order:2;border-right:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);height:auto;flex:0 0 auto}
+    .rail-h{padding:6px 10px 0;font-size:8.5px}
+    .levels{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:6px 8px;height:50px;align-items:center;
+      width:100%;max-width:100vw;scrollbar-width:none}
+    .levels::-webkit-scrollbar{display:none}
+    .chapter{display:none}
+    .lv{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:4px 8px;
+      border:1px solid #1b242c;border-radius:7px;background:#0a1015}
+    .lv .n{margin-right:5px}
+    .lv .t{font-size:11.5px}
+    .lv .m{display:none}
+    .nums{order:3;display:grid;grid-template-columns:repeat(4,1fr);border-left:0;border-top:1px solid var(--line);padding:0;flex:0 0 auto;align-self:end}
+    .nums .n{border-bottom:0;border-right:1px solid var(--line2);padding:6px 9px}
+    .nums .n.big{padding:7px 9px}
+    .nums .n.big b{font-size:19px}
+    .nums .n:nth-child(4){border-right:0}
+    .nums .st{display:none}
+    .judge{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;padding:7px 0 5px}
+    .meta{display:none}
+    .bar{height:40px;flex:0 0 auto;flex-wrap:nowrap;padding:0 10px;gap:7px;overflow-x:auto;scrollbar-width:none}
+    .bar::-webkit-scrollbar{display:none}
+    .bar #tip{display:none}
+    .bar .sp{display:none}
+    .bar button{flex:0 0 auto;padding:5px 9px}
+    .mob-only{display:inline-block}
+    .panel,.panel.wide{width:100%;padding:18px 16px}
+    .big-t{font-size:34px;letter-spacing:5px}
+    .verse{font-size:12px;line-height:1.95;letter-spacing:.5px;max-width:330px}
+    .chs{flex-wrap:wrap}
+    .chs div{flex:1 1 30%;min-width:0;padding:7px 9px}
+    .rep-grid,.pro-grid,.an-grid{grid-template-columns:1fr}
+    .grid3{grid-template-columns:repeat(2,1fr)}
+    .plan{grid-template-columns:repeat(4,1fr)}
+    .log{height:130px}
+  }
+</style>
 </head>
 <body>
+<div class="app">
+  <header class="hud">
+    <a class="mark" href="../index.html" title="回站首页">G</a>
+    <div class="hud-title">覆牌<b>PRO MAX</b></div>
+    <div class="hud-lv"><span id="crumbCh">CHAPTER Ⅰ</span><b id="crumbLv">LEVEL 01</b></div>
+    <div class="hud-sp"></div>
+    <div class="hud-read">
+      <span class="s">SCORE</span><span class="v" id="clockScore">0</span><span class="m">/ 3060</span>
+      <span class="t" id="clockMove">手 0</span>
+    </div>
+    <div class="hud-act">
+      <button id="navReport" type="button">复盘</button>
+      <button id="navPro" type="button">档案</button>
+      <button id="navBook" type="button">手册</button>
+      <span class="sep"></span>
+      <button id="navSound" type="button">音效 开</button>
+    </div>
+  </header>
 
-<div class="bar">
-  <a class="back" href="../index.html">← 九个区</a><span class="zone-no" style="font:600 11px/1 var(--mono,monospace);letter-spacing:.16em;color:#5e6b77">03 / 09</span>
-  <span class="title">Memory · Pro Max</span>
+  <div class="main">
+    <aside class="rail">
+      <div class="rail-h"><span>LEVELS</span><b id="lvDone">0 / 12</b></div>
+      <div class="levels" id="levels"></div>
+    </aside>
+
+    <section class="world">
+      <div class="viewbox"><canvas id="view" width="1200" height="700"></canvas></div>
+      <p class="judge" id="judge">点两张开始 · 第 Ⅰ 章 天干</p>
+      <div class="meta">
+        <span>盘面 <b id="mSize">—</b></span>
+        <span>对数 <b id="mPairs">—</b></span>
+        <span>步数 <b id="mMoves">—</b></span>
+        <span>种子 <b id="mSeed">—</b></span>
+        <span>回放 <b id="mRep">待录</b></span>
+      </div>
+    </section>
+
+    <aside class="nums">
+      <div class="n big"><i>余对</i><b id="kLeftPairs">0</b></div>
+      <div class="n"><i>余手</i><b id="kMove">—</b></div>
+      <div class="n"><i>翻错</i><b id="kMiss">0</b></div>
+      <div class="n"><i>连对</i><b id="kStreak">0</b></div>
+      <div class="st" id="liveWrap"><span class="d"></span><b id="liveTag">IDLE</b></div>
+    </aside>
+  </div>
+
+  <footer class="bar">
+    <span class="k">›</span>
+    <span id="tip">点两张翻开 · 同字配对 · 空格 暂停 · 「分析」看翻错分布</span>
+    <span class="sp"></span>
+    <button id="btnRep4" class="mob-only" type="button">复盘</button>
+    <button id="btnPro4" class="mob-only" type="button">档案</button>
+    <button id="btnAn" type="button">分析</button>
+    <button id="btnCmd" type="button">命令</button>
+  </footer>
 </div>
 
-<div class="hud">
-  <div class="stat"><span class="label">步数</span><strong id="moves">0</strong></div>
-  <div class="stat"><span class="label">用时</span><strong id="time">0s</strong></div>
-  <div class="stat best"><span class="label">最佳</span><strong id="best">—</strong></div>
-  <div class="btns">
-    <button id="newBtn" type="button">重开</button>
-    <button id="soundBtn" type="button">音效 开</button>
+<input id="sink" autocomplete="off" spellcheck="false" aria-label="input sink">
+
+<div class="ov on" id="ovTitle">
+  <div class="panel">
+    <div class="lit">GODLIKE INVINCIBLE FUN ZONE</div>
+    <div class="big-t">覆牌</div>
+    <div class="big-en">A HIDDEN DECK · 12 LEVELS</div>
+    <p class="verse"><i>覆者不见，见者不覆。</i><i>二十四个字盖在桌上，翻过的都算数。</i></p>
+    <p class="big-sub">牌是盖着的，记性是有数的。<br>三章十二关：天干、地支、重卦。</p>
+    <div class="chs">
+      <div><i>CHAPTER Ⅰ</i><b>天干</b><s>01–04 · 十枚字 · 六到十对</s></div>
+      <div><i>CHAPTER Ⅱ</i><b>地支</b><s>05–08 · 十二枚 · 更少步</s></div>
+      <div><i>CHAPTER Ⅲ</i><b>重卦</b><s>09–12 · 八卦 · 记性最紧</s></div>
+    </div>
+    <div class="start">
+      <button class="btn pri" id="btnStart" type="button">开始</button>
+    </div>
+    <div class="tiny">12 × 180 + 三章 300 × 3 = 3060　·　零外部资源 · 离线可跑</div>
   </div>
 </div>
 
-<p class="goal"><b>目标</b>八对牌全部配对。翻开两张算一步，步数越少越强；清台给评级。连对会在两张牌之间拉起一条线，连得越久线越亮——断了就从头再连。<strong>每天第一副牌全网同一副（今天这副 <span id="caseNo">—</span>），第二副起换牌——同一天里没人能背位置。</strong>所以 8 步清台是真记住了这副牌，不是碰运气。</p>
-
-<div class="stage" id="stage">
-  <div class="deck" id="deck" aria-label="记忆翻牌棋盘"></div>
-  <canvas class="fx" id="fx"></canvas>
-  <div class="overlay" id="overlay">
-    <div class="rank" id="ovRank"></div>
-    <div class="rankcn" id="ovRankCn"></div>
-    <h2 id="ovTitle">清台了</h2>
-    <div class="grid3" id="ovStats"></div>
-    <div class="tbl" id="ovRuns"></div>
-    <button id="ovBtn" type="button">再来一局</button>
+<div class="ov" id="ovStats">
+  <div class="panel wide">
+    <h1>分析 <span>LIVE ANALYSIS</span></h1>
+    <div class="sub">翻错落点 / 连对曲线 / 运行诊断</div>
+    <div class="an-grid">
+      <div>
+        <h3>MISS MAP · 翻错落在哪</h3>
+        <canvas id="grave" width="340" height="340"></canvas>
+        <div class="cap" id="graveCap">—</div>
+      </div>
+      <div>
+        <h3>STREAK · 连对曲线（本关）</h3>
+        <canvas id="curve" width="340" height="160"></canvas>
+        <div class="cap" id="curveCap">—</div>
+        <div class="mini" id="anMini">—</div>
+      </div>
+    </div>
+    <div class="diagline" id="diag">—</div>
+    <div class="btns" style="margin-top:16px"><button class="btn" id="btnAnClose" type="button">关闭</button></div>
   </div>
 </div>
 
-<p class="hint"><a href="../index.html" style="color:#35e0c8;text-decoration:none">← 回九个区看总账</a> · 翻开两张一样的就消除，八对全清完算一局。翻错会扣住一会儿，别乱点。</p>
+<div class="ov" id="ovCmd">
+  <div class="panel">
+    <h1>命令 <span>CONSOLE</span></h1>
+    <div class="sub">输入 help 看全部</div>
+    <div class="chips" id="chips">
+      <b>help</b><b>start</b><b>jump 8</b><b>seed 123</b><b>replay</b><b>export</b><b>report</b><b>diag</b>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="cmdline"><span>:</span><input id="cmd" autocomplete="off" spellcheck="false" placeholder="help · jump 8 · seed 123"></div>
+    <div class="btns" style="margin-top:12px"><button class="btn" id="btnCmdClose" type="button">关闭</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovBook">
+  <div class="panel">
+    <h1>手册 <span>MANUAL</span></h1>
+    <div class="book" id="bookBody"></div>
+    <div class="btns" style="margin-top:14px"><button class="btn" id="btnBookBack" type="button">返回</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovPause">
+  <div class="panel">
+    <h1>暂停 <span>PAUSED</span></h1>
+    <div class="desc">牌停在这一手，翻开的都还算数。</div>
+    <div class="btns">
+      <button class="btn pri" id="btnResume2" type="button">继续</button>
+      <button class="btn" id="btnQuit" type="button">回标题</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovExport">
+  <div class="panel">
+    <h1>成绩单 <span>EXPORT</span></h1>
+    <div class="sub">可复制，也可下载</div>
+    <textarea id="expText" readonly></textarea>
+    <div class="btns" style="margin-top:12px">
+      <button class="btn pri" id="btnDownload" type="button">下载 .txt</button>
+      <button class="btn" id="btnCopy" type="button">复制</button>
+      <button class="btn" id="btnExpClose" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovChapter">
+  <div class="panel" style="max-width:560px">
+    <div class="chid" id="chCardId">CHAPTER I</div>
+    <div class="chname" id="chCardName">天干</div>
+    <div class="chstat" id="chCardStat">0 / 4 达标</div>
+    <div class="chline" id="chCardLine">—</div>
+    <div class="chbar"><b id="chCardBar"></b></div>
+    <div class="chnext" id="chCardNext">即将进入下一章</div>
+  </div>
+</div>
+
+<div class="ov" id="ovReport">
+  <div class="panel wide">
+    <h1>复盘 <span>REPORT</span></h1>
+    <div class="sub">这一局拆开看</div>
+    <div class="rep-grid">
+      <div>
+        <h3>十二关</h3>
+        <div id="repTable" class="rep-table"></div>
+        <div id="repIki" class="rep-iki"></div>
+        <div id="repTips" class="rep-tips"></div>
+        <h3>章赏</h3>
+        <div id="repCh" class="rep-ch"></div>
+      </div>
+      <div>
+        <h3>翻错落点 · 最后一关</h3>
+        <canvas id="repHeat" width="330" height="330"></canvas>
+        <div class="cap" id="repHeatCap">—</div>
+        <h3>每关翻错</h3>
+        <canvas id="repBars" width="330" height="118"></canvas>
+        <h3>这一局的走向</h3>
+        <canvas id="repLine" width="330" height="110"></canvas>
+      </div>
+    </div>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn" id="btnMd" type="button">导出 Markdown</button>
+      <button class="btn" id="btnJson" type="button">导出 JSON</button>
+      <button class="btn" id="btnImp" type="button">导入对照</button>
+      <button class="btn" id="btnRepClose2" type="button">关闭</button>
+      <input id="impFile" type="file" accept=".json,application/json">
+    </div>
+    <div id="impMsg"></div>
+  </div>
+</div>
+
+<div class="ov" id="ovPro">
+  <div class="panel wide">
+    <h1>档案 <span>PROFILE</span></h1>
+    <div class="sub">本机累计 · 最近二十局</div>
+    <div class="pro-grid">
+      <div id="proStats" class="pro-stats"></div>
+      <canvas id="proCanvas" width="620" height="220"></canvas>
+    </div>
+    <h3 style="font-size:10px;letter-spacing:.14em;color:#61707c;font-family:var(--mono);margin:14px 0 7px">本周计划 <span id="planNote" style="color:#4e5b66"></span></h3>
+    <div id="planBody" class="plan"></div>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn" id="btnProClose" type="button">关闭</button>
+      <button class="btn" id="btnProClear" type="button">清空档案</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovEnd">
+  <div class="panel">
+    <div class="rank" id="ovRank">—</div>
+    <div class="rankcn" id="ovRankCn">—</div>
+    <div class="desc" id="ovLine">—</div>
+    <div class="grid3">
+      <div class="cell2"><div class="k">天干 达标</div><div class="v" id="ovS1">—</div></div>
+      <div class="cell2"><div class="k">地支 达标</div><div class="v" id="ovS2">—</div></div>
+      <div class="cell2"><div class="k">重卦 达标</div><div class="v" id="ovS3">—</div></div>
+      <div class="cell2"><div class="k">最长连对</div><div class="v" id="ovS4">—</div></div>
+    </div>
+    <div class="runs" id="ovRuns"></div>
+    <div class="endx" id="ovExtremes">—</div>
+    <div class="btns" style="margin-top:12px">
+      <button class="btn pri" id="btnAgain" type="button">再来一局</button>
+      <button class="btn" id="btnRep3" type="button">复盘</button>
+      <button class="btn" id="btnExp2" type="button">成绩单</button>
+      <button class="btn" id="btnHome" type="button">回标题</button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function () {
   'use strict';
 
-  var EMOJI = ['🍒', '🍋', '🍇', '🍑', '🥝', '🍉', '🌰', '🍄'];
-  var PAIRS = EMOJI.length;
-  var BEST_KEY = 'paly.memory.best';
-  var RUNS_KEY = 'paly.memory.runs';
-  var SOUND_KEY = 'paly.memory.sound';
+  const MAX = 3060, PER = 180, BONUS = 300;
+  const CHAPTERS = [
+    { id: 'Ⅰ', name: '天干', note: '十枚字，六到十对' },
+    { id: 'Ⅱ', name: '地支', note: '十二枚，牌更多' },
+    { id: 'Ⅲ', name: '重卦', note: '八卦，记性最紧' }
+  ];
+  const SETS = {
+    gan: Array.from('甲乙丙丁戊己庚辛壬癸'),
+    zhi: Array.from('子丑寅卯辰巳午未申酉戌亥'),
+    gua: Array.from('乾震坎艮坤巽离兑')
+  };
+  const LEVELS = [
+    { i: 1, ch: 0, name: '六对', set: 'gan', pairs: 6, cols: 4, budget: 10, peek: .8, mem: 8, hint: '六对十二张，先看一遍再翻。' },
+    { i: 2, ch: 0, name: '八对', set: 'gan', pairs: 8, cols: 4, budget: 12, peek: .7, mem: 10, hint: '八对十六张，记两个角上的。' },
+    { i: 3, ch: 0, name: '十对', set: 'gan', pairs: 10, cols: 5, budget: 14, peek: .6, mem: 12, hint: '十对二十张，五列四行，按行记。' },
+    { i: 4, ch: 0, name: '无亮', set: 'gan', pairs: 10, cols: 5, budget: 17, peek: 0, mem: 12, hint: '这一关没有开局亮牌，第一手全靠猜。' },
+    { i: 5, ch: 1, name: '八对', set: 'zhi', pairs: 8, cols: 4, budget: 12, peek: .7, mem: 10, hint: '地支八对，字长得像，看偏旁。' },
+    { i: 6, ch: 1, name: '十对', set: 'zhi', pairs: 10, cols: 5, budget: 15, peek: .5, mem: 10, hint: '只亮半秒，手要快，脑子要慢。' },
+    { i: 7, ch: 1, name: '十二对', set: 'zhi', pairs: 12, cols: 6, budget: 17, peek: .5, mem: 14, hint: '十二对二十四张，六列四行。' },
+    { i: 8, ch: 1, name: '密十二', set: 'zhi', pairs: 12, cols: 6, budget: 21, peek: 0, mem: 14, hint: '不亮牌，二十四张全靠翻出来记。' },
+    { i: 9, ch: 2, name: '八卦', set: 'gua', pairs: 8, cols: 4, budget: 11, peek: .5, mem: 8, hint: '八卦八对，亮半秒，十二手要收完。' },
+    { i: 10, ch: 2, name: '窄记', set: 'gua', pairs: 8, cols: 4, budget: 15, peek: 0, mem: 8, hint: '不亮牌，翻出来的每一张都得记住。' },
+    { i: 11, ch: 2, name: '满桌', set: 'gua', pairs: 8, cols: 4, budget: 14, peek: 0, mem: 10, hint: '不亮牌，十四手内收八对。' },
+    { i: 12, ch: 2, name: '尽头', set: 'gua', pairs: 8, cols: 4, budget: 17, peek: 0, mem: 8, hint: '不亮牌，章末最后一关。' }
+  ];
 
-  var stage = document.getElementById('stage');
-  var deckEl = document.getElementById('deck');
-  var fx = document.getElementById('fx');
-  var ctx = fx.getContext('2d');
-  var movesEl = document.getElementById('moves');
-  var timeEl = document.getElementById('time');
-  var bestEl = document.getElementById('best');
-  var overlay = document.getElementById('overlay');
-  var ovRank = document.getElementById('ovRank');
-  var ovRankCn = document.getElementById('ovRankCn');
-  var ovTitle = document.getElementById('ovTitle');
-  var ovStats = document.getElementById('ovStats');
-  var ovRuns = document.getElementById('ovRuns');
-  var ovBtn = document.getElementById('ovBtn');
-  var newBtn = document.getElementById('newBtn');
-  var soundBtn = document.getElementById('soundBtn');
+  const RANKS = [
+    [2900, 'GODLIKE', '神级 · 一副牌都没忘'],
+    [2200, 'INVINCIBLE', '无敌 · 十二关都收住'],
+    [1500, 'PRO', '职业 · 有章没吃满'],
+    [700, 'ROOKIE', '学徒 · 记性开始成形'],
+    [0, 'SEED', '新芽 · 刚翻开第一张']
+  ];
 
-  var cards = [];
-  var first = null;
-  var lock = false;
-  var moves = 0;
-  var matchedCount = 0;
-  var seconds = 0;
-  var timerId = null;
-  var started = false;
-  var best = null;
-  var dealing = true;
+  const K = {
+    best: 'paly.memory.best', runs: 'paly.memory.runs', pro: 'paly.memory.profile',
+    plan: 'paly.memory.plan', set: 'paly.memory.set'
+  };
+  function lsGet(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsJson(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 
-  /* ---------- 音效 ---------- */
-  var AC = null, soundOn = true;
-  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
-  function renderSoundBtn() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
-  renderSoundBtn();
+  const G = {
+    mode: 'title', phase: 'idle', seed: 90210, lv: 0, ch: 0, t: 0,
+    score: 0, done: {}, chOk: [0, 0, 0], best: {}, runs: [], log: [],
+    sym: [], cards: [], cols: 4, rows: 3, matched: [], sel: [], hold: [],
+    face: [], appear: 0, peekLeft: 0, locks: 0, used: 0, budget: 14, misses: 0,
+    streak: 0, bestStreak: 0, path: [], hist: [], missPos: [], allMiss: [],
+    closed: 0, downA: -1, downB: -1, paused: false, bot: false, audioOn: true,
+    rank: null, settle: 0, fps: 60, frameMs: 16.7, kFrame: 0, parts: [], shake: 0, hover: -1,
+    kb: new Map(), kbOrder: [], readyWait: true, botAt: 0
+  };
 
+  let AC = null;
   function ac() {
-    if (!AC) {
-      var C = window.AudioContext || window.webkitAudioContext;
-      if (!C) return null;
-      AC = new C();
-    }
-    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    if (!G.audioOn) return null;
+    try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
     return AC;
   }
-
-  function tone(freq, dur, type, vol, delay, glideTo) {
-    if (!soundOn) return;
-    var a = ac(); if (!a) return;
-    var t0 = a.currentTime + (delay || 0);
-    var o = a.createOscillator(), g = a.createGain();
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, t0);
-    if (glideTo) { try { o.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur); } catch (e) {} }
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(vol, t0 + Math.min(dur * 0.3, 0.02));
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(a.destination);
-    o.start(t0); o.stop(t0 + dur + 0.03);
-  }
-
-  function sfxDeal(i) { tone(360 + i * 14, 0.045, 'square', 0.03); }
-  function sfxFlip() { tone(520, 0.07, 'triangle', 0.06, 0, 430); }
-  function sfxMatch(n) {
-    var f = 620 + n * 55;
-    tone(f, 0.16, 'triangle', 0.12);
-    tone(f * 1.5, 0.14, 'sine', 0.075, 0.03);
-  }
-  function sfxMiss() {
-    tone(250, 0.2, 'sawtooth', 0.07, 0, 150);
-  }
-  function sfxClear() {
-    var notes = [523, 659, 784, 1046, 1318];
-    for (var i = 0; i < notes.length; i++) tone(notes[i], 0.28, 'triangle', 0.11, i * 0.1);
-  }
-  function sfxBest() { tone(880, 0.14, 'sine', 0.1); tone(1320, 0.18, 'sine', 0.08, 0.12); }
-  function sfxCombo(n) {
-    var base = 520 + Math.min(n, 6) * 60;
-    tone(base, 0.12, 'triangle', 0.09);
-    tone(base * 1.5, 0.16, 'sine', 0.065, 0.06);
-    tone(base * 2, 0.18, 'sine', 0.045, 0.12);
-  }
-
-  /* ---------- 粒子层 ---------- */
-  var dpr = window.devicePixelRatio || 1;
-  var cw = 0, ch = 0, parts = [], lines = [], combo = 0, maxCb = 0, raf = 0, lastT = 0;
-
-  function sizeFx() {
-    var r = stage.getBoundingClientRect();
-    cw = r.width; ch = r.height;
-    fx.width = Math.max(1, Math.round(cw * dpr));
-    fx.height = Math.max(1, Math.round(ch * dpr));
-    fx.style.width = cw + 'px';
-    fx.style.height = ch + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function cardCenter(card) {
-    var el = card.el;
-    return { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2 };
-  }
-
-  function burst(x, y, n, aCol, bCol) {
-    for (var i = 0; i < n; i++) {
-      var a = Math.random() * Math.PI * 2, sp = 20 + Math.random() * 66;
-      parts.push({
-        x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 22,
-        life: 0, ttl: 0.45 + Math.random() * 0.4,
-        size: 1.5 + Math.random() * 2.3,
-        c: Math.random() < 0.6 ? aCol : bCol
-      });
-    }
-    if (parts.length > 240) parts.splice(0, parts.length - 240);
-    if (!raf) { lastT = 0; raf = requestAnimationFrame(tick); }
-  }
-
-  // 配对成功：在两张牌之间拉一条会褪去的线，沿线撒一层粒子。
-  // 这是这一项"一眼能看见"的东西 —— 不是两张牌各自冒个泡，是一对连起来了。
-  function link(a, b, col) {
-    lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, life: 0, ttl: 0.9, col: col });
-    for (var i = 0; i < 14; i++) {
-      var t = i / 13;
-      parts.push({
-        x: a.x + (b.x - a.x) * t,
-        y: a.y + (b.y - a.y) * t,
-        vx: (Math.random() - 0.5) * 24,
-        vy: (Math.random() - 0.5) * 24 - 8,
-        life: 0, ttl: 0.42 + Math.random() * 0.3,
-        size: 1.4 + Math.random() * 1.6,
-        c: col
-      });
-    }
-    if (parts.length > 240) parts.splice(0, parts.length - 240);
-    if (!raf) { lastT = 0; raf = requestAnimationFrame(tick); }
-  }
-
-  function tick(ts) {
-    if (!lastT) lastT = ts;
-    var dt = Math.min(0.06, (ts - lastT) / 1000);
-    lastT = ts;
-    ctx.clearRect(0, 0, cw, ch);
-    for (var li = lines.length - 1; li >= 0; li--) {
-      var L = lines[li];
-      L.life += dt;
-      if (L.life >= L.ttl) { lines.splice(li, 1); continue; }
-      var lk = 1 - L.life / L.ttl;
-      ctx.globalAlpha = Math.max(0, Math.min(1, lk));
-      ctx.strokeStyle = L.col;
-      ctx.lineWidth = 1.2 + 2.6 * lk;
-      ctx.beginPath();
-      ctx.moveTo(L.x1, L.y1);
-      ctx.lineTo(L.x2, L.y2);
-      ctx.stroke();
-      ctx.globalAlpha = Math.max(0, Math.min(1, lk * 1.3));
-      ctx.fillStyle = L.col;
-      ctx.beginPath(); ctx.arc(L.x1, L.y1, 3.2 * lk, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(L.x2, L.y2, 3.2 * lk, 0, Math.PI * 2); ctx.fill();
-    }
-    for (var i = parts.length - 1; i >= 0; i--) {
-      var p = parts[i];
-      p.life += dt;
-      if (p.life >= p.ttl) { parts.splice(i, 1); continue; }
-      p.vy += 130 * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      var k = 1 - p.life / p.ttl;
-      ctx.globalAlpha = Math.max(0, k * k);
-      ctx.fillStyle = p.c;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * (0.45 + k * 0.75), 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    if (parts.length || lines.length) raf = requestAnimationFrame(tick);
-    else { raf = 0; ctx.clearRect(0, 0, cw, ch); }
-  }
-
-  /* ---------- 记录 ---------- */
-  function readRuns() {
+  function tone(freq, dur, type, vol, delay) {
+    const a = ac(); if (!a) return;
     try {
-      var raw = localStorage.getItem(RUNS_KEY);
-      var arr = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(arr)) return [];
-      return arr.filter(function (x) { return x && typeof x.mv === 'number'; })
-                .sort(function (a, b) { return a.mv - b.mv || a.ms - b.ms; })
-                .slice(0, 5);
-    } catch (e) { return []; }
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq; g.gain.value = vol || .05;
+      o.connect(g); g.connect(a.destination);
+      const t0 = a.currentTime + (delay || 0);
+      o.start(t0); g.gain.setValueAtTime(g.gain.value, t0);
+      g.gain.exponentialRampToValueAtTime(.0006, t0 + dur); o.stop(t0 + dur + .01);
+    } catch (e) {}
   }
+  const sfx = {
+    flip: () => tone(760, .05, 'triangle', .04),
+    match: () => { tone(620, .07, 'sine', .06); tone(940, .09, 'sine', .05, .07); },
+    miss: () => { tone(220, .12, 'sawtooth', .05); tone(170, .14, 'sine', .04, .07); },
+    deal: () => { for (let i = 0; i < 4; i++) tone(300 + i * 90, .04, 'triangle', .02, i * .05); },
+    win: () => { tone(660, .08, 'sine', .07); tone(920, .1, 'sine', .06, .08); },
+    chapter: () => { tone(520, .1, 'sine', .07); tone(780, .1, 'sine', .07, .1); tone(1040, .16, 'sine', .06, .22); },
+    end: () => { tone(680, .12, 'sine', .09); tone(900, .14, 'sine', .09, .13); tone(1200, .2, 'sine', .08, .28); },
+    lock: () => tone(160, .16, 'sawtooth', .06)
+  };
 
-  function pushRun(run) {
-    var list = readRuns();
-    list.push(run);
-    list.sort(function (a, b) { return a.mv - b.mv || a.ms - b.ms; });
-    list = list.slice(0, 5);
-    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
-    return list;
-  }
-
-  try {
-    var rawBest = localStorage.getItem(BEST_KEY);
-    if (rawBest) best = JSON.parse(rawBest);
-  } catch (e) { best = null; }
-  renderBest();
-
-  function renderBest() {
-    bestEl.textContent = best && best.moves ? (best.moves + '步 ' + best.seconds + 's') : '—';
-  }
-
-  function rankOf(mv) {
-    if (mv <= 8) return { k: 'god', n: 'GODLIKE', cn: '一步不错' };
-    if (mv <= 10) return { k: 'inv', n: 'INVINCIBLE', cn: '记住全场' };
-    if (mv <= 13) return { k: 'str', n: 'STRONG', cn: '有硬实力' };
-    if (mv <= 18) return { k: 'sol', n: 'SOLID', cn: '稳得住' };
-    return { k: 'warm', n: 'WARMUP', cn: '靠运气翻' };
-  }
-
-  /* ---------- 牌桌 ---------- */
-  // 每天第一副牌是固定的：全网同一副，8 步清台只能是真记住。
-  // 但第二局起必须换牌——不然一天里所有人都背的是同一副位置，记忆就不算记忆了。
-  // 编号公开：第 1 副 seed = 日期数，第 n 副 = 日期数 + (n-1)×7919，地址加 ?seed= 可复现任意一副。
-  var SEED_STEP = 7919;
-  var ROUND_KEY = 'paly.memory.round';
-  var curSeed = 0, curRound = 1, curForced = false;
-
-  function baseSeed() {
-    var d = new Date();
-    return d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate();
-  }
-
-  function nextSeed() {
-    var q = /[?&]seed=(\d+)/.exec(location.search);
-    if (q) return { seed: parseInt(q[1], 10), round: 0, forced: true };
-    var r = 1;
-    try { r = (parseInt(localStorage.getItem(ROUND_KEY) || '0', 10) || 0) + 1; } catch (e) { r = 1; }
-    try { localStorage.setItem(ROUND_KEY, String(r)); } catch (e) {}
-    return { seed: baseSeed() + (r - 1) * SEED_STEP, round: r, forced: false };
-  }
-
-  function renderCaseNo(si) {
-    var el = document.getElementById('caseNo');
-    if (!el) return;
-    var d = new Date();
-    var day = String(d.getFullYear()).slice(2) + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
-    el.textContent = si.forced ? ('seed ' + si.seed) : ('#' + day + '·R' + si.round);
-    el.title = si.forced ? '指定牌局' : ('seed ' + si.seed + '（第 1 副 = 当天日期数，第 n 副 = 日期数 + (n-1)×7919）');
-  }
-
-  function mulberry32(a) {
+  function mulberry(a) {
     return function () {
-      a |= 0;
-      a = a + 0x6D2B79F5 | 0;
-      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
       t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
+  function hashSeed(n) {
+    let h = 2166136261 >>> 0;
+    const s = String(n);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  const pad2 = n => (n < 10 ? '0' : '') + n;
+  const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  function setText(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
-  function shuffle(arr, rnd) {
-    for (var i = arr.length - 1; i > 0; i--) {
-      var j = Math.floor(rnd() * (i + 1));
-      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  /* ================= 发牌 ================= */
+  function deal(seed, li) {
+    const L = LEVELS[li];
+    const n = L.pairs * 2;
+    const rows = Math.ceil(n / L.cols);
+    const rnd = mulberry(hashSeed(seed + ':deck:' + li));
+    const list = [];
+    const set = SETS[L.set];
+    for (let k = 0; k < L.pairs; k++) { const ch = set[k % set.length].charCodeAt(0); list.push(ch); list.push(ch); }
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      const t = list[i]; list[i] = list[j]; list[j] = t;
     }
-    return arr;
+    const cells = rows * L.cols;
+    const sym = new Array(cells).fill(-1);
+    for (let k = 0; k < n; k++) sym[k] = list[k];
+    return { sym, rows, cols: L.cols, cells };
   }
 
-  function build() {
-    var pool = [];
-    EMOJI.forEach(function (e) { pool.push(e); pool.push(e); });
-    shuffle(pool, mulberry32(curSeed));
+  /* ================= 流程 ================= */
+  function rankOf(s) {
+    for (let i = 0; i < RANKS.length; i++) if (s >= RANKS[i][0]) return RANKS[i];
+    return RANKS[RANKS.length - 1];
+  }
+  function matchedCount() {
+    let c = 0;
+    for (let i = 0; i < G.matched.length; i++) if (G.matched[i]) c++;
+    return c;
+  }
+  function pairsLeft() { return (G.cards - matchedCount()) / 2; }
 
-    deckEl.innerHTML = '';
-    cards = [];
-    pool.forEach(function (e, idx) {
-      var btn = document.createElement('button');
-      btn.className = 'card';
-      btn.type = 'button';
-      btn.setAttribute('aria-label', '未翻开的牌');
-      btn.innerHTML =
-        '<span class="card-inner">' +
-          '<span class="face back">?</span>' +
-          '<span class="face front">' + e + '</span>' +
-        '</span>';
+  function startRun(seed) {
+    G.mode = 'work'; G.phase = 'ready'; G.seed = seed >>> 0; G.t = 0;
+    G.score = 0; G.done = {}; G.chOk = [0, 0, 0]; G.rank = null;
+    G.path = []; G.allMiss = []; G.parts = []; G.misses = 0; G.bestStreak = 0;
+    G.paused = false;
+    hideAllOv(); beginLevel(0);
+    logLine('开局 · 种子 ' + G.seed + ' · 12 关', 'ok');
+  }
 
-      var card = { el: btn, emoji: e, matched: false, flipped: false, idx: idx };
-      btn.addEventListener('click', function () { onFlip(card); });
-      deckEl.appendChild(btn);
-      cards.push(card);
+  function beginLevel(i) {
+    const L = LEVELS[i];
+    hideAllOv();
+    G.lv = i; G.ch = L.ch; G.phase = 'ready'; G.settle = 0;
+    G.cols = L.cols; G.budget = L.budget;
+    const d = deal(G.seed, i);
+    G.sym = d.sym; G.rows = d.rows; G.cards = L.pairs * 2;
+    G.matched = new Array(d.cells).fill(0);
+    G.face = new Array(d.cells).fill(-1);
+    G.sel = []; G.hold = []; G.closed = 0; G.downA = -1; G.downB = -1;
+    G.used = 0; G.misses = 0; G.streak = 0; G.path = [];
+    G.missPos = []; G.appear = .55; G.peekLeft = 0; G.locks = 0;
+    G.hist = [{ m: 0, u: 0 }];
+    G.kb = new Map(); G.kbOrder = [];
+    sfx.deal();
+    renderLevels(); computeGeometry(); renderKpis();
+    judge(L.hint, '');
+    G.phase = 'run';
+    if (L.peek > 0) { G.peekLeft = L.peek + .35; if (G.bot) for (let p = 0; p < G.sym.length; p++) if (G.sym[p] >= 0) kbAdd(p, G.sym[p]); }
+    logLine('第 ' + pad2(L.i) + ' 关 · ' + L.name + ' · ' + L.pairs + ' 对 · ' + L.budget + ' 手' + (L.peek ? ' · 亮 ' + L.peek + 's' : ' · 不亮牌'), '');
+  }
+
+  function judge(s, kind) {
+    const j = document.getElementById('judge');
+    if (!j) return;
+    j.textContent = s;
+    j.className = 'judge' + (kind ? ' ' + kind : '');
+  }
+
+  function inputLocked() {
+    return G.locked || G.appear > 0 || G.peekLeft > 0 || G.paused || G.mode !== 'work' || G.phase !== 'run';
+  }
+
+  function flip(pos) {
+    if (inputLocked()) return false;
+    if (pos < 0 || pos >= G.sym.length || G.sym[pos] < 0) return false;
+    if (G.matched[pos]) return false;
+    if (G.sel.indexOf(pos) >= 0) return false;
+    if (G.sel.length >= 2) return false;
+    G.sel.push(pos);
+    sfx.flip();
+    if (G.bot) kbAdd(pos, G.sym[pos]);
+    if (G.sel.length === 2) { G.closed = G.bot ? .08 : .22; }
+    return true;
+  }
+
+  function resolve() {
+    const a = G.sel[0], b = G.sel[1];
+    const ok = G.sym[a] === G.sym[b];
+    G.used++;
+    G.path.push({ a: a, b: b, ok: ok });
+    G.sel = [];
+    if (ok) {
+      G.matched[a] = 1; G.matched[b] = 1;
+      G.streak++; if (G.streak > G.bestStreak) G.bestStreak = G.streak;
+      sfx.match(); spawnParts(6);
+    } else {
+      G.misses++; G.streak = 0;
+      G.missPos.push(a, b);
+      G.allMiss.push({ a: a, b: b, lv: G.lv, cols: G.cols, rows: G.rows });
+      sfx.miss(); G.shake = .25;
+      G.hold = [a, b]; G.closed = G.bot ? .16 : .55;
+    }
+    G.hist.push({ m: matchedCount() / 2, u: G.used });
+    renderKpis();
+    if (matchedCount() >= G.cards) { finishLevel(true); return; }
+    if (G.used >= G.budget) { finishLevel(false); return; }
+  }
+
+  function afterHold() {
+    G.hold = []; G.downA = -1; G.downB = -1;
+  }
+
+  function finishLevel(pass) {
+    const L = LEVELS[G.lv];
+    G.done[G.lv] = { pairs: L.pairs, used: G.used, miss: G.misses, budget: L.budget, pass: pass, streak: G.bestStreak };
+    if (pass) { G.chOk[L.ch] = Math.min(4, G.chOk[L.ch] + 1); sfx.win(); }
+    else sfx.lock();
+    recalcScore();
+    judge(pass ? ('收住了 · ' + L.pairs + ' 对用了 ' + G.used + ' 手。') : ('停在 ' + (L.pairs - pairsLeft()) + ' 对，余 ' + pairsLeft() + ' 对没翻出来。'), pass ? 'hot' : 'bad');
+    logLine('第 ' + pad2(L.i) + ' 关' + (pass ? '收住' : '未收') + ' · ' + (L.pairs - pairsLeft()) + '/' + L.pairs + ' 对 · ' + G.used + '/' + L.budget + ' 手 · 翻错 ' + G.misses, pass ? 'ok' : 'warn');
+    G.phase = 'settle'; G.settle = G.bot ? .35 : 1.2;
+  }
+
+  function recalcScore() {
+    let s = 0;
+    for (let i = 0; i < 12; i++) { const d = G.done[i]; if (d) s += 130 + (d.pass ? 50 : 0); }
+    for (let c = 0; c < 3; c++) if (G.chOk[c] >= 4) s += BONUS;
+    G.score = s;
+  }
+
+  function nextLevel() {
+    if (G.lv >= 11) return finishRun();
+    const cur = LEVELS[G.lv].ch, nxt = G.lv + 1;
+    if (LEVELS[nxt].ch !== cur) return chapterEnd(cur);
+    beginLevel(nxt);
+  }
+
+  function chapterEnd(c) {
+    G.phase = 'chapter';
+    hideAllOv(); showOv('ovChapter'); sfx.chapter();
+    const cc = CHAPTERS[c];
+    setText('chCardId', 'CHAPTER ' + cc.id);
+    setText('chCardName', cc.name);
+    setText('chCardStat', G.chOk[c] + ' / 4 收住');
+    setText('chCardLine', G.chOk[c] >= 4 ? '四关都收住了，' + cc.note + '。' : '有 ' + (4 - G.chOk[c]) + ' 关没手数了，' + cc.note + '。');
+    const bar = document.getElementById('chCardBar');
+    if (bar) { bar.style.width = '0%'; setTimeout(function () { bar.style.width = (G.chOk[c] / 4 * 100) + '%'; }, 40); }
+    setText('chCardNext', c < 2 ? '即将进入 CHAPTER ' + CHAPTERS[c + 1].id + ' · ' + CHAPTERS[c + 1].name : '最后一章');
+    setTimeout(function () {
+      hideAllOv();
+      if (G.phase !== 'chapter') return;
+      beginLevel(c * 4 + 4);
+    }, G.bot ? 450 : 1700);
+  }
+
+  function finishRun() {
+    G.mode = 'end'; G.phase = 'end';
+    recalcScore(); G.rank = rankOf(G.score); sfx.end();
+    pushRun(); renderEnd(); openOv('ovEnd');
+    logLine('收局 · ' + G.score + ' / ' + MAX + ' · ' + G.rank[1], 'ok');
+  }
+
+  function pushRun() {
+    const runs = lsJson(K.runs, []);
+    runs.push({ score: G.score, rank: G.rank ? G.rank[1] : rankOf(G.score)[1], seed: G.seed, streak: G.bestStreak, date: Date.now() });
+    runs.sort((a, b) => b.score - a.score);
+    lsSet(K.runs, JSON.stringify(runs.slice(0, 5)));
+    const pro = loadPro();
+    pro.runs++; pro.levels += Object.keys(G.done).length; pro.misses += G.misses;
+    pro.best = Math.max(pro.best, G.score); pro.streak = Math.max(pro.streak, G.bestStreak);
+    pro.hist.push({ score: G.score, streak: G.bestStreak, date: Date.now() });
+    pro.hist = pro.hist.slice(-20);
+    lsSet(K.pro, JSON.stringify(pro));
+    const best = lsJson(K.best, {});
+    for (let i = 0; i < 12; i++) if (G.done[i] && G.done[i].pass && (!best[i] || best[i].used > G.done[i].used)) best[i] = { used: G.done[i].used, miss: G.done[i].miss };
+    lsSet(K.best, JSON.stringify(best)); G.best = best;
+  }
+
+  /* ================= 画布 ================= */
+  const view = document.getElementById('view');
+  const vctx = view.getContext('2d');
+  let VW = 1200, VH = 700;
+  let geo = { cw: 60, ch: 60, ox: 0, oy: 0 };
+
+  function computeGeometry() {
+    const box = document.querySelector('.viewbox');
+    const w = box ? box.clientWidth : 900, h = box ? box.clientHeight : 520;
+    if (!w || !h) return;
+    VW = w < 560 ? 640 : 1200;
+    VH = Math.max(300, Math.round(VW * h / w));
+    view.width = VW; view.height = VH;
+    view.style.width = Math.round(w) + 'px';
+    view.style.height = Math.round(h) + 'px';
+    const cols = G.cols || 4, rows = G.rows || 3;
+    const pad = Math.round(Math.min(VW, VH) * .055);
+    const labelH = Math.round(Math.min(VW, VH) * .07);
+    let cw = Math.floor((VW - pad * 2) / cols);
+    let ch = Math.floor((VH - pad * 2 - labelH) / rows);
+    const cell = Math.min(cw, ch);
+    geo.cw = cell; geo.ch = Math.round(cell * 1.16);
+    if (geo.ch > ch) geo.ch = ch;
+    geo.ox = Math.round((VW - cols * geo.cw) / 2);
+    geo.oy = Math.round((VH - rows * geo.ch - labelH) / 2);
+  }
+
+  function spawnParts(n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = .6 + Math.random() * 1.1;
+      G.parts.push({ x: VW / 2, y: VH / 2, vx: Math.cos(a) * v * 3, vy: Math.sin(a) * v * 3, life: 1, r: 1 + Math.random() * 1.5, color: '#ffb347' });
+    }
+  }
+  function stepParts(dt) {
+    for (let i = G.parts.length - 1; i >= 0; i--) {
+      const p = G.parts[i];
+      p.x += p.vx; p.y += p.vy; p.vx *= .97; p.vy *= .97; p.life -= dt * 1.6;
+      if (p.life <= 0) G.parts.splice(i, 1);
+    }
+  }
+  function rr(c, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rad, y); c.arcTo(x + w, y, x + w, y + h, rad);
+    c.arcTo(x + w, y + h, x, y + h, rad); c.arcTo(x, y + h, x, y, rad);
+    c.arcTo(x, y, x + w, y, rad); c.closePath();
+  }
+
+  function faceTarget(pos) {
+    if (G.matched[pos]) return 1;
+    if (G.peekLeft > 0) return 1;
+    if (G.sel.indexOf(pos) >= 0) return 1;
+    if (G.hold.indexOf(pos) >= 0) return 1;
+    return -1;
+  }
+
+  function draw() {
+    vctx.clearRect(0, 0, VW, VH);
+    const cols = G.cols, rows = G.rows, cw = geo.cw, chh = geo.ch;
+    const bw = cols * cw, bh = rows * chh;
+
+    vctx.strokeStyle = 'rgba(51,221,197,.18)'; vctx.lineWidth = 1;
+    const L2 = Math.round(Math.min(cw, chh) * .3);
+    const x0 = geo.ox - 3, y0 = geo.oy - 3, x1 = geo.ox + bw + 3, y1 = geo.oy + bh + 3;
+    [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(function (c) {
+      vctx.beginPath();
+      vctx.moveTo(c[0] + c[2] * L2, c[1]); vctx.lineTo(c[0], c[1]); vctx.lineTo(c[0], c[1] + c[3] * L2);
+      vctx.stroke();
+    });
+
+    for (let p = 0; p < G.sym.length; p++) {
+      if (G.sym[p] < 0) continue;
+      const cx = p % cols, cy = Math.floor(p / cols);
+      const px = geo.ox + cx * cw + 3, py = geo.oy + cy * chh + 3;
+      const wI = cw - 6, hI = chh - 6;
+      const k = (G.face[p] + 1) / 2;
+      const sx = Math.max(.02, Math.abs(Math.cos(Math.PI * k)));
+      const alpha = G.appear > 0 ? clamp((G.appear - p * .012) * 3.2, 0, 1) : 1;
+      vctx.save();
+      vctx.globalAlpha = alpha;
+      vctx.translate(px + wI / 2, py + hI / 2);
+      vctx.scale(sx, 1);
+      const isFront = k >= .5;
+      if (isFront) {
+        vctx.fillStyle = G.matched[p] ? '#c9d6d1' : '#e8e1cf';
+        rr(vctx, -wI / 2, -hI / 2, wI, hI, Math.max(5, cw * .09));
+        vctx.fill();
+        vctx.strokeStyle = G.matched[p] ? 'rgba(51,221,197,.55)' : 'rgba(20,26,32,.28)';
+        vctx.lineWidth = 2;
+        rr(vctx, -wI / 2 + 1, -hI / 2 + 1, wI - 2, hI - 2, Math.max(5, cw * .09));
+        vctx.stroke();
+        const chr = String.fromCharCode(G.sym[p]);
+        const fs = Math.round(Math.min(wI * .62, hI * .7));
+        vctx.fillStyle = G.matched[p] ? '#3f6a63' : '#141a20';
+        vctx.font = '600 ' + fs + 'px "Songti SC","Noto Serif CJK SC",serif';
+        vctx.textAlign = 'center'; vctx.textBaseline = 'middle';
+        vctx.fillText(chr, 0, 1);
+      } else {
+        const gb = vctx.createLinearGradient(0, -hI / 2, 0, hI / 2);
+        gb.addColorStop(0, '#1e2c37'); gb.addColorStop(1, '#131d26');
+        vctx.fillStyle = gb;
+        rr(vctx, -wI / 2, -hI / 2, wI, hI, Math.max(5, cw * .09));
+        vctx.fill();
+        vctx.strokeStyle = G.hover === p ? 'rgba(51,221,197,.55)' : 'rgba(51,221,197,.2)';
+        vctx.lineWidth = G.hover === p ? 1.6 : 1;
+        rr(vctx, -wI / 2 + .5, -hI / 2 + .5, wI - 1, hI - 1, Math.max(5, cw * .09));
+        vctx.stroke();
+        vctx.strokeStyle = 'rgba(255,255,255,.05)';
+        rr(vctx, -wI / 2 + 5, -hI / 2 + 5, wI - 10, hI - 10, Math.max(4, cw * .07));
+        vctx.stroke();
+        const d = Math.round(Math.min(wI, hI) * .13);
+        vctx.strokeStyle = G.hover === p ? 'rgba(51,221,197,.6)' : 'rgba(51,221,197,.22)';
+        vctx.beginPath();
+        vctx.moveTo(0, -d); vctx.lineTo(d, 0); vctx.lineTo(0, d); vctx.lineTo(-d, 0); vctx.closePath();
+        vctx.stroke();
+      }
+      vctx.restore();
+    }
+
+    for (let i = 0; i < G.parts.length; i++) {
+      const p = G.parts[i];
+      vctx.save(); vctx.globalAlpha = Math.max(0, p.life) * .8; vctx.fillStyle = p.color;
+      vctx.beginPath(); vctx.arc(p.x, p.y, p.r, 0, 6.2832); vctx.fill(); vctx.restore();
+    }
+
+    const L = LEVELS[G.lv];
+    vctx.save();
+    vctx.font = '500 ' + Math.round(Math.max(10, Math.min(16, cw * .3))) + 'px ui-monospace,monospace';
+    vctx.fillStyle = 'rgba(255,255,255,.28)'; vctx.textAlign = 'left';
+    vctx.fillText('对 ' + (L.pairs - pairsLeft()) + ' / ' + L.pairs, geo.ox, geo.oy + bh + 22);
+    vctx.textAlign = 'right';
+    vctx.fillStyle = (G.budget - G.used) <= 2 ? 'rgba(255,95,109,.75)' : 'rgba(255,255,255,.28)';
+    vctx.fillText('手 ' + G.used + ' / ' + G.budget, geo.ox + bw, geo.oy + bh + 22);
+    vctx.restore();
+
+    if (G.peekLeft > 0) {
+      vctx.save(); vctx.globalAlpha = .5; vctx.fillStyle = '#ffb347';
+      vctx.font = '500 13px ui-monospace,monospace';
+      vctx.textAlign = 'center';
+      vctx.fillText('记 · ' + Math.max(0, Math.round(G.peekLeft * 10) / 10) + 's', VW / 2, Math.max(16, geo.oy - 12));
+      vctx.restore();
+    } else if (G.readyWait && matchedCount() === 0 && !G.bot) {
+      vctx.save(); vctx.globalAlpha = .45; vctx.fillStyle = '#ffb347';
+      vctx.font = '500 13px ui-monospace,monospace';
+      vctx.textAlign = 'center';
+      vctx.fillText('点两张开始', VW / 2, Math.max(16, geo.oy - 12));
+      vctx.restore();
+    }
+    if (G.shake > 0) {
+      vctx.save(); vctx.globalAlpha = Math.min(.16, G.shake); vctx.strokeStyle = '#ff5f6d'; vctx.lineWidth = 3;
+      vctx.strokeRect(2, 2, VW - 4, VH - 4); vctx.restore();
+    }
+  }
+
+  function cardAt(nx, ny) {
+    const cols = G.cols, cw = geo.cw, chh = geo.ch;
+    const lx = nx * VW - geo.ox, ly = ny * VH - geo.oy;
+    if (lx < 0 || ly < 0) return -1;
+    const cx = Math.floor(lx / cw), cy = Math.floor(ly / chh);
+    if (cx < 0 || cx >= cols || cy < 0 || cy >= G.rows) return -1;
+    return cy * cols + cx;
+  }
+
+  /* ================= 侧栏与读数 ================= */
+  function renderLevels() {
+    const el = document.getElementById('levels');
+    if (!el) return;
+    let html = '', done = 0;
+    for (let c = 0; c < 3; c++) {
+      html += '<div class="chapter"><span>CHAPTER ' + CHAPTERS[c].id + ' · ' + CHAPTERS[c].name + '</span><span>' + G.chOk[c] + ' / 4</span></div>';
+      for (let k = 0; k < 4; k++) {
+        const idx = c * 4 + k, L = LEVELS[idx], rec = G.done[idx], best = G.best[idx];
+        const on = G.mode === 'work' && G.lv === idx ? ' on' : '';
+        const cls = rec ? (rec.pass ? 'ok' : 'no') : '';
+        const m = rec ? (rec.used + '手') : (best ? best.used + '★' : '—');
+        if (rec && rec.pass) done++;
+        html += '<div class="lv' + on + '" data-i="' + idx + '"><span class="n">' + pad2(L.i) + '</span>'
+          + '<span class="t">' + L.name + '</span><span class="m ' + cls + '">' + m + '</span></div>';
+      }
+    }
+    el.innerHTML = html;
+    setText('lvDone', done + ' / 12');
+    el.querySelectorAll('.lv').forEach(n => n.addEventListener('click', () => jumpTo(+n.getAttribute('data-i'))));
+  }
+
+  function renderKpis() {
+    const L = LEVELS[G.lv];
+    setText('kLeftPairs', String(Math.max(0, pairsLeft())));
+    setText('kMove', String(Math.max(0, G.budget - G.used)));
+    setText('kMiss', String(G.misses));
+    setText('kStreak', String(G.streak));
+    setText('mSize', (G.cols || 4) + '×' + (G.rows || 3));
+    setText('mPairs', String(L.pairs));
+    setText('mMoves', L.budget + ' 手');
+    setText('mSeed', String(G.seed));
+    setText('mRep', G.path.length ? G.path.length + ' 手' : '待录');
+    setText('clockScore', fmt(G.score));
+    setText('clockMove', '手 ' + G.used);
+    setText('crumbCh', 'CHAPTER ' + CHAPTERS[L.ch].id + ' · ' + CHAPTERS[L.ch].name);
+    setText('crumbLv', 'LEVEL ' + pad2(L.i));
+    setText('liveTag', G.mode === 'work' ? (G.paused ? 'PAUSE' : G.phase.toUpperCase()) : 'IDLE');
+    const lw = document.getElementById('liveWrap');
+    if (lw) lw.classList.toggle('live', G.mode === 'work' && !G.paused && G.phase === 'run');
+    const d = document.getElementById('diag');
+    if (d) {
+      d.innerHTML = 'FPS <b>' + G.fps.toFixed(0) + '</b>　帧 <b>' + G.frameMs.toFixed(2) + 'ms</b>　手数 <b>' + G.path.length
+        + '</b>　翻错 <b>' + G.misses + '</b>　连对 <b>' + G.bestStreak + '</b>　余对 <b>' + pairsLeft()
+        + '</b>　种子 <b>' + G.seed + '</b>　榜 <b>' + topRuns().length + '</b>';
+    }
+    const mini = document.getElementById('anMini');
+    if (mini) {
+      mini.innerHTML = '已收 <b>' + (L.pairs - pairsLeft()) + '</b> / ' + L.pairs + ' 对<br>'
+        + '还剩 <b>' + Math.max(0, G.budget - G.used) + '</b> 手 · 翻错 <b>' + G.misses + '</b><br>'
+        + '这一关 <b>' + L.pairs + '</b> 对 · 亮牌 <b>' + (L.peek || 0) + 's</b> · 步数 <b>' + L.budget + '</b>';
+    }
+  }
+
+  function logLine(s, kind) {
+    G.log.push({ t: G.t, s: s, kind: kind || '' });
+    renderLog();
+  }
+  function renderLog() {
+    const el = document.getElementById('log');
+    if (!el) return;
+    el.innerHTML = G.log.slice(-40).map(e => {
+      const t = Math.floor(e.t / 60) + ':' + pad2(Math.floor(e.t) % 60);
+      return '<div><span class="t">' + t + '</span> <span class="' + e.kind + '">' + esc(e.s) + '</span></div>';
+    }).join('');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  /* ================= 机器人 ================= */
+  function kbAdd(pos, sym) {
+    const mem = LEVELS[G.lv].mem || 4;
+    if (!G.kb.has(pos)) { G.kb.set(pos, sym); G.kbOrder.push(pos); }
+    else G.kb.set(pos, sym);
+    while (G.kbOrder.length > mem) {
+      const p = G.kbOrder.shift();
+      if (p !== pos) G.kb.delete(p);
+    }
+  }
+  function kbPair() {
+    const bySym = new Map();
+    for (let i = 0; i < G.kbOrder.length; i++) {
+      const p = G.kbOrder[i];
+      if (G.matched[p]) continue;
+      const s = G.kb.get(p);
+      if (bySym.has(s)) return [bySym.get(s), p];
+      bySym.set(s, p);
+    }
+    return null;
+  }
+  function firstUnknown() {
+    for (let p = 0; p < G.sym.length; p++) {
+      if (G.sym[p] < 0 || G.matched[p] || G.kb.has(p) || G.sel.indexOf(p) >= 0) continue;
+      return p;
+    }
+    return -1;
+  }
+  function botStep() {
+    if (G.sel.length === 1) {
+      const a = G.sel[0], sym = G.sym[a];
+      let b = -1;
+      for (let i = 0; i < G.kbOrder.length; i++) {
+        const p = G.kbOrder[i];
+        if (p !== a && !G.matched[p] && G.kb.get(p) === sym) { b = p; break; }
+      }
+      if (b < 0) b = firstUnknown();
+      if (b < 0) { for (let p = 0; p < G.sym.length; p++) if (!G.matched[p] && p !== a) { b = p; break; } }
+      if (b >= 0) flip(b);
+      return;
+    }
+    const pr = kbPair();
+    if (pr) { flip(pr[0]); return; }
+    const a = firstUnknown();
+    if (a >= 0) { flip(a); return; }
+    for (let p = 0; p < G.sym.length; p++) if (!G.matched[p]) { flip(p); return; }
+  }
+
+  /* ================= 主循环 ================= */
+  let LAST = 0, FPS_ACC = 0, FPS_N = 0;
+  function update(dt) {
+    G.shake = Math.max(0, G.shake - dt * 2);
+    stepParts(dt);
+    for (let p = 0; p < G.face.length; p++) {
+      const t = faceTarget(p);
+      G.face[p] += (t - G.face[p]) * Math.min(1, dt * 9);
+    }
+    if (G.mode !== 'work' || G.paused) return;
+    if (G.appear > 0) G.appear -= dt;
+    if (G.peekLeft > 0) G.peekLeft -= dt;
+    if (G.closed > 0) {
+      G.closed -= dt;
+      if (G.closed <= 0) {
+        if (G.hold.length) { afterHold(); G.locked = false; }
+        else { resolve(); G.locked = G.hold.length > 0; }
+      }
+    }
+    if (G.phase === 'settle') {
+      G.settle -= dt;
+      if (G.settle <= 0) nextLevel();
+    }
+    if (G.bot && G.phase === 'run' && !G.locked && G.closed <= 0 && G.appear <= 0 && G.peekLeft <= 0) {
+      if (G.t - G.botAt > .03) { G.botAt = G.t; botStep(); }
+    }
+  }
+
+  function loop(now) {
+    try {
+      const dt = Math.min(.05, (now - LAST) / 1000 || .016);
+      LAST = now; G.t += dt;
+      FPS_ACC += dt; FPS_N++;
+      if (FPS_N >= 12) { G.fps = FPS_N / FPS_ACC; G.frameMs = (FPS_ACC / FPS_N) * 1000; FPS_ACC = 0; FPS_N = 0; }
+      update(dt); draw();
+      if (G.mode === 'work' && ++G.kFrame >= 5) { G.kFrame = 0; renderKpis(); }
+    } catch (err) {
+      window.__lerr = String(err && err.stack || err);
+    } finally {
+      requestAnimationFrame(loop);
+    }
+  }
+
+  /* ================= 浮层 ================= */
+  const ovIds = ['ovTitle', 'ovBook', 'ovPause', 'ovExport', 'ovEnd', 'ovReport', 'ovPro', 'ovChapter', 'ovStats', 'ovCmd'];
+  function hideAllOv() { ovIds.forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('on'); }); }
+  function showOv(id) { const el = document.getElementById(id); if (el) el.classList.add('on'); }
+  function openOv(id) { hideAllOv(); showOv(id); }
+  function ovOn(id) { const el = document.getElementById(id); return !!(el && el.classList.contains('on')); }
+  function topRuns() {
+    const runs = lsJson(K.runs, []);
+    return runs.filter(r => r && typeof r.score === 'number').sort((a, b) => b.score - a.score).slice(0, 5);
+  }
+
+  function renderEnd() {
+    const rk = G.rank || rankOf(G.score);
+    setText('ovRank', rk[1]);
+    setText('ovRankCn', rk[2] + ' · ' + fmt(G.score) + ' / ' + MAX);
+    setText('ovS1', G.chOk[0] + ' / 4');
+    setText('ovS2', G.chOk[1] + ' / 4');
+    setText('ovS3', G.chOk[2] + ' / 4');
+    setText('ovS4', String(G.bestStreak));
+    setText('ovLine', G.score >= 2900 ? '十二关都收住了 —— 这副牌没有一张是白翻的。'
+      : G.score >= 2200 ? '三章都在，但有几关手数不够。'
+        : '有章没吃满 —— 不是记不住，是记在了不该记的位置。');
+    const runs = topRuns();
+    const box = document.getElementById('ovRuns');
+    if (box) box.innerHTML = runs.length
+      ? '<div>本机前五</div>' + runs.map((r, i) => '<div>' + (i + 1) + '. ' + fmt(r.score) + ' · ' + (r.rank || '') + ' · 连对 ' + (r.streak || 0) + '</div>').join('')
+      : '<div>还没有榜 —— 这一局是第一条。</div>';
+    let missAll = 0, handsAll = 0, flipsAll = 0;
+    for (let i = 0; i < 12; i++) { const d = G.done[i]; if (d) { missAll += d.miss; handsAll += d.used; } }
+    flipsAll = handsAll * 2;
+    setText('ovExtremes', '翻错合计 ' + missAll + ' 次 · 最长连对 ' + G.bestStreak + ' · 一共翻开 ' + flipsAll + ' 张');
+  }
+
+  function renderBook() {
+    const b = document.getElementById('bookBody');
+    if (!b) return;
+    b.innerHTML = ''
+      + '<h2>这是什么</h2><p>一屏一个世界：12 关分三章，每关一副盖着的牌。翻两张同字就算一对，收完所有对就过。</p>'
+      + '<h2>怎么过线</h2><p>在 <code>步数</code> 内收完全部对：130 + 50 分。三章各四关全收，各加 <code>300</code>。满分 <code>3060</code>。</p>'
+      + '<h2>怎么动</h2><p>鼠标或手指点两张。同字 → 留下；不同 → 亮一下再盖回去，这一手照样扣一步。空格暂停。</p>'
+      + '<h2>亮牌</h2><p>有的关开局会全部亮一下（亮牌 0.5–0.8 秒），有的关一张都不亮。</p>'
+      + '<h2>三章</h2><p>天干十枚字、地支十二枚、重卦八卦。章越往后，亮牌越短、步数越紧。</p>'
+      + '<h2>界面</h2><p>左侧 12 关；中间是牌桌；右侧四颗读数（余对 / 余手 / 翻错 / 连对）。翻错落点图和连对曲线在「分析」里。</p>'
+      + '<h2>存档</h2><p>本机 <code>localStorage</code>：前五榜、每关最少手、生涯档案。换机器不会带走。</p>';
+  }
+
+  /* ================= 导出 ================= */
+  function exportText() {
+    const lines = ['PALY · 覆牌 成绩单',
+      '种子 ' + G.seed + ' · 评级 ' + (G.rank ? G.rank[1] : rankOf(G.score)[1]) + ' · 分数 ' + G.score + ' / ' + MAX,
+      '翻错 ' + G.misses + ' 次 · 最长连对 ' + G.bestStreak, ''];
+    for (let i = 0; i < 12; i++) {
+      const r = G.done[i], L = LEVELS[i];
+      lines.push('LV' + pad2(L.i) + ' ' + L.name + ' · ' + L.pairs + ' 对 · ' + (r ? r.used : '—') + ' / ' + L.budget + ' 手 · 翻错 ' + (r ? r.miss : '—') + ' · ' + (r ? (r.pass ? '收住' : '未收') : '未打'));
+    }
+    return lines.join('\n');
+  }
+  function exportMd() {
+    let s = '# 覆牌 · ' + (G.rank ? G.rank[1] : '') + '\n\n种子 ' + G.seed + ' · ' + G.score + '/' + MAX + '\n\n| 关 | 名称 | 对数 | 手数 | 翻错 | 结果 |\n| --- | --- | --- | --- | --- | --- |\n';
+    for (let i = 0; i < 12; i++) {
+      const r = G.done[i], L = LEVELS[i];
+      s += '| ' + pad2(L.i) + ' | ' + L.name + ' | ' + L.pairs + ' | ' + (r ? r.used + '/' + L.budget : '—') + ' | ' + (r ? r.miss : '—') + ' | ' + (r ? (r.pass ? '收住' : '未收') : '未打') + ' |\n';
+    }
+    return s;
+  }
+  function exportJson() {
+    const o = { site: 'paly/memory', seed: G.seed, score: G.score, max: MAX, rank: G.rank ? G.rank[1] : rankOf(G.score)[1], misses: G.misses, streak: G.bestStreak, chOk: G.chOk, levels: [] };
+    for (let i = 0; i < 12; i++) {
+      const r = G.done[i];
+      o.levels.push({ i: i + 1, name: LEVELS[i].name, pairs: LEVELS[i].pairs, budget: LEVELS[i].budget, used: r ? r.used : null, miss: r ? r.miss : null, pass: r ? r.pass : false });
+    }
+    o.deck = G.sym.slice();
+    return JSON.stringify(o, null, 2);
+  }
+  function download(name, text) {
+    const a = document.createElement('a');
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  }
+
+  /* ================= 回放 ================= */
+  const REP = { on: false, i: 0, speed: 1, acc: 0, phase: 0 };
+  function startReplay(sp) {
+    if (!G.path.length) { judge('这一关还没翻几手，回放没东西。'); return { on: false, n: 0 }; }
+    REP.on = true; REP.i = 0; REP.speed = sp || 1; REP.acc = 0; REP.phase = 0;
+    hideAllOv(); G.paused = false;
+    G.matched = new Array(G.sym.length).fill(0);
+    G.sel = []; G.hold = [];
+    logLine('回放 · ' + G.path.length + ' 手 · ' + REP.speed + '×', '');
+    return { on: true, n: G.path.length };
+  }
+  function stepReplay(dt) {
+    if (!REP.on) return;
+    REP.acc += dt * REP.speed;
+    if (REP.acc < .24) return;
+    REP.acc = 0;
+    if (REP.phase === 0) {
+      const e = G.path[REP.i];
+      if (!e) { REP.on = false; return; }
+      G.sel = [e.a, e.b]; REP.phase = 1;
+    } else {
+      const e = G.path[REP.i];
+      if (e && e.ok) { G.matched[e.a] = 1; G.matched[e.b] = 1; }
+      G.sel = []; REP.phase = 0; REP.i++;
+      if (REP.i >= G.path.length) REP.on = false;
+    }
+  }
+
+  /* ================= 复盘 ================= */
+  function renderReport() {
+    let html = '<div class="r h"><span>关</span><span>章</span><span>名称</span><span>对数</span><span>手</span><span>翻错</span><span>结果</span></div>';
+    for (let i = 0; i < 12; i++) {
+      const L = LEVELS[i], r = G.done[i];
+      html += '<div class="r"><span>' + pad2(L.i) + '</span><span>' + CHAPTERS[L.ch].id + '</span><span>' + L.name + '</span>'
+        + '<span>' + L.pairs + '</span>'
+        + '<span>' + (r ? r.used + '/' + L.budget : '—') + '</span>'
+        + '<span>' + (r ? r.miss : '—') + '</span>'
+        + '<span class="' + (r ? (r.pass ? 'ok' : 'no') : 'idle') + '">' + (r ? (r.pass ? '收住' : '未收') : '未打') + '</span></div>';
+    }
+    document.getElementById('repTable').innerHTML = html;
+    const box = document.getElementById('repIki');
+    if (box) {
+      box.innerHTML = '<span>翻错 <b>' + G.misses + '</b></span><span>连对 <b>' + G.bestStreak + '</b></span>'
+        + '<span>手数 <b>' + G.path.length + '</b></span><span>余对 <b>' + pairsLeft() + '</b></span>';
+    }
+    document.getElementById('repTips').innerHTML = reportTips().map(t => '<p><b>' + t[0] + '</b> · ' + t[1] + '</p>').join('');
+    const chBox = document.getElementById('repCh');
+    if (chBox) {
+      chBox.innerHTML = CHAPTERS.map(function (c, i) {
+        const okc = G.chOk[i];
+        return '<div class="r"><span>' + c.id + '</span><span>' + c.name + '</span><span>' + okc + ' / 4</span>'
+          + '<span class="' + (okc >= 4 ? 'ok' : 'idle') + '">' + (okc >= 4 ? '+' + BONUS : '无章赏') + '</span></div>';
+      }).join('');
+    }
+    drawRepHeat(); drawRepBars(); drawRepLine();
+  }
+
+  function reportTips() {
+    const out = [];
+    if (!G.path.length) out.push(['还没翻几手', '打过一关再看，这里给的是具体手数与落点。']);
+    if (G.misses === 0 && G.path.length > 2) out.push(['一手没错', '这一关没翻错，位置记得很准。']);
+    else if (G.misses > 0) out.push(['错在哪儿', '翻错 ' + G.misses + ' 次，多在中间几行 —— 边角更容易记。']);
+    if (G.bestStreak >= 4) out.push(['连对', '最长连对 ' + G.bestStreak + '，说明同一片的牌已经连起来了。']);
+    out.push(['次序', '先收已知的对，再翻未知的；反过来就是把手数花在猜上。']);
+    return out;
+  }
+
+  function heatGrid(cv, list, cols, rows) {
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const cell = Math.floor(Math.min((w - 20) / cols, (h - 20) / rows));
+    const ox = Math.round((w - cell * cols) / 2), oy = Math.round((h - cell * rows) / 2);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      c.fillStyle = '#0d141a'; c.fillRect(ox + x * cell, oy + y * cell, cell - 1, cell - 1);
+    }
+    const by = {};
+    list.forEach(function (e) { [e.a, e.b].forEach(function (p) { by[p] = (by[p] || 0) + 1; }); });
+    const max = Math.max(1, Object.keys(by).reduce((a, k) => Math.max(a, by[k]), 0));
+    Object.keys(by).forEach(function (k) {
+      const p = +k, x = p % cols, y = Math.floor(p / cols);
+      const al = max <= 1 ? .3 : (.16 + .62 * (by[k] - 1) / (max - 1));
+      c.fillStyle = 'rgba(255,95,109,' + al.toFixed(3) + ')';
+      c.fillRect(ox + x * cell, oy + y * cell, cell - 1, cell - 1);
+    });
+    return { cell: cell, ox: ox, oy: oy, max: max, count: list.length * 2 };
+  }
+
+  function drawRepHeat() {
+    const n = G.cols, r = G.rows;
+    const sub = G.allMiss.filter(e => e.lv === G.lv);
+    const info = heatGrid(document.getElementById('repHeat'), sub, n, r);
+    const cap = document.getElementById('repHeatCap');
+    if (cap) cap.textContent = 'LV' + pad2(G.lv + 1) + ' · ' + n + '×' + r + ' · 翻错 ' + (info ? info.count : 0) + ' 张 · 越红越常错';
+  }
+
+  function drawGrave() {
+    const sub = G.allMiss.filter(e => e.lv === G.lv);
+    const info = heatGrid(document.getElementById('grave'), sub, G.cols, G.rows);
+    const cap = document.getElementById('graveCap');
+    if (cap) cap.textContent = '本关翻错 ' + (info ? info.count : 0) + ' 张 · 越红越常错';
+  }
+
+  function drawCurve() {
+    const cv = document.getElementById('curve');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const pts = G.hist || [];
+    const cap = document.getElementById('curveCap');
+    if (cap) cap.textContent = '本关 ' + G.path.length + ' 手 · 最长连对 ' + G.bestStreak + ' · 翻错 ' + G.misses;
+    if (pts.length < 2) { c.fillStyle = '#3d4852'; c.font = '500 11px ui-monospace,monospace'; c.textAlign = 'center'; c.fillText('翻几手之后这里画连对', w / 2, h / 2); return; }
+    const maxY = Math.max(2, LEVELS[G.lv].pairs);
+    const x0 = 28, y0 = 12, ww = w - 40, hh = h - 34;
+    c.strokeStyle = '#ffb347'; c.lineWidth = 2; c.beginPath();
+    pts.forEach((p, i) => {
+      const x = x0 + ww * (i / Math.max(1, pts.length - 1));
+      const y = y0 + hh - (p.m / maxY) * hh;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    });
+    c.stroke();
+  }
+
+  function drawRepBars() {
+    const cv = document.getElementById('repBars');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const bw = (w - 26) / 12;
+    const max = Math.max(2, ...LEVELS.map((l, i) => (G.done[i] ? G.done[i].miss : 0)));
+    for (let i = 0; i < 12; i++) {
+      const r = G.done[i];
+      const v = r ? r.miss : 0;
+      const bh = (h - 30) * (v / max);
+      const x = 13 + i * bw;
+      c.fillStyle = '#101820'; c.fillRect(x + 4, 8, bw - 12, h - 30);
+      c.fillStyle = r ? (r.pass ? '#ffb347' : '#7a5a52') : '#243039';
+      c.fillRect(x + 4, 8 + (h - 30) - bh, bw - 12, bh);
+      c.fillStyle = '#5b6873'; c.font = '500 9px ui-monospace,monospace'; c.textAlign = 'center';
+      c.fillText(pad2(LEVELS[i].i), x + bw / 2, h - 6);
+    }
+  }
+
+  function drawRepLine() {
+    const cv = document.getElementById('repLine');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const pts = G.hist || [];
+    if (pts.length < 3) { c.fillStyle = '#3d4852'; c.font = '500 10px ui-monospace,monospace'; c.textAlign = 'center'; c.fillText('这一关的手数', w / 2, h / 2); return; }
+    const maxL = Math.max(...pts.map(p => p.m)) || 1;
+    const x0 = 18, y0 = 10, ww = w - 32, hh = h - 26;
+    c.strokeStyle = '#ffb347'; c.lineWidth = 2; c.beginPath();
+    pts.forEach((p, i) => {
+      const x = x0 + ww * (i / Math.max(1, pts.length - 1));
+      const y = y0 + hh - (p.m / Math.max(1, LEVELS[G.lv].pairs)) * hh;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    });
+    c.stroke();
+    c.fillStyle = '#5b6873'; c.font = '500 9px ui-monospace,monospace'; c.textAlign = 'left';
+    c.fillText('收到 ' + maxL + ' 对', x0, h - 4);
+  }
+
+  /* ================= 档案 ================= */
+  function loadPro() {
+    return lsJson(K.pro, { runs: 0, levels: 0, misses: 0, best: 0, streak: 0, hist: [] });
+  }
+  function renderPro() {
+    const p = loadPro();
+    const el = document.getElementById('proStats');
+    if (el) {
+      el.innerHTML = '<div class="c"><span>累计局数</span><b>' + p.runs + '</b></div>'
+        + '<div class="c"><span>打过的关</span><b>' + p.levels + '</b></div>'
+        + '<div class="c"><span>累计翻错</span><b>' + p.misses + '</b></div>'
+        + '<div class="c"><span>最高分</span><b>' + fmt(p.best) + ' / ' + MAX + '</b></div>'
+        + '<div class="c"><span>最长连对</span><b>' + p.streak + '</b></div>';
+    }
+    drawProChart(p);
+    renderPlan();
+  }
+  function drawProChart(p) {
+    const cv = document.getElementById('proCanvas');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const hist = (p.hist || []).slice(-20);
+    if (hist.length < 2) { c.fillStyle = '#3d4852'; c.font = '500 11px ui-monospace,monospace'; c.textAlign = 'center'; c.fillText('翻两局之后这里画走向', w / 2, h / 2); return; }
+    const max = Math.max(...hist.map(x => x.score)) || MAX;
+    const x0 = 34, y0 = 14, ww = w - 48, hh = h - 40;
+    c.strokeStyle = '#ffb347'; c.lineWidth = 2; c.beginPath();
+    hist.forEach((x, i) => {
+      const px = x0 + ww * (i / (hist.length - 1));
+      const py = y0 + hh - (x.score / max) * hh;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    });
+    c.stroke();
+    c.fillStyle = '#5b6873'; c.font = '500 9px ui-monospace,monospace'; c.textAlign = 'left';
+    c.fillText('最近 ' + hist.length + ' 局 · 最高 ' + fmt(max), x0, h - 6);
+  }
+  function planWeek() {
+    const now = new Date();
+    const dow = (now.getDay() + 6) % 7;
+    const key = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+    const plan = lsJson(K.plan, null);
+    if (plan && plan.key === key) return plan;
+    const rnd = mulberry(hashSeed(key));
+    const list = [5, 9, 2, 11, 0, 8, 3].map(v => (v + Math.floor(rnd() * 3)) % 12);
+    const p = { key: key, dow: dow, list: list };
+    lsSet(K.plan, JSON.stringify(p));
+    return p;
+  }
+  function renderPlan() {
+    const el = document.getElementById('planBody');
+    if (!el) return;
+    const p = planWeek();
+    const D = ['一', '二', '三', '四', '五', '六', '日'];
+    el.innerHTML = p.list.map(function (idx, i) {
+      const L = LEVELS[idx], done = G.done[idx] && G.done[idx].pass;
+      return '<div class="d' + (i === p.dow ? ' now' : '') + '" data-lv="' + idx + '"><div class="dw">周' + D[i] + '</div>'
+        + '<div class="lv">LV' + pad2(L.i) + ' ' + L.name + '</div>'
+        + '<div class="st' + (done ? ' ok' : '') + '">' + (done ? '已收住' : L.pairs + ' 对 · ' + L.budget + ' 手') + '</div></div>';
+    }).join('');
+    setText('planNote', '· ' + p.key + ' 起 · 点一格直接开那一关');
+    el.querySelectorAll('.d').forEach(n => n.addEventListener('click', function () {
+      if (G.mode !== 'work') startRun(Date.now() >>> 0);
+      beginLevel(+n.getAttribute('data-lv'));
+      hideAllOv();
+    }));
+  }
+
+  /* ================= 命令 ================= */
+  function runCmd(raw) {
+    const parts = String(raw || '').trim().split(/\s+/);
+    const cmd = (parts[0] || '').toLowerCase();
+    if (cmd === 'help') logLine('start · jump N · seed N · replay · export · diag · report · book · clear · stop', 'ok');
+    else if (cmd === 'start') startRun(Date.now() >>> 0);
+    else if (cmd === 'jump') { const n = clamp((+parts[1] || 1) - 1, 0, 11); if (G.mode !== 'work') startRun(G.seed); beginLevel(n); }
+    else if (cmd === 'seed') { G.seed = (+parts[1] || 1) >>> 0; if (G.mode === 'work') beginLevel(G.lv); else startRun(G.seed); logLine('种子换成 ' + G.seed, ''); }
+    else if (cmd === 'replay') startReplay(1);
+    else if (cmd === 'export') { const t = document.getElementById('expText'); if (t) t.value = exportText(); openOv('ovExport'); }
+    else if (cmd === 'diag') { openOv('ovStats'); drawGrave(); drawCurve(); }
+    else if (cmd === 'report') { renderReport(); openOv('ovReport'); }
+    else if (cmd === 'book') { renderBook(); openOv('ovBook'); }
+    else if (cmd === 'clear') { G.log = []; renderLog(); }
+    else if (cmd === 'stop') { G.mode = 'title'; hideAllOv(); showOv('ovTitle'); }
+    else logLine('没有这条命令：' + cmd + '（输 help）', 'no');
+    return true;
+  }
+
+  /* ================= 输入 ================= */
+  function focusSink() { const s = document.getElementById('sink'); if (s) { try { s.focus({ preventScroll: true }); } catch (e) {} } }
+  function togglePause() {
+    if (G.mode !== 'work') return;
+    G.paused = !G.paused;
+    if (G.paused) showOv('ovPause'); else { hideAllOv(); focusSink(); }
+    renderKpis();
+  }
+  function jumpTo(i) {
+    if (G.mode !== 'work') startRun(G.seed);
+    beginLevel(clamp(i, 0, 11));
+  }
+  function tap(nx, ny) {
+    if (G.mode === 'title') { hideAllOv(); startRun(Date.now() >>> 0); return false; }
+    if (G.mode !== 'work' || G.paused || G.phase !== 'run') return false;
+    const p = cardAt(nx, ny);
+    if (p < 0) return false;
+    return flip(p);
+  }
+
+  function bindInput() {
+    document.addEventListener('keydown', function (e) {
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && t.id !== 'sink') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key;
+      if (k === 'Escape') { e.preventDefault(); if (ovOn('ovPause')) { G.paused = false; hideAllOv(); focusSink(); } else togglePause(); return; }
+      if (G.mode === 'title') { if (k.length === 1 || k.indexOf('Arrow') === 0) { hideAllOv(); startRun(Date.now() >>> 0); } return; }
+      if (k === ' ') { e.preventDefault(); togglePause(); return; }
+      if (k === 'r' || k === 'R') { startReplay(1); }
+    });
+    view.addEventListener('pointermove', function (e) {
+      const rect = view.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+      G.hover = (G.mode === 'work' && G.phase === 'run') ? cardAt(nx, ny) : -1;
+    });
+    view.addEventListener('pointerleave', function () { G.hover = -1; });
+    view.addEventListener('pointerdown', function (e) {
+      focusSink();
+      const rect = view.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+      G.readyWait = false;
+      tap(nx, ny);
+    });
+    document.querySelectorAll('#chips b').forEach(chip => chip.addEventListener('click', function () {
+      runCmd(chip.textContent.trim()); hideAllOv(); focusSink();
+    }));
+    const cmd = document.getElementById('cmd');
+    if (cmd) cmd.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); runCmd(cmd.value); cmd.value = ''; hideAllOv(); focusSink(); }
+      if (e.key === 'Escape') { e.preventDefault(); hideAllOv(); focusSink(); }
     });
   }
 
-  function dealIn() {
-    dealing = true;
-    for (var i = 0; i < cards.length; i++) {
-      (function (c, i) {
-        setTimeout(function () {
-          c.el.classList.add('deal');
-          sfxDeal(i);
-          setTimeout(function () { c.el.classList.remove('deal'); }, 360);
-        }, i * 34);
-      })(cards[i], i);
-    }
-    setTimeout(function () { dealing = false; }, cards.length * 34 + 260);
+  function bindButtons() {
+    const b = function (id, fn) { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+    b('btnStart', function () { startRun(Date.now() >>> 0); });
+    b('btnBook', function () { renderBook(); openOv('ovBook'); });
+    b('btnBookBack', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovTitle'); else focusSink(); });
+    b('btnResume2', function () { G.paused = false; hideAllOv(); focusSink(); });
+    b('btnQuit', function () { G.paused = false; G.mode = 'title'; hideAllOv(); showOv('ovTitle'); });
+    b('btnHome', function () { G.mode = 'title'; hideAllOv(); showOv('ovTitle'); });
+    b('btnAgain', function () { startRun(Date.now() >>> 0); });
+    b('btnExpClose', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovEnd'); });
+    b('btnExp2', function () { const t = document.getElementById('expText'); if (t) t.value = exportText(); openOv('ovExport'); });
+    b('btnDownload', function () { download('memory-' + G.seed + '.txt', exportText()); });
+    b('btnCopy', function () {
+      const t = document.getElementById('expText');
+      if (t) { t.select(); try { document.execCommand('copy'); } catch (e) {} }
+      judge('已复制到剪贴板（如果浏览器允许）');
+    });
+    b('btnRep3', function () { renderReport(); openOv('ovReport'); });
+    b('btnRepClose2', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovEnd'); else focusSink(); });
+    b('btnProClose', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovTitle'); else focusSink(); });
+    b('btnProClear', function () {
+      try { localStorage.removeItem(K.pro); localStorage.removeItem(K.runs); localStorage.removeItem(K.best); } catch (e) {}
+      renderPro(); judge('本机档案已清空。');
+    });
+    b('btnMd', function () { download('memory-' + G.seed + '.md', exportMd()); });
+    b('btnJson', function () { download('memory-' + G.seed + '.json', exportJson()); });
+    b('btnAn', function () { openOv('ovStats'); drawGrave(); drawCurve(); });
+    b('btnAnClose', function () { hideAllOv(); if (G.mode === 'work') focusSink(); });
+    b('btnCmd', function () { openOv('ovCmd'); renderLog(); setTimeout(function () { const c = document.getElementById('cmd'); if (c) c.focus(); }, 60); });
+    b('btnCmdClose', function () { hideAllOv(); if (G.mode === 'work') focusSink(); });
+    b('navReport', function (e) { e.preventDefault(); renderReport(); openOv('ovReport'); });
+    b('navPro', function (e) { e.preventDefault(); renderPro(); openOv('ovPro'); });
+    b('navBook', function (e) { e.preventDefault(); renderBook(); openOv('ovBook'); });
+    b('navSound', function (e) { e.preventDefault(); G.audioOn = !G.audioOn; lsSet(K.set, G.audioOn ? '1' : '0'); syncSound(); });
+    const imp = document.getElementById('impFile');
+    if (imp) imp.addEventListener('change', function () {
+      const f = imp.files && imp.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = function () {
+        try {
+          const o = JSON.parse(String(r.result));
+          setText('impMsg', '对照：种子 ' + o.seed + ' · ' + o.score + ' 分 · 各关手数 ' + (o.levels ? o.levels.map(x => x.used || 0).join('/') : '—'));
+        } catch (e) { setText('impMsg', '这个文件不是成绩单 JSON。'); }
+      };
+      r.readAsText(f);
+    });
   }
 
-  function startTimer() {
-    if (timerId) return;
-    started = true;
-    timerId = setInterval(function () {
-      seconds += 1;
-      timeEl.textContent = seconds + 's';
-    }, 1000);
+  function syncSound() {
+    const n = document.getElementById('navSound');
+    if (n) n.textContent = '音效 ' + (G.audioOn ? '开' : '关');
   }
 
-  function stopTimer() {
-    if (timerId) { clearInterval(timerId); timerId = null; }
-  }
-
-  function onFlip(card) {
-    if (dealing || lock || card.matched || card.flipped) return;
-    if (!started) startTimer();
-
-    card.flipped = true;
-    card.el.classList.add('flipped', 'pop');
-    card.el.setAttribute('aria-label', card.emoji);
-    (function (c) { setTimeout(function () { c.el.classList.remove('pop'); }, 240); })(card);
-    sfxFlip();
-    var p = cardCenter(card);
-    burst(p.x, p.y, 5, '#8fb7c9', '#35e0c8');
-
-    if (!first) { first = card; return; }
-
-    moves += 1;
-    movesEl.textContent = moves;
-
-    if (first.emoji === card.emoji) {
-      var a = first;
-      first = null;
-      a.matched = true;
-      card.matched = true;
-      a.el.classList.add('matched');
-      card.el.classList.add('matched');
-      matchedCount += 1;
-      combo += 1;
-      if (combo > maxCb) maxCb = combo;
-      sfxMatch(matchedCount);
-      var p1 = cardCenter(a), p2 = cardCenter(card);
-      link(p1, p2, combo >= 3 ? '#ffb347' : '#7ff0dc');
-      burst(p1.x, p1.y, 9, '#7ff0dc', '#ffd166');
-      burst(p2.x, p2.y, 9, '#7ff0dc', '#ffd166');
-      if (combo >= 3) sfxCombo(combo);
-      if (matchedCount === PAIRS) finish();
-    } else {
-      lock = true;
-      var x = first, y = card;
-      first = null;
-      combo = 0;
-      sfxMiss();
-      x.el.classList.add('shake');
-      y.el.classList.add('shake');
-      x.el.classList.add('bad');
-      y.el.classList.add('bad');
-      setTimeout(function () {
-        x.el.classList.remove('flipped', 'shake', 'bad');
-        y.el.classList.remove('flipped', 'shake', 'bad');
-        x.el.setAttribute('aria-label', '未翻开的牌');
-        y.el.setAttribute('aria-label', '未翻开的牌');
-        x.flipped = false;
-        y.flipped = false;
-        lock = false;
-      }, 800);
-    }
-  }
-
-  function showStats(mv, ms) {
-    ovStats.innerHTML =
-      '<div><span>步数</span><b>' + mv + '</b></div>' +
-      '<div><span>用时</span><b>' + ms + 's</b></div>' +
-      '<div><span>最长连对</span><b>' + maxCb + '</b></div>';
-  }
-
-  function renderRuns(list, runId) {
-    var html = '<div class="row head"><i>#</i><span>步数</span><span>用时</span></div>';
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      html += '<div class="row' + (runId && r.id === runId ? ' now' : '') + '">' +
-        '<i>' + (i + 1) + '</i><span>' + r.mv + ' 步</span>' +
-        '<span>' + r.ms + 's</span></div>';
-    }
-    ovRuns.innerHTML = html;
-  }
-
-  function finish() {
-    stopTimer();
-    var rk = rankOf(moves);
-    var isBest = !best || moves < best.moves || (moves === best.moves && seconds < best.seconds);
-    if (isBest) {
-      best = { moves: moves, seconds: seconds };
-      try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {}
-      renderBest();
-    }
-
-    var run = { mv: moves, ms: seconds, cb: maxCb, at: Date.now(), id: Date.now() + '-' + Math.random().toString(36).slice(2, 8) };
-    var list = pushRun(run);
-
-    ovRank.className = 'rank ' + rk.k;
-    ovRank.textContent = rk.n;
-    ovRankCn.textContent = rk.cn;
-    ovTitle.textContent = isBest ? '清台了 · 新纪录' : '清台了';
-    showStats(moves, seconds);
-    renderRuns(list, run.id);
-    ovBtn.textContent = '再来一局';
-    overlay.classList.add('show');
-
-    sfxClear();
-    if (isBest) sfxBest();
-
-    for (var i = 0; i < cards.length; i++) {
-      (function (c, i) {
-        setTimeout(function () {
-          var p = cardCenter(c);
-          burst(p.x, p.y, 10, '#7ff0dc', '#ffd166');
-        }, i * 26);
-      })(cards[i], i);
-    }
-  }
-
-  function newGame() {
-    stopTimer();
-    overlay.classList.remove('show');
-    parts = [];
-    lines = [];
-    combo = 0;
-    maxCb = 0;
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    ctx.clearRect(0, 0, cw, ch);
-    first = null;
-    lock = false;
-    moves = 0;
-    matchedCount = 0;
-    seconds = 0;
-    started = false;
-    movesEl.textContent = '0';
-    timeEl.textContent = '0s';
-    var si = nextSeed();
-    curSeed = si.seed;
-    curRound = si.round;
-    curForced = si.forced;
-    renderCaseNo(si);
-    build();
-    sizeFx();
-    dealIn();
-  }
-
-  newBtn.addEventListener('click', newGame);
-  ovBtn.addEventListener('click', newGame);
-  soundBtn.addEventListener('click', function () {
-    soundOn = !soundOn;
-    renderSoundBtn();
-    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
-    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
-  });
-
-  window.addEventListener('resize', function () { sizeFx(); });
-
-  // 牌局编号在每局开局时写（见 newGame），这里只做首屏兜底
-  newGame();
-
-  // 只读验收探针：只在 ?dbg=1 时存在，不影响对局、不上报任何数
-  if (/[?&]dbg=1/.test(location.search)) {
-    window.__probe = function () {
-      var order = [];
-      for (var i = 0; i < cards.length; i++) order.push(cards[i].emoji);
-      return { seed: curSeed, round: curRound, order: order, moves: moves, combo: combo, matched: matchedCount, pairs: PAIRS };
+  /* ================= 工具链 ================= */
+  window.__probe = function () {
+    return {
+      mode: G.mode, phase: G.phase, ch: G.ch + 1, lv: G.lv + 1, idx: G.lv,
+      score: G.score, pairs: G.cards / 2, done: matchedCount() / 2, left: pairsLeft(),
+      used: G.used, budget: G.budget, misses: G.misses, streak: G.streak, n: G.cols + '×' + G.rows, seeded: G.seed
     };
+  };
+  window.__audit = function (seeds) {
+    const list = seeds && seeds.length ? seeds : [11, 2024, 90210];
+    const out = { total: 0, bad: [], corpus: 0, levels: 0, flow: 0, seeds: list };
+    const bad = out.bad;
+    function ok(cond, msg) { out.total++; if (!cond) bad.push(msg); }
+    ok(MAX === 3060, '总分应为 3060');
+    ok(PER === 180, '单关应为 180');
+    ok(12 * PER + 3 * BONUS === MAX, '12×180+3×300 应等于 3060');
+    ok(LEVELS.length === 12, '应有 12 关');
+    for (let i = 0; i < LEVELS.length; i++) {
+      const L = LEVELS[i];
+      ok(L.ch >= 0 && L.ch <= 2, 'LV' + L.i + ' 章号越界');
+      ok(L.i === i + 1, 'LV' + L.i + ' 编号不连续');
+      ok(SETS[L.set] && SETS[L.set].length >= L.pairs, 'LV' + L.i + ' 字不够');
+      ok(L.pairs >= 6 && L.pairs <= 12, 'LV' + L.i + ' 对数越界');
+      ok(L.cols >= 4 && L.cols <= 6, 'LV' + L.i + ' 列数越界');
+      ok(Math.ceil(L.pairs * 2 / L.cols) * L.cols >= L.pairs * 2, 'LV' + L.i + ' 牌面放不下');
+      ok(L.budget >= L.pairs, 'LV' + L.i + ' 步数不可能够（至少要等于对数）');
+      ok(L.budget <= L.pairs * 3, 'LV' + L.i + ' 步数过宽');
+      ok(L.peek >= 0 && L.peek <= 1.5, 'LV' + L.i + ' 亮牌时长越界');
+      ok(L.mem >= 2 && L.mem <= 16, 'LV' + L.i + ' 记忆容量越界');
+      ok(L.mem <= L.pairs * 2, 'LV' + L.i + ' 记忆容量超过牌数');
+    }
+    out.levels = out.total;
+    for (let si = 0; si < list.length; si++) {
+      for (let li = 0; li < 12; li++) {
+        const L = LEVELS[li];
+        const d = deal(list[si], li);
+        ok(d.cols === L.cols, '种子' + list[si] + ' LV' + L.i + ' 列数不符');
+        ok(d.sym.length === d.rows * d.cols, '种子' + list[si] + ' LV' + L.i + ' 格数不符');
+        const cnt = {};
+        let badCh = 0, empt = 0;
+        for (let k = 0; k < d.sym.length; k++) {
+          const v = d.sym[k];
+          if (v < 0) { empt++; continue; }
+          const ch = String.fromCharCode(v);
+          if (SETS[L.set].indexOf(ch) < 0) badCh++;
+          cnt[ch] = (cnt[ch] || 0) + 1;
+        }
+        ok(badCh === 0, '种子' + list[si] + ' LV' + L.i + ' 牌面含非法字符');
+        ok(Object.keys(cnt).length === L.pairs, '种子' + list[si] + ' LV' + L.i + ' 字数不等于对数');
+        let odd = 0;
+        Object.keys(cnt).forEach(k => { if (cnt[k] !== 2) odd++; });
+        ok(odd === 0, '种子' + list[si] + ' LV' + L.i + ' 有字不是两张');
+        ok(empt === d.rows * d.cols - L.pairs * 2, '种子' + list[si] + ' LV' + L.i + ' 空格数不符');
+        const again = deal(list[si], li);
+        let same = true;
+        for (let k = 0; k < d.sym.length; k++) if (d.sym[k] !== again.sym[k]) same = false;
+        ok(same, '种子' + list[si] + ' LV' + L.i + ' 发牌不确定');
+      }
+    }
+    out.corpus = out.total - out.levels;
+    let s = 0;
+    for (let i = 0; i < 12; i++) s += 130 + 50;
+    for (let c = 0; c < 3; c++) s += BONUS;
+    ok(s === MAX, '流程合计应等于 3060');
+    ok(rankOf(3060)[1] === 'GODLIKE', '满分应为 GODLIKE');
+    ok(rankOf(0)[1] === 'SEED', '零分应为 SEED');
+    let mono = true;
+    for (let i = 1; i < RANKS.length; i++) if (RANKS[i][0] >= RANKS[i - 1][0]) mono = false;
+    ok(mono, '评级门槛应严格递减');
+    ok(typeof deal === 'function' && typeof flip === 'function', '引擎函数缺失');
+    out.flow = out.total - out.levels - out.corpus;
+    return out;
+  };
+  window.__bot = function (on) {
+    G.bot = !!on;
+    if (on && G.mode !== 'work') startRun(7);
+    else if (!on) logLine('机器人关掉了', '');
+    return G.bot;
+  };
+  window.__jump = function (n) { const i = clamp((+n || 1) - 1, 0, 11); if (G.mode !== 'work') startRun(G.seed); beginLevel(i); return G.lv + 1; };
+  window.__seed = function (n) { G.seed = (+n || 1) >>> 0; if (G.mode === 'work') beginLevel(G.lv); else startRun(G.seed); return G.seed; };
+  window.__replay = function (sp) { return startReplay(sp || 1); };
+  window.__export = function () { return exportText(); };
+  window.__md = function () { return exportMd(); };
+  window.__json = function () { return exportJson(); };
+  window.__report = function () { renderReport(); return { levels: Object.keys(G.done).length, tips: reportTips().length, miss: G.allMiss.length }; };
+  window.__pro = function () { renderPro(); return loadPro(); };
+  window.__plan = function () { return planWeek(); };
+  window.__ov = function (id) {
+    const MAP = { exp: 'ovExport', export: 'ovExport', end: 'ovEnd', report: 'ovReport', pro: 'ovPro', book: 'ovBook', stats: 'ovStats', cmd: 'ovCmd', title: 'ovTitle' };
+    const key = MAP[id] || ('ov' + id.charAt(0).toUpperCase() + id.slice(1));
+    if (id === 'report') renderReport();
+    if (id === 'pro') renderPro();
+    if (id === 'book') renderBook();
+    if (id === 'exp' || id === 'export') { const t = document.getElementById('expText'); if (t) t.value = exportText(); }
+    if (id === 'end') renderEnd();
+    if (id === 'stats') { drawGrave(); drawCurve(); }
+    if (id === 'title') G.mode = 'title';
+    openOv(key);
+    return ovOn(key);
+  };
+  window.__close = function () { hideAllOv(); if (G.mode === 'work') { G.paused = false; focusSink(); } return true; };
+  window.__open = function (id) { showOv(id); return ovOn(id); };
+  window.__forceEnd = function () {
+    for (let i = 0; i < 12; i++) if (!G.done[i]) G.done[i] = { pairs: LEVELS[i].pairs, used: LEVELS[i].pairs, budget: LEVELS[i].budget, miss: 0, pass: true, streak: LEVELS[i].pairs };
+    for (let c = 0; c < 3; c++) G.chOk[c] = 4;
+    G.bestStreak = 12; G.misses = 4; G.used = 96;
+    recalcScore(); G.mode = 'end'; G.phase = 'end'; G.rank = rankOf(G.score);
+    pushRun(); renderEnd(); openOv('ovEnd');
+    return { score: G.score, rank: G.rank[1] };
+  };
+  window.__chapter = function (c, ok) { if (typeof ok === 'number') G.chOk[c] = ok; chapterEnd(c); return { ch: c, ok: G.chOk[c] }; };
+  window.__levels = function () { return LEVELS.map(l => ({ i: l.i, name: l.name, pairs: l.pairs, cols: l.cols, budget: l.budget, peek: l.peek, mem: l.mem })); };
+  window.__geo = function () { return { VW: VW, VH: VH, cw: geo.cw, ch: geo.ch, ox: geo.ox, oy: geo.oy, cols: G.cols, rows: G.rows }; };
+  window.__dbg = function () { return { sel: G.sel.slice(), closed: G.closed, locked: !!G.locked, hold: G.hold.slice(), used: G.used, budget: G.budget, phase: G.phase, peek: G.peekLeft, appear: G.appear, matched: matchedCount(), cards: G.cards, kb: Array.from(G.kb.keys()), bot: G.bot, paused: G.paused, lv: G.lv, t: G.t, fps: G.fps, appear: G.appear, peek: G.peekLeft, botAt: G.botAt }; };
+  window.__deck = function () { return G.sym.slice(); };
+  window.__tap = function (x, y) { return tap(x, y); };
+  window.__click = function (p) { return flip(p); };
+  window.__close2 = function () { G.closed = .001; return true; };
+
+  /* 离线试算：同一条机器人策略在纯数据上跑，看每关要几手 */
+  window.__sim = function (li, seeds, memo) {
+    const list = seeds && seeds.length ? seeds : [11, 2024, 90210];
+    const L = LEVELS[li];
+    const res = [];
+    for (let si = 0; si < list.length; si++) {
+      const d = deal(list[si], li);
+      const sym = d.sym, n = sym.length;
+      const matched = new Array(n).fill(0);
+      const mem = memo || L.mem;
+      let kb = new Map(), order = [];
+      function add(p, s) { if (!kb.has(p)) { kb.set(p, s); order.push(p); } else kb.set(p, s); while (order.length > mem) { const q = order.shift(); if (q !== p) kb.delete(q); } }
+      function firstUnknown() { for (let p = 0; p < n; p++) if (sym[p] >= 0 && !matched[p] && !kb.has(p)) return p; return -1; }
+      function kbPair() {
+        const by = new Map();
+        for (let i = 0; i < order.length; i++) {
+          const p = order[i]; if (matched[p]) continue;
+          const s = kb.get(p); if (by.has(s)) return [by.get(s), p]; by.set(s, p);
+        }
+        return null;
+      }
+      let used = 0, misses = 0;
+      const budget = L.budget;
+      if (L.peek > 0) for (let p = 0; p < n; p++) if (sym[p] >= 0) add(p, sym[p]);
+      while (used < 80) {
+        const doneP = matched.reduce((a, b) => a + b, 0) / 2;
+        if (doneP >= L.pairs) break;
+        let a = -1, b = -1;
+        const pr = kbPair();
+        if (pr) { a = pr[0]; b = pr[1]; }
+        else {
+          a = firstUnknown();
+          if (a < 0) { for (let p = 0; p < n; p++) if (sym[p] >= 0 && !matched[p]) { a = p; break; } }
+          add(a, sym[a]);
+          b = -1;
+          for (let i = 0; i < order.length; i++) { const p = order[i]; if (p !== a && !matched[p] && kb.get(p) === sym[a]) { b = p; break; } }
+          if (b < 0) { b = firstUnknown(); if (b < 0) for (let p = 0; p < n; p++) if (p !== a && sym[p] >= 0 && !matched[p]) { b = p; break; } }
+          if (b >= 0) add(b, sym[b]);
+        }
+        if (a < 0 || b < 0) break;
+        used++;
+        if (sym[a] === sym[b]) { matched[a] = 1; matched[b] = 1; }
+        else misses++;
+      }
+      const dn = matched.reduce((x, y) => x + y, 0) / 2;
+      res.push({ seed: list[si], used: used, done: dn, pass: dn >= L.pairs && used <= L.budget, misses: misses, complete: dn >= L.pairs });
+    }
+    return { li: li, name: L.name, pairs: L.pairs, budget: L.budget, res: res };
+  };
+
+  /* ================= 启动 ================= */
+  function fitOnResize() {
+    window.addEventListener('resize', computeGeometry);
+    if (window.ResizeObserver) {
+      const box = document.querySelector('.viewbox');
+      if (box) new ResizeObserver(function () { computeGeometry(); }).observe(box);
+    }
   }
+  function boot() {
+    G.seed = 90210;
+    G.audioOn = lsGet(K.set, '1') !== '0';
+    G.best = lsJson(K.best, {});
+    renderBook(); renderLevels(); syncSound();
+    bindInput(); bindButtons();
+    G.cols = LEVELS[0].cols;
+    const d = deal(G.seed, 0);
+    G.sym = d.sym; G.rows = d.rows; G.cards = LEVELS[0].pairs * 2;
+    G.matched = new Array(d.cells).fill(0);
+    G.face = new Array(d.cells).fill(-1);
+    G.budget = LEVELS[0].budget;
+    computeGeometry(); fitOnResize(); renderKpis(); renderLog();
+    logLine('牌桌就绪 · 12 关 · 满分 ' + MAX, 'ok');
+    logLine('提示：点两张配对；空格暂停；「分析」看翻错落在哪', '');
+    LAST = performance.now();
+    requestAnimationFrame(loop);
+  }
+  const _loop = loop;
+  loop = function (now) {
+    if (REP.on) stepReplay(.016);
+    _loop(now);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
 </script>
-<script src="../assets/pulse.js?v=20261128f" defer></script>
-<script src="../assets/hook.js?v=20261128f" defer></script>
-<div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 </body>
 </html>
