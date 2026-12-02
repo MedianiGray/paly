@@ -678,11 +678,13 @@ function beginLevel(i){
   G.rnd = mulberry(hashSeed('find:'+G.seed+':shelf:'+LEVELS[i].i));
   G.cardSeq = 0;
   G.mode='work'; G.phase='play';
-  // 开场先摆三张，其中一张能对
-  G.cards.push(makeCard(0, true));
-  G.cards.push(makeCard(1, false));
-  G.cards.push(makeCard(2, false));
-  for(let k=0;k<3;k++){ const c=makeCard(k%LANES,false); c.x += 300 + k*180; G.cards.push(c); }
+  // 开局就把货架铺开：从出口一路摆到入口，第一张一定对得上
+  const N0 = 6;
+  for(let k=0;k<N0;k++){
+    const c = makeCard(k % LANES, k === 0);
+    c.x = Math.round(VW * .94 - k * VW * .155);
+    G.cards.push(c);
+  }
   G.paused = false;
   renderLevels(); renderKpis(); syncMeta(); syncTask();
   judge('顶上要「'+taskText()+'」 · '+LEVELS[i].hint, 'hot');
