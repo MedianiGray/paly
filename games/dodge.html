@@ -3,657 +3,1718 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>躲避 · Pro Max</title>
-<meta name="theme-color" content="#0b0e11">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0e11'/><rect x='12' y='21' width='9' height='3' rx='1.5' fill='%2335e0c8'/><rect x='14' y='6' width='4' height='4' fill='%23ffb347'/><rect x='8' y='12' width='5' height='4' fill='%23ffb347'/></svg>">
-<style>
-:root{
-  --bg:#0b0e11; --panel:#12171c; --line:#222b33; --ink:#e9eff5; --dim:#8b98a5;
-  --accent:#35e0c8; --accent-2:#ffb347; --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
-}
-*{box-sizing:border-box}
-body{
-  margin:0; min-height:100vh;
-  background:radial-gradient(900px 600px at 50% -10%,rgba(53,224,200,.08),transparent 65%),var(--bg);
-  color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
-  display:flex; flex-direction:column; align-items:center;
-  padding:16px 16px calc(18px + env(safe-area-inset-bottom));
-  -webkit-font-smoothing:antialiased; overscroll-behavior:none;
-}
-.bar{width:min(100%,460px); display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px}
-.back{
-  display:inline-flex; align-items:center; gap:7px; padding:7px 12px; border:1px solid var(--line);
-  border-radius:10px; color:var(--dim); text-decoration:none; font-size:13px; background:var(--panel);
-  transition:color .18s,border-color .18s;
-}
-.back:hover{color:var(--ink); border-color:rgba(53,224,200,.4)}
-.title{font-family:var(--mono); font-size:13px; letter-spacing:.18em; color:#6f7d8a; text-transform:uppercase; margin-left:auto; margin-right:6px}
-button{
-  font-family:inherit; font-size:13px; color:#c6d3de; background:var(--panel);
-  border:1px solid var(--line); border-radius:12px; padding:0 12px; cursor:pointer;
-  transition:border-color .18s,color .18s; -webkit-tap-highlight-color:transparent;
-}
-button:hover{border-color:rgba(53,224,200,.45); color:var(--ink)}
-button:focus-visible{outline:2px solid rgba(53,224,200,.55); outline-offset:2px}
-.hud{width:min(100%,460px); display:flex; flex-wrap:wrap; align-items:stretch; gap:10px; margin-bottom:12px}
-.stat{
-  flex:1 1 88px; min-width:0; padding:9px 13px; border:1px solid var(--line); border-radius:12px; background:var(--panel);
-  display:flex; align-items:baseline; justify-content:space-between; gap:8px;
-}
-.stat .label{font-size:11.5px; letter-spacing:.1em; color:#6f7d8a; white-space:nowrap}
-.stat strong{font-family:var(--mono); font-size:20px; font-weight:600; font-variant-numeric:tabular-nums}
-.stat.best strong{color:var(--accent-2)}
-.goal{
-  width:min(100%,460px); margin:0 0 12px; padding:9px 13px;
-  border-left:2px solid rgba(255,179,71,.5); background:rgba(18,23,28,.6);
-  font-size:12.5px; color:#8b98a5; line-height:1.6;
-}
-.goal b{font-family:var(--mono); font-size:11px; letter-spacing:.14em; color:var(--accent-2); margin-right:8px}
-
-.stage{
-  position:relative; width:min(100%,460px); border:1px solid var(--line);
-  border-radius:16px; overflow:hidden; background:#0f1419;
-  box-shadow:0 18px 50px rgba(0,0,0,.35);
-}
-.stage canvas{display:block; width:100%; height:auto; touch-action:none}
-.overlay{
-  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
-  gap:6px; padding:22px; text-align:center; background:rgba(11,14,17,.9);
-  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
-  transition:opacity .2s;
-}
-.overlay.hidden{opacity:0; pointer-events:none}
-.rank{font-family:var(--mono); font-size:clamp(22px,7vw,32px); font-weight:700; letter-spacing:.06em; line-height:1}
-.rank.god{color:#ffd166; text-shadow:0 0 26px rgba(255,209,102,.6)}
-.rank.inv{color:var(--accent); text-shadow:0 0 20px rgba(53,224,200,.45)}
-.rank.str{color:#9fd2ff}
-.rank.sol{color:#c6d3de}
-.rank.warm{color:#8b98a5}
-.rankcn{font-size:11.5px; letter-spacing:.14em; color:#6f7d8a}
-.ov-title{font-size:clamp(20px,5.6vw,28px); font-weight:650; margin:2px 0 0; line-height:1.2}
-.ov-title .unit{font-family:var(--mono); font-size:16px; color:#7b8894; margin-left:2px}
-.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; width:100%; margin-top:6px}
-.grid3 div{background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:9px; padding:6px 4px}
-.grid3 span{display:block; font-size:10.5px; letter-spacing:.08em; color:#6f7d8a}
-.grid3 b{display:block; font-family:var(--mono); font-size:15px; margin-top:3px; color:#dfe9f2}
-.tbl{width:min(100%,268px); margin:6px auto 0; font-family:var(--mono); font-size:11px}
-.tbl .row{display:grid; grid-template-columns:18px 80px 1fr; gap:6px; align-items:baseline; padding:2px 6px; border-radius:6px; color:#7b8894}
-.tbl .row.head{color:#556370; font-size:10px; letter-spacing:.08em}
-.tbl .row.now{background:rgba(53,224,200,.12); color:#bff7ee}
-.tbl .row i{font-style:normal; color:#556370}
-.tbl .row span:nth-child(3){text-align:left}
-.ov-tip{font-family:var(--mono); font-size:11.5px; letter-spacing:.12em; color:#6f7d8a; margin-top:6px}
-
-.hint{width:min(100%,460px); margin:14px 0 0; color:#5c6772; font-size:12.5px; line-height:1.7; text-align:center}
-@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
-</style>
-
-<meta name="description" content="躲避：只能左右挪位，躲开雨点一样落下的障碍，撑得越久分越高。">
-<link rel="canonical" href="https://medianigray.github.io/paly/games/dodge.html">
+<title>闪身 · Pro Max</title>
+<meta name="description" content="一屏一个世界：12 关三章的闪身。闸一排一排落，缝一闪一闪开，站到缝里就过去。站位轨迹、连躲、复盘与档案，零外部资源离线可跑。">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
-<meta property="og:title" content="躲避 · Pro Max">
-<meta property="og:description" content="躲避：只能左右挪位，躲开雨点一样落下的障碍，撑得越久分越高。">
+<meta property="og:title" content="闪身 · Pro Max">
+<meta property="og:description" content="12 关三章：细雨、密雨、倾盆。每关一段时长，站到缝里就别再动。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/dodge.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="躲避 · Pro Max">
-<meta name="twitter:description" content="躲避：只能左右挪位，躲开雨点一样落下的障碍，撑得越久分越高。">
-<meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
-<script src="../assets/net.js?v=20261201n"></script>
+<meta name="theme-color" content="#070a0c">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#070a0c; --hud:#0c1116; --line:#1b242c; --line2:#131a20;
+    --ink:#e8eff5; --dim:#8d9aa6; --mid:#5d6a76;
+    --acc:#33ddc5; --acc2:#ffb347; --bad:#ff5f6d; --good:#7ff0dc;
+    --mono:ui-monospace,"DejaVu Sans Mono","Cascadia Code",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);overflow-x:hidden;
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;overscroll-behavior:none}
+  .app{height:100%;display:flex;flex-direction:column;min-height:0}
+  .hud{flex:0 0 auto;height:48px;display:flex;align-items:center;gap:18px;
+    padding:0 16px;background:var(--hud);border-bottom:1px solid var(--line)}
+  .mark{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;flex:0 0 auto;
+    border:1px solid var(--line);background:#10161c;color:var(--acc2);font-family:var(--mono);
+    font-size:13px;font-weight:700;text-decoration:none}
+  .hud-title{font-size:15px;line-height:1.35;letter-spacing:2px;color:#dbe6ef;white-space:nowrap;font-weight:600}
+  .hud-title b{color:var(--acc2);font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+    border:1px solid #3a2f1c;background:#191310;border-radius:4px;padding:1px 5px;margin-left:10px;vertical-align:1px}
+  .hud-lv{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;
+    letter-spacing:.1em;color:var(--mid);white-space:nowrap}
+  .hud-lv b{color:var(--dim);font-weight:500}
+  .hud-sp{flex:1 1 auto}
+  .hud-read{display:flex;align-items:baseline;gap:14px;font-family:var(--mono);white-space:nowrap}
+  .hud-read .s{font-size:10px;letter-spacing:.14em;color:var(--mid)}
+  .hud-read .v{font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .hud-read .m{font-size:10px;color:#43505b}
+  .hud-read .t{font-size:10px;color:var(--mid);letter-spacing:.08em}
+  .hud-act{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+  .hud-act button{font-family:inherit;font-size:12px;color:var(--dim);background:none;border:0;
+    padding:6px 9px;border-radius:6px;cursor:pointer;letter-spacing:.4px}
+  .hud-act button:hover{color:var(--ink);background:#121a21}
+  .hud-act .sep{width:1px;height:14px;background:var(--line);margin:0 6px}
+  .main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:198px minmax(0,1fr) 130px}
+  .main>*{min-width:0}
+  @media (max-width:1080px){ .main{grid-template-columns:172px minmax(0,1fr) 112px} }
+  .rail{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);background:#080c10}
+  .rail-h{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+    padding:11px 13px 7px;font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;color:var(--mid)}
+  .rail-h b{color:var(--acc);font-weight:500}
+  .levels{flex:1 1 auto;min-height:0;overflow:auto;padding:0 6px 10px}
+  .chapter{display:flex;align-items:center;justify-content:space-between;padding:9px 7px 4px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.13em;color:#6d5a35}
+  .chapter:first-child{padding-top:2px}
+  .lv{display:grid;grid-template-columns:20px 1fr 40px;column-gap:7px;align-items:center;
+    padding:4px 8px;border-radius:6px;cursor:pointer;line-height:1.2}
+  .lv:hover{background:#111a21}
+  .lv.on{background:rgba(255,179,71,.09);box-shadow:inset 2px 0 0 var(--acc2)}
+  .lv .n{font-family:var(--mono);font-size:10.5px;color:#4e5b66}
+  .lv.on .n{color:var(--acc2)}
+  .lv .t{font-size:12px;color:#aebac5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lv.on .t{color:#eaf3f8}
+  .lv .m{font-family:var(--mono);font-size:9.5px;color:#46525c;text-align:right;white-space:nowrap}
+  .lv .m.ok{color:var(--acc)}
+  .lv .m.no{color:var(--acc2)}
+  .world{position:relative;min-height:0;min-width:0;display:flex;flex-direction:column;
+    padding:12px 14px 0;background:radial-gradient(110% 80% at 50% 28%,#0a0f14,#060809 72%)}
+  .viewbox{position:relative;flex:1 1 auto;min-height:300px;border-radius:14px;background:radial-gradient(ellipse at 50% 46%,#0e1720 0%,#080c10 58%,#06090c 100%)}
+  #view{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none}
+  .judge{flex:0 0 auto;margin:11px 0 0;font-size:12.5px;line-height:1.55;color:#7d8b97;
+    border-left:2px solid #22303a;padding-left:10px;min-height:20px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .judge.hot{color:var(--good);border-left-color:var(--acc)}
+  .judge.bad{color:#ff9fa4;border-left-color:var(--bad)}
+  .meta{flex:0 0 auto;display:flex;gap:14px;flex-wrap:wrap;padding:8px 0 10px;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;color:#4b5862}
+  .meta b{color:#8794a0;font-weight:500}
+  .nums{min-height:0;border-left:1px solid var(--line);background:#080c10;display:flex;flex-direction:column;padding:9px 0}
+  .nums .n{padding:9px 12px;border-bottom:1px solid var(--line2)}
+  .nums .n i{display:block;font-style:normal;font-family:var(--mono);font-size:8.5px;
+    letter-spacing:.16em;color:#4d5a65;margin-bottom:2px}
+  .nums .n b{font-family:var(--mono);font-size:15px;color:#cfdae3;font-variant-numeric:tabular-nums;font-weight:500}
+  .nums .n.big{padding-top:14px;padding-bottom:12px}
+  .nums .n.big b{font-size:27px;color:var(--ink);letter-spacing:-.5px}
+  .nums .st{display:flex;align-items:center;gap:6px;padding:8px 12px;margin-top:8px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#4d5a65}
+  .nums .st b{color:var(--acc);font-weight:500}
+  .nums .st .d{width:6px;height:6px;border-radius:50%;background:#2c3843}
+  .nums .st.live .d{background:var(--acc);box-shadow:0 0 8px rgba(51,221,197,.7)}
+  .bar{flex:0 0 auto;height:32px;display:flex;align-items:center;gap:12px;padding:0 15px;
+    background:var(--hud);border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:#4c5862;white-space:nowrap;overflow:hidden}
+  .bar .k{color:var(--acc);opacity:.8}
+  .bar span{overflow:hidden;text-overflow:ellipsis}
+  .bar .sp{flex:1 1 auto}
+  .bar button{font-family:inherit;font-size:9.5px;letter-spacing:.08em;color:#6d7a86;
+    background:none;border:1px solid var(--line);border-radius:5px;padding:3px 7px;cursor:pointer}
+  .bar button:hover{color:var(--acc);border-color:rgba(51,221,197,.4)}
+  .mob-only{display:none}
+  .ov{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:24px;
+    background:radial-gradient(120% 90% at 50% 8%,#0a1016 0%,#06090c 45%,#030507 100%);overflow:auto}
+  .ov.on{display:grid}
+  .panel{width:min(100%,600px);background:#0d1318;border:1px solid var(--line);border-radius:14px;
+    padding:22px 24px;box-shadow:0 26px 80px rgba(0,0,0,.6)}
+  .panel.wide{width:min(100%,980px)}
+  .panel h1{margin:0;font-size:25px;letter-spacing:2px;font-weight:600}
+  .panel h1 span{font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;color:var(--acc2);margin-left:9px}
+  .panel .sub{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:#5a6772;margin:5px 0 14px}
+  .panel .desc{font-size:13px;line-height:1.75;color:#a3b0bb;margin:0 0 14px}
+  .btns{display:flex;gap:9px;flex-wrap:wrap}
+  .btn{font-family:inherit;font-size:13px;padding:8px 15px;border-radius:8px;cursor:pointer;
+    background:#141c23;border:1px solid #26323c;color:#c3cfd9;transition:all .15s}
+  .btn:hover{border-color:rgba(255,179,71,.45);color:#fff}
+  .btn.pri{background:linear-gradient(180deg,#f0a63e,#c07c1e);border-color:#ffc56a;color:#150c02;font-weight:600}
+  .btn.pri:hover{filter:brightness(1.08)}
+  #ovTitle{background:#06080a}
+  #ovTitle .panel{background:none;border:0;box-shadow:none;text-align:center;padding:0}
+  .lit{font-family:var(--mono);font-size:9.5px;letter-spacing:.32em;color:#6a7782;margin-bottom:22px}
+  #ovTitle .big-t{font-size:58px;font-weight:700;letter-spacing:14px;line-height:1.1;
+    background:linear-gradient(180deg,#fff6e8,#c9a06a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .big-en{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:#8ea0ac;margin:16px 0 4px}
+  .verse{margin:20px auto 8px;max-width:470px;font-size:13.5px;line-height:2.05;color:#95a5b2;letter-spacing:1.4px}
+  .verse i{display:block;font-style:normal}
+  .big-sub{font-size:12.5px;color:#71808c;line-height:1.7;margin:10px auto 22px;max-width:420px}
+  .chs{display:flex;gap:8px;justify-content:center;margin-bottom:24px}
+  .chs div{border:1px solid var(--line);border-radius:8px;padding:9px 16px;min-width:132px;background:#0a1015}
+  .chs i{display:block;font-style:normal;font-family:var(--mono);font-size:8.5px;letter-spacing:.16em;color:#5b6873;margin-bottom:3px}
+  .chs b{font-size:14px;color:#d5e0e9;letter-spacing:1px;font-weight:600}
+  .chs s{display:block;text-decoration:none;font-family:var(--mono);font-size:9px;color:#4e5b66;margin-top:3px;white-space:nowrap}
+  .start{display:flex;gap:10px;justify-content:center;align-items:center}
+  .start .btn{padding:11px 26px;font-size:14px}
+  .tiny{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:#464f59;margin-top:18px}
+  .book{max-height:64vh;overflow:auto;padding-right:8px}
+  .book h2{font-size:14px;margin:15px 0 5px;color:#dce6ee;font-weight:600}
+  .book h2:first-child{margin-top:0}
+  .book p{font-size:12.5px;line-height:1.8;color:#9dabb7;margin:0 0 7px}
+  .book code{font-family:var(--mono);font-size:11.5px;color:var(--acc2);background:#101820;padding:1px 5px;border-radius:4px}
+  #ovEnd .panel{background:none;border:0;box-shadow:none;text-align:center;width:min(100%,760px);padding:0}
+  .rank{font-family:var(--mono);font-size:54px;letter-spacing:8px;font-weight:700;
+    background:linear-gradient(180deg,#fff2dd,#e0a24f 62%,#a86f20);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .rankcn{font-size:12px;color:#8d9aa6;margin:10px 0 16px;font-family:var(--mono);letter-spacing:.18em}
+  .grid3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:620px;margin:18px auto}
+  .cell2{background:none;border:0;border-top:1px solid #1d2831;border-radius:0;padding:9px 2px 0;text-align:left}
+  #ovEnd .btns{justify-content:center;margin-top:20px}
+  .cell2 .k{font-size:11px;letter-spacing:.06em;color:#7c8a96;margin-bottom:4px;font-family:var(--mono)}
+  .cell2 .v{font-family:var(--mono);font-size:17px;color:#dbe6ef}
+  .runs{font-family:var(--mono);font-size:10px;color:#6d7a86;line-height:1.7}
+  .endx{font-family:var(--mono);font-size:10px;color:#5b6873;margin-top:8px;line-height:1.65}
+  #ovChapter .panel{background:none;border:0;box-shadow:none;text-align:center}
+  .chid{font-family:var(--mono);font-size:11px;letter-spacing:.42em;color:#836c45}
+  .chname{font-size:62px;font-weight:700;letter-spacing:14px;margin:16px 0 10px;text-indent:14px;
+    background:linear-gradient(180deg,#f4f8fb,#a9b8c4);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .chstat{font-family:var(--mono);font-size:13px;color:var(--acc2);margin-bottom:12px;letter-spacing:.1em}
+  .chline{font-size:13px;color:#94a2ae;line-height:1.9;margin:0 auto 18px;max-width:460px}
+  .chbar{height:3px;background:#141c23;border-radius:2px;overflow:hidden;max-width:520px;margin:0 auto}
+  .chbar b{display:block;height:3px;width:0;background:linear-gradient(90deg,#7a5316,var(--acc2));transition:width 1.4s linear}
+  .chnext{margin-top:11px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:#4e5b66}
+  .an-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:700px}
+  .an-grid h3{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:#5b6873;margin:0 0 6px;font-weight:500}
+  .an-grid canvas{display:block;width:100%;border:1px solid #161e25;border-radius:8px;background:#070b0e}
+  .cap{font-family:var(--mono);font-size:9.5px;color:#525f6b;margin-top:6px;letter-spacing:.06em}
+  .diag{font-family:var(--mono);font-size:10px;line-height:1.9;color:#63707c}
+  .diagline{font-family:var(--mono);font-size:10px;color:#5f6c78;margin-top:14px;padding-top:10px;
+    border-top:1px solid #131b22;letter-spacing:.04em}
+  .mini{margin-top:12px;font-family:var(--mono);font-size:10.5px;line-height:2;color:#6d7a86}
+  .mini b{color:#c3d2dc;font-weight:500}
+  .diag b{color:#9aabb8;font-weight:500}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+  .chips b{font-family:var(--mono);font-size:10px;font-weight:500;color:#77848f;border:1px solid #1c2831;
+    border-radius:5px;padding:3px 6px;cursor:pointer}
+  .chips b:hover{color:var(--acc2);border-color:rgba(255,179,71,.4)}
+  .log{height:180px;overflow:auto;padding:9px 11px;background:#070b0e;border:1px solid #161e25;
+    border-radius:8px;font-family:var(--mono);font-size:10.5px;line-height:1.8;color:#7b8894}
+  .log .t{color:#454f59}
+  .log .ok{color:var(--acc)}
+  .log .no{color:#ff9fa4}
+  .log .warn{color:var(--acc2)}
+  .cmdline{display:flex;align-items:center;gap:7px;margin-top:8px;border:1px solid #1c2831;border-radius:7px;padding:6px 10px;background:#0a1014}
+  .cmdline span{font-family:var(--mono);font-size:11px;color:var(--acc2)}
+  .cmdline input{flex:1;background:none;border:0;outline:0;color:var(--ink);font-family:var(--mono);font-size:11.5px}
+  .rep-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .rep-grid h3{font-size:10px;letter-spacing:.14em;color:#61707c;font-family:var(--mono);margin:10px 0 6px;font-weight:500}
+  .rep-grid h3:first-child{margin-top:0}
+  .rep-grid canvas{display:block;width:100%;max-width:330px;border:1px solid #161e25;border-radius:8px}
+  .rep-table .r{display:grid;grid-template-columns:24px 22px minmax(0,1fr) 58px 44px 40px 34px;gap:5px;padding:4px 0;
+    border-bottom:1px solid #131b22;font-family:var(--mono);font-size:10px;color:#8794a0}
+  .rep-table .r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rep-table .h{color:#4e5b66;font-size:9px;border-bottom:1px solid #1e2a33}
+  .rep-table .ok{color:var(--acc)}
+  .rep-table .no{color:#ff9299}
+  .rep-table .idle{color:#495661}
+  .rep-iki{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;padding-top:9px;border-top:1px solid #141c23;
+    font-family:var(--mono);font-size:10px;color:#6d7a86}
+  .rep-iki b{color:var(--acc2);font-weight:500}
+  .rep-tips{margin-top:9px}
+  .rep-ch .r{display:grid;grid-template-columns:20px 60px 44px 1fr;gap:6px;padding:4px 0;
+    border-bottom:1px solid #131b22;font-family:var(--mono);font-size:10.5px;color:#8794a0}
+  .rep-ch .ok{color:var(--acc2)}
+  .rep-ch .idle{color:#4e5b66}
+  .rep-tips p{margin:3px 0;font-size:12px;line-height:1.7;color:#9dabb7}
+  .rep-tips p b{color:var(--acc2)}
+  .pro-grid{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
+  .pro-stats .c{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #131b22;
+    font-size:12px;color:#9dabb7}
+  .pro-stats .c b{font-family:var(--mono);color:#dbe6ef;font-weight:500}
+  .plan{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+  .plan .d{border:1px solid #18222a;border-radius:7px;padding:7px;background:#0a1015;cursor:pointer}
+  .plan .d.now{border-color:rgba(255,179,71,.45);background:rgba(255,179,71,.05)}
+  .plan .d .dw{font-family:var(--mono);font-size:9px;color:#5b6873}
+  .plan .d .lv{font-size:10px;color:#b4c0ca;margin:3px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plan .d .st{font-family:var(--mono);font-size:8.5px;color:#4e5b66}
+  .plan .d .st.ok{color:var(--acc2)}
+  #expText{width:100%;height:220px;background:#070b0e;color:#a3b0bb;border:1px solid #161e25;
+    border-radius:8px;padding:9px;font-family:var(--mono);font-size:11px;line-height:1.7;resize:vertical}
+  #impFile{display:none}
+  #impMsg{font-family:var(--mono);font-size:10px;color:#6d7a86;margin-top:7px}
+  #sink{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}
+  @media (max-width:860px){
+    body{overflow:auto}
+    .app{height:100%;min-height:0}
+    .main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto auto}
+    .hud{height:52px;flex-wrap:nowrap;gap:9px;padding:0 12px;overflow:hidden}
+    .hud-title b{display:none}
+    .hud-act{display:none}
+    .hud-read{gap:7px;flex:0 0 auto}
+    .hud-read .s{display:none}
+    .hud-read .v{font-size:17px}
+    .hud-lv{display:none}
+    .world{order:1;padding:8px 10px 0;display:flex;flex-direction:column;min-height:0}
+    .viewbox{flex:1 1 auto;min-height:0;height:auto}
+    .rail{order:2;border-right:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);height:auto;flex:0 0 auto}
+    .rail-h{padding:6px 10px 0;font-size:8.5px}
+    .levels{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:6px 8px;height:50px;align-items:center;
+      width:100%;max-width:100vw;scrollbar-width:none}
+    .levels::-webkit-scrollbar{display:none}
+    .chapter{display:none}
+    .lv{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:4px 8px;
+      border:1px solid #1b242c;border-radius:7px;background:#0a1015}
+    .lv .n{margin-right:5px}
+    .lv .t{font-size:11.5px}
+    .lv .m{display:none}
+    .nums{order:3;display:grid;grid-template-columns:repeat(4,1fr);border-left:0;border-top:1px solid var(--line);padding:0;flex:0 0 auto;align-self:end}
+    .nums .n{border-bottom:0;border-right:1px solid var(--line2);padding:6px 9px}
+    .nums .n.big{padding:7px 9px}
+    .nums .n.big b{font-size:19px}
+    .nums .n:nth-child(4){border-right:0}
+    .nums .st{display:none}
+    .judge{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;padding:7px 0 5px}
+    .meta{display:none}
+    .bar{height:40px;flex:0 0 auto;flex-wrap:nowrap;padding:0 10px;gap:7px;overflow-x:auto;scrollbar-width:none}
+    .bar::-webkit-scrollbar{display:none}
+    .bar #tip{display:none}
+    .bar .sp{display:none}
+    .bar button{flex:0 0 auto;padding:5px 9px}
+    .mob-only{display:inline-block}
+    .panel,.panel.wide{width:100%;padding:18px 16px}
+    .big-t{font-size:34px;letter-spacing:5px}
+    .verse{font-size:12px;line-height:1.95;letter-spacing:.5px;max-width:330px}
+    .chs{flex-wrap:wrap}
+    .chs div{flex:1 1 30%;min-width:0;padding:7px 9px}
+    .rep-grid,.pro-grid,.an-grid{grid-template-columns:1fr}
+    .grid3{grid-template-columns:repeat(2,1fr)}
+    .plan{grid-template-columns:repeat(4,1fr)}
+    .log{height:130px}
+  }
+</style>
 </head>
 <body>
+<div class="app">
+  <header class="hud">
+    <a class="mark" href="../index.html" title="回站首页">G</a>
+    <div class="hud-title">闪身<b>PRO MAX</b></div>
+    <div class="hud-lv"><span id="crumbCh">CHAPTER Ⅰ</span><b id="crumbLv">LEVEL 01</b></div>
+    <div class="hud-sp"></div>
+    <div class="hud-read">
+      <span class="s">SCORE</span><span class="v" id="clockScore">0</span><span class="m">/ 3060</span>
+      <span class="t" id="clockTime">0.0s</span>
+    </div>
+    <div class="hud-act">
+      <button id="navReport" type="button">复盘</button>
+      <button id="navPro" type="button">档案</button>
+      <button id="navBook" type="button">手册</button>
+      <span class="sep"></span>
+      <button id="navSound" type="button">音效 开</button>
+    </div>
+  </header>
 
-<div class="bar">
-  <a class="back" href="../index.html">← 九个区</a><span class="zone-no" style="font:600 11px/1 var(--mono,monospace);letter-spacing:.16em;color:#5e6b77">06 / 09</span>
-  <span class="title">Dodge · Pro Max</span>
-  <button id="soundBtn" type="button">音效 开</button>
+  <div class="main">
+    <aside class="rail">
+      <div class="rail-h"><span>LEVELS</span><b id="lvDone">0 / 12</b></div>
+      <div class="levels" id="levels"></div>
+    </aside>
+
+    <section class="world">
+      <div class="viewbox"><canvas id="view" width="1200" height="700"></canvas></div>
+      <p class="judge" id="judge">左右拨一下，站到缝里 · 第 Ⅰ 章 细雨</p>
+      <div class="meta">
+        <span>时长 <b id="mDur">—</b></span>
+        <span>落闸 <b id="mBeams">—</b></span>
+        <span>缝宽 <b id="mGap">—</b></span>
+        <span>种子 <b id="mSeed">—</b></span>
+        <span>回放 <b id="mRep">待录</b></span>
+      </div>
+    </section>
+
+    <aside class="nums">
+      <div class="n big"><i>剩余</i><b id="kLeft">0.0</b></div>
+      <div class="n"><i>余命</i><b id="kLives">3</b></div>
+      <div class="n"><i>已躲</i><b id="kDodged">0</b></div>
+      <div class="n"><i>连躲</i><b id="kCombo">0</b></div>
+      <div class="st" id="liveWrap"><span class="d"></span><b id="liveTag">IDLE</b></div>
+    </aside>
+  </div>
+
+  <footer class="bar">
+    <span class="k">›</span>
+    <span id="tip">← → 或拖动 · 空格 暂停 · 「分析」看躲过的轨迹</span>
+    <span class="sp"></span>
+    <button id="btnRep4" class="mob-only" type="button">复盘</button>
+    <button id="btnPro4" class="mob-only" type="button">档案</button>
+    <button id="btnAn" type="button">分析</button>
+    <button id="btnCmd" type="button">命令</button>
+  </footer>
 </div>
 
-<div class="hud">
-  <div class="stat"><span class="label">活了</span><strong id="survive">0.0s</strong></div>
-  <div class="stat"><span class="label">10s 刻度</span><strong id="mark">0</strong></div>
-  <div class="stat best"><span class="label">最久</span><strong id="best">—</strong></div>
-</div>
+<input id="sink" autocomplete="off" spellcheck="false" aria-label="input sink">
 
-<p class="goal"><b>目标</b>左右移动躲开落块。被砸中就结束，活得越久评级越高。开局就有块在半空往下掉——站着不动，多半撑不过十秒。</p>
-
-<div class="stage">
-  <canvas id="cv" aria-label="躲避游戏区域"></canvas>
-  <div class="overlay" id="overlay">
-    <div class="rank" id="ovRank"></div>
-    <div class="rankcn" id="ovRankCn"></div>
-    <p class="ov-title" id="ovTitle">准备</p>
-    <div class="grid3" id="ovStats"></div>
-    <div class="tbl" id="ovRuns"></div>
-    <p class="ov-tip" id="ovTip">点一下开始</p>
+<div class="ov on" id="ovTitle">
+  <div class="panel">
+    <div class="lit">GODLIKE INVINCIBLE FUN ZONE</div>
+    <div class="big-t">闪身</div>
+    <div class="big-en">A GAP RUN · 12 LEVELS</div>
+    <p class="verse"><i>闸一排一排落，缝一闪一闪开。</i><i>站错一次就是一次，站对一辈子不算本事。</i></p>
+    <p class="big-sub">闸从上面压下来，缝在闸上开。<br>三章十二关：细雨、密雨、倾盆。</p>
+    <div class="chs">
+      <div><i>CHAPTER Ⅰ</i><b>细雨</b><s>01–04 · 缝宽</s></div>
+      <div><i>CHAPTER Ⅱ</i><b>密雨</b><s>05–08 · 闸密</s></div>
+      <div><i>CHAPTER Ⅲ</i><b>倾盆</b><s>09–12 · 闸快</s></div>
+    </div>
+    <div class="start">
+      <button class="btn pri" id="btnStart" type="button">开始</button>
+    </div>
+    <div class="tiny">12 × 180 + 三章 300 × 3 = 3060　·　零外部资源 · 离线可跑</div>
   </div>
 </div>
 
-<p class="hint"><a href="../index.html" style="color:#35e0c8;text-decoration:none">← 回九个区看总账</a> · 落块只会往下掉，缝隙一直在。手指放在下半部分拖、或按 ← →，都行。</p>
+<div class="ov" id="ovStats">
+  <div class="panel wide">
+    <h1>分析 <span>LIVE ANALYSIS</span></h1>
+    <div class="sub">站位轨迹 / 躲过曲线 / 运行诊断</div>
+    <div class="an-grid">
+      <div>
+        <h3>PATH · 这一关站过哪儿</h3>
+        <canvas id="path" width="340" height="240"></canvas>
+        <div class="cap" id="pathCap">—</div>
+      </div>
+      <div>
+        <h3>闸表 · 接下来六道</h3>
+        <canvas id="curve" width="340" height="160"></canvas>
+        <div class="cap" id="curveCap">—</div>
+        <div class="mini" id="anMini">—</div>
+      </div>
+    </div>
+    <div class="diagline" id="diag">—</div>
+    <div class="btns" style="margin-top:16px"><button class="btn" id="btnAnClose" type="button">关闭</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovCmd">
+  <div class="panel">
+    <h1>命令 <span>CONSOLE</span></h1>
+    <div class="sub">输入 help 看全部</div>
+    <div class="chips" id="chips">
+      <b>help</b><b>start</b><b>jump 8</b><b>seed 123</b><b>replay</b><b>export</b><b>report</b><b>diag</b>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="cmdline"><span>:</span><input id="cmd" autocomplete="off" spellcheck="false" placeholder="help · jump 8 · seed 123"></div>
+    <div class="btns" style="margin-top:12px"><button class="btn" id="btnCmdClose" type="button">关闭</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovBook">
+  <div class="panel">
+    <h1>手册 <span>MANUAL</span></h1>
+    <div class="book" id="bookBody"></div>
+    <div class="btns" style="margin-top:14px"><button class="btn" id="btnBookBack" type="button">返回</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovPause">
+  <div class="panel">
+    <h1>暂停 <span>PAUSED</span></h1>
+    <div class="desc">闸停在半空，人也停在半空。</div>
+    <div class="btns">
+      <button class="btn pri" id="btnResume2" type="button">继续</button>
+      <button class="btn" id="btnQuit" type="button">回标题</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovExport">
+  <div class="panel">
+    <h1>成绩单 <span>EXPORT</span></h1>
+    <div class="sub">可复制，也可下载</div>
+    <textarea id="expText" readonly></textarea>
+    <div class="btns" style="margin-top:12px">
+      <button class="btn pri" id="btnDownload" type="button">下载 .txt</button>
+      <button class="btn" id="btnCopy" type="button">复制</button>
+      <button class="btn" id="btnExpClose" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovChapter">
+  <div class="panel" style="max-width:560px">
+    <div class="chid" id="chCardId">CHAPTER I</div>
+    <div class="chname" id="chCardName">细雨</div>
+    <div class="chstat" id="chCardStat">0 / 4 站住</div>
+    <div class="chline" id="chCardLine">—</div>
+    <div class="chbar"><b id="chCardBar"></b></div>
+    <div class="chnext" id="chCardNext">即将进入下一章</div>
+  </div>
+</div>
+
+<div class="ov" id="ovReport">
+  <div class="panel wide">
+    <h1>复盘 <span>REPORT</span></h1>
+    <div class="sub">这一局拆开看</div>
+    <div class="rep-grid">
+      <div>
+        <h3>十二关</h3>
+        <div id="repTable" class="rep-table"></div>
+        <div id="repIki" class="rep-iki"></div>
+        <div id="repTips" class="rep-tips"></div>
+        <h3>章赏</h3>
+        <div id="repCh" class="rep-ch"></div>
+      </div>
+      <div>
+        <h3>最后一关 · 站位轨迹</h3>
+        <canvas id="repHeat" width="330" height="220"></canvas>
+        <div class="cap" id="repHeatCap">—</div>
+        <h3>每关躲过多少道</h3>
+        <canvas id="repBars" width="330" height="118"></canvas>
+        <h3>这一局的走向</h3>
+        <canvas id="repLine" width="330" height="110"></canvas>
+      </div>
+    </div>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn" id="btnMd" type="button">导出 Markdown</button>
+      <button class="btn" id="btnJson" type="button">导出 JSON</button>
+      <button class="btn" id="btnImp" type="button">导入对照</button>
+      <button class="btn" id="btnRepClose2" type="button">关闭</button>
+      <input id="impFile" type="file" accept=".json,application/json">
+    </div>
+    <div id="impMsg"></div>
+  </div>
+</div>
+
+<div class="ov" id="ovPro">
+  <div class="panel wide">
+    <h1>档案 <span>PROFILE</span></h1>
+    <div class="sub">本机累计 · 最近二十局</div>
+    <div class="pro-grid">
+      <div id="proStats" class="pro-stats"></div>
+      <canvas id="proCanvas" width="620" height="220"></canvas>
+    </div>
+    <h3 style="font-size:10px;letter-spacing:.14em;color:#61707c;font-family:var(--mono);margin:14px 0 7px">本周计划 <span id="planNote" style="color:#4e5b66"></span></h3>
+    <div id="planBody" class="plan"></div>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn" id="btnProClose" type="button">关闭</button>
+      <button class="btn" id="btnProClear" type="button">清空档案</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovEnd">
+  <div class="panel">
+    <div class="rank" id="ovRank">—</div>
+    <div class="rankcn" id="ovRankCn">—</div>
+    <div class="desc" id="ovLine">—</div>
+    <div class="grid3">
+      <div class="cell2"><div class="k">细雨 站住</div><div class="v" id="ovS1">—</div></div>
+      <div class="cell2"><div class="k">密雨 站住</div><div class="v" id="ovS2">—</div></div>
+      <div class="cell2"><div class="k">倾盆 站住</div><div class="v" id="ovS3">—</div></div>
+      <div class="cell2"><div class="k">最长连躲</div><div class="v" id="ovS4">—</div></div>
+    </div>
+    <div class="runs" id="ovRuns"></div>
+    <div class="endx" id="ovExtremes">—</div>
+    <div class="btns" style="margin-top:12px">
+      <button class="btn pri" id="btnAgain" type="button">再来一局</button>
+      <button class="btn" id="btnRep3" type="button">复盘</button>
+      <button class="btn" id="btnExp2" type="button">成绩单</button>
+      <button class="btn" id="btnHome" type="button">回标题</button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function () {
   'use strict';
 
-  var BEST_KEY = 'paly.dodge.best';
-  var RUNS_KEY = 'paly.dodge.runs';
-  var SOUND_KEY = 'paly.dodge.sound';
-  var W = 420, H = 520;
-  var CD_MS = 520;
+  const MAX = 3060, PER = 180, BONUS = 300;
+  const CHAPTERS = [
+    { id: 'Ⅰ', name: '细雨', note: '缝宽，闸慢' },
+    { id: 'Ⅱ', name: '密雨', note: '闸一份接一份' },
+    { id: 'Ⅲ', name: '倾盆', note: '闸更快，缝更窄' }
+  ];
+  // 关卡：dur 秒；fall 落速（屏高/秒）；gap 缝宽（占屏宽）；every 出闸间隔（秒）
+  const LEVELS = [
+    { i: 1, ch: 0, name: '开场', dur: 20, fall: .55, gap: .30, every: 1.30, hint: '闸比人慢，先站到缝里。' },
+    { i: 2, ch: 0, name: '两档', dur: 22, fall: .58, gap: .28, every: 1.15, hint: '缝在两端来回，别跟丢。' },
+    { i: 3, ch: 0, name: '错位', dur: 24, fall: .62, gap: .26, every: 1.00, hint: '上一道过去了，下一道已经下来。' },
+    { i: 4, ch: 0, name: '窄口', dur: 26, fall: .66, gap: .22, every: .92, hint: '缝只有两成宽，脚步要提前。' },
+    { i: 5, ch: 1, name: '连落', dur: 28, fall: .70, gap: .24, every: .78, hint: '闸一份接一份，别停在原地。' },
+    { i: 6, ch: 1, name: '偏门', dur: 30, fall: .74, gap: .22, every: .74, hint: '缝偏到边上，横移要留余量。' },
+    { i: 7, ch: 1, name: '双闸', dur: 32, fall: .78, gap: .22, every: .66, hint: '两道闸叠着来，先看近的那道。' },
+    { i: 8, ch: 1, name: '压缝', dur: 34, fall: .82, gap: .20, every: .60, hint: '缝窄到两成，闸密到一秒两道。' },
+    { i: 9, ch: 2, name: '倾盆', dur: 36, fall: .88, gap: .20, every: .56, hint: '雨点砸下来，缝在雨里开。' },
+    { i: 10, ch: 2, name: '乱序', dur: 38, fall: .92, gap: .18, every: .52, hint: '缝不按左右交替，得看下一道。' },
+    { i: 11, ch: 2, name: '贴身', dur: 40, fall: .98, gap: .18, every: .48, hint: '闸贴着闸落，三步并作一步。' },
+    { i: 12, ch: 2, name: '倾尽', dur: 42, fall: 1.04, gap: .16, every: .44, hint: '章末：缝只剩一成六，闸一秒两档半。' }
+  ];
+  const RANKS = [
+    [2900, 'GODLIKE', '神级 · 十二关都站住了'],
+    [2200, 'INVINCIBLE', '无敌 · 有章整章站住'],
+    [1500, 'PRO', '职业 · 雨里站过半场'],
+    [700, 'ROOKIE', '学徒 · 手开始稳'],
+    [0, 'SEED', '新芽 · 第一道闸还没过']
+  ];
 
-  var canvas = document.getElementById('cv');
-  var ctx = canvas.getContext('2d');
-  canvas.width = W;
-  canvas.height = H;
+  const K = {
+    best: 'paly.dodge.best', runs: 'paly.dodge.runs', pro: 'paly.dodge.profile',
+    plan: 'paly.dodge.plan', set: 'paly.dodge.set'
+  };
+  function lsGet(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsJson(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 
-  var surviveEl = document.getElementById('survive');
-  var markEl = document.getElementById('mark');
-  var bestEl = document.getElementById('best');
-  var overlay = document.getElementById('overlay');
-  var ovRank = document.getElementById('ovRank');
-  var ovRankCn = document.getElementById('ovRankCn');
-  var ovTitle = document.getElementById('ovTitle');
-  var ovStats = document.getElementById('ovStats');
-  var ovRuns = document.getElementById('ovRuns');
-  var ovTip = document.getElementById('ovTip');
-  var soundBtn = document.getElementById('soundBtn');
+  const G = {
+    mode: 'title', phase: 'idle', seed: 41819, lv: 0, ch: 0, t: 0, lvT: 0,
+    score: 0, done: {}, chOk: [0, 0, 0], best: {}, runs: [], log: [],
+    beams: [], spawn: 0, beamN: 0, dodged: 0, combo: 0, bestCombo: 0,
+    lives: 3, livesMax: 3, inv: 0, flash: 0, shake: 0,
+    player: { x: 0, w: 0, y: 0, h: 0, vx: 0, target: null, speed: 0 },
+    paused: false, bot: false, audioOn: true, rank: null, settle: 0,
+    fps: 60, frameMs: 16.7, kFrame: 0, parts: [], rate: 1, acc: 0,
+    rec: [], recEvery: 0, hits: [], hover: -1
+  };
 
-  var state = 'ready';       // ready | countdown | running | dying | over
-  var elapsed = 0;           // 单位 ms
-  var lastT = 0;
-  var spawnAcc = 0;
-  var rafId = 0;
-  var best = 0;
-  var blocks = [];
-  var lastX = W / 2;
-  var cdStart = 0, cdShown = -1;
-  var milestone = 0;
-  var flash = 0, flashColor = '255,255,255';
-  var shake = 0;
-  var parts = [];
-  var trail = [];
-  var dieTimer = 0;
+  let VW = 1200, VH = 700;
+  const geo = { pad: 0, groundY: 0, beamH: 0, railX: 0, railW: 0, laneY: 0 };
 
-  var player = { x: W / 2, w: 46, h: 16, y: H - 54 };
-  var keys = { left: false, right: false };
-
-  /* ---------- 音效 ---------- */
-  var AC = null, soundOn = true;
-  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
-  function renderSoundBtn() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
-  renderSoundBtn();
-
+  let AC = null;
   function ac() {
-    if (!AC) {
-      var C = window.AudioContext || window.webkitAudioContext;
-      if (!C) return null;
-      AC = new C();
-    }
-    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    if (!G.audioOn) return null;
+    try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
     return AC;
   }
-
-  function tone(freq, dur, type, vol, delay, glideTo) {
-    if (!soundOn) return;
-    var a = ac(); if (!a) return;
-    var t0 = a.currentTime + (delay || 0);
-    var o = a.createOscillator(), g = a.createGain();
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, t0);
-    if (glideTo) { try { o.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur); } catch (e) {} }
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(vol, t0 + Math.min(dur * 0.3, 0.02));
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(a.destination);
-    o.start(t0); o.stop(t0 + dur + 0.03);
-  }
-
-  function sfxCd(n) { tone(420 + (3 - n) * 80, 0.09, 'square', 0.055); }
-  function sfxGo() { tone(900, 0.12, 'triangle', 0.09); tone(1220, 0.14, 'triangle', 0.07, 0.06); }
-  function sfxNear() { tone(620, 0.06, 'sine', 0.045, 0, 500); }
-  function sfxCrash() {
-    tone(150, 0.4, 'sawtooth', 0.11, 0, 70);
-    tone(88, 0.45, 'square', 0.08, 0.04, 44);
-  }
-  function sfxMark() { tone(760, 0.12, 'triangle', 0.08); tone(1010, 0.13, 'sine', 0.06, 0.07); }
-  function sfxOver() { tone(200, 0.4, 'sine', 0.07, 0, 110); }
-  function sfxBest() { tone(880, 0.14, 'sine', 0.1); tone(1320, 0.18, 'sine', 0.08, 0.12); }
-
-  /* ---------- 记录 ---------- */
-  try { best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch (e) { best = 0; }
-  renderBest();
-
-  function renderBest() {
-    bestEl.textContent = best ? (best / 1000).toFixed(1) + 's' : '—';
-  }
-
-  function readRuns() {
+  function tone(freq, dur, type, vol, delay) {
+    const a = ac(); if (!a) return;
     try {
-      var raw = localStorage.getItem(RUNS_KEY);
-      var arr = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(arr)) return [];
-      return arr.filter(function (x) { return x && typeof x.ms === 'number'; })
-                .sort(function (a, b) { return b.ms - a.ms; })
-                .slice(0, 5);
-    } catch (e) { return []; }
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq; g.gain.value = vol || .05;
+      o.connect(g); g.connect(a.destination);
+      const t0 = a.currentTime + (delay || 0);
+      o.start(t0); g.gain.setValueAtTime(g.gain.value, t0);
+      g.gain.exponentialRampToValueAtTime(.0006, t0 + dur); o.stop(t0 + dur + .01);
+    } catch (e) {}
   }
+  const sfx = {
+    spawn: () => tone(300, .05, 'square', .025),
+    pass: () => tone(760, .05, 'triangle', .03),
+    near: () => tone(520, .04, 'sine', .03),
+    hit: () => { tone(180, .16, 'sawtooth', .06); tone(120, .2, 'square', .04, .06); },
+    level: () => { tone(680, .1, 'sine', .07); tone(940, .12, 'sine', .06, .1); },
+    chapter: () => { tone(520, .1, 'sine', .07); tone(780, .1, 'sine', .07, .1); tone(1040, .16, 'sine', .06, .22); },
+    end: () => { tone(680, .12, 'sine', .09); tone(900, .14, 'sine', .09, .13); tone(1200, .2, 'sine', .08, .28); }
+  };
 
-  function pushRun(run) {
-    var list = readRuns();
-    list.push(run);
-    list.sort(function (a, b) { return b.ms - a.ms; });
-    list = list.slice(0, 5);
-    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+  function mulberry(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hashSeed(n) {
+    let h = 2166136261 >>> 0;
+    const s = String(n);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  const pad2 = n => (n < 10 ? '0' : '') + n;
+  const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  function setText(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  /* ================= 闸表（种子决定） ================= */
+  // 预先把整关的闸算出来：每道闸的出生时刻、落速、缝位置
+  function buildRain(li) {
+    const L = LEVELS[li];
+    const rnd = mulberry(hashSeed(G.seed + ':rain:' + L.i));
+    const list = [];
+    let t = L.every * .9;
+    let prev = .5;
+    while (t < L.dur + 1.2) {
+      const gw = Math.max(.12, L.gap * (.92 + rnd() * .18));
+      let gx;
+      if (L.ch === 0) {
+        gx = .5 + (rnd() - .5) * .55;                       // 靠近中间
+      } else if (L.ch === 1) {
+        gx = prev < .5 ? (.62 + rnd() * .22) : (.16 + rnd() * .22);  // 左右交替
+      } else {
+        gx = rnd() * .3 + (rnd() < .5 ? .34 : .52);
+      }
+      gx = clamp(gx, .05 + gw / 2, .95 - gw / 2);
+      list.push({ t: t, gapX: gx, gapW: gw, y: -geo.beamH, hitDone: false, passed: false, idx: list.length });
+      prev = gx;
+      t += L.every * (.95 + rnd() * .15);
+    }
     return list;
   }
 
-  function rankOf(ms) {
-    var s = ms / 1000;
-    if (s >= 60) return { k: 'god', n: 'GODLIKE', cn: '神级闪避' };
-    if (s >= 40) return { k: 'inv', n: 'INVINCIBLE', cn: '打不中' };
-    if (s >= 25) return { k: 'str', n: 'STRONG', cn: '有硬实力' };
-    if (s >= 12) return { k: 'sol', n: 'SOLID', cn: '稳得住' };
-    return { k: 'warm', n: 'WARMUP', cn: '闪不开' };
+  /* ================= 几何 ================= */
+  function computeGeometry() {
+    const box = document.querySelector('.viewbox');
+    const w = box ? box.clientWidth : 900, h = box ? box.clientHeight : 520;
+    if (!w || !h) return;
+    VW = 1200;
+    VH = Math.max(300, Math.round(VW * h / w));
+    view.width = VW; view.height = VH;
+    view.style.width = Math.round(w) + 'px';
+    view.style.height = Math.round(h) + 'px';
+    geo.pad = Math.round(Math.min(VW, VH) * .05);
+    geo.beamH = Math.round(Math.min(VW, VH) * .055);
+    geo.groundY = VH - Math.round(Math.min(VW, VH) * .10);
+    geo.laneY = geo.groundY - Math.round(Math.min(VW, VH) * .075);
+    geo.railX = geo.pad;
+    geo.railW = VW - geo.pad * 2;
+    G.player.w = Math.round(Math.min(VW, VH) * .034);
+    G.player.h = Math.max(6, Math.round(Math.min(VW, VH) * .017));
+    G.player.y = geo.laneY;
+    G.player.speed = Math.min(VW, VH) * 2.1;
+    if (G.player.x === 0) G.player.x = VW / 2;
   }
 
-  function renderRuns(list, runId) {
-    if (!list.length) { ovRuns.innerHTML = ''; return; }
-    var html = '<div class="row head"><i>#</i><span>存活</span><span>评级</span></div>';
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      html += '<div class="row' + (runId && r.id === runId ? ' now' : '') + '">' +
-        '<i>' + (i + 1) + '</i><span>' + (r.ms / 1000).toFixed(1) + 's</span>' +
-        '<span>' + rankOf(r.ms).n + '</span></div>';
+  /* ================= 流程 ================= */
+  function rankOf(s) { for (let i = 0; i < RANKS.length; i++) if (s >= RANKS[i][0]) return RANKS[i]; return RANKS[RANKS.length - 1]; }
+  function remaining() { return Math.max(0, LEVELS[G.lv].dur - G.lvT); }
+
+  function startRun(seed) {
+    G.mode = 'work'; G.phase = 'ready'; G.seed = seed >>> 0; G.t = 0;
+    G.score = 0; G.done = {}; G.chOk = [0, 0, 0]; G.rank = null; G.paused = false;
+    G.parts = []; G.bestCombo = 0; G.hits = []; G.rec = [];
+    hideAllOv(); beginLevel(0);
+    logLine('开局 · 种子 ' + G.seed + ' · 12 关', 'ok');
+  }
+
+  function beginLevel(i) {
+    const L = LEVELS[i];
+    hideAllOv();
+    G.lv = i; G.ch = L.ch; G.phase = 'run'; G.settle = 0; G.lvT = 0;
+    G.dodged = 0; G.combo = 0; G.beamN = 0; G.spawn = 0;
+    G.lives = 3; G.livesMax = 3; G.inv = 0; G.flash = 0; G.hits = [];
+    G.rec = []; G.recEvery = 0; G.rate = G.bot ? 6 : 1; G.acc = 0;
+    computeGeometry();
+    G.beams = buildRain(i);
+    G.player.x = VW / 2; G.player.target = null;
+    renderLevels(); renderKpis();
+    judge(L.hint, '');
+    logLine('第 ' + pad2(L.i) + ' 关 · ' + L.name + ' · ' + L.dur + ' 秒 · ' + G.beams.length + ' 道闸', '');
+  }
+
+  function judge(s, kind) {
+    const j = document.getElementById('judge');
+    if (!j) return;
+    j.textContent = s;
+    j.className = 'judge' + (kind ? ' ' + kind : '');
+  }
+
+  function finishLevel(pass) {
+    const L = LEVELS[G.lv];
+    G.done[G.lv] = { dur: L.dur, dodged: G.dodged, hit: G.livesMax - G.lives, lives: G.lives, pass: pass, combo: G.bestCombo };
+    if (pass) { G.chOk[L.ch] = Math.min(4, G.chOk[L.ch] + 1); sfx.level(); }
+    else sfx.hit();
+    recalcScore();
+    judge(pass ? ('站住了 · 躲过 ' + G.dodged + ' 道 · 挨 ' + (G.livesMax - G.lives) + ' 下。') : ('第 ' + G.livesMax + ' 次被闸压住，还剩 ' + Math.round(remaining() * 10) / 10 + ' 秒。'), pass ? 'hot' : 'bad');
+    logLine('第 ' + pad2(L.i) + ' 关' + (pass ? '站住' : '未站住') + ' · 躲 ' + G.dodged + ' · 挨 ' + (G.livesMax - G.lives), pass ? 'ok' : 'warn');
+    G.phase = 'settle'; G.settle = G.bot ? .25 : 1.1;
+  }
+
+  function recalcScore() {
+    let s = 0;
+    for (let i = 0; i < 12; i++) { const d = G.done[i]; if (d) s += 130 + (d.pass ? 50 : 0); }
+    for (let c = 0; c < 3; c++) if (G.chOk[c] >= 4) s += BONUS;
+    G.score = s;
+  }
+
+  function nextLevel() {
+    if (G.lv >= 11) return finishRun();
+    const nxt = G.lv + 1;
+    if (LEVELS[nxt].ch !== LEVELS[G.lv].ch) return chapterEnd(LEVELS[G.lv].ch);
+    beginLevel(nxt);
+  }
+
+  function chapterEnd(c) {
+    G.phase = 'chapter';
+    hideAllOv(); showOv('ovChapter'); sfx.chapter();
+    const cc = CHAPTERS[c];
+    setText('chCardId', 'CHAPTER ' + cc.id);
+    setText('chCardName', cc.name);
+    setText('chCardStat', G.chOk[c] + ' / 4 站住');
+    setText('chCardLine', G.chOk[c] >= 4 ? '四关都站住了，' + cc.note + '。' : '有 ' + (4 - G.chOk[c]) + ' 关没站住，' + cc.note + '。');
+    const bar = document.getElementById('chCardBar');
+    if (bar) { bar.style.width = '0%'; setTimeout(function () { bar.style.width = (G.chOk[c] / 4 * 100) + '%'; }, 40); }
+    setText('chCardNext', c < 2 ? '即将进入 CHAPTER ' + CHAPTERS[c + 1].id + ' · ' + CHAPTERS[c + 1].name : '最后一章');
+    setTimeout(function () {
+      hideAllOv();
+      if (G.phase !== 'chapter') return;
+      beginLevel(c * 4 + 4);
+    }, G.bot ? 420 : 1700);
+  }
+
+  function finishRun() {
+    G.mode = 'end'; G.phase = 'end';
+    recalcScore(); G.rank = rankOf(G.score); sfx.end();
+    pushRun(); renderEnd(); openOv('ovEnd');
+    logLine('收局 · ' + G.score + ' / ' + MAX + ' · ' + G.rank[1], 'ok');
+  }
+
+  function pushRun() {
+    const runs = lsJson(K.runs, []);
+    runs.push({ score: G.score, rank: G.rank ? G.rank[1] : rankOf(G.score)[1], seed: G.seed, combo: G.bestCombo, date: Date.now() });
+    runs.sort((a, b) => b.score - a.score);
+    lsSet(K.runs, JSON.stringify(runs.slice(0, 5)));
+    const pro = loadPro();
+    pro.runs++; pro.levels += Object.keys(G.done).length;
+    pro.best = Math.max(pro.best, G.score); pro.combo = Math.max(pro.combo, G.bestCombo);
+    pro.hist.push({ score: G.score, combo: G.bestCombo, date: Date.now() });
+    pro.hist = pro.hist.slice(-20);
+    lsSet(K.pro, JSON.stringify(pro));
+    const best = lsJson(K.best, {});
+    for (let i = 0; i < 12; i++) if (G.done[i] && G.done[i].pass && (!best[i] || best[i].hit > G.done[i].hit)) best[i] = { hit: G.done[i].hit, dodged: G.done[i].dodged };
+    lsSet(K.best, JSON.stringify(best)); G.best = best;
+  }
+
+  /* ================= 物理 ================= */
+  function playerRect() {
+    return { x: G.player.x - G.player.w / 2, y: G.player.y, w: G.player.w, h: G.player.h };
+  }
+
+  function solidUnderBeam(beam, px, pw) {
+    const a = px, b = px + pw;
+    const gapL = beam.gapX * VW - beam.gapW * VW / 2;
+    const gapR = beam.gapX * VW + beam.gapW * VW / 2;
+    return a < gapL || b > gapR;
+  }
+
+  function stepPhysics(dt) {
+    if (G.phase !== 'run' || G.paused) return;
+    const L = LEVELS[G.lv];
+    G.lvT += dt;
+    G.inv = Math.max(0, G.inv - dt);
+
+    // 出生
+    while (G.spawn < G.beams.length && G.beams[G.spawn].t <= G.lvT) {
+      const bm = G.beams[G.spawn];
+      bm.y = -geo.beamH;
+      bm.active = true;
+      G.spawn++;
+      G.beamN++;
+      sfx.spawn();
     }
-    ovRuns.innerHTML = html;
-  }
 
-  /* ---------- 难度曲线 ---------- */
-  function speedAt(ms) {
-    return 0.09 + Math.min(0.13, (ms / 30000) * 0.13);     // 90 -> 220 px/s
-  }
-
-  function gapAt(ms) {
-    return 820 - Math.min(360, (ms / 30000) * 360);        // 820 -> 460 ms
-  }
-
-  // 开局先把两块丢在半屏高度：以前全部从屏外顶部出生、初速 50px/s，
-  // 玩家要等十来秒才遇到第一块，前半分钟毫无压力，还以为这游戏就这样。
-  function seedRain() {
-    var w1 = 30 + Math.random() * 34;
-    var x1 = Math.random() * (W - w1);
-    // 第一块随便落，但落完之后还得有一条能过的缝，否则开局就是死局
-    if (gapAfter(x1, w1) >= LANE) {
-      blocks.push({ x: x1, y: 96, w: w1, h: 22, vy: speedAt(0), passed: false });
-      lastX = x1;
-    }
-    for (var t = 0; t < 6; t++) {
-      var w2 = 30 + Math.random() * 34;
-      var x2 = Math.random() * (W - w2);
-      if (Math.abs(x2 + w2 / 2 - player.x) < 70) x2 = (x2 + 150) % (W - w2);
-      if (gapAfter(x2, w2) >= LANE) {
-        blocks.push({ x: x2, y: 214, w: w2, h: 22, vy: speedAt(0), passed: false });
-        lastX = x2;
-        return;
+    const fallSp = VH * L.fall;
+    for (let i = 0; i < G.beams.length; i++) {
+      const bm = G.beams[i];
+      if (!bm.active || bm.dead) continue;
+      bm.y += fallSp * dt;
+      const pr = playerRect();
+      const overlapY = bm.y + geo.beamH > pr.y && bm.y < pr.y + pr.h;
+      if (overlapY && !bm.hitDone && G.inv <= 0 && solidUnderBeam(bm, pr.x, pr.w)) {
+        bm.hitDone = true; bm.dead = true;
+        G.lives -= 1;
+        G.combo = 0;
+        G.inv = .8; G.flash = .5; G.shake = .4;
+        G.hits.push({ x: G.player.x / VW, at: G.lvT, life: G.lives });
+        spawnParts(G.player.x, pr.y, 8);
+        sfx.hit();
+        judge('被压了一下 · 还剩 ' + G.lives + ' 条命', 'bad');
+        if (G.lives <= 0) { finishLevel(false); return; }
+        continue;
       }
-    }
-  }
-
-  // 放一块之后，横向还剩下多宽的空隙（按全屏块区间的并集算，偏保守）
-  function gapAfter(x, w) {
-    var segs = [[x, x + w]];
-    for (var i = 0; i < blocks.length; i++) segs.push([blocks[i].x, blocks[i].x + blocks[i].w]);
-    segs.sort(function (a, b) { return a[0] - b[0]; });
-    var best = 0, cur = 0;
-    for (var j = 0; j < segs.length; j++) {
-      if (segs[j][0] - cur > best) best = segs[j][0] - cur;
-      if (segs[j][1] > cur) cur = segs[j][1];
-    }
-    if (W - cur > best) best = W - cur;
-    return best;
-  }
-
-  // 永远留一条能过的缝：玩家宽 46，所以至少留 74px。
-  // 以前只管"别和上一块挨太近"，落块一旦并成一片，玩家会被两块夹死在中间——那不是难，是运气。
-  var LANE = 74;
-
-  function spawn() {
-    var w = 26 + Math.random() * 38;
-    for (var tries = 0; tries < 6; tries++) {
-      var nx = Math.random() * (W - w);
-      if (Math.abs(nx - lastX) < 36) { nx = (nx + 130) % (W - w); }
-      if (gapAfter(nx, w) >= LANE) {
-        lastX = nx;
-        blocks.push({ x: nx, y: -28, w: w, h: 22, vy: speedAt(elapsed), passed: false });
-        return;
+      if (!bm.passed && bm.y > pr.y + pr.h) {
+        bm.passed = true;
+        G.dodged++;
+        G.combo++; if (G.combo > G.bestCombo) G.bestCombo = G.combo;
+        sfx.pass();
       }
+      if (bm.y + geo.beamH >= geo.groundY) bm.dead = true;   // 触地即收走
     }
-    // 六个位置都堵死整条通道：这一拍照不落，等屏幕上先空出来
+
+    if (G.lvT >= LEVELS[G.lv].dur) { finishLevel(true); return; }
+
+    // 记录轨迹
+    G.recEvery += dt;
+    if (G.recEvery >= .05) { G.recEvery = 0; G.rec.push({ t: G.lvT, x: G.player.x / VW }); }
   }
 
-  function reset() {
-    blocks = [];
-    parts = [];
-    trail = [];
-    elapsed = 0;
-    spawnAcc = 0;
-    milestone = 0;
-    flash = 0;
-    shake = 0;
-    lastX = W / 2;
-    player.x = W / 2;
-    seedRain();
-    surviveEl.textContent = '0.0s';
-    markEl.textContent = '0';
-    clearTimeout(dieTimer);
+  function movePlayer(dt) {
+    const d2 = dt * (G.rate || 1);
+    let tx = G.player.target;
+    if (G.bot) tx = botAim();
+    if (tx == null) return;
+    const half = G.player.w / 2;
+    const goal = clamp(tx, geo.pad + half, geo.pad + geo.railW - half);
+    const dx = goal - G.player.x;
+    const sp = G.player.speed;
+    G.player.x += clamp(dx, -sp * d2, sp * d2);
+    G.player.x = clamp(G.player.x, geo.pad + half, geo.pad + geo.railW - half);
   }
 
-  function burst(x, y, n, aCol, bCol) {
-    for (var i = 0; i < n; i++) {
-      var a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 260;
-      parts.push({
-        x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60,
-        life: 0, ttl: 0.5 + Math.random() * 0.5,
-        size: 2 + Math.random() * 3, c: Math.random() < 0.6 ? aCol : bCol
-      });
+  // 机器人：看最近三道还没过去的闸，优先最近那道，缝心为目标
+  function botAim() {
+    const pr = playerRect();
+    let best = null;
+    for (let i = 0; i < G.beams.length; i++) {
+      const bm = G.beams[i];
+      if (!bm.active || bm.dead || bm.passed) continue;
+      if (bm.y > pr.y + pr.h) continue;
+      if (!best || bm.y > best.y) best = bm;   // 最靠近人的
     }
-    if (parts.length > 260) parts.splice(0, parts.length - 260);
+    if (!best) return G.player.x;
+    return best.gapX * VW;
   }
 
-  function start() {
-    reset();
-    state = 'countdown';
-    cdStart = performance.now();
-    cdShown = -1;
-    overlay.className = 'overlay hidden';
-    lastT = 0;
-    cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(loop);
+  /* ================= 画 ================= */
+  const view = document.getElementById('view');
+  const vctx = view.getContext('2d');
+
+  function spawnParts(x, y, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = .5 + Math.random();
+      G.parts.push({ x: x, y: y, vx: Math.cos(a) * v * 2.4, vy: Math.sin(a) * v * 2.4 - 1, life: 1, r: 1 + Math.random() * 1.6 });
+    }
   }
-
-  function gameOver() {
-    state = 'dying';
-    shake = 12;
-    flash = 1;
-    flashColor = '255,90,60';
-    sfxCrash();
-    burst(player.x, player.y + player.h / 2, 34, '#7ff0dc', '#ffd166');
-    burst(player.x, player.y, 14, '#ff8a6b', '#ffb347');
-
-    var ms = Math.max(1, Math.round(elapsed));
-    var isBest = !best || ms > best;
-    if (isBest) {
-      best = ms;
-      renderBest();
-      try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
+  function stepParts(dt) {
+    for (let i = G.parts.length - 1; i >= 0; i--) {
+      const p = G.parts[i];
+      p.x += p.vx; p.y += p.vy; p.vx *= .97; p.vy = p.vy * .97 + .8; p.life -= dt * 1.4;
+      if (p.life <= 0) G.parts.splice(i, 1);
     }
-    var run = { ms: ms, at: Date.now(), id: Date.now() + '-' + Math.random().toString(36).slice(2, 8) };
-    var list = pushRun(run);
-
-    dieTimer = setTimeout(function () {
-      state = 'over';
-      cancelAnimationFrame(rafId);
-      var rk = rankOf(ms);
-      ovRank.className = 'rank ' + rk.k;
-      ovRank.textContent = rk.n;
-      ovRankCn.textContent = rk.cn;
-      ovTitle.innerHTML = (ms / 1000).toFixed(1) + '<span class="unit">s</span>';
-      ovStats.innerHTML =
-        '<div><span>存活</span><b>' + (ms / 1000).toFixed(1) + 's</b></div>' +
-        '<div><span>最久</span><b>' + (best / 1000).toFixed(1) + 's</b></div>' +
-        '<div><span>10s 刻度</span><b>' + milestone + '</b></div>';
-      renderRuns(list, run.id);
-      ovTip.textContent = isBest ? '新纪录 · 点一下再来' : '点一下再来一局';
-      overlay.className = 'overlay';
-      sfxOver();
-      if (isBest) sfxBest();
-    }, 260);
-  }
-
-  function update(dt) {
-    elapsed += dt;
-
-    // 里程碑：每 10 秒闪一下，只做标记，不给任何加成
-    if (elapsed >= (milestone + 1) * 10000) {
-      milestone += 1;
-      markEl.textContent = String(milestone);
-      flash = 0.55;
-      flashColor = '53,224,200';
-      sfxMark();
-    }
-
-    // 键盘移动
-    var dx = 0;
-    if (keys.left) dx -= 1;
-    if (keys.right) dx += 1;
-    if (dx) player.x += dx * 0.6 * dt;
-    player.x = Math.max(player.w / 2, Math.min(W - player.w / 2, player.x));
-
-    // 生成落块
-    spawnAcc += dt;
-    if (spawnAcc >= gapAt(elapsed)) {
-      spawnAcc = 0;
-      spawn();
-    }
-
-    // 落块下落
-    for (var i = blocks.length - 1; i >= 0; i--) {
-      var b = blocks[i];
-      b.y += b.vy * dt;
-      if (b.y > H + 30) { blocks.splice(i, 1); continue; }
-
-      // 判定：玩家方块与落块相交即结束（边缘各让 2px，手感不苛刻）
-      var px1 = player.x - player.w / 2 + 2, px2 = player.x + player.w / 2 - 2;
-      var py1 = player.y + 2, py2 = player.y + player.h - 2;
-      var bx1 = b.x + 2, bx2 = b.x + b.w - 2;
-      var by1 = b.y + 2, by2 = b.y + b.h - 2;
-      if (px1 < bx2 && px2 > bx1 && py1 < by2 && py2 > by1) {
-        gameOver();
-        return;
-      }
-
-      // 擦身而过：本来差一点就砸中，给一声轻响
-      if (!b.passed && b.y + b.h > player.y + player.h) {
-        b.passed = true;
-        var bcx = b.x + b.w / 2;
-        if (Math.abs(bcx - player.x) < 68) {
-          sfxNear();
-          burst(bcx, player.y + player.h, 5, '#7ff0dc', '#8fb7c9');
-        }
-      }
-    }
-
-    surviveEl.textContent = (elapsed / 1000).toFixed(1) + 's';
   }
 
   function draw() {
-    ctx.save();
-    if (shake > 0.5) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    vctx.clearRect(0, 0, VW, VH);
+    // 竖向导轨
+    vctx.strokeStyle = 'rgba(255,255,255,.055)'; vctx.lineWidth = 1;
+    vctx.beginPath(); vctx.moveTo(geo.pad, geo.laneY - 6); vctx.lineTo(geo.pad, geo.groundY + 8); vctx.stroke();
+    vctx.beginPath(); vctx.moveTo(geo.pad + geo.railW, geo.laneY - 6); vctx.lineTo(geo.pad + geo.railW, geo.groundY + 8); vctx.stroke();
 
-    ctx.fillStyle = '#0f1419';
-    ctx.fillRect(-20, -20, W + 40, H + 40);
+    // 地面
+    const gGrad = vctx.createLinearGradient(0, geo.groundY, 0, geo.groundY + 40);
+    gGrad.addColorStop(0, 'rgba(51,221,197,.10)'); gGrad.addColorStop(1, 'rgba(51,221,197,0)');
+    vctx.fillStyle = gGrad; vctx.fillRect(geo.pad, geo.groundY, geo.railW, 40);
+    vctx.strokeStyle = 'rgba(51,221,197,.22)'; vctx.lineWidth = 1;
+    vctx.beginPath(); vctx.moveTo(geo.pad, geo.groundY); vctx.lineTo(geo.pad + geo.railW, geo.groundY); vctx.stroke();
 
-    // 淡淡的地面网格
-    ctx.strokeStyle = '#161d24';
-    ctx.lineWidth = 1;
-    for (var gy = 0; gy < H; gy += 65) {
-      ctx.beginPath();
-      ctx.moveTo(0, gy + 0.5);
-      ctx.lineTo(W, gy + 0.5);
-      ctx.stroke();
+    // 竖纹：一屏的纵深，不当装饰看
+    vctx.save();
+    vctx.strokeStyle = 'rgba(255,255,255,.035)'; vctx.lineWidth = 1;
+    const hatchG = Math.max(96, geo.railW / 8);
+    const hatchTop = Math.round(Math.min(VW, VH) * .035);
+    for (let x = geo.pad + hatchG; x < geo.pad + geo.railW; x += hatchG) {
+      vctx.beginPath(); vctx.moveTo(x, hatchTop); vctx.lineTo(x, geo.groundY); vctx.stroke();
+    }
+    vctx.restore();
+
+    // 天花：闸从这道梁下面落下来
+    const ceilH = Math.round(Math.min(VW, VH) * .035);
+    vctx.save();
+    const cg = vctx.createLinearGradient(0, 0, 0, ceilH);
+    cg.addColorStop(0, 'rgba(21,28,34,.95)'); cg.addColorStop(1, 'rgba(12,17,22,.2)');
+    vctx.fillStyle = cg; vctx.fillRect(geo.pad, 0, geo.railW, ceilH);
+    vctx.strokeStyle = 'rgba(255,255,255,.12)'; vctx.lineWidth = 1;
+    vctx.beginPath(); vctx.moveTo(geo.pad, ceilH); vctx.lineTo(geo.pad + geo.railW, ceilH); vctx.stroke();
+    vctx.fillStyle = 'rgba(255,255,255,.22)';
+    vctx.font = '500 ' + Math.round(Math.max(9, Math.min(13, VW * .011))) + 'px ui-monospace,monospace';
+    vctx.textAlign = 'center';
+    vctx.fillText('闸', VW / 2, ceilH - Math.round(ceilH * .3));
+    vctx.restore();
+
+    // 闸：整条横梁 + 缝
+    for (let i = 0; i < G.beams.length; i++) {
+      const bm = G.beams[i];
+      if (!bm.active || bm.dead) continue;
+      if (bm.y + geo.beamH >= geo.groundY) continue;
+      const gapL = bm.gapX * VW - bm.gapW * VW / 2;
+      const gapR = bm.gapX * VW + bm.gapW * VW / 2;
+      const lg = vctx.createLinearGradient(0, bm.y, 0, bm.y + geo.beamH);
+      lg.addColorStop(0, '#d9e6e8'); lg.addColorStop(1, '#93a6ab');
+      vctx.fillStyle = lg;
+      vctx.fillRect(geo.pad, bm.y, gapL - geo.pad, geo.beamH);
+      vctx.fillRect(gapR, bm.y, geo.pad + geo.railW - gapR, geo.beamH);
+      vctx.strokeStyle = 'rgba(10,14,18,.55)'; vctx.lineWidth = 1;
+      vctx.strokeRect(geo.pad, bm.y, gapL - geo.pad, geo.beamH);
+      vctx.strokeRect(gapR, bm.y, geo.pad + geo.railW - gapR, geo.beamH);
+      // 缝两侧的亮边
+      vctx.strokeStyle = 'rgba(51,221,197,.65)'; vctx.lineWidth = 2;
+      vctx.beginPath();
+      vctx.moveTo(gapL, bm.y + 3); vctx.lineTo(gapL, bm.y + geo.beamH - 3);
+      vctx.moveTo(gapR, bm.y + 3); vctx.lineTo(gapR, bm.y + geo.beamH - 3);
+      vctx.stroke();
+      // 梁上的铆线，让「闸」有重量
+      vctx.strokeStyle = 'rgba(20,28,34,.18)'; vctx.lineWidth = 1;
+      const stepX = Math.max(18, geo.beamH * .9);
+      for (let x = geo.pad + stepX; x < gapL; x += stepX) {
+        vctx.beginPath(); vctx.moveTo(x, bm.y + 4); vctx.lineTo(x, bm.y + geo.beamH - 4); vctx.stroke();
+      }
+      for (let x = gapR + stepX; x < geo.pad + geo.railW; x += stepX) {
+        vctx.beginPath(); vctx.moveTo(x, bm.y + 4); vctx.lineTo(x, bm.y + geo.beamH - 4); vctx.stroke();
+      }
+      // 落下时的拖影
+      vctx.strokeStyle = 'rgba(255,255,255,.06)'; vctx.lineWidth = 1;
+      vctx.beginPath();
+      vctx.moveTo(geo.pad, bm.y - geo.beamH * .6); vctx.lineTo(gapL, bm.y - geo.beamH * .6);
+      vctx.moveTo(gapR, bm.y - geo.beamH * .6); vctx.lineTo(geo.pad + geo.railW, bm.y - geo.beamH * .6);
+      vctx.stroke();
     }
 
-    // 落块（带底部拖影）
-    for (var i = 0; i < blocks.length; i++) {
-      var b = blocks[i];
-      ctx.fillStyle = 'rgba(255,179,71,.10)';
-      ctx.fillRect(b.x - 3, b.y + b.h, b.w + 6, 16);
-      ctx.fillStyle = 'rgba(255,179,71,.14)';
-      ctx.fillRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
-      var grd = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
-      grd.addColorStop(0, 'rgba(255,214,140,.95)');
-      grd.addColorStop(1, 'rgba(255,163,60,.9)');
-      ctx.fillStyle = grd;
-      ctx.fillRect(b.x, b.y, b.w, b.h);
+    // 光柱：最近那道闸的缝一直照到地上，站位就有落点
+    let near = null;
+    for (let i = 0; i < G.beams.length; i++) {
+      const bm = G.beams[i];
+      if (!bm.active || bm.dead || bm.passed) continue;
+      if (bm.y + geo.beamH >= geo.groundY) continue;
+      if (!near || bm.y > near.y) near = bm;
+    }
+    if (near) {
+      const lx = near.gapX * VW - near.gapW * VW / 2, lw = near.gapW * VW;
+      const gl = vctx.createLinearGradient(0, near.y + geo.beamH, 0, geo.groundY);
+      gl.addColorStop(0, 'rgba(51,221,197,.13)'); gl.addColorStop(1, 'rgba(51,221,197,.01)');
+      vctx.fillStyle = gl; vctx.fillRect(lx, near.y + geo.beamH, lw, geo.groundY - near.y - geo.beamH);
+      vctx.strokeStyle = 'rgba(51,221,197,.10)'; vctx.lineWidth = 1;
+      vctx.beginPath();
+      vctx.moveTo(lx, near.y + geo.beamH); vctx.lineTo(lx, geo.groundY);
+      vctx.moveTo(lx + lw, near.y + geo.beamH); vctx.lineTo(lx + lw, geo.groundY);
+      vctx.stroke();
+      vctx.fillStyle = 'rgba(51,221,197,.16)';
+      vctx.fillRect(lx, geo.groundY - 2, lw, 2);
     }
 
-    // 玩家拖尾
-    for (var t = 0; t < trail.length; t++) {
-      var age = (t + 1) / (trail.length + 1);
-      ctx.globalAlpha = age * 0.3;
-      ctx.fillStyle = '#35e0c8';
-      ctx.fillRect(trail[t] - player.w / 2, player.y, player.w, player.h);
-    }
-    ctx.globalAlpha = 1;
+    // 人
+    const pr = playerRect();
+    if (G.inv > 0) vctx.globalAlpha = (Math.floor(G.t * 12) % 2) ? .45 : 1;
+    const pg = vctx.createLinearGradient(0, pr.y, 0, pr.y + pr.h);
+    pg.addColorStop(0, '#7ff0dc'); pg.addColorStop(1, '#2f9f8e');
+    vctx.fillStyle = pg;
+    vctx.beginPath();
+    vctx.roundRect ? vctx.roundRect(pr.x, pr.y, pr.w, pr.h, pr.h / 2) : vctx.rect(pr.x, pr.y, pr.w, pr.h);
+    vctx.fill();
+    vctx.globalAlpha = 1;
+    // 人的影子线
+    vctx.strokeStyle = 'rgba(51,221,197,.18)';
+    vctx.beginPath(); vctx.moveTo(pr.x + pr.w / 2, pr.y + pr.h); vctx.lineTo(pr.x + pr.w / 2, geo.groundY); vctx.stroke();
 
-    // 玩家
-    ctx.fillStyle = 'rgba(53,224,200,.13)';
-    ctx.fillRect(player.x - player.w / 2 - 4, player.y - 4, player.w + 8, player.h + 8);
-    var pgr = ctx.createLinearGradient(player.x - player.w / 2, player.y, player.x + player.w / 2, player.y + player.h);
-    pgr.addColorStop(0, '#8ff6e8');
-    pgr.addColorStop(1, '#1fb9a4');
-    ctx.fillStyle = pgr;
-    ctx.fillRect(player.x - player.w / 2, player.y, player.w, player.h);
-
-    // 粒子
-    for (var k = 0; k < parts.length; k++) {
-      var p = parts[k];
-      var kk = 1 - p.life / p.ttl;
-      ctx.globalAlpha = Math.max(0, kk);
-      ctx.fillStyle = p.c;
-      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-    }
-    ctx.globalAlpha = 1;
-
-    // 倒计时
-    if (state === 'countdown') {
-      var idx = Math.min(3, Math.floor((performance.now() - cdStart) / CD_MS));
-      var label = idx >= 3 ? 'GO' : String(3 - idx);
-      ctx.textAlign = 'center';
-      ctx.font = '700 ' + (idx >= 3 ? 56 : 72) + 'px ui-monospace,Consolas,monospace';
-      ctx.fillStyle = idx >= 3 ? 'rgba(53,224,200,.9)' : 'rgba(255,209,102,.85)';
-      ctx.fillText(label, W / 2, H * 0.42);
+    for (let i = 0; i < G.parts.length; i++) {
+      const p = G.parts[i];
+      vctx.save(); vctx.globalAlpha = Math.max(0, p.life) * .75; vctx.fillStyle = '#ff5f6d';
+      vctx.beginPath(); vctx.arc(p.x, p.y, p.r, 0, 6.2832); vctx.fill(); vctx.restore();
     }
 
-    // 里程碑刻度（右侧横条，越久越满）
-    if (state === 'running' || state === 'dying') {
-      var pct = Math.min(1, elapsed / 60000);
-      ctx.fillStyle = 'rgba(53,224,200,.12)';
-      ctx.fillRect(W - 12, 40, 3, H - 110);
-      ctx.fillStyle = 'rgba(53,224,200,.65)';
-      ctx.fillRect(W - 12, 40 + (H - 110) * (1 - pct), 3, (H - 110) * pct);
-    }
+    // 底部读数
+    vctx.save();
+    vctx.font = '500 ' + Math.round(Math.max(10, Math.min(15, VW * .012))) + 'px ui-monospace,monospace';
+    vctx.textAlign = 'left'; vctx.fillStyle = 'rgba(255,255,255,.3)';
+    vctx.fillText('剩余 ' + remaining().toFixed(1) + 's', geo.pad, geo.groundY + 34);
+    vctx.textAlign = 'right';
+    vctx.fillStyle = G.lives <= 1 ? 'rgba(255,95,109,.85)' : 'rgba(255,255,255,.3)';
+    vctx.fillText('命 ' + G.lives + ' / 3', geo.pad + geo.railW, geo.groundY + 34);
+    vctx.restore();
 
-    if (flash > 0) {
-      ctx.fillStyle = 'rgba(' + flashColor + ',' + (flash * 0.3) + ')';
-      ctx.fillRect(-20, -20, W + 40, H + 40);
+    if (G.flash > 0) {
+      vctx.save(); vctx.globalAlpha = Math.min(.22, G.flash); vctx.fillStyle = '#ff5f6d';
+      vctx.fillRect(0, 0, VW, VH); vctx.restore();
     }
-
-    ctx.restore();
+    if (G.shake > 0) {
+      vctx.save(); vctx.globalAlpha = Math.min(.16, G.shake); vctx.strokeStyle = '#ff5f6d'; vctx.lineWidth = 3;
+      vctx.strokeRect(2, 2, VW - 4, VH - 4); vctx.restore();
+    }
   }
 
-  function stepFx(dt) {
-    for (var i = parts.length - 1; i >= 0; i--) {
-      var p = parts[i];
-      p.life += dt / 1000;
-      if (p.life >= p.ttl) { parts.splice(i, 1); continue; }
-      p.vy += 220 * dt / 1000;
-      p.x += p.vx * dt / 1000;
-      p.y += p.vy * dt / 1000;
+  /* ================= 读数 ================= */
+  function renderLevels() {
+    const el = document.getElementById('levels');
+    if (!el) return;
+    let html = '', done = 0;
+    for (let c = 0; c < 3; c++) {
+      html += '<div class="chapter"><span>CHAPTER ' + CHAPTERS[c].id + ' · ' + CHAPTERS[c].name + '</span><span>' + G.chOk[c] + ' / 4</span></div>';
+      for (let k = 0; k < 4; k++) {
+        const idx = c * 4 + k, L = LEVELS[idx], rec = G.done[idx], best = G.best[idx];
+        const on = G.mode === 'work' && G.lv === idx ? ' on' : '';
+        const cls = rec ? (rec.pass ? 'ok' : 'no') : '';
+        const m = rec ? (rec.hit + '伤') : (best ? best.hit + '伤★' : '—');
+        if (rec && rec.pass) done++;
+        html += '<div class="lv' + on + '" data-i="' + idx + '"><span class="n">' + pad2(L.i) + '</span>'
+          + '<span class="t">' + L.name + '</span><span class="m ' + cls + '">' + m + '</span></div>';
+      }
     }
-    flash = Math.max(0, flash - dt / 320);
-    shake = Math.max(0, shake - dt / 55);
-    while (trail.length > 7) trail.shift();
+    el.innerHTML = html;
+    setText('lvDone', done + ' / 12');
+    el.querySelectorAll('.lv').forEach(n => n.addEventListener('click', () => jumpTo(+n.getAttribute('data-i'))));
+  }
+
+  function renderKpis() {
+    const L = LEVELS[G.lv];
+    setText('kLeft', remaining().toFixed(1));
+    setText('kLives', String(Math.max(0, G.lives)));
+    setText('kDodged', String(G.dodged));
+    setText('kCombo', String(G.combo));
+    setText('mDur', L.dur + ' 秒');
+    setText('mBeams', String(G.beams.length));
+    setText('mGap', (L.gap * 100).toFixed(0) + '%');
+    setText('mSeed', String(G.seed));
+    setText('mRep', G.rec.length ? G.rec.length + ' 帧' : '待录');
+    setText('clockScore', fmt(G.score));
+    setText('clockTime', G.lvT.toFixed(1) + 's');
+    setText('crumbCh', 'CHAPTER ' + CHAPTERS[L.ch].id + ' · ' + CHAPTERS[L.ch].name);
+    setText('crumbLv', 'LEVEL ' + pad2(L.i));
+    setText('liveTag', G.mode === 'work' ? (G.paused ? 'PAUSE' : G.phase.toUpperCase()) : 'IDLE');
+    const lw = document.getElementById('liveWrap');
+    if (lw) lw.classList.toggle('live', G.mode === 'work' && !G.paused && G.phase === 'run');
+    const d = document.getElementById('diag');
+    if (d) {
+      d.innerHTML = 'FPS <b>' + G.fps.toFixed(0) + '</b>　帧 <b>' + G.frameMs.toFixed(2) + 'ms</b>　闸 <b>' + G.beamN
+        + '</b>　已躲 <b>' + G.dodged + '</b>　挨 <b>' + (G.livesMax - G.lives) + '</b>　连躲 <b>' + G.bestCombo
+        + '</b>　种子 <b>' + G.seed + '</b>　榜 <b>' + topRuns().length + '</b>';
+    }
+    const mini = document.getElementById('anMini');
+    if (mini) {
+      mini.innerHTML = '剩余 <b>' + remaining().toFixed(1) + '</b> 秒 / ' + L.dur + '<br>'
+        + '余命 <b>' + G.lives + '</b> · 落速 <b>' + L.fall.toFixed(2) + '</b> 屏/秒<br>'
+        + '缝 <b>' + (L.gap * 100).toFixed(0) + '%</b> · 间隔 <b>' + L.every.toFixed(2) + '</b> 秒 · 已躲 <b>' + G.dodged + '</b>';
+    }
+  }
+
+  function logLine(s, kind) {
+    G.log.push({ t: G.t, s: s, kind: kind || '' });
+    renderLog();
+  }
+  function renderLog() {
+    const el = document.getElementById('log');
+    if (!el) return;
+    el.innerHTML = G.log.slice(-40).map(e => {
+      const t = Math.floor(e.t / 60) + ':' + pad2(Math.floor(e.t) % 60);
+      return '<div><span class="t">' + t + '</span> <span class="' + e.kind + '">' + esc(e.s) + '</span></div>';
+    }).join('');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  /* ================= 主循环 ================= */
+  let LAST = 0, FPS_ACC = 0, FPS_N = 0;
+  const STEP = 1 / 120;
+
+  function update(dt) {
+    G.flash = Math.max(0, G.flash - dt * 2);
+    G.shake = Math.max(0, G.shake - dt * 2);
+    stepParts(dt);
+    if (G.mode !== 'work' || G.paused) return;
+    G.t += dt;
+    if (G.phase === 'run') {
+      movePlayer(dt);
+      G.acc += dt * G.rate;
+      let guard = 0;
+      while (G.acc >= STEP && guard++ < 32) { G.acc -= STEP; stepPhysics(STEP); if (G.phase !== 'run') break; }
+    }
+    if (G.phase === 'settle') {
+      G.settle -= dt;
+      if (G.settle <= 0) nextLevel();
+    }
   }
 
   function loop(now) {
-    if (!lastT) lastT = now;
-    var dt = Math.min(40, now - lastT);
-    lastT = now;
-
-    stepFx(dt);
-
-    if (state === 'countdown') {
-      var idx = Math.floor((now - cdStart) / CD_MS);
-      if (idx > 3) {
-        state = 'running';
-        sfxGo();
-        flash = 0.7;
-        flashColor = '53,224,200';
-      } else if (idx !== cdShown) {
-        cdShown = idx;
-        if (idx < 3) sfxCd(idx);
-      }
-    } else if (state === 'running') {
+    try {
+      const dt = Math.min(.05, (now - LAST) / 1000 || .016);
+      LAST = now;
+      FPS_ACC += dt; FPS_N++;
+      if (FPS_N >= 12) { G.fps = FPS_N / FPS_ACC; G.frameMs = (FPS_ACC / FPS_N) * 1000; FPS_ACC = 0; FPS_N = 0; }
       update(dt);
-      if (state === 'running') {
-        trail.push(player.x);
+      draw();
+      if (G.mode === 'work' && ++G.kFrame >= 5) { G.kFrame = 0; renderKpis(); }
+    } catch (err) {
+      window.__lerr = String(err && err.stack || err);
+    } finally {
+      requestAnimationFrame(loop);
+    }
+  }
+
+  /* ================= 浮层 ================= */
+  const ovIds = ['ovTitle', 'ovBook', 'ovPause', 'ovExport', 'ovEnd', 'ovReport', 'ovPro', 'ovChapter', 'ovStats', 'ovCmd'];
+  function hideAllOv() { ovIds.forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('on'); }); }
+  function showOv(id) { const el = document.getElementById(id); if (el) el.classList.add('on'); }
+  function openOv(id) { hideAllOv(); showOv(id); }
+  function ovOn(id) { const el = document.getElementById(id); return !!(el && el.classList.contains('on')); }
+  function topRuns() {
+    const runs = lsJson(K.runs, []);
+    return runs.filter(r => r && typeof r.score === 'number').sort((a, b) => b.score - a.score).slice(0, 5);
+  }
+
+  function renderEnd() {
+    const rk = G.rank || rankOf(G.score);
+    setText('ovRank', rk[1]);
+    setText('ovRankCn', rk[2] + ' · ' + fmt(G.score) + ' / ' + MAX);
+    setText('ovS1', G.chOk[0] + ' / 4');
+    setText('ovS2', G.chOk[1] + ' / 4');
+    setText('ovS3', G.chOk[2] + ' / 4');
+    setText('ovS4', String(G.bestCombo));
+    setText('ovLine', G.score >= 2900 ? '十二道闸都站住了 —— 一次也没被压着。'
+      : G.score >= 2200 ? '大半站住了，但有几关是挨着过去的。'
+        : '有闸没站住 —— 不是手慢，是眼睛提前看了错的那道。');
+    const runs = topRuns();
+    const box = document.getElementById('ovRuns');
+    if (box) box.innerHTML = runs.length
+      ? '<div>本机前五</div>' + runs.map((r, i) => '<div>' + (i + 1) + '. ' + fmt(r.score) + ' · ' + (r.rank || '') + ' · 连躲 ' + (r.combo || 0) + '</div>').join('')
+      : '<div>还没有榜 —— 这一局是第一条。</div>';
+    let durAll = 0, dodgedAll = 0, hitAll = 0;
+    for (let i = 0; i < 12; i++) { const d = G.done[i]; if (d) { durAll += d.dur; dodgedAll += d.dodged; hitAll += d.hit; } }
+    setText('ovExtremes', '累计时长 ' + durAll + ' 秒 · 躲过 ' + dodgedAll + ' 道 · 挨 ' + hitAll + ' 下 · 最长连躲 ' + G.bestCombo);
+  }
+
+  function renderBook() {
+    const b = document.getElementById('bookBody');
+    if (!b) return;
+    b.innerHTML = ''
+      + '<h2>这是什么</h2><p>一屏一个世界：闸从上面一排一排落，每道闸上开一个缝。人站在地上，站到缝里就过去了，站错就被压一下。12 关三章，越往后闸越快、缝越窄。</p>'
+      + '<h2>怎么动</h2><p>左右方向键、鼠标拖动、手指拖动；空格暂停。人只在地上横着走，跳不起来。</p>'
+      + '<h2>命</h2><p>每关三条命。被压一下掉一条，还有半秒无敌时间；三条掉完这一关就没站住。</p>'
+      + '<h2>怎么过线</h2><p>活到这一关的时长结束就算站住：<code>130 + 50</code> 分。三章各四关全站住，各加 <code>300</code>。满分 <code>3060</code>。</p>'
+      + '<h2>三章</h2><p>细雨：缝宽、闸慢，先学会提前挪。密雨：闸一份接一份，缝在左右之间跳。倾盆：闸更快、缝只剩一成六。</p>'
+      + '<h2>界面</h2><p>左侧 12 关；中间是闸与人；右侧读数（剩余 / 余命 / 已躲 / 连躲）。站位轨迹和剩余时间在「分析」里。</p>'
+      + '<h2>存档</h2><p>本机 <code>localStorage</code>：前五榜、每关最少挨打、生涯档案、本周计划。换机器不会带走。</p>';
+  }
+
+  /* ================= 导出 ================= */
+  function exportText() {
+    const lines = ['PALY · 闪身 成绩单',
+      '种子 ' + G.seed + ' · 评级 ' + (G.rank ? G.rank[1] : rankOf(G.score)[1]) + ' · 分数 ' + G.score + ' / ' + MAX,
+      '最长连躲 ' + G.bestCombo, ''];
+    for (let i = 0; i < 12; i++) {
+      const r = G.done[i], L = LEVELS[i];
+      lines.push('LV' + pad2(L.i) + ' ' + L.name + ' · ' + L.dur + ' 秒 · 躲 ' + (r ? r.dodged : '—') + ' 道 · 挨 ' + (r ? r.hit : '—') + ' 下 · ' + (r ? (r.pass ? '站住' : '未站住') : '未打'));
+    }
+    return lines.join('\n');
+  }
+  function exportMd() {
+    let s = '# 闪身 · ' + (G.rank ? G.rank[1] : '') + '\n\n种子 ' + G.seed + ' · ' + G.score + '/' + MAX + '\n\n| 关 | 名称 | 时长 | 躲过 | 挨 | 结果 |\n| --- | --- | --- | --- | --- | --- |\n';
+    for (let i = 0; i < 12; i++) {
+      const r = G.done[i], L = LEVELS[i];
+      s += '| ' + pad2(L.i) + ' | ' + L.name + ' | ' + L.dur + 's | ' + (r ? r.dodged : '—') + ' | ' + (r ? r.hit : '—') + ' | ' + (r ? (r.pass ? '站住' : '未站住') : '未打') + ' |\n';
+    }
+    return s;
+  }
+  function exportJson() {
+    const o = { site: 'paly/dodge', seed: G.seed, score: G.score, max: MAX, rank: G.rank ? G.rank[1] : rankOf(G.score)[1], combo: G.bestCombo, chOk: G.chOk, levels: [] };
+    for (let i = 0; i < 12; i++) {
+      const r = G.done[i];
+      o.levels.push({ i: i + 1, name: LEVELS[i].name, dur: LEVELS[i].dur, dodged: r ? r.dodged : null, hit: r ? r.hit : null, pass: r ? r.pass : false });
+    }
+    o.path = G.rec.slice();
+    o.hits = G.hits.slice();
+    return JSON.stringify(o, null, 2);
+  }
+  function download(name, text) {
+    const a = document.createElement('a');
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  }
+
+  /* ================= 回放 ================= */
+  const REP = { on: false, i: 0, speed: 1 };
+  function startReplay(sp) {
+    if (!G.rec.length) { judge('这一关还没走几步，回放没东西。'); return { on: false, n: 0 }; }
+    REP.on = true; REP.i = 0; REP.speed = sp || 1;
+    hideAllOv(); G.paused = false;
+    logLine('回放 · ' + G.rec.length + ' 帧 · ' + REP.speed + '×', '');
+    return { on: true, n: G.rec.length };
+  }
+  function stepReplay(dt) {
+    if (!REP.on) return;
+    REP.i += dt * REP.speed * 20;
+    if (REP.i >= G.rec.length) REP.on = false;
+  }
+
+  /* ================= 复盘 ================= */
+  function renderReport() {
+    let html = '<div class="r h"><span>关</span><span>章</span><span>名称</span><span>时长</span><span>躲过</span><span>挨</span><span>结果</span></div>';
+    for (let i = 0; i < 12; i++) {
+      const L = LEVELS[i], r = G.done[i];
+      html += '<div class="r"><span>' + pad2(L.i) + '</span><span>' + CHAPTERS[L.ch].id + '</span><span>' + L.name + '</span>'
+        + '<span>' + L.dur + 's</span><span>' + (r ? r.dodged : '—') + '</span><span>' + (r ? r.hit : '—') + '</span>'
+        + '<span class="' + (r ? (r.pass ? 'ok' : 'no') : 'idle') + '">' + (r ? (r.pass ? '站住' : '未站住') : '未打') + '</span></div>';
+    }
+    document.getElementById('repTable').innerHTML = html;
+    const box = document.getElementById('repIki');
+    if (box) {
+      let durAll = 0, dodgedAll = 0, hitAll = 0, passed = 0;
+      for (let i = 0; i < 12; i++) { const d = G.done[i]; if (!d) continue; durAll += d.dur; dodgedAll += d.dodged; hitAll += d.hit; if (d.pass) passed++; }
+      box.innerHTML = '<span>站住 <b>' + passed + '</b> / 12 关</span><span>时长 <b>' + durAll + '</b> 秒</span>'
+        + '<span>躲过 <b>' + dodgedAll + '</b> 道</span><span>挨 <b>' + hitAll + '</b> 下</span><span>连躲 <b>' + G.bestCombo + '</b></span>';
+    }
+    document.getElementById('repTips').innerHTML = reportTips().map(t => '<p><b>' + t[0] + '</b> · ' + t[1] + '</p>').join('');
+    const chBox = document.getElementById('repCh');
+    if (chBox) {
+      chBox.innerHTML = CHAPTERS.map(function (c, i) {
+        const okc = G.chOk[i];
+        return '<div class="r"><span>' + c.id + '</span><span>' + c.name + '</span><span>' + okc + ' / 4</span>'
+          + '<span class="' + (okc >= 4 ? 'ok' : 'idle') + '">' + (okc >= 4 ? '+' + BONUS : '无章赏') + '</span></div>';
+      }).join('');
+    }
+    drawRepHeat(); drawRepBars(); drawRepLine();
+  }
+
+  function reportTips() {
+    const out = [];
+    if (!G.rec.length) out.push(['还没走几步', '打一关再看，这里给的是具体站位与该躲未躲的位置。']);
+    if (G.bestCombo >= 10) out.push(['连躲', '最长连躲 ' + G.bestCombo + '，说明眼睛在看下一道，不是这一道。']);
+    out.push(['看近的', '先看离你最近的那道闸，缝在哪就往哪走，别提前站到第二道的缝。']);
+    out.push(['留余量', '缝窄的关别贴着缝边站，横移会滑过头。']);
+    return out;
+  }
+
+  function drawRepHeat() {
+    const cv = document.getElementById('repHeat');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    // 站位分布：把轨迹聚成 24 个横格
+    const bins = new Array(24).fill(0);
+    G.rec.forEach(p => bins[clamp(Math.floor(p.x * 24), 0, 23)]++);
+    const max = Math.max(1, ...bins);
+    const bw = (w - 24) / 24;
+    bins.forEach((v, i) => {
+      const bh = (h - 40) * (v / max);
+      const al = v ? (.25 + .6 * v / max) : 0;
+      c.fillStyle = v ? 'rgba(51,221,197,' + al.toFixed(3) + ')' : '#101820';
+      c.fillRect(12 + i * bw + 1, h - 24 - bh, bw - 2, Math.max(2, bh));
+    });
+    // 挨打位置
+    G.hits.forEach(hit => {
+      c.fillStyle = 'rgba(255,95,109,.85)';
+      c.beginPath(); c.arc(12 + hit.x * (w - 24), h - 30, 3, 0, 6.2832); c.fill();
+    });
+    const cap = document.getElementById('repHeatCap');
+    if (cap) cap.textContent = 'LV' + pad2(G.lv + 1) + ' · ' + G.rec.length + ' 帧站位 · 红点是挨打的地方 · 挨 ' + G.hits.length + ' 下';
+  }
+  function drawPath() {
+    const cv = document.getElementById('path');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const pts = G.rec;
+    if (pts.length < 2) {
+      c.fillStyle = '#3d4852'; c.font = '500 11px ui-monospace,monospace'; c.textAlign = 'center';
+      c.fillText('走几步之后这里画站位', w / 2, h / 2); return;
+    }
+    const x0 = 12, y0 = 12, ww = w - 24, hh = h - 30;
+    c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 1;
+    for (let k = 0; k <= 3; k++) { const y = y0 + hh * k / 3; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + ww, y); c.stroke(); }
+    c.strokeStyle = '#33ddc5'; c.lineWidth = 1.6; c.beginPath();
+    pts.forEach((p, i) => {
+      const x = x0 + ww * (p.t / Math.max(.1, LEVELS[G.lv].dur));
+      const y = y0 + hh * p.x;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    });
+    c.stroke();
+    c.fillStyle = 'rgba(255,95,109,.9)';
+    G.hits.forEach(hit => {
+      const x = x0 + ww * (hit.at / Math.max(.1, LEVELS[G.lv].dur));
+      const y = y0 + hh * hit.x;
+      c.beginPath(); c.arc(x, y, 3, 0, 6.2832); c.fill();
+    });
+    const cap = document.getElementById('pathCap');
+    if (cap) cap.textContent = '横 = 时间（' + LEVELS[G.lv].dur + ' 秒）· 竖 = 站位（左→右）· 红点 ' + G.hits.length + ' 处';
+  }
+
+  function drawCurve() {
+    const cv = document.getElementById('curve');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const L = LEVELS[G.lv];
+    const cap = document.getElementById('curveCap');
+    if (cap) cap.textContent = '本关 ' + G.lvT.toFixed(1) + ' / ' + L.dur + ' 秒 · 剩 ' + remaining().toFixed(1) + ' 秒';
+    const x0 = 26, y0 = 12, ww = w - 40, hh = h - 46;
+    c.strokeStyle = 'rgba(255,255,255,.055)'; c.lineWidth = 1;
+    for (let k = 0; k <= 2; k++) { const y = y0 + hh * k / 2; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + ww, y); c.stroke(); }
+    // 接下来六道闸：横向轨，缝开在哪儿一目了然
+    const next = G.beams.filter(function (bm) { return !bm.dead && !bm.passed; }).slice(0, 6);
+    const laneY = y0 + hh * .55;
+    c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(x0, laneY); c.lineTo(x0 + ww, laneY); c.stroke();
+    for (let k = 0; k < next.length; k++) {
+      const bm = next[k];
+      const lx = x0 + ww * bm.gapX, lw = Math.max(6, ww * bm.gapW);
+      c.strokeStyle = 'rgba(51,221,197,' + (0.85 - k * .11) + ')'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(lx, laneY - hh * .34); c.lineTo(lx, laneY + hh * .34); c.stroke();
+      c.strokeStyle = 'rgba(51,221,197,' + (0.22 - k * .03) + ')'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(lx - lw / 2, laneY); c.lineTo(lx + lw / 2, laneY); c.stroke();
+    }
+    const frac = clamp(G.lvT / L.dur, 0, 1);
+    c.strokeStyle = 'rgba(255,255,255,.08)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(x0, y0 + hh + 8); c.lineTo(x0 + ww, y0 + hh + 8); c.stroke();
+    c.fillStyle = '#33ddc5'; c.fillRect(x0, y0 + hh + 7, ww * frac, 3);
+    c.fillStyle = '#5b6873'; c.font = '500 9px ui-monospace,monospace'; c.textAlign = 'left';
+    c.fillText('已过 ' + (frac * 100).toFixed(0) + '% · 挨 ' + G.hits.length + ' 下', x0, h - 6);
+  }
+
+  function drawRepBars() {
+    const cv = document.getElementById('repBars');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const bw = (w - 26) / 12;
+    let max = 1;
+    for (let i = 0; i < 12; i++) { const r = G.done[i]; if (r && r.dodged > max) max = r.dodged; }
+    for (let i = 0; i < 12; i++) {
+      const r = G.done[i];
+      const v = r ? r.dodged : 0;
+      const bh = (h - 30) * (v / max);
+      const x = 13 + i * bw;
+      c.fillStyle = '#101820'; c.fillRect(x + 4, 8, bw - 12, h - 30);
+      c.fillStyle = r ? (r.pass ? '#33ddc5' : '#7a5a52') : '#243039';
+      c.fillRect(x + 4, 8 + (h - 30) - bh, bw - 12, Math.max(1, bh));
+      c.fillStyle = '#5b6873'; c.font = '500 9px ui-monospace,monospace'; c.textAlign = 'center';
+      c.fillText(pad2(LEVELS[i].i), x + bw / 2, h - 6);
+    }
+  }
+  function drawRepLine() {
+    const cv = document.getElementById('repLine');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const ys = []; let acc = 0, any = false;
+    for (let i = 0; i < 12; i++) {
+      const d = G.done[i];
+      if (d) { acc += 130 + (d.pass ? 50 : 0); any = true; }
+      if (i === 3 || i === 7 || i === 11) { const c2 = (i + 1) / 4 - 1; if (G.chOk[c2] >= 4) acc += BONUS; }
+      ys.push(acc);
+    }
+    if (!any) {
+      c.fillStyle = '#3d4852'; c.font = '500 10px ui-monospace,monospace'; c.textAlign = 'center';
+      c.fillText('打一关之后这里画累计得分', w / 2, h / 2); return;
+    }
+    const x0 = 22, y0 = 12, ww = w - 40, hh = h - 34;
+    c.strokeStyle = '#ffb347'; c.lineWidth = 2; c.beginPath();
+    ys.forEach((v, i) => {
+      const x = x0 + ww * (i / 11);
+      const y = y0 + hh - (v / MAX) * hh;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    });
+    c.stroke();
+    c.fillStyle = '#5b6873'; c.font = '500 9px ui-monospace,monospace'; c.textAlign = 'left';
+    c.fillText('累计 ' + fmt(acc) + ' / ' + MAX, x0, h - 5);
+  }
+
+  /* ================= 档案 ================= */
+  function loadPro() { return lsJson(K.pro, { runs: 0, levels: 0, best: 0, combo: 0, hist: [] }); }
+  function renderPro() {
+    const p = loadPro();
+    const el = document.getElementById('proStats');
+    if (el) {
+      el.innerHTML = '<div class="c"><span>累计局数</span><b>' + p.runs + '</b></div>'
+        + '<div class="c"><span>打过的关</span><b>' + p.levels + '</b></div>'
+        + '<div class="c"><span>最高分</span><b>' + fmt(p.best) + ' / ' + MAX + '</b></div>'
+        + '<div class="c"><span>最长连躲</span><b>' + p.combo + '</b></div>';
+    }
+    drawProChart(p);
+    renderPlan();
+  }
+  function drawProChart(p) {
+    const cv = document.getElementById('proCanvas');
+    if (!cv) return;
+    const c = cv.getContext('2d'), w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h); c.fillStyle = '#070b0e'; c.fillRect(0, 0, w, h);
+    const hist = (p.hist || []).slice(-20);
+    if (hist.length < 2) {
+      c.fillStyle = '#3d4852'; c.font = '500 11px ui-monospace,monospace'; c.textAlign = 'center';
+      c.fillText('打两局之后这里画走向', w / 2, h / 2); return;
+    }
+    const max = Math.max(...hist.map(x => x.score)) || MAX;
+    const x0 = 34, y0 = 14, ww = w - 48, hh = h - 40;
+    c.strokeStyle = '#33ddc5'; c.lineWidth = 2; c.beginPath();
+    hist.forEach((x, i) => {
+      const px = x0 + ww * (i / (hist.length - 1));
+      const py = y0 + hh - (x.score / max) * hh;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    });
+    c.stroke();
+    c.fillStyle = '#5b6873'; c.font = '500 9px ui-monospace,monospace'; c.textAlign = 'left';
+    c.fillText('最近 ' + hist.length + ' 局 · 最高 ' + fmt(max), x0, h - 6);
+  }
+  function planWeek() {
+    const now = new Date();
+    const dow = (now.getDay() + 6) % 7;
+    const key = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+    const plan = lsJson(K.plan, null);
+    if (plan && plan.key === key) return plan;
+    const rnd = mulberry(hashSeed(key));
+    const list = [7, 1, 10, 4, 2, 11, 5].map(v => (v + Math.floor(rnd() * 3)) % 12);
+    const p = { key: key, dow: dow, list: list };
+    lsSet(K.plan, JSON.stringify(p));
+    return p;
+  }
+  function renderPlan() {
+    const el = document.getElementById('planBody');
+    if (!el) return;
+    const p = planWeek();
+    const D = ['一', '二', '三', '四', '五', '六', '日'];
+    el.innerHTML = p.list.map(function (idx, i) {
+      const L = LEVELS[idx], done = G.done[idx] && G.done[idx].pass;
+      return '<div class="d' + (i === p.dow ? ' now' : '') + '" data-lv="' + idx + '"><div class="dw">周' + D[i] + '</div>'
+        + '<div class="lv">LV' + pad2(L.i) + ' ' + L.name + '</div>'
+        + '<div class="st' + (done ? ' ok' : '') + '">' + (done ? '已站住' : L.dur + ' 秒') + '</div></div>';
+    }).join('');
+    setText('planNote', '· ' + p.key + ' 起 · 点一格直接开那一关');
+    el.querySelectorAll('.d').forEach(n => n.addEventListener('click', function () {
+      if (G.mode !== 'work') startRun(Date.now() >>> 0);
+      beginLevel(+n.getAttribute('data-lv'));
+      hideAllOv();
+    }));
+  }
+
+  /* ================= 命令 ================= */
+  function runCmd(raw) {
+    const parts = String(raw || '').trim().split(/\s+/);
+    const cmd = (parts[0] || '').toLowerCase();
+    if (cmd === 'help') logLine('start · jump N · seed N · replay · export · diag · report · book · sound · clear · stop', 'ok');
+    else if (cmd === 'start') startRun(Date.now() >>> 0);
+    else if (cmd === 'jump') { const n = clamp((+parts[1] || 1) - 1, 0, 11); if (G.mode !== 'work') startRun(G.seed); beginLevel(n); }
+    else if (cmd === 'seed') { G.seed = (+parts[1] || 1) >>> 0; if (G.mode === 'work') beginLevel(G.lv); else startRun(G.seed); logLine('种子换成 ' + G.seed, ''); }
+    else if (cmd === 'replay') startReplay(1);
+    else if (cmd === 'export') { const t = document.getElementById('expText'); if (t) t.value = exportText(); openOv('ovExport'); }
+    else if (cmd === 'diag') { openOv('ovStats'); drawPath(); drawCurve(); }
+    else if (cmd === 'report') { renderReport(); openOv('ovReport'); }
+    else if (cmd === 'book') { renderBook(); openOv('ovBook'); }
+    else if (cmd === 'sound') { G.audioOn = !G.audioOn; lsSet(K.set, G.audioOn ? '1' : '0'); syncSound(); logLine('音效 ' + (G.audioOn ? '开' : '关'), ''); }
+    else if (cmd === 'clear') { G.log = []; renderLog(); }
+    else if (cmd === 'stop') { G.mode = 'title'; hideAllOv(); showOv('ovTitle'); }
+    else logLine('没有这条命令：' + cmd + '（输 help）', 'no');
+    return true;
+  }
+
+  /* ================= 输入 ================= */
+  function focusSink() { const s = document.getElementById('sink'); if (s) { try { s.focus({ preventScroll: true }); } catch (e) {} } }
+  function togglePause() {
+    if (G.mode !== 'work') return;
+    G.paused = !G.paused;
+    if (G.paused) showOv('ovPause'); else { hideAllOv(); focusSink(); }
+    renderKpis();
+  }
+  function jumpTo(i) {
+    if (G.mode !== 'work') startRun(G.seed);
+    beginLevel(clamp(i, 0, 11));
+  }
+  function tap(nx, ny) {
+    if (G.mode === 'title') { hideAllOv(); startRun(Date.now() >>> 0); return false; }
+    if (G.mode !== 'work' || G.paused || G.phase !== 'run') return false;
+    G.player.target = clamp(nx * VW, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2);
+    return true;
+  }
+
+  function bindInput() {
+    document.addEventListener('keydown', function (e) {
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && t.id !== 'sink') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key;
+      if (k === 'Escape') { e.preventDefault(); if (ovOn('ovPause')) { G.paused = false; hideAllOv(); focusSink(); } else togglePause(); return; }
+      if (G.mode === 'title') { if (k.length === 1 || k.indexOf('Arrow') === 0) { hideAllOv(); startRun(Date.now() >>> 0); } return; }
+      if (k === ' ') { e.preventDefault(); togglePause(); return; }
+      if (k === 'ArrowLeft' || k === 'a') { e.preventDefault(); G.player.target = clamp(G.player.x - 34, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2); return; }
+      if (k === 'ArrowRight' || k === 'd') { e.preventDefault(); G.player.target = clamp(G.player.x + 34, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2); return; }
+      if (k === 'r' || k === 'R') { startReplay(1); }
+    });
+    view.addEventListener('pointermove', function (e) {
+      if (e.buttons || e.pointerType === 'touch') {
+        const rect = view.getBoundingClientRect();
+        G.player.target = clamp((e.clientX - rect.left) / rect.width * VW, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2);
       }
-    }
-
-    draw();
-    rafId = requestAnimationFrame(loop);
+    });
+    view.addEventListener('pointerdown', function (e) {
+      focusSink();
+      const rect = view.getBoundingClientRect();
+      G.player.target = clamp((e.clientX - rect.left) / rect.width * VW, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2);
+    });
+    document.querySelectorAll('#chips b').forEach(chip => chip.addEventListener('click', function () {
+      runCmd(chip.textContent.trim()); hideAllOv(); focusSink();
+    }));
+    const cmd = document.getElementById('cmd');
+    if (cmd) cmd.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); runCmd(cmd.value); cmd.value = ''; hideAllOv(); focusSink(); }
+      if (e.key === 'Escape') { e.preventDefault(); hideAllOv(); focusSink(); }
+    });
   }
 
-  function onPointer(e) {
-    if (state !== 'running') return;
-    var rect = canvas.getBoundingClientRect();
-    var lx = (e.clientX - rect.left) / rect.width * W;
-    player.x = Math.max(player.w / 2, Math.min(W - player.w / 2, lx));
-  }
-
-  canvas.addEventListener('pointermove', onPointer);
-  canvas.addEventListener('pointerdown', function (e) {
-    if (state === 'running') { onPointer(e); return; }
-    if (state === 'ready' || state === 'over') start();
-  });
-  overlay.addEventListener('click', function () {
-    if (state === 'ready' || state === 'over') start();
-  });
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; e.preventDefault(); }
-    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; e.preventDefault(); }
-    if (e.key === ' ' || e.key === 'Enter') {
-      e.preventDefault();
-      if (state === 'ready' || state === 'over') start();
-    }
-    if (e.key === 'r' || e.key === 'R') { if (state !== 'running') start(); }
-  });
-  document.addEventListener('keyup', function (e) {
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
-    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
-  });
-
-  soundBtn.addEventListener('click', function () {
-    soundOn = !soundOn;
-    renderSoundBtn();
-    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
-    if (soundOn) tone(720, 0.1, 'triangle', 0.06);
-  });
-
-  renderRuns(readRuns(), null);
-  ovTip.textContent = '点一下开始';
-  draw();
-
-  // 只读验收探针：只在 ?dbg=1 时存在
-  if (/[?&]dbg=1/.test(location.search)) {
-    window.__probe = function () {
-      return {
-        state: state, elapsed: Math.round(elapsed), blocks: blocks.length,
-        near: blocks.filter(function (b) { return b.y > 300; }).length,
-        lane: gapAfter(0, 0),
-        px: Math.round(player.x), vis: document.visibilityState
+  function bindButtons() {
+    const b = function (id, fn) { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+    b('btnStart', function () { startRun(Date.now() >>> 0); });
+    b('btnBook', function () { renderBook(); openOv('ovBook'); });
+    b('btnBook2', function () { renderBook(); openOv('ovBook'); });
+    b('btnBookBack', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovTitle'); else focusSink(); });
+    b('btnResume2', function () { G.paused = false; hideAllOv(); focusSink(); });
+    b('btnQuit', function () { G.paused = false; G.mode = 'title'; hideAllOv(); showOv('ovTitle'); });
+    b('btnHome', function () { G.mode = 'title'; hideAllOv(); showOv('ovTitle'); });
+    b('btnAgain', function () { startRun(Date.now() >>> 0); });
+    b('btnExpClose', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovEnd'); });
+    b('btnExp2', function () { const t = document.getElementById('expText'); if (t) t.value = exportText(); openOv('ovExport'); });
+    b('btnDownload', function () { download('dodge-' + G.seed + '.txt', exportText()); });
+    b('btnCopy', function () {
+      const t = document.getElementById('expText');
+      if (t) { t.select(); try { document.execCommand('copy'); } catch (e) {} }
+      judge('已复制到剪贴板（如果浏览器允许）');
+    });
+    b('btnRep3', function () { renderReport(); openOv('ovReport'); });
+    b('btnRepClose2', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovEnd'); else focusSink(); });
+    b('btnProClose', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovTitle'); else focusSink(); });
+    b('btnProClear', function () {
+      try { localStorage.removeItem(K.pro); localStorage.removeItem(K.runs); localStorage.removeItem(K.best); } catch (e) {}
+      renderPro(); judge('本机档案已清空。');
+    });
+    b('btnMd', function () { download('dodge-' + G.seed + '.md', exportMd()); });
+    b('btnJson', function () { download('dodge-' + G.seed + '.json', exportJson()); });
+    b('btnAn', function () { openOv('ovStats'); drawPath(); drawCurve(); });
+    b('btnAnClose', function () { hideAllOv(); if (G.mode === 'work') focusSink(); });
+    b('btnCmd', function () { openOv('ovCmd'); renderLog(); setTimeout(function () { const c = document.getElementById('cmd'); if (c) c.focus(); }, 60); });
+    b('btnCmdClose', function () { hideAllOv(); if (G.mode === 'work') focusSink(); });
+    b('navReport', function (e) { e.preventDefault(); renderReport(); openOv('ovReport'); });
+    b('navPro', function (e) { e.preventDefault(); renderPro(); openOv('ovPro'); });
+    b('navBook', function (e) { e.preventDefault(); renderBook(); openOv('ovBook'); });
+    b('navSound', function (e) { e.preventDefault(); G.audioOn = !G.audioOn; lsSet(K.set, G.audioOn ? '1' : '0'); syncSound(); });
+    const imp = document.getElementById('impFile');
+    if (imp) imp.addEventListener('change', function () {
+      const f = imp.files && imp.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = function () {
+        try {
+          const o = JSON.parse(String(r.result));
+          setText('impMsg', '对照：种子 ' + o.seed + ' · ' + o.score + ' 分 · 各关躲过 ' + (o.levels ? o.levels.map(x => x.dodged || 0).join('/') : '—'));
+        } catch (e) { setText('impMsg', '这个文件不是成绩单 JSON。'); }
       };
-    };
+      r.readAsText(f);
+    });
   }
+
+  function syncSound() {
+    const n = document.getElementById('navSound');
+    if (n) n.textContent = '音效 ' + (G.audioOn ? '开' : '关');
+  }
+
+  /* ================= 工具链 ================= */
+  window.__probe = function () {
+    return {
+      mode: G.mode, phase: G.phase, ch: G.ch + 1, lv: G.lv + 1, idx: G.lv,
+      score: G.score, dur: LEVELS[G.lv].dur, t: Math.round(G.lvT * 10) / 10,
+      left: Math.round(remaining() * 10) / 10,
+      lives: G.lives, dodged: G.dodged, beams: G.beams.length, spawned: G.beamN,
+      combo: G.bestCombo, seeded: G.seed,
+      done: LEVELS.map((l, i) => (G.done[i] ? { pass: G.done[i].pass, hit: G.done[i].hit, dodged: G.done[i].dodged } : null))
+    };
+  };
+  window.__audit = function () {
+    const out = { total: 0, bad: [], levels: 0, walls: 0, flow: 0 };
+    const bad = out.bad;
+    function ok(cond, msg) { out.total++; if (!cond) bad.push(msg); }
+    ok(MAX === 3060, '总分应为 3060');
+    ok(12 * PER + 3 * BONUS === MAX, '12×180+3×300 应等于 3060');
+    ok(LEVELS.length === 12, '应有 12 关');
+    for (let i = 0; i < LEVELS.length; i++) {
+      const L = LEVELS[i];
+      ok(L.i === i + 1, 'LV' + L.i + ' 编号不连续');
+      ok(L.ch >= 0 && L.ch <= 2, 'LV' + L.i + ' 章号越界');
+      ok(L.dur >= 15 && L.dur <= 60, 'LV' + L.i + ' 时长越界');
+      ok(L.fall >= .3 && L.fall <= 1.3, 'LV' + L.i + ' 落速越界');
+      ok(L.gap >= .12 && L.gap <= .40, 'LV' + L.i + ' 缝宽越界');
+      ok(L.every >= .35 && L.every <= 1.6, 'LV' + L.i + ' 间隔越界');
+    }
+    out.levels = out.total;
+    let s = 0;
+    for (let i = 0; i < 12; i++) s += 130 + 50;
+    for (let c = 0; c < 3; c++) s += BONUS;
+    ok(s === MAX, '流程合计应等于 3060');
+    ok(rankOf(3060)[1] === 'GODLIKE', '满分应为 GODLIKE');
+    ok(rankOf(0)[1] === 'SEED', '零分应为 SEED');
+    let mono = true;
+    for (let i = 1; i < RANKS.length; i++) if (RANKS[i][0] >= RANKS[i - 1][0]) mono = false;
+    ok(mono, '评级门槛应严格递减');
+    // 闸表检查：每关按种子能生成足够的闸，缝不越界，且相邻闸留出横移时间
+    for (let i = 0; i < 12; i++) {
+      const L = LEVELS[i];
+      const keepSeed = G.seed;
+      G.seed = 2024;
+      const rain = buildRain(i);
+      const need = Math.floor(L.dur / L.every) - 1;
+      ok(rain.length >= need, 'LV' + L.i + ' 闸数不足（' + rain.length + ' < ' + need + '）');
+      let gapBad = 0, travelBad = 0;
+      for (let k = 0; k < rain.length; k++) {
+        const bm = rain[k];
+        if (bm.gapW > .44 || bm.gapW < .1) gapBad++;
+        if (bm.gapX - bm.gapW / 2 < -.02 || bm.gapX + bm.gapW / 2 > 1.02) gapBad++;
+        if (k) {
+          const dt = bm.t - rain[k - 1].t;
+          ok(dt > .3, 'LV' + L.i + ' 第 ' + (k + 1) + ' 道与上一道过近');
+          const dx = Math.abs(bm.gapX - rain[k - 1].gapX);
+          const tNeed = dx / .84;                 // 人一秒能横穿 84% 屏宽
+          const tHave = .9 / L.fall + dt;          // 闸从上落到人身上要的时间 + 出闸间隔
+          if (tNeed > tHave + .2) travelBad++;
+        }
+      }
+      ok(gapBad === 0, 'LV' + L.i + ' 有 ' + gapBad + ' 处缝越界');
+      ok(travelBad === 0, 'LV' + L.i + ' 有 ' + travelBad + ' 处来不及横移');
+      G.seed = keepSeed;
+    }
+    out.walls = out.total - out.levels;
+    ok(typeof buildRain === 'function' && typeof stepPhysics === 'function', '引擎函数缺失');
+    out.flow = out.total - out.levels - out.walls;
+    return out;
+  };
+  window.__bot = function (on) {
+    G.bot = !!on;
+    if (on && G.mode !== 'work') startRun(2024);
+    G.rate = on ? 6 : 1;
+    if (!on) logLine('机器人关掉了', '');
+    return G.bot;
+  };
+  window.__jump = function (n) { const i = clamp((+n || 1) - 1, 0, 11); if (G.mode !== 'work') startRun(G.seed); beginLevel(i); return G.lv + 1; };
+  window.__seed = function (n) { G.seed = (+n || 1) >>> 0; if (G.mode === 'work') beginLevel(G.lv); else startRun(G.seed); return G.seed; };
+  window.__replay = function (sp) { return startReplay(sp || 1); };
+  window.__export = function () { return exportText(); };
+  window.__md = function () { return exportMd(); };
+  window.__json = function () { return exportJson(); };
+  window.__report = function () { renderReport(); return { levels: Object.keys(G.done).length, tips: reportTips().length, rec: G.rec.length }; };
+  window.__pro = function () { renderPro(); return loadPro(); };
+  window.__plan = function () { return planWeek(); };
+  window.__ov = function (id) {
+    const MAP = { exp: 'ovExport', export: 'ovExport', end: 'ovEnd', report: 'ovReport', pro: 'ovPro', book: 'ovBook', stats: 'ovStats', cmd: 'ovCmd', title: 'ovTitle' };
+    const key = MAP[id] || ('ov' + id.charAt(0).toUpperCase() + id.slice(1));
+    if (id === 'report') renderReport();
+    if (id === 'pro') renderPro();
+    if (id === 'book') renderBook();
+    if (id === 'exp' || id === 'export') { const t = document.getElementById('expText'); if (t) t.value = exportText(); }
+    if (id === 'end') renderEnd();
+    if (id === 'stats') { drawPath(); drawCurve(); }
+    if (id === 'title') G.mode = 'title';
+    openOv(key);
+    return ovOn(key);
+  };
+  window.__close = function () { hideAllOv(); if (G.mode === 'work') { G.paused = false; focusSink(); } return true; };
+  window.__forceEnd = function () {
+    // 只补空行，不编数，也不落库：这是看结算页的调试口
+    for (let i = 0; i < 12; i++) if (!G.done[i]) G.done[i] = { dur: LEVELS[i].dur, dodged: 0, hit: 0, lives: 3, pass: true, combo: 0, synthetic: true };
+    for (let c = 0; c < 3; c++) G.chOk[c] = 4;
+    recalcScore(); G.mode = 'end'; G.phase = 'end'; G.rank = rankOf(G.score);
+    renderEnd(); openOv('ovEnd');
+    return { score: G.score, rank: G.rank[1] };
+  };
+  window.__chapter = function (c, ok) { if (typeof ok === 'number') G.chOk[c] = ok; chapterEnd(c); return { ch: c, ok: G.chOk[c] }; };
+  window.__levels = function () { return LEVELS.map(l => ({ i: l.i, name: l.name, ch: l.ch, dur: l.dur, fall: l.fall, gap: l.gap, every: l.every })); };
+  window.__geo = function () { return { VW: VW, VH: VH, pad: geo.pad, railW: geo.railW, laneY: geo.laneY, groundY: geo.groundY, beamH: geo.beamH }; };
+  window.__rain = function () { return G.beams.map(b => ({ t: Math.round(b.t * 100) / 100, gapX: Math.round(b.gapX * 1000) / 1000, gapW: Math.round(b.gapW * 1000) / 1000, active: !!b.active, passed: !!b.passed, dead: !!b.dead })); };
+  window.__dbg = function () { return { lv: G.lv, phase: G.phase, paused: G.paused, bot: G.bot, rate: G.rate, px: Math.round(G.player.x), lives: G.lives, inv: Math.round(G.inv * 100) / 100, t: Math.round(G.lvT * 100) / 100, beams: G.beams.filter(b => b.active && !b.dead).length, fps: G.fps }; };
+  window.__tap = function (x, y) { return tap(x, y); };
+  window.__aim = function (x) { G.player.target = clamp(x * VW, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2); return G.player.target; };
+
+  /* ================= 启动 ================= */
+  function fitOnResize() {
+    window.addEventListener('resize', computeGeometry);
+    if (window.ResizeObserver) {
+      const box = document.querySelector('.viewbox');
+      if (box) new ResizeObserver(function () { computeGeometry(); }).observe(box);
+    }
+  }
+  function boot() {
+    G.seed = 41819;
+    G.audioOn = lsGet(K.set, '1') !== '0';
+    G.best = lsJson(K.best, {});
+    renderBook(); renderLevels(); syncSound();
+    bindInput(); bindButtons();
+    G.beams = [];
+    computeGeometry();
+    G.player.x = VW / 2;
+    fitOnResize(); renderKpis(); renderLog();
+    logLine('闸准备好了 · 12 关 · 满分 ' + MAX, 'ok');
+    logLine('提示：← → 或拖动站到缝里；空格暂停；「分析」看站位轨迹', '');
+    LAST = performance.now();
+    requestAnimationFrame(loop);
+  }
+  const _loop = loop;
+  loop = function (now) {
+    if (REP.on) stepReplay(.016);
+    _loop(now);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
 </script>
-<script src="../assets/pulse.js?v=20261128f" defer></script>
-<script src="../assets/hook.js?v=20261128f" defer></script>
-<div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 </body>
 </html>
