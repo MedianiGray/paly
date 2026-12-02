@@ -680,9 +680,15 @@ function beginLevel(i){
   G.mode='work'; G.phase='play';
   // 开局就把货架铺开：从出口一路摆到入口，第一张一定对得上
   const N0 = 6;
+  const altTag = F_A.find(t => G.task.req.indexOf(t) < 0) || '部署';
   for(let k=0;k<N0;k++){
     const c = makeCard(k % LANES, k === 0);
     c.x = Math.round(VW * .94 - k * VW * .155);
+    // 靠出口的三张一律改成不对的，别让人一进关就挨一下
+    if(k > 0 && c.x < VW * .62 && cardMatch(c)){
+      c.lic = '非商用';
+      G.task.req.forEach(t => { const i = c.tags.indexOf(t); if(i >= 0) c.tags[i] = altTag; });
+    }
     G.cards.push(c);
   }
   G.paused = false;
