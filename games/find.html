@@ -790,6 +790,7 @@ function finishLevel(pass){
   if(pass){ G.chOk[L.ch]++; sfx.clear(); }
   const gain = pass ? (130+50) : 130;
   G.score += gain;
+  G.done[G.lv].scoreAfter = G.score;
   G.phase = pass ? 'levelclear' : 'levelfail';
   judge(pass ? ('交货：'+G.hits+' / '+L.goal+' 张 · 这一关 +'+gain) : ('没交成：还差 '+remaining()+' 张'), pass?'hot':'bad');
   logLine('第 '+pad2(L.i)+' 关 '+(pass?'交货':'失败')+' · 命中 '+G.hits+' · 漏 '+G.miss+' · 挨 '+(G.livesMax-G.lives), pass?'ok':'warn');
@@ -804,6 +805,7 @@ function nextLevel(){
 function chapterEnd(ch){
   const ok = G.chOk[ch];
   G.score += ok===4 ? BONUS : 0;
+  for(let i=ch*4;i<ch*4+4;i++){ if(G.done[i]) G.done[i].scoreAfter = G.score; }
   const card = document.getElementById('ovChapter');
   document.getElementById('chCardId').textContent = 'CHAPTER '+['Ⅰ','Ⅱ','Ⅲ'][ch];
   document.getElementById('chCardName').textContent = CHAPTERS[ch].cn;
@@ -1148,18 +1150,15 @@ function drawRepLine(){
   const c=document.getElementById('repLine'); if(!c) return;
   const x=c.getContext('2d'), w=c.width,h=c.height;
   x.clearRect(0,0,w,h); x.fillStyle='#070b0e'; x.fillRect(0,0,w,h);
-  let acc=0; const ys=[];
-  for(let i=0;i<12;i++){ if(G.done[i]&&G.done[i].pass) acc += PER + (Math.floor(i/4)>=0?0:0); ys.push(acc); } 
-  // 以累计得分代替：按关卡分数回溯
-  acc=0; const pts=[];
-  for(let i=0;i<12;i++){ const d=G.done[i]; if(!d) break; acc += (d.pass?PER:130); if(i%4===3 && G.chOk[Math.floor(i/4)]===4) acc+=BONUS; pts.push(acc); }
+  const pts=[];
+  for(let i=0;i<12;i++){ const d=G.done[i]; if(!d) break; pts.push(d.scoreAfter != null ? d.scoreAfter : 0); }
   if(pts.length<2){ x.fillStyle='#5b6873'; x.font='500 10px ui-monospace,monospace'; x.fillText('还没跑完两关', 12, h/2); return; }
-  const max=Math.max(...pts,1), min=0;
+  const max=Math.max(MAX, ...pts), min=0;
   x.strokeStyle='rgba(255,255,255,.10)'; x.beginPath(); x.moveTo(10,h-16); x.lineTo(w-10,h-16); x.stroke();
   x.strokeStyle='#e8b76a'; x.lineWidth=2; x.beginPath();
   pts.forEach((v,i)=>{ const px=10+(w-20)*i/(pts.length-1), py=(h-24)-((v-min)/(max-min))*(h-40); i?x.lineTo(px,py):x.moveTo(px,py); });
   x.stroke();
-  x.fillStyle='#5b6873'; x.font='500 9px ui-monospace,monospace'; x.fillText('累计 '+fmt(pts[pts.length-1])+' / '+MAX, 10, h-4);
+  x.fillStyle='#5b6873'; x.font='500 9px ui-monospace,monospace'; x.fillText('累计 '+fmt(G.score)+' / '+MAX, 10, h-4);
 }
 function renderReportAll(){ renderReport(); }
 
