@@ -207,15 +207,43 @@ main {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
   padding: 22px 22px 18px;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: linear-gradient(180deg, var(--panel-2), var(--panel));
-  text-decoration: none;
   color: var(--ink);
   overflow: hidden;
   transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  text-decoration: none;
+  color: inherit;
+}
+
+.card-src {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: #56626e;
+  text-decoration: none;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.card-src:hover,
+.card-src:focus-visible {
+  color: var(--accent);
+  border-color: rgba(53, 224, 200, 0.45);
 }
 
 /* 顶部一道细光，悬停时变亮 */
@@ -258,6 +286,8 @@ main {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+  padding-right: 48px;
   font-family: var(--mono);
   font-size: 12px;
   letter-spacing: 0.14em;

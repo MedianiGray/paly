@@ -54,11 +54,12 @@
         localStorage.setItem('paly.arm', a);
       }
       document.querySelectorAll('.card').forEach(function (c) {
-        var h = c.getAttribute('href');
+        var main = c.querySelector('.card-main');
+        var h = main && main.getAttribute('href');
         if (h && h.indexOf('arm=') < 0) {
           // 带上 build 标记：浏览器缓存住旧 HTML 时，点进去看到的会是改之前的那一版
           var sep = h.indexOf('?') > -1 ? '&' : '?';
-          c.setAttribute('href', h + sep + 'arm=' + a + '&v=20261128g');
+          main.setAttribute('href', h + sep + 'arm=' + a + '&v=20261128g');
         }
       });
     } catch (e) {}
@@ -239,10 +240,10 @@
   })();
 
   // 1) 让卡片可用回车进入（部分老浏览器对 a 元素的可聚焦处理不一致）
-  document.querySelectorAll('.card').forEach(function (card) {
-    card.addEventListener('keydown', function (e) {
+  document.querySelectorAll('.card-main').forEach(function (main) {
+    main.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.isComposing) {
-        var href = card.getAttribute('href');
+        var href = main.getAttribute('href');
         if (href) window.location.href = href;
       }
     });

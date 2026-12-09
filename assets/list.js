@@ -1,11 +1,14 @@
 /* 门户作品墙渲染：从数据层 works.js 取 live 作品建卡。
-   渲染必须在 portal.js 之前完成（arm 分组、回车进入、细光高光都绑在 .card 上）。
+   渲染必须在 portal.js 之前完成（arm 分组、回车进入、细光高光都绑到卡片上）。
+   卡片结构：外层 .card 容器，内层 .card-main 作品主链接 + .card-src 自有仓库源码外链。
    不做跳转拦截，无 JS 时回退到手写卡片（本页切到数据驱动后由本脚本接管）。 */
 (function () {
   'use strict';
 
   var host = document.getElementById('games');
   if (!host || !window.WORKS || !window.WORKS.length) return;
+
+  var SRC_BASE = 'https://github.com/MedianiGray/paly/blob/main/';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -18,10 +21,14 @@
 
   live.forEach(function (w, i) {
     var num = String(i + 1).padStart(2, '0');
-    var a = document.createElement('a');
-    a.className = 'card';
-    a.href = w.href;
-    a.innerHTML =
+    var card = document.createElement('div');
+    card.className = 'card';
+    card.setAttribute('data-cat', w.cat);
+
+    var main = document.createElement('a');
+    main.className = 'card-main';
+    main.href = w.href;
+    main.innerHTML =
       '<div class="card-top"><span class="num">' + esc(num) + '</span>' +
       '<span class="tag">' + esc(w.tag) + '</span></div>' +
       '<h2>' + esc(w.title) + '</h2>' +
@@ -29,7 +36,18 @@
       '<p class="aim"><b>目标</b>' + esc(w.aim) + '</p>' +
       '<div class="card-foot"><span class="keys">' + esc(w.keys) + '</span>' +
       '<span class="go">进入 →</span></div>';
-    frag.appendChild(a);
+
+    var src = document.createElement('a');
+    src.className = 'card-src';
+    src.href = SRC_BASE + w.href;
+    src.target = '_blank';
+    src.rel = 'noopener';
+    src.textContent = '源码';
+    src.setAttribute('aria-label', '查看本条源码（新标签打开）');
+
+    card.appendChild(main);
+    card.appendChild(src);
+    frag.appendChild(card);
   });
 
   host.appendChild(frag);
