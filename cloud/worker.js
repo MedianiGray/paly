@@ -15,7 +15,7 @@
  */
 
 const ALLOWED_KEYS = [
-  'snake', 'g2048', 'memory', 'breakout', 'reaction', 'dodge', 'minesweeper', 'typing', 'tictactoe',
+  'snake', 'g2048', 'memory', 'breakout', 'reaction', 'dodge', 'find', 'voice', 'minesweeper', 'typing', 'tictactoe',
   'parallax', 'gesture', 'react', 'scrcpy', 'gezi', 'cli', 'dsh', 'delay',
   'orbit', 'sched', 'raster', 'layout', 'invert', 'eventloop', 'gc', 'incparse', 'merge', 'ownership', 'jupyter', 'hooks',
   'lru', 'redis', 'btree', 'pg', 'nginx', 'git', 'frames', 'bytecode', 'vim', 'ssl'
@@ -41,7 +41,7 @@ export default {
 
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
-    if (url.pathname === '/health') return json({ ok: true, v: 1, pages: 40 });
+    if (url.pathname === '/health') return json({ ok: true, v: 1, pages: 41 });
 
     if (url.pathname === '/top') {
       const k = url.searchParams.get('k') || '';
