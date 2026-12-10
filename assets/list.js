@@ -21,6 +21,7 @@
 
   live.forEach(function (w, i) {
     var num = String(i + 1).padStart(2, '0');
+    var ch = (w.title || '').trim().charAt(0);
     var card = document.createElement('div');
     card.className = 'card';
     card.setAttribute('data-cat', w.cat);
@@ -29,6 +30,7 @@
     main.className = 'card-main';
     main.href = w.href;
     main.innerHTML =
+      '<div class="card-cover" data-cat="' + esc(w.cat) + '"><span class="cc-ch">' + esc(ch) + '</span></div>' +
       '<div class="card-top"><span class="num">' + esc(num) + '</span>' +
       '<span class="tag">' + esc(w.tag) + '</span></div>' +
       '<h2>' + esc(w.title) + '</h2>' +

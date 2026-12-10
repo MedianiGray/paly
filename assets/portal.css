@@ -293,6 +293,34 @@ main {
   letter-spacing: 0.14em;
 }
 
+/* 卡片封面占位：纯 CSS 渐变 + 首字，无外部图片；将来有真截图再替换 */
+.card-cover {
+  position: relative;
+  height: 58px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.card-cover .cc-ch {
+  font-size: 26px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 0.02em;
+}
+.card-cover .cc-idx {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+}
+.card[data-cat="arcade"] .card-cover { background: linear-gradient(135deg, rgba(53,224,200,.30), rgba(53,224,200,.05)); }
+.card[data-cat="tactic"] .card-cover { background: linear-gradient(135deg, rgba(120,170,150,.26), rgba(120,170,150,.05)); }
+.card[data-cat="campaign"] .card-cover { background: linear-gradient(135deg, rgba(255,179,71,.30), rgba(255,179,71,.05)); }
+.card[data-cat="pillar"] .card-cover { background: linear-gradient(135deg, rgba(120,140,160,.26), rgba(120,140,160,.05)); }
+
 .num { color: #56626e; }
 
 .tag {

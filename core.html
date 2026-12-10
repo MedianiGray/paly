@@ -88,6 +88,10 @@
   .bb-empty { font-size: 13px; color: var(--dim); padding: 6px 0; }
   .idx { max-width: 1080px; margin: 34px auto 0; padding: 0 24px; }
   .idx h2 { font-size: 15px; color: var(--dim); letter-spacing: .14em; font-family: var(--mono); margin: 0 0 12px; font-weight: 600; }
+  .idx-search { display: flex; gap: 10px; margin: 0 0 14px; }
+  .idx-search input { flex: 1; min-width: 0; background: #0d1216; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); padding: 9px 12px; font-family: var(--mono); font-size: 13px; }
+  .idx-search input:focus { outline: none; border-color: var(--accent); }
+  .idx-search .cnt { flex: none; align-self: center; font-family: var(--mono); font-size: 12px; color: var(--dim); white-space: nowrap; }
   .idx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
   .idx-grid a { display: flex; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; text-decoration: none; color: var(--ink); font-size: 13.5px; background: rgba(18,23,28,.5); }
   .idx-grid a:hover { border-color: var(--accent); color: var(--accent); }
@@ -205,6 +209,10 @@
 
   <section class="idx">
     <h2>BAY INDEX · 舱室索引</h2>
+    <div class="idx-search">
+      <input id="bayFilter" type="text" inputmode="search" autocomplete="off" placeholder="搜名字、层、标签（如：战役 / 底座 / 延迟）" aria-label="检索舱室">
+      <span class="cnt" id="bayFilterCount"></span>
+    </div>
     <div class="idx-grid" id="idxGrid"></div>
   </section>
 
@@ -222,6 +230,7 @@
 </footer>
 
 <script src="assets/net.js?v=20261201n"></script>
+<script src="assets/works.js?v=20261210b"></script>
 <script>
 (function () {
   'use strict';
@@ -361,16 +370,42 @@
   svg.appendChild(el('text', { x: X0, y: 30, fill: '#8b98a5', 'font-size': 10.5, 'font-family': 'monospace', 'letter-spacing': '2' }, 'SECTOR · CENTRAL BUS'));
   svg.appendChild(el('text', { x: X1, y: 30, fill: '#35e0c8', 'font-size': 10.5, 'font-family': 'monospace', 'text-anchor': 'end' }, TOTAL_BAYS + ' BAYS · ' + arc.keys.length + ' LIVE'));
 
-  /* ---------- 索引 ---------- */
+  /* ---------- 索引（可检索） ---------- */
   var grid = document.getElementById('idxGrid');
+  var DE_CN = { L1: '街机层·街机对局', L2: '界面层·机制残局', L3: '战役层·战役三章', L4: '根柱层·底座机制' };
+  var worksById = {};
+  (window.WORKS || []).forEach(function (w) { worksById[w.id] = w; });
   var all = [];
-  DECK.forEach(function (d) { d.bays.forEach(function (b) { all.push({ k: b[0], n: b[1], d: d.id }); }); });
-  all.forEach(function (b) {
+  DECK.forEach(function (d) {
+    d.bays.forEach(function (b) {
+      var w = worksById[b[0]] || {};
+      all.push({ k: b[0], n: b[1], d: d.id, de: DE_CN[d.id] || '', tag: w.tag || '', title: w.title || '', cat: w.cat || '' });
+    });
+  });
+  var idxLinks = all.map(function (b) {
     var a = document.createElement('a');
     a.href = 'games/' + b.k + '.html';
     a.innerHTML = '<span>' + b.n + '</span><em>' + b.d + '</em>';
+    a.setAttribute('data-q', [b.n, b.k, b.d, b.de, b.tag, b.title, b.cat].join(' ').toLowerCase());
     grid.appendChild(a);
+    return a;
   });
+
+  var filterIn = document.getElementById('bayFilter'), filterCnt = document.getElementById('bayFilterCount');
+  function applyFilter() {
+    var q = (filterIn.value || '').trim().toLowerCase();
+    var shown = 0;
+    idxLinks.forEach(function (a) {
+      var ok = !q || a.getAttribute('data-q').indexOf(q) > -1;
+      a.style.display = ok ? '' : 'none';
+      if (ok) shown += 1;
+    });
+    filterCnt.textContent = q ? (shown + ' / ' + all.length) : (all.length + ' 舱');
+  }
+  if (filterIn) {
+    filterIn.addEventListener('input', applyFilter);
+    applyFilter();
+  }
 
   /* ---------- 总控台 ---------- */
   var elRuns = document.getElementById('arcRuns'), elLive = document.getElementById('arcLive'),
