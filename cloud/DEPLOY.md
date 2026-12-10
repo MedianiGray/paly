@@ -74,7 +74,7 @@ ALLOW_ORIGIN = "https://medianigray.github.io"
 BASE="https://paly-cloud.abc123.workers.dev"     # 换成你自己的
 
 curl -s "$BASE/health"
-# 期望：{"ok":true,"v":1,"pages":40}
+# 期望：{"ok":true,"v":1,"pages":41}
 
 curl -s -X POST "$BASE/runs" -H 'content-type: application/json' \
   -d '{"k":"lru","s":3060,"r":"GODLIKE","ch":2}'
