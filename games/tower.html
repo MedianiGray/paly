@@ -1104,6 +1104,13 @@ if (/[?&]demo\b/.test(location.search)){
   $('#ov').classList.add('hide');
   started = true; running = true; autoOn = true; S.auto = true;
   startWave(S);
+  // 演示用：?demo&w=6 直接快进到第 6 波开头的战况（只推进模拟，不碰 DOM）
+  var fm = /[?&]w=(\d+)/.exec(location.search);
+  if (fm){
+    var target = Math.min(TOTAL, Math.max(1, parseInt(fm[1], 10)));
+    var guard0 = 0;
+    while (S.wave < target && !S.over && guard0++ < 200000) step(S, 1 / 60);
+  }
 }
 })();
 </script>
