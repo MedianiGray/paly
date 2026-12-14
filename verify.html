@@ -144,7 +144,7 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
 
   <div class="sum" id="sum">
     <div class="kpi"><span>断言通过</span><b id="k-progress">加载中</b></div>
-    <div class="kpi"><span>页面数</span><b>40</b></div>
+    <div class="kpi"><span>页面数</span><b id="k-total">45</b></div>
     <div class="kpi"><span>可复跑</span><b>是</b></div>
   </div>
 
@@ -264,7 +264,9 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
     { n: '可重复', key: 'jupyter', f: 'games/jupyter.html',
       ritual: ['chapterEnd'], extra: ['rankOf', 'pushRun', 'spawnParts', 'unlock'] },
     { n: '防线 · 四十波', key: 'tower', f: 'games/tower.html',
-      ritual: ['countdown', '__rite'], extra: ['buildPath', 'pathPoints', 'aiStep', 'rankOf', 'pushRun', 'spawnEnemy', 'shakeStage', '__audit', '__bot', '__forceEnd'] }
+      ritual: ['countdown', '__rite'], extra: ['buildPath', 'pathPoints', 'aiStep', 'rankOf', 'pushRun', 'spawnEnemy', 'shakeStage', '__audit', '__bot', '__forceEnd'] },
+    { n: '上行 · 一百关', key: 'ascent', f: 'games/ascent.html',
+      ritual: ['__rite'], extra: ['rankOf', 'pushRun', 'spawnParts', 'unlockAch', 'unlockCodex', 'rankOf', '__audit', '__bot', '__forceEnd', '__jump', '__levels', '__state'] }
   ];
 
   var FX = ['burst(', 'parts', 'shatter(', 'spawn('];
@@ -420,6 +422,8 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
 
     document.getElementById('list').innerHTML = html;
     document.getElementById('k-progress').textContent = pass + '/' + total;
+    var _kt = document.getElementById('k-total');
+    if (_kt) _kt.textContent = results.length;
 
     var kp = document.getElementById('k-progress');
     kp.parentNode.className = 'kpi ' + (pass === total ? 'good' : 'bad');

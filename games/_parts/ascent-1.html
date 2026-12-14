@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>上行 · Pro Max · 一直往上跳，别掉下去</title>
+<meta name="description" content="一座程序化生成的塔，一格一格往上跳。松开手跳得矮，贴墙能再蹬一次，冲刺只有一次机会。100 关五章，每章末有一个守着顶层的家伙。零素材、零引擎、零外部依赖。">
+<meta name="theme-color" content="#0a0d14">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0a0d14; --bg-2:#0d121b; --panel:#111826; --panel-2:#151d2c; --line:#1e2839;
+    --ink:#e8eef7; --dim:#8794a8; --dim-2:#5c6a7d;
+    --accent:#7cc4ff; --accent-2:#ffd166; --accent-3:#ff86b3; --bad:#ff6b7a; --good:#5ee6a8;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{overflow-x:hidden}
+  body{margin:0;min-height:100dvh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(900px 520px at 82% -8%,rgba(124,196,255,.10),transparent 62%),
+      radial-gradient(700px 420px at 12% 8%,rgba(255,209,102,.05),transparent 58%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(10px + var(--safe-b))}
+  .wrap{max-width:860px;margin:0 auto;padding:16px 16px 40px}
+
+  /* ---------- 顶栏 ---------- */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 12px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);min-width:0}
+  .brand-mark{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;
+    background:linear-gradient(160deg,#1a2740,#101828);border:1px solid #24344f;
+    color:var(--accent);font-family:var(--mono);font-weight:700;font-size:13px}
+  .brand-name{font-weight:600;letter-spacing:.3px;white-space:nowrap}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a3320;background:#191509;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .nav{display:flex;gap:12px;font-size:13px;color:var(--dim);flex-wrap:wrap;justify-content:flex-end}
+  .nav a{color:var(--dim);text-decoration:none;white-space:nowrap}
+  .nav a:hover{color:var(--ink)}
+
+  /* ---------- 标题区 ---------- */
+  h1{font-size:clamp(26px,6.2vw,40px);margin:8px 0 6px;letter-spacing:-.5px;line-height:1.05}
+  h1 em{font-style:normal;color:var(--accent)}
+  h1 .sub{display:block;font-size:13px;letter-spacing:.14em;color:var(--dim-2);
+    font-family:var(--mono);font-weight:400;margin-top:8px}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.7;margin:0 0 14px;max-width:720px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:7px}
+
+  /* ---------- 状态条 ---------- */
+  .bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:5px 10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;color:var(--dim);
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .chip b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  .chip.ok{border-color:#1f4a3f;color:var(--good)} .chip.ok b{color:var(--good)}
+  .chip.warn{border-color:#4a3d1d;color:var(--accent-2)} .chip.warn b{color:var(--accent-2)}
+  .chip.bad{border-color:#4a2229;color:var(--bad)} .chip.bad b{color:var(--bad)}
+  .chip.hot{border-color:rgba(255,209,102,.6);color:var(--accent-2);background:#1b1608;
+    animation:hotPulse .95s ease-in-out infinite alternate}
+  .chip.hot b{color:var(--accent-2)}
+  @keyframes hotPulse{from{box-shadow:0 0 0 0 rgba(255,209,102,0)}to{box-shadow:0 0 14px 0 rgba(255,209,102,.33)}}
+
+  /* ---------- 进度 ---------- */
+  .tracks{display:flex;gap:8px;margin:0 0 6px}
+  .tracks .track{margin:0;flex:1}
+  .track{height:5px;background:#0b111a;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 6px}
+  .track i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,#2f6f96,var(--accent));transition:width .16s linear}
+  .track.hp i{background:linear-gradient(90deg,#8a3b46,var(--bad))}
+  .track.air i{background:linear-gradient(90deg,#6b5420,var(--accent-2))}
+  .tinynote{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--dim-2);
+    display:flex;justify-content:space-between;margin:0 0 10px}
+
+  /* ---------- 舞台 ---------- */
+  .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    background:#060910;box-shadow:0 18px 46px -22px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.03)}
+  canvas{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 190px);
+    margin:0 auto;touch-action:none;user-select:none;
+    -webkit-user-select:none;-webkit-touch-callout:none;image-rendering:auto}
+  .stage-foot{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--dim-2);
+    border-top:1px solid var(--line);background:#0a0f17;flex-wrap:wrap}
+  .stage-foot span{white-space:nowrap}
+
+  /* ---------- 触屏控制 ---------- */
+  .pad{display:none;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 0}
+  .pad button{appearance:none;border:1px solid #24344f;background:#121a29;color:var(--ink);
+    border-radius:12px;padding:14px 0;font-family:var(--mono);font-size:13px;letter-spacing:.1em;
+    cursor:pointer;touch-action:none;user-select:none}
+  .pad button:active{background:#1b2740;border-color:var(--accent)}
+  .pad .wide{grid-column:span 1}
+  @media (hover:none) and (pointer:coarse){ .pad{display:grid} }
+
+  /* ---------- 覆盖层 ---------- */
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;z-index:6;
+    background:linear-gradient(180deg,rgba(6,9,16,.86) 0%,rgba(6,9,16,.5) 26%,
+      rgba(6,9,16,.5) 74%,rgba(6,9,16,.9) 100%);
+    text-align:center;padding:18px;overflow:auto}
+  .overlay.hide{display:none}
+  .ov-in{max-width:520px;width:100%;padding:22px 20px 20px;border-radius:16px;
+    background:rgba(8,12,20,.72);border:1px solid rgba(124,196,255,.10);
+    box-shadow:0 24px 60px -30px rgba(0,0,0,.9)}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--accent);margin-bottom:9px}
+  .ov-h{font-size:clamp(19px,4.6vw,24px);margin:0 0 7px;letter-spacing:-.2px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 13px;line-height:1.75}
+  .ov-p br{display:block;content:'';margin-top:4px}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.16em;color:var(--accent-2);margin:4px 0 5px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px;line-height:1.9}
+  .ov-nums b{color:var(--ink)}
+  .ov-keys{font-family:var(--mono);font-size:11px;color:var(--dim-2);line-height:2;margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2c3d57;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit;
+    min-height:42px;transition:border-color .12s,color .12s,transform .08s}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{border-color:#2f5a7d;background:linear-gradient(180deg,#16324a,#101d2c);color:#cfe8ff}
+  .btn.primary:hover{border-color:var(--accent);color:#fff}
+  .btn.ghost{background:transparent;color:var(--dim)}
+  .btn.ghost:hover{color:var(--ink)}
+  .btnrow{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+
+  /* ---------- 通用面板 ---------- */
+  .panels{display:grid;grid-template-columns:1fr;gap:10px;margin:14px 0 0}
+  @media (min-width:720px){ .panels{grid-template-columns:1fr 1fr} }
+  .panel{background:linear-gradient(180deg,var(--panel),#0e1522);border:1px solid var(--line);
+    border-radius:13px;padding:13px 14px}
+  .panel h2{font-size:13px;margin:0 0 9px;letter-spacing:.06em;color:var(--ink);
+    display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600}
+  .panel h2 span{font-family:var(--mono);font-size:10.5px;color:var(--dim-2);font-weight:400;letter-spacing:.12em}
+  .panel p{margin:0 0 9px;color:var(--dim);font-size:12.5px;line-height:1.7}
+  .panel p:last-child{margin-bottom:0}
+
+  /* 能力条 */
+  .abil{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+  .ab{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;
+    border:1px solid #1b2434;background:#0c1320;font-size:12px;color:var(--dim)}
+  .ab .ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;flex:0 0 auto;
+    font-family:var(--mono);font-size:11px;background:#131c2b;border:1px solid #24344f;color:var(--dim-2)}
+  .ab.on{border-color:#2c5a7a;color:#cfe8ff;background:#0e1b2a}
+  .ab.on .ic{border-color:var(--accent);color:var(--accent);background:#0f2233}
+  .ab .k{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--dim-2)}
+
+  /* 章节 */
+  .chapters{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+  .ch{border:1px solid #1b2434;background:#0c1320;border-radius:10px;padding:9px 10px;cursor:pointer;
+    transition:border-color .12s,background .12s;text-align:left;color:inherit;font-family:inherit}
+  .ch:hover{border-color:#2c5a7a;background:#0e1b2a}
+  .ch .n{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim-2)}
+  .ch .t{font-size:13px;margin:3px 0 5px;color:var(--ink)}
+  .ch .p{height:4px;background:#0a1018;border-radius:999px;overflow:hidden}
+  .ch .p i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f6f96,var(--accent))}
+  .ch .s{font-family:var(--mono);font-size:10px;color:var(--dim-2);margin-top:5px;display:flex;justify-content:space-between}
+  .ch.lock{opacity:.5;cursor:not-allowed}
+
+  /* 成就 */
+  .achs{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:7px;max-height:236px;overflow:auto;padding-right:2px}
+  .ac{border:1px solid #1b2434;background:#0c1320;border-radius:9px;padding:8px 9px;font-size:11.5px;color:var(--dim-2)}
+  .ac .t{color:var(--dim);font-size:12px;margin-bottom:2px}
+  .ac .d{font-size:10.5px;line-height:1.5;color:var(--dim-2)}
+  .ac.got{border-color:#2b5e4a;background:#0b1a15}
+  .ac.got .t{color:var(--good)}
+  .ac.got .d{color:#5b8c78}
+
+  /* 图鉴 */
+  .codex{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:7px;max-height:236px;overflow:auto;padding-right:2px}
+  .cx{border:1px solid #1b2434;background:#0c1320;border-radius:9px;padding:8px 9px}
+  .cx .h{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+  .cx .dot{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
+  .cx .t{font-size:12px;color:var(--dim)}
+  .cx .d{font-size:10.5px;color:var(--dim-2);line-height:1.5}
+  .cx.lock{opacity:.42}
+  .cx.lock .t{color:var(--dim-2)}
+
+  /* 记录 */
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+  .st{border:1px solid #1b2434;background:#0c1320;border-radius:9px;padding:8px 9px}
+  .st .k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim-2);margin-bottom:3px}
+  .st .v{font-family:var(--mono);font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .st .v small{font-size:10px;color:var(--dim-2);margin-left:3px}
+
+  /* 键位 */
+  .keys{background:linear-gradient(180deg,var(--panel),#0e1522);border:1px solid var(--line);
+    border-radius:13px;padding:13px 14px;margin:10px 0 0}
+  .keys h2{font-size:13px;margin:0 0 9px;font-weight:600}
+  .krow{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--dim)}
+  .krow div{display:inline-flex;align-items:center;gap:6px}
+  kbd{font-family:var(--mono);font-size:10.5px;background:#131c2b;border:1px solid #24344f;
+    border-bottom-width:2px;border-radius:5px;padding:2px 6px;color:var(--ink-2,#cfe8ff);min-width:20px;text-align:center}
+
+  /* 页脚 */
+  .foot{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);
+    font-size:11.5px;color:var(--dim-2);line-height:1.9;display:flex;justify-content:space-between;
+    gap:10px;flex-wrap:wrap}
+  .foot a{color:var(--dim);text-decoration:none}
+  .foot a:hover{color:var(--ink)}
+
+  /* 提示气泡 */
+  .toast{position:fixed;left:50%;bottom:calc(22px + var(--safe-b));transform:translateX(-50%) translateY(14px);
+    background:#141d2c;border:1px solid #2c3d57;border-radius:10px;padding:9px 15px;
+    font-family:var(--mono);font-size:12px;color:var(--ink);opacity:0;pointer-events:none;
+    transition:opacity .18s,transform .18s;z-index:50;max-width:min(92vw,420px);text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* 手机端 */
+  @media (max-width:640px){
+    .wrap{padding:12px 11px 28px}
+    .top{padding:2px 0 10px}
+    .brand-pro{display:none}
+    .nav{gap:10px;font-size:12px}
+    .goal{font-size:12.5px}
+    .chip{font-size:11px;padding:4px 8px}
+    .panel{padding:11px 12px}
+    .panels{gap:8px}
+    .achs,.codex{max-height:none}
+    h1 .sub{font-size:11.5px;letter-spacing:.1em}
+  }
+  @media (max-width:380px){
+    .abul,.abil{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">上</span>
+      <span class="brand-name">paly</span>
+      <span class="brand-pro">PLATFORM</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">全部</a>
+      <a href="../verify.html">验收台</a>
+      <a href="../quality.html">品质看板</a>
+      <a href="../PLAN.md">规划</a>
+    </nav>
+  </div>
+
+  <h1>上行<em>.</em><span class="sub">PRO MAX · 一直往上跳，别掉下去</span></h1>
+  <p class="goal"><b>只做一件事</b>一座程序化生成的塔，一格一格往上跳。松手跳得矮，贴墙能再蹬一下，冲刺只有一次机会。100 关五章，每章末有个守着顶层的家伙。零素材、零引擎、零外部依赖 —— 画面、声音、关卡全部现算。</p>
+
+  <div class="bar" id="bar">
+    <span class="chip" id="cCh">章 <b id="vCh">1/5</b></span>
+    <span class="chip" id="cLv">关 <b id="vLv">1/20</b></span>
+    <span class="chip" id="cStar">星 <b id="vStar">0</b></span>
+    <span class="chip" id="cHp">心 <b id="vHp">3</b></span>
+    <span class="chip" id="cCombo">连 <b id="vCombo">0</b></span>
+    <span class="chip" id="cAbil">能 <b id="vAbil">跳</b></span>
+  </div>
+
+  <div class="tracks">
+    <div class="track" id="trackHp"><i id="barHp" style="width:100%"></i></div>
+    <div class="track air" id="trackAir"><i id="barAir" style="width:100%"></i></div>
+  </div>
+  <div class="tinynote"><span id="noteL">高度 0 m</span><span id="noteR">时间 0.0 s</span></div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" width="480" height="720"></canvas>
+    <div class="stage-foot">
+      <span id="footL">第 1 章 · 石阶</span>
+      <span id="footR">种子 —</span>
+    </div>
+    <div class="overlay" id="ov">
+      <div class="ov-in" id="ovIn">
+        <div class="ov-k" id="ovK">READY</div>
+        <h2 class="ov-h" id="ovH">往上跳</h2>
+        <p class="ov-p" id="ovP">左右移动，空格起跳。按住跳得更高，松开立刻落。<br>碰到尖刺或掉出底边，少一颗心。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <div class="ov-keys" id="ovKeys"></div>
+        <div class="btnrow">
+          <button class="btn primary" id="btnGo">开始</button>
+          <button class="btn ghost" id="btnBot">看它自己跳</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" id="pad">
+    <button data-k="left">◀ 左</button>
+    <button data-k="jump">▲ 跳</button>
+    <button data-k="right">右 ▶</button>
+  </div>
+
+  <div class="panels">
+
+    <div class="panel">
+      <h2>能力 <span id="abCount">0/4</span></h2>
+      <p>能力靠星解锁。每章星星收够，下一章开头白送一个；也可以直接在关卡里捡。</p>
+      <div class="abil" id="abilList">
+        <div class="ab on" data-ab="jump"><span class="ic">跳</span><span>起跳</span><span class="k">SPACE</span></div>
+        <div class="ab" data-ab="double"><span class="ic">二</span><span>二段跳</span><span class="k">1 章</span></div>
+        <div class="ab" data-ab="wall"><span class="ic">墙</span><span>贴墙蹬</span><span class="k">2 章</span></div>
+        <div class="ab" data-ab="dash"><span class="ic">冲</span><span>冲刺</span><span class="k">3 章</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>章节 <span>点开就进</span></h2>
+      <div class="chapters" id="chapters"></div>
+    </div>
+
+    <div class="panel">
+      <h2>成就 <span id="acCount">0/30</span></h2>
+      <div class="achs" id="achs"></div>
+    </div>
+
+    <div class="panel">
+      <h2>图鉴 <span id="cxCount">0/14</span></h2>
+      <div class="codex" id="codex"></div>
+    </div>
+
+    <div class="panel">
+      <h2>记录 <span>只存本机</span></h2>
+      <div class="stats" id="stats"></div>
+    </div>
+
+  </div>
+
+  <div class="keys">
+    <h2>键位</h2>
+    <div class="krow">
+      <div><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> 左右</div>
+      <div><kbd>空格</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> 跳（按住跳得高）</div>
+      <div><kbd>J</kbd> / <kbd>Shift</kbd> 冲刺（第 3 章起）</div>
+      <div><kbd>R</kbd> 重开本关</div>
+      <div><kbd>P</kbd> 暂停</div>
+      <div><kbd>M</kbd> 静音</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>© 2026 MedianiGray · paly</span>
+    <span id="footAssert">断言 — ／ 通过 —</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<canvas id="cvStage" style="display:none"></canvas>
+
+<script>

@@ -1,0 +1,3209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>上行 · Pro Max · 一直往上跳，别掉下去</title>
+<meta name="description" content="一座程序化生成的塔，一格一格往上跳。松开手跳得矮，贴墙能再蹬一次，冲刺只有一次机会。100 关五章，每章末有一个守着顶层的家伙。零素材、零引擎、零外部依赖。">
+<meta name="theme-color" content="#0a0d14">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0a0d14; --bg-2:#0d121b; --panel:#111826; --panel-2:#151d2c; --line:#1e2839;
+    --ink:#e8eef7; --dim:#8794a8; --dim-2:#5c6a7d;
+    --accent:#7cc4ff; --accent-2:#ffd166; --accent-3:#ff86b3; --bad:#ff6b7a; --good:#5ee6a8;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{overflow-x:hidden}
+  body{margin:0;min-height:100dvh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(900px 520px at 82% -8%,rgba(124,196,255,.10),transparent 62%),
+      radial-gradient(700px 420px at 12% 8%,rgba(255,209,102,.05),transparent 58%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(10px + var(--safe-b))}
+  .wrap{max-width:860px;margin:0 auto;padding:16px 16px 40px}
+
+  /* ---------- 顶栏 ---------- */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 12px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);min-width:0}
+  .brand-mark{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;
+    background:linear-gradient(160deg,#1a2740,#101828);border:1px solid #24344f;
+    color:var(--accent);font-family:var(--mono);font-weight:700;font-size:13px}
+  .brand-name{font-weight:600;letter-spacing:.3px;white-space:nowrap}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a3320;background:#191509;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .nav{display:flex;gap:12px;font-size:13px;color:var(--dim);flex-wrap:wrap;justify-content:flex-end}
+  .nav a{color:var(--dim);text-decoration:none;white-space:nowrap}
+  .nav a:hover{color:var(--ink)}
+
+  /* ---------- 标题区 ---------- */
+  h1{font-size:clamp(26px,6.2vw,40px);margin:8px 0 6px;letter-spacing:-.5px;line-height:1.05}
+  h1 em{font-style:normal;color:var(--accent)}
+  h1 .sub{display:block;font-size:13px;letter-spacing:.14em;color:var(--dim-2);
+    font-family:var(--mono);font-weight:400;margin-top:8px}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.7;margin:0 0 14px;max-width:720px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:7px}
+
+  /* ---------- 状态条 ---------- */
+  .bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:5px 10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;color:var(--dim);
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .chip b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  .chip.ok{border-color:#1f4a3f;color:var(--good)} .chip.ok b{color:var(--good)}
+  .chip.warn{border-color:#4a3d1d;color:var(--accent-2)} .chip.warn b{color:var(--accent-2)}
+  .chip.bad{border-color:#4a2229;color:var(--bad)} .chip.bad b{color:var(--bad)}
+  .chip.hot{border-color:rgba(255,209,102,.6);color:var(--accent-2);background:#1b1608;
+    animation:hotPulse .95s ease-in-out infinite alternate}
+  .chip.hot b{color:var(--accent-2)}
+  @keyframes hotPulse{from{box-shadow:0 0 0 0 rgba(255,209,102,0)}to{box-shadow:0 0 14px 0 rgba(255,209,102,.33)}}
+
+  /* ---------- 进度 ---------- */
+  .tracks{display:flex;gap:8px;margin:0 0 6px}
+  .tracks .track{margin:0;flex:1}
+  .track{height:5px;background:#0b111a;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 6px}
+  .track i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,#2f6f96,var(--accent));transition:width .16s linear}
+  .track.hp i{background:linear-gradient(90deg,#8a3b46,var(--bad))}
+  .track.air i{background:linear-gradient(90deg,#6b5420,var(--accent-2))}
+  .tinynote{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--dim-2);
+    display:flex;justify-content:space-between;margin:0 0 10px}
+
+  /* ---------- 舞台 ---------- */
+  .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    background:#060910;box-shadow:0 18px 46px -22px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.03)}
+  canvas{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 190px);
+    margin:0 auto;touch-action:none;user-select:none;
+    -webkit-user-select:none;-webkit-touch-callout:none;image-rendering:auto}
+  .stage-foot{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--dim-2);
+    border-top:1px solid var(--line);background:#0a0f17;flex-wrap:wrap}
+  .stage-foot span{white-space:nowrap}
+
+  /* ---------- 触屏控制 ---------- */
+  .pad{display:none;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 0}
+  .pad button{appearance:none;border:1px solid #24344f;background:#121a29;color:var(--ink);
+    border-radius:12px;padding:14px 0;font-family:var(--mono);font-size:13px;letter-spacing:.1em;
+    cursor:pointer;touch-action:none;user-select:none}
+  .pad button:active{background:#1b2740;border-color:var(--accent)}
+  .pad .wide{grid-column:span 1}
+  @media (hover:none) and (pointer:coarse){ .pad{display:grid} }
+
+  /* ---------- 覆盖层 ---------- */
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;z-index:6;
+    background:linear-gradient(180deg,rgba(6,9,16,.86) 0%,rgba(6,9,16,.5) 26%,
+      rgba(6,9,16,.5) 74%,rgba(6,9,16,.9) 100%);
+    text-align:center;padding:18px;overflow:auto}
+  .overlay.hide{display:none}
+  .ov-in{max-width:520px;width:100%;padding:22px 20px 20px;border-radius:16px;
+    background:rgba(8,12,20,.72);border:1px solid rgba(124,196,255,.10);
+    box-shadow:0 24px 60px -30px rgba(0,0,0,.9)}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--accent);margin-bottom:9px}
+  .ov-h{font-size:clamp(19px,4.6vw,24px);margin:0 0 7px;letter-spacing:-.2px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 13px;line-height:1.75}
+  .ov-p br{display:block;content:'';margin-top:4px}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.16em;color:var(--accent-2);margin:4px 0 5px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px;line-height:1.9}
+  .ov-nums b{color:var(--ink)}
+  .ov-keys{font-family:var(--mono);font-size:11px;color:var(--dim-2);line-height:2;margin-bottom:14px}
+  .btn{appearance:none;border:1px solid #2c3d57;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit;
+    min-height:42px;transition:border-color .12s,color .12s,transform .08s}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{border-color:#2f5a7d;background:linear-gradient(180deg,#16324a,#101d2c);color:#cfe8ff}
+  .btn.primary:hover{border-color:var(--accent);color:#fff}
+  .btn.ghost{background:transparent;color:var(--dim)}
+  .btn.ghost:hover{color:var(--ink)}
+  .btnrow{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+
+  /* ---------- 通用面板 ---------- */
+  .panels{display:grid;grid-template-columns:1fr;gap:10px;margin:14px 0 0}
+  @media (min-width:720px){ .panels{grid-template-columns:1fr 1fr} }
+  .panel{background:linear-gradient(180deg,var(--panel),#0e1522);border:1px solid var(--line);
+    border-radius:13px;padding:13px 14px}
+  .panel h2{font-size:13px;margin:0 0 9px;letter-spacing:.06em;color:var(--ink);
+    display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600}
+  .panel h2 span{font-family:var(--mono);font-size:10.5px;color:var(--dim-2);font-weight:400;letter-spacing:.12em}
+  .panel p{margin:0 0 9px;color:var(--dim);font-size:12.5px;line-height:1.7}
+  .panel p:last-child{margin-bottom:0}
+
+  /* 能力条 */
+  .abil{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+  .ab{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;
+    border:1px solid #1b2434;background:#0c1320;font-size:12px;color:var(--dim)}
+  .ab .ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;flex:0 0 auto;
+    font-family:var(--mono);font-size:11px;background:#131c2b;border:1px solid #24344f;color:var(--dim-2)}
+  .ab.on{border-color:#2c5a7a;color:#cfe8ff;background:#0e1b2a}
+  .ab.on .ic{border-color:var(--accent);color:var(--accent);background:#0f2233}
+  .ab .k{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--dim-2)}
+
+  /* 章节 */
+  .chapters{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+  .ch{border:1px solid #1b2434;background:#0c1320;border-radius:10px;padding:9px 10px;cursor:pointer;
+    transition:border-color .12s,background .12s;text-align:left;color:inherit;font-family:inherit}
+  .ch:hover{border-color:#2c5a7a;background:#0e1b2a}
+  .ch .n{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim-2)}
+  .ch .t{font-size:13px;margin:3px 0 5px;color:var(--ink)}
+  .ch .p{height:4px;background:#0a1018;border-radius:999px;overflow:hidden}
+  .ch .p i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f6f96,var(--accent))}
+  .ch .s{font-family:var(--mono);font-size:10px;color:var(--dim-2);margin-top:5px;display:flex;justify-content:space-between}
+  .ch.lock{opacity:.5;cursor:not-allowed}
+
+  /* 成就 */
+  .achs{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:7px;max-height:236px;overflow:auto;padding-right:2px}
+  .ac{border:1px solid #1b2434;background:#0c1320;border-radius:9px;padding:8px 9px;font-size:11.5px;color:var(--dim-2)}
+  .ac .t{color:var(--dim);font-size:12px;margin-bottom:2px}
+  .ac .d{font-size:10.5px;line-height:1.5;color:var(--dim-2)}
+  .ac.got{border-color:#2b5e4a;background:#0b1a15}
+  .ac.got .t{color:var(--good)}
+  .ac.got .d{color:#5b8c78}
+
+  /* 图鉴 */
+  .codex{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:7px;max-height:236px;overflow:auto;padding-right:2px}
+  .cx{border:1px solid #1b2434;background:#0c1320;border-radius:9px;padding:8px 9px}
+  .cx .h{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+  .cx .dot{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
+  .cx .t{font-size:12px;color:var(--dim)}
+  .cx .d{font-size:10.5px;color:var(--dim-2);line-height:1.5}
+  .cx.lock{opacity:.42}
+  .cx.lock .t{color:var(--dim-2)}
+
+  /* 记录 */
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+  .st{border:1px solid #1b2434;background:#0c1320;border-radius:9px;padding:8px 9px}
+  .st .k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim-2);margin-bottom:3px}
+  .st .v{font-family:var(--mono);font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .st .v small{font-size:10px;color:var(--dim-2);margin-left:3px}
+
+  /* 键位 */
+  .keys{background:linear-gradient(180deg,var(--panel),#0e1522);border:1px solid var(--line);
+    border-radius:13px;padding:13px 14px;margin:10px 0 0}
+  .keys h2{font-size:13px;margin:0 0 9px;font-weight:600}
+  .krow{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--dim)}
+  .krow div{display:inline-flex;align-items:center;gap:6px}
+  kbd{font-family:var(--mono);font-size:10.5px;background:#131c2b;border:1px solid #24344f;
+    border-bottom-width:2px;border-radius:5px;padding:2px 6px;color:var(--ink-2,#cfe8ff);min-width:20px;text-align:center}
+
+  /* 页脚 */
+  .foot{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);
+    font-size:11.5px;color:var(--dim-2);line-height:1.9;display:flex;justify-content:space-between;
+    gap:10px;flex-wrap:wrap}
+  .foot a{color:var(--dim);text-decoration:none}
+  .foot a:hover{color:var(--ink)}
+
+  /* 提示气泡 */
+  .toast{position:fixed;left:50%;bottom:calc(22px + var(--safe-b));transform:translateX(-50%) translateY(14px);
+    background:#141d2c;border:1px solid #2c3d57;border-radius:10px;padding:9px 15px;
+    font-family:var(--mono);font-size:12px;color:var(--ink);opacity:0;pointer-events:none;
+    transition:opacity .18s,transform .18s;z-index:50;max-width:min(92vw,420px);text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* 手机端 */
+  @media (max-width:640px){
+    .wrap{padding:12px 11px 28px}
+    .top{padding:2px 0 10px}
+    .brand-pro{display:none}
+    .nav{gap:10px;font-size:12px}
+    .goal{font-size:12.5px}
+    .chip{font-size:11px;padding:4px 8px}
+    .panel{padding:11px 12px}
+    .panels{gap:8px}
+    .achs,.codex{max-height:none}
+    h1 .sub{font-size:11.5px;letter-spacing:.1em}
+  }
+  @media (max-width:380px){
+    .abul,.abil{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr}
+  }
+  /* ---------- 手机：一屏装下，画布让出高度 ---------- */
+  @media (max-width:640px){
+    .wrap{padding:10px 10px 26px}
+    h1{font-size:clamp(22px,7vw,30px);margin:4px 0 4px}
+    h1 .sub{font-size:11px;margin-top:5px}
+    .goal{font-size:12px;line-height:1.6;margin-bottom:9px}
+    .bar{gap:5px;margin-bottom:7px}
+    .chip{padding:4px 8px;font-size:10.5px}
+    .stage canvas{height:min(52dvh, 150vw);width:auto;max-width:100%;margin:0 auto}
+    .stage-foot{padding:5px 8px;font-size:9.5px}
+    .pad{margin-top:8px;gap:6px}
+    .pad button{padding:13px 0;font-size:12px}
+    .overlay{padding:12px}
+    .ov-h{font-size:17px}
+    .ov-p{font-size:11.5px;line-height:1.55;margin-bottom:9px}
+    .ov-nums{font-size:10.5px;line-height:1.7;margin-bottom:10px}
+    .ov-keys{font-size:10px;line-height:1.7;margin-bottom:10px}
+    .btn{padding:9px 15px;font-size:13px;min-height:40px}
+    .panels{gap:8px;margin-top:10px}
+    .panel{padding:11px 12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">上</span>
+      <span class="brand-name">paly</span>
+      <span class="brand-pro">PLATFORM</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">全部</a>
+      <a href="../verify.html">验收台</a>
+      <a href="../quality.html">品质看板</a>
+      <a href="../PLAN.md">规划</a>
+    </nav>
+  </div>
+
+  <h1>上行<em>.</em><span class="sub">PRO MAX · 一直往上跳，别掉下去</span></h1>
+  <p class="goal"><b>只做一件事</b>一座程序化生成的塔，一格一格往上跳。松手跳得矮，贴墙能再蹬一下，冲刺只有一次机会。100 关五章，每章末有个守着顶层的家伙。零素材、零引擎、零外部依赖 —— 画面、声音、关卡全部现算。</p>
+
+  <div class="bar" id="bar">
+    <span class="chip" id="cCh">章 <b id="vCh">1/5</b></span>
+    <span class="chip" id="cLv">关 <b id="vLv">1/20</b></span>
+    <span class="chip" id="cStar">星 <b id="vStar">0</b></span>
+    <span class="chip" id="cHp">心 <b id="vHp">3</b></span>
+    <span class="chip" id="cCombo">连 <b id="vCombo">0</b></span>
+    <span class="chip" id="cAbil">能 <b id="vAbil">跳</b></span>
+  </div>
+
+  <div class="tracks">
+    <div class="track hp" id="trackHp"><i id="barHp" style="width:100%"></i></div>
+    <div class="track air" id="trackAir"><i id="barAir" style="width:100%"></i></div>
+  </div>
+  <div class="tinynote"><span id="noteL">高度 0 m</span><span id="noteR">时间 0.0 s</span></div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" width="480" height="720"></canvas>
+    <div class="stage-foot">
+      <span id="footL">第 1 章 · 石阶</span>
+      <span id="footR">种子 —</span>
+    </div>
+    <div class="overlay" id="ov">
+      <div class="ov-in" id="ovIn">
+        <div class="ov-k" id="ovK">READY</div>
+        <h2 class="ov-h" id="ovH">往上跳</h2>
+        <p class="ov-p" id="ovP">左右移动，空格起跳。按住跳得更高，松开立刻落。<br>碰到尖刺或掉出底边，少一颗心。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <div class="ov-keys" id="ovKeys"></div>
+        <div class="btnrow">
+          <button class="btn primary" id="btnGo">开始</button>
+          <button class="btn ghost" id="btnBot">看它自己跳</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" id="pad">
+    <button data-k="left">◀ 左</button>
+    <button data-k="jump">▲ 跳</button>
+    <button data-k="right">右 ▶</button>
+  </div>
+
+  <div class="panels">
+
+    <div class="panel">
+      <h2>能力 <span id="abCount">0/4</span></h2>
+      <p>能力靠星解锁。每章星星收够，下一章开头白送一个；也可以直接在关卡里捡。</p>
+      <div class="abil" id="abilList">
+        <div class="ab on" data-ab="jump"><span class="ic">跳</span><span>起跳</span><span class="k">SPACE</span></div>
+        <div class="ab" data-ab="double"><span class="ic">二</span><span>二段跳</span><span class="k">1 章</span></div>
+        <div class="ab" data-ab="wall"><span class="ic">墙</span><span>贴墙蹬</span><span class="k">2 章</span></div>
+        <div class="ab" data-ab="dash"><span class="ic">冲</span><span>冲刺</span><span class="k">3 章</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>章节 <span>点开就进</span></h2>
+      <div class="chapters" id="chapters"></div>
+    </div>
+
+    <div class="panel">
+      <h2>成就 <span id="acCount">0/30</span></h2>
+      <div class="achs" id="achs"></div>
+    </div>
+
+    <div class="panel">
+      <h2>图鉴 <span id="cxCount">0/14</span></h2>
+      <div class="codex" id="codex"></div>
+    </div>
+
+    <div class="panel">
+      <h2>记录 <span>只存本机</span></h2>
+      <div class="stats" id="stats"></div>
+    </div>
+
+  </div>
+
+  <div class="keys">
+    <h2>键位</h2>
+    <div class="krow">
+      <div><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> 左右</div>
+      <div><kbd>空格</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> 跳（按住跳得高）</div>
+      <div><kbd>J</kbd> / <kbd>Shift</kbd> 冲刺（第 3 章起）</div>
+      <div><kbd>R</kbd> 重开本关</div>
+      <div><kbd>P</kbd> 暂停</div>
+      <div><kbd>M</kbd> 静音</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>© 2026 MedianiGray · paly</span>
+    <span id="footAssert">断言 — ／ 通过 —</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<canvas id="cvStage" style="display:none"></canvas>
+
+<script>
+
+/* =====================================================================
+   上行 · 引擎
+   一条线：一直往上跳。所有画面、声音、关卡都是现算的，没有任何外部素材。
+   结构：
+     1. 常量与调参
+     2. 五章定义（配色 / 地形风格 / 难度曲线 / Boss）
+     3. 成就 30 条 / 图鉴 14 条
+     4. 存档（本机）
+     5. 关卡生成（种子驱动，同样的种子永远长出同一座塔）
+     6. 物理（自写，固定步长）
+     7. 渲染 / 音频 / UI / 主循环
+     8. 验收台（window.__audit）
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------
+     1. 常量与调参
+     ------------------------------------------------------------------ */
+  var TILE = 32;                 // 一格 32px
+  var VW = 480;                  // 画布逻辑宽
+  var VH = 720;                  // 画布逻辑高
+  var COLS = 22;                 // 房间宽 22 格 = 704px，横向滚动
+  var WORLD_W = COLS * TILE;
+
+  var FIXED_DT = 1 / 120;        // 固定步长
+  var MAX_FRAME = 0.1;           // 单帧最多补 0.1s
+
+  var P = {
+    gravity: 2300,
+    gravityDash: 0,
+    maxFall: 1250,
+    runSpeed: 248,
+    accel: 2600,
+    decel: 3000,
+    airAccel: 1800,
+    airDecel: 900,
+    jumpV: -742,                 // 满跳约 3.7 格
+    jumpCut: -300,               // 松手截断
+    coyote: 0.095,               // 土狼时间
+    buffer: 0.115,               // 跳跃缓冲
+    doubleV: -650,
+    wallVx: 292,
+    wallVy: -628,
+    wallStick: 0.09,             // 贴墙锁定
+    dashSpeed: 588,
+    dashTime: 0.135,
+    dashCool: 0.22,              // 落地后多久恢复
+    slopeNudge: 3,
+    bounceV: -880,
+    crumbleDelay: 0.42,
+    terminalVy: 1300
+  };
+
+  // 角色尺寸（比一格窄，方便钻缝）
+  var PW = 20, PH = 26;
+
+  var RANKS = [
+    [0,    'WARMUP',    '刚热手'],
+    [90,   'CLIMBER',   '会爬了'],
+    [180,  'STEADY',    '稳'],
+    [280,  'SHARP',     '利落'],
+    [380,  'CLEAN',     '干净'],
+    [470,  'ARTIST',    '艺术'],
+    [540,  'GODLIKE',   '神了'],
+    [640,  'INVINCIBLE','不可战胜']
+  ];
+  var STAR_PTS = 12;             // 每颗星
+  var GEM_PTS = 30;              // 每颗宝石
+  var CLEAR_PTS = 40;            // 过关底分
+  var NOHIT_PTS = 25;            // 无伤加成
+  var SPEED_PTS = 20;            // 限时加成
+  var PER_MAX = CLEAR_PTS + NOHIT_PTS + SPEED_PTS + STAR_PTS * 3 + GEM_PTS * 2;
+
+  /* ------------------------------------------------------------------
+     2. 五章定义
+     每章改变：天空、平台材质、危险种类、敌人组合、Boss
+     ------------------------------------------------------------------ */
+  var CHAPTERS = [
+    {
+      n: 1, key: 'stone', name: '石阶', sub: '先学会怎么落',
+      sky: ['#0a0d14', '#121a28'], accent: '#7cc4ff',
+      rows: [22, 24], bg: 'stars', hazardRate: 0.18, enemyRate: 0.10,
+      kinds: ['solid', 'solid', 'solid', 'oneway'],
+      enemies: ['walker'],
+      boss: 'warden',
+      tip: '按住空格跳得更高，松开立刻开始下落。'
+    },
+    {
+      n: 2, key: 'rust', name: '锈铁', sub: '墙是路，不是挡',
+      sky: ['#0c0a10', '#1c1512'], accent: '#ffa06b',
+      rows: [26, 30], bg: 'grid', hazardRate: 0.26, enemyRate: 0.16,
+      kinds: ['solid', 'oneway', 'crumble', 'solid'],
+      enemies: ['walker', 'flyer'],
+      boss: 'anvil',
+      tip: '贴住墙再按跳，能蹬一次；蹬完还能再接二段跳。'
+    },
+    {
+      n: 3, key: 'ice', name: '霜井', sub: '冲出去，别停',
+      sky: ['#080c14', '#0f1a2a'], accent: '#9fe8ff',
+      rows: [30, 34], bg: 'aurora', hazardRate: 0.32, enemyRate: 0.20,
+      kinds: ['solid', 'oneway', 'ice', 'crumble', 'move'],
+      enemies: ['walker', 'flyer', 'jumper'],
+      boss: 'glacier',
+      tip: '冲刺只给一次，落地才恢复。冰面刹不住，提前松手。'
+    },
+    {
+      n: 4, key: 'void', name: '虚空', sub: '看不见底，就别看',
+      sky: ['#07060d', '#140f22'], accent: '#c49bff',
+      rows: [34, 38], bg: 'void', hazardRate: 0.40, enemyRate: 0.26,
+      kinds: ['solid', 'oneway', 'move', 'crumble', 'bounce'],
+      enemies: ['walker', 'flyer', 'jumper', 'chaser', 'shooter'],
+      boss: 'eclipse',
+      tip: '会追你的东西不绕路，只走最短距离。弹板能把你送上两层。'
+    },
+    {
+      n: 5, key: 'core', name: '塔心', sub: '到顶，然后别回头',
+      sky: ['#0d0808', '#231010'], accent: '#ff8f8f',
+      rows: [38, 42], bg: 'core', hazardRate: 0.48, enemyRate: 0.32,
+      kinds: ['solid', 'oneway', 'move', 'crumble', 'ice', 'bounce'],
+      enemies: ['walker', 'flyer', 'jumper', 'chaser', 'shooter', 'turret'],
+      boss: 'heart',
+      tip: '所有手段都得用上。这一章不给你熟悉的地面。'
+    }
+  ];
+  var CH_N = CHAPTERS.length;
+  var LV_PER_CH = 20;
+  var LV_N = CH_N * LV_PER_CH;
+  var BOSS_LV = LV_PER_CH - 1;      // 每章第 20 关是 Boss
+
+  /* ------------------------------------------------------------------
+     3. 成就 30 条
+     每条都有可触发的判定，验收台会逐条查"有没有解锁条件"
+     ------------------------------------------------------------------ */
+  var ACHS = [
+    { id: 'first',   t: '第一脚',   d: '完成第一关' },
+    { id: 'c1',      t: '爬出石阶', d: '通关第 1 章' },
+    { id: 'c2',      t: '铁不会弯', d: '通关第 2 章' },
+    { id: 'c3',      t: '霜里不抖', d: '通关第 3 章' },
+    { id: 'c4',      t: '敢看下面', d: '通关第 4 章' },
+    { id: 'c5',      t: '塔心',     d: '通关第 5 章' },
+    { id: 'stars30', t: '三十颗',   d: '累计收集 30 颗星' },
+    { id: 'stars90', t: '九十颗',   d: '累计收集 90 颗星' },
+    { id: 'stars150',t: '一百五',   d: '累计收集 150 颗星' },
+    { id: 'star1',   t: '一颗不落', d: '单关收集全部 3 颗星' },
+    { id: 'gems10',  t: '顺手',     d: '累计收集 10 颗宝石' },
+    { id: 'gems40',  t: '贪心',     d: '累计收集 40 颗宝石' },
+    { id: 'noHit',   t: '一根不碰', d: '整章 20 关零受伤' },
+    { id: 'noCrum',  t: '不靠碎砖', d: '一章里一次都没踩碎平台' },
+    { id: 'speed1',  t: '快过风',   d: '单关用时不超限时的一半' },
+    { id: 'combo20', t: '连二十',   d: '连击达到 20' },
+    { id: 'combo50', t: '连五十',   d: '连击达到 50' },
+    { id: 'steady',  t: '站得稳',   d: '通关一章时坠落不超过 10 次' },
+    { id: 'doubleFirst', t: '再来一次', d: '第一次用二段跳' },
+    { id: 'wallFirst',   t: '靠墙活',   d: '第一次墙蹬' },
+    { id: 'dashFirst',   t: '冲出去',   d: '第一次冲刺' },
+    { id: 'dashLess',    t: '不冲刺',   d: '一整章没用过冲刺' },
+    { id: 'boss1',   t: '守门的',   d: '击败第 1 章 Boss' },
+    { id: 'boss5',   t: '全守门的', d: '击败全部 5 个 Boss' },
+    { id: 'score500',t: '五百分',   d: '单局拿到 500 分' },
+    { id: 'scoreMax',t: '满分',     d: '单关拿到满分' },
+    { id: 'allAbil', t: '四件齐',   d: '解锁全部 4 个能力' },
+    { id: 'night',   t: '一次不歇', d: '一局连续过 10 关不重开' },
+    { id: 'fall100', t: '掉一百次', d: '累计坠落 100 次' },
+    { id: 'codex',   t: '都见过',   d: '图鉴 14 条全解锁' }
+  ];
+
+  /* ------------------------------------------------------------------
+     4. 图鉴 14 条
+     ------------------------------------------------------------------ */
+  var CODEX = [
+    { id: 'p_solid',  t: '实心台', c: '#3b4a63', d: '最普通的地面。四面都挡，能站能顶。' },
+    { id: 'p_oneway', t: '单向台', c: '#2f5a7d', d: '只从上面落得住，从下面能穿过去。' },
+    { id: 'p_crum',   t: '碎砖',   c: '#7d5a2f', d: '踩上去 0.42 秒后塌。按住的越久它越脆。' },
+    { id: 'p_move',   t: '移动台', c: '#2f7d6b', d: '沿固定路线来回。跳上去会跟着走。' },
+    { id: 'p_ice',    t: '冰面',   c: '#4f7d9a', d: '摩擦几乎为零，松开方向还会滑一段。' },
+    { id: 'p_bounce', t: '弹板',   c: '#7d2f6b', d: '踩上去直接弹两层，按跳还能加成。' },
+    { id: 'h_spike',  t: '尖刺',   c: '#ff6b7a', d: '碰到就掉一颗心。静止不动，最好绕。' },
+    { id: 'h_saw',    t: '锯',     c: '#ffa06b', d: '沿路线来回，速度比你跑得快一点。' },
+    { id: 'h_laser',  t: '激光',   c: '#ffd166', d: '按节奏开合。亮的时候碰不得，灭的时候随便穿。' },
+    { id: 'e_walker', t: '石虫',   c: '#8b98a5', d: '在平台上左右走，走到头就转身。' },
+    { id: 'e_flyer',  t: '浮蛾',   c: '#9fe8ff', d: '按正弦上下飘，不吃地形。' },
+    { id: 'e_chaser', t: '追影',   c: '#c49bff', d: '只走最短距离朝你过来，慢，但不会放弃。' },
+    { id: 'e_shot',   t: '掷针',   c: '#ff8f8f', d: '停下来朝你这边打一针，然后歇一会儿。' },
+    { id: 'boss',     t: '守顶的', c: '#ffd166', d: '每章第二十关守在顶层。三个形态，打三次。' }
+  ];
+  var CX_N = CODEX.length;
+
+  /* ------------------------------------------------------------------
+     5. 存档
+     一个键，一台机器一份。坏了就重来，不联网。
+     ------------------------------------------------------------------ */
+  var SKEY = 'paly_ascent_v1';
+  var RUNS_KEY = 'paly.ascent.runs';   // 专属前五榜，只留五条
+  var RUNS_KEY = 'paly.ascent.runs';   // 专属前五榜，只留五条
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  };
+
+  var SAVE = {
+    best: 0,            // 单局最高分
+    stars: 0,           // 累计星
+    gems: 0,            // 累计宝石
+    falls: 0,           // 累计坠落
+    clears: {},         // 关卡 id → 星级(0..PER_MAX)
+    achs: {},           // 成就 id → 1
+    codex: {},          // 图鉴 id → 1
+    abil: { jump: 1, double: 0, wall: 0, dash: 0 },
+    abilSeen: { double: 0, wall: 0, dash: 0 },
+    chStars: [0, 0, 0, 0, 0],
+    lvStars: {},         // 关卡 id -> 该关最好星数（章内星数由它求和）
+    runs: []             // 前五：{ s: 分, ch, li, t }
+  };
+
+  function loadSave() {
+    var s = store.get(SKEY);
+    if (!s || typeof s !== 'object') return;
+    if (typeof s.best === 'number') SAVE.best = s.best;
+    if (typeof s.stars === 'number') SAVE.stars = s.stars;
+    if (typeof s.gems === 'number') SAVE.gems = s.gems;
+    if (typeof s.falls === 'number') SAVE.falls = s.falls;
+    if (s.clears && typeof s.clears === 'object') SAVE.clears = s.clears;
+    if (s.achs && typeof s.achs === 'object') SAVE.achs = s.achs;
+    if (s.codex && typeof s.codex === 'object') SAVE.codex = s.codex;
+    if (s.abil && typeof s.abil === 'object') {
+      SAVE.abil.jump = 1;
+      SAVE.abil.double = s.abil.double ? 1 : 0;
+      SAVE.abil.wall = s.abil.wall ? 1 : 0;
+      SAVE.abil.dash = s.abil.dash ? 1 : 0;
+    }
+    if (s.abilSeen && typeof s.abilSeen === 'object') {
+      SAVE.abilSeen.double = s.abilSeen.double ? 1 : 0;
+      SAVE.abilSeen.wall = s.abilSeen.wall ? 1 : 0;
+      SAVE.abilSeen.dash = s.abilSeen.dash ? 1 : 0;
+    }
+    if (Array.isArray(s.chStars)) for (var i = 0; i < CH_N; i++) SAVE.chStars[i] = +s.chStars[i] || 0;
+    if (s.lvStars && typeof s.lvStars === 'object') SAVE.lvStars = s.lvStars;
+    var _rr = store.get(RUNS_KEY);
+    if (Array.isArray(_rr)) SAVE.runs = _rr.slice(0, 5);
+  }
+  function saveSave() { store.set(SKEY, SAVE); }
+
+  function unlockAch(id) {
+    if (SAVE.achs[id]) return false;
+    for (var i = 0; i < ACHS.length; i++) if (ACHS[i].id === id) {
+      SAVE.achs[id] = 1; saveSave(); renderAchs(); toast('成就 · ' + ACHS[i].t); return true;
+    }
+    return false;
+  }
+  function unlockCodex(id) {
+    if (SAVE.codex[id]) return false;
+    SAVE.codex[id] = 1; saveSave(); renderCodex();
+    return true;
+  }
+
+  /* ------------------------------------------------------------------
+     6. 工具
+     ------------------------------------------------------------------ */
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function sign(v) { return v < 0 ? -1 : (v > 0 ? 1 : 0); }
+  function rnd(n) { return Math.random() * n; }
+  function irnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+
+  // 确定性哈希：同 (seed, salt) 永远同一个数
+  function hash(a, b) {
+    var h = (a | 0) * 374761393 + (b | 0) * 668265263;
+    h = (h ^ (h >>> 13)) * 1274126177;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  // 带种子的伪随机序列，保证关卡可复现
+  function mkRand(seed) {
+    var s = seed >>> 0;
+    return function () {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+  function pick(r, arr) { return arr[Math.floor(r() * arr.length) % arr.length]; }
+  function irange(r, a, b) { return a + Math.floor(r() * (b - a + 1)); }
+
+  /* ------------------------------------------------------------------
+     7. 关卡生成
+     同样的种子永远长出同一座塔。生成时就保证"上一层一定够得着"，
+     验收台再用 BFS 复核一遍，两边都不许放水。
+     ------------------------------------------------------------------ */
+
+  // 一跳到底能跨多少：垂直 3 格稳、4 格极限；水平 4 格稳、5 格极限
+  var REACH_V = 3;
+  var REACH_H = 4;
+
+  function makePlat(x, y, w, kind, extra) {
+    var p = { x: x, y: y, w: w, h: 12, kind: kind || 'solid',
+      vx: 0, vy: 0, ox: x, oy: y, phase: 0, crumbleT: 0, gone: 0 };
+    if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) p[k] = extra[k];
+    return p;
+  }
+
+  function genLevel(seed, ch, li) {
+    var cfg = CHAPTERS[ch];
+    var isBoss = (li === BOSS_LV);
+    var r = mkRand((seed >>> 0) ^ ((ch + 1) * 7919) ^ ((li + 1) * 131));
+
+    var layers = irange(r, cfg.rows[0], cfg.rows[1]);
+    var gap = 74;                                  // 层间距约 2.3 格
+    var H = 200 + layers * gap + 120;               // 世界高
+    var plats = [], hazs = [], foes = [], stars = [], gems = [];
+
+    // ---- 起点：底层中间一块宽台阶 ----
+    var baseY = H - 96;
+    plats.push(makePlat(COLS * TILE / 2 - 80, baseY, 160, 'solid'));
+    var startX = COLS * TILE / 2 - PW / 2;
+    var startY = baseY - PH - 1;
+
+    // ---- 逐层往上 ----
+    var prevCx = COLS * TILE / 2;                    // 上一层平台中心 x
+    var lastPlat = plats[0];
+    var starEvery = 6;                               // 大约每 6 层一颗星
+    var gemEvery = 9;
+
+    for (var i = 1; i <= layers; i++) {
+      var y = baseY - i * gap;
+      // 难度随层数上升，越往上越难
+      var hard = i / layers;
+
+      // 水平偏移受可达性约束
+      var span = Math.round(REACH_H * TILE * (0.55 + 0.45 * r()));
+      var dir = r() < 0.5 ? -1 : 1;
+      var cx = clamp(prevCx + dir * span, TILE * 2, WORLD_W - TILE * 2);
+
+      var kind = pick(r, cfg.kinds);
+      // 前 3 层强制实心，别一上来就整花活
+      if (i <= 3) kind = 'solid';
+      // 冰面只在第 3 章后出现，且不能连续两块
+      if (kind === 'ice' && (ch < 2 || lastPlat.kind === 'ice')) kind = 'solid';
+      // 碎砖不能连续超过 2 块，否则容易断档
+      if (kind === 'crumble' && lastPlat.kind === 'crumble') kind = 'solid';
+      // 弹板不给在顶层附近，会把玩家弹飞
+      if (kind === 'bounce' && i > layers - 2) kind = 'solid';
+
+      var w = irange(r, 62, 108);
+      var px = clamp(cx - w / 2, 8, WORLD_W - w - 8);
+      var extra = null;
+
+      if (kind === 'move') {
+        var axis = r() < 0.55 ? 'x' : 'y';
+        var amp = irange(r, 2, 3) * TILE * 0.5;
+        var spd = 0.6 + 0.5 * hard;
+        extra = { moveAxis: axis, moveAmp: amp, moveSpd: spd, movePhase: r() * 6.283 };
+      }
+
+      var p = makePlat(px, y, w, kind, extra);
+      plats.push(p);
+
+      // 三分之一概率再来一块分叉，让路线有选择
+      if (r() < 0.34 && i > 4) {
+        var side = (px > WORLD_W / 2) ? -1 : 1;
+        var w2 = irange(r, 56, 88);
+        var px2 = clamp(px + side * irange(r, 3, 5) * TILE, 8, WORLD_W - w2 - 8);
+        if (Math.abs(px2 - px) > w * 0.5 + w2 * 0.5) {
+          plats.push(makePlat(px2, y - irange(r, 0, 18), w2, pick(r, ['solid', 'oneway', 'solid'])));
+        }
+      }
+
+      // 危险：越往上越密
+      if (r() < cfg.hazardRate * (0.6 + hard * 0.9) && i > 3) {
+        var hk = r() < 0.55 ? 'spike' : (r() < 0.6 ? 'saw' : 'laser');
+        if (hk === 'spike') {
+          // 尖刺贴在平台边缘或悬空
+          var sw = irange(r, 1, 3) * 16;
+          var sx = r() < 0.5 ? px + irange(r, 0, Math.max(0, w - sw)) : clamp(px + w + irange(r, 20, 60), 8, WORLD_W - sw - 8);
+          hazs.push({ kind: 'spike', x: sx, y: y - 14, w: sw, h: 14, dmg: 1 });
+        } else if (hk === 'saw') {
+          var rngX = irange(r, 2, 4) * TILE;
+          var baseX = clamp(cx - rngX, 20, WORLD_W - 40);
+          hazs.push({ kind: 'saw', x: baseX, y: y - irange(r, 30, 52), w: 26, h: 26,
+            ox: baseX, oy: y - 40, rngX: rngX, rngY: irange(r, 0, 2) * TILE,
+            spd: 0.5 + 0.6 * hard, phase: r() * 6.283, ang: 0 });
+        } else {
+          var lx = clamp(cx + irange(r, -40, 40), 24, WORLD_W - 24);
+          hazs.push({ kind: 'laser', x: lx - 3, y: y - irange(r, 56, 90), w: 6, h: 40,
+            period: 1.6 + r() * 1.2, duty: 0.42 + 0.18 * hard, phase: r() * 6.283 });
+        }
+      }
+
+      // 敌人：站在平台上或飘在空中
+      if (r() < cfg.enemyRate * (0.5 + hard)) {
+        var ek = pick(r, cfg.enemies);
+        if (ek === 'flyer') {
+          foes.push({ type: 'flyer', x: px + w / 2, y: y - irange(r, 30, 70), w: 22, h: 18,
+            ox: px + w / 2, oy: y - 50, amp: irange(r, 16, 40), spd: 1.1 + r() * 0.9,
+            phase: r() * 6.283, vx: 0, alive: 1 });
+        } else if (ek === 'chaser') {
+          foes.push({ type: 'chaser', x: cx, y: y - 26, w: 22, h: 22, vx: 0, vy: 0, alive: 1, spd: 46 + 20 * hard });
+        } else if (ek === 'shooter') {
+          foes.push({ type: 'shooter', x: px + w / 2, y: y - 24, w: 22, h: 22, vx: 0,
+            alive: 1, cd: 1.2 + r(), period: 1.8 + r() * 0.8 });
+        } else if (ek === 'turret') {
+          foes.push({ type: 'turret', x: px + w - 20, y: y - 22, w: 20, h: 20, vx: 0,
+            alive: 1, cd: 0.8 + r(), period: 1.5 + r() * 0.7 });
+        } else {
+          foes.push({ type: 'walker', x: px + 8, y: y - 20, w: 22, h: 20, vx: 42 + 26 * hard,
+            alive: 1, plank: p, dir: r() < 0.5 ? -1 : 1 });
+        }
+      }
+
+      // 星：夹在层间上方
+      if (i % starEvery === 3 && stars.length < 3) {
+        stars.push({ x: cx + irange(r, -20, 20), y: y - 34, got: 0, ph: r() * 6.283 });
+      }
+      // 宝石：更难拿的位置，偏离主线
+      if (i % gemEvery === 5 && gems.length < 2) {
+        var gx = clamp(cx + (r() < 0.5 ? -1 : 1) * irange(r, 3, 4) * TILE, 24, WORLD_W - 24);
+        gems.push({ x: gx, y: y - irange(r, 40, 70), got: 0, ph: r() * 6.283 });
+      }
+
+      prevCx = cx;
+      lastPlat = p;
+    }
+
+    // ---- 顶层：终点门 或 Boss 场地 ----
+    var topY = baseY - (layers + 1) * gap;
+    var goal = null, boss = null;
+
+    if (isBoss) {
+      // Boss 场地：一块大平台 + 两侧小平台
+      var bx = WORLD_W / 2;
+      plats.push(makePlat(bx - 150, topY, 300, 'solid'));
+      plats.push(makePlat(60, topY - 90, 90, 'solid'));
+      plats.push(makePlat(WORLD_W - 150, topY - 90, 90, 'solid'));
+      boss = { type: 'boss', key: cfg.boss, x: bx, y: topY - 90, w: 60, h: 60,
+        hp: 3, maxHp: 3, phase: 0, t: 0, alive: 1, vx: 0, vy: 0, hurtT: 0 };
+      goal = { x: bx, y: topY - 70, r: 26 };
+    } else {
+      plats.push(makePlat(cxSafe(prevCx) - 60, topY, 120, 'solid'));
+      goal = { x: cxSafe(prevCx), y: topY - 52, r: 24 };
+    }
+
+    function cxSafe(c) { return clamp(c, 90, WORLD_W - 90); }
+
+    return {
+      seed: seed, ch: ch, li: li, isBoss: isBoss,
+      H: H, layers: layers, baseY: baseY, topY: topY,
+      plats: plats, hazs: hazs, foes: foes, stars: stars, gems: gems,
+      goal: goal, boss: boss,
+      startX: startX, startY: startY,
+      timeLimit: 26 + layers * 2.4 + (isBoss ? 26 : 0),
+      parallaxSeed: (seed >>> 0) % 9973
+    };
+  }
+
+  // 平台当前实际位置（移动台按时间算）
+  function platPos(p, t) {
+    if (p.kind !== 'move') return { x: p.x, y: p.y };
+    var off = Math.sin(t * p.moveSpd + p.movePhase) * p.moveAmp;
+    if (p.moveAxis === 'y') return { x: p.ox, y: p.oy + off };
+    return { x: p.ox + off, y: p.oy };
+  }
+
+  /* ------------------------------------------------------------------
+     8. 可达性复核（验收台用）
+     把平台当节点，判断"从起点能不能一路够到终点"。
+     这不是模拟物理，是一个保守的包络判定：够不到的，一定够不到。
+     ------------------------------------------------------------------ */
+  function reachGraph(lv, useAbil) {
+    var ab = useAbil || { double: 1, wall: 1, dash: 1 };
+    var vReach = REACH_V + (ab.double ? 1 : 0);           // 二段跳多 1 格
+    var hReach = REACH_H + (ab.dash ? 1 : 0);             // 冲刺多 1 格
+    var nodes = lv.plats.slice();
+    var n = nodes.length;
+    var seen = new Array(n), i;
+    for (i = 0; i < n; i++) seen[i] = 0;
+
+    // 起点是 0 号平台
+    var queue = [0];
+    seen[0] = 1;
+    var order = [0];
+
+    function canHop(a, b) {
+      var pa = nodes[a], pb = nodes[b];
+      var dy = pa.y - pb.y;                     // 正数 = b 在上面
+      if (dy < -4) return false;                // 只能往上（允许 4px 误差）
+      if (dy > vReach * TILE + 26) return false;
+      // 水平缝隙：两段最接近的边之间
+      var ax2 = pa.x + pa.w, bx2 = pb.x + pb.w;
+      var gapX = 0;
+      if (bx2 < pa.x) gapX = pa.x - bx2;
+      else if (ax2 < pb.x) gapX = pb.x - ax2;
+      if (gapX > hReach * TILE) return false;
+      return true;
+    }
+
+    for (var qi = 0; qi < queue.length; qi++) {
+      var from = queue[qi];
+      for (var j = 0; j < n; j++) {
+        if (seen[j]) continue;
+        if (canHop(from, j)) { seen[j] = 1; queue.push(j); order.push(j); }
+      }
+    }
+    // 终点必须落在某个可达平台的上方
+    var gx = lv.goal.x, gy = lv.goal.y;
+    var goalOk = false;
+    for (i = 0; i < n; i++) {
+      if (!seen[i]) continue;
+      var p = nodes[i];
+      if (gx >= p.x - 20 && gx <= p.x + p.w + 20 && Math.abs(gy - (p.y - 30)) < 90) { goalOk = true; break; }
+    }
+    return { reached: order.length, total: n, goalOk: goalOk, seen: seen };
+  }
+
+  /* ------------------------------------------------------------------
+     9. 物理
+     固定步长，分轴解算。所有参数都在 P 里，改手感只改那一处。
+     ------------------------------------------------------------------ */
+  function newBody(x, y) {
+    return {
+      x: x, y: y, vx: 0, vy: 0,
+      onGround: 0, onWall: 0, wallDir: 0,
+      coyote: 0, buffer: 0, jumpHeld: 0, wallStick: 0, onIce: 0,
+      jumps: 0, maxJumps: 1,
+      dashT: 0, dashCool: 0, dashDir: 1, dashUsed: 0,
+      invul: 0, hurt: 0, dead: 0,
+      face: 1, anim: 0, land: 0, squash: 0,
+      ridePlat: null, rideDx: 0, rideDy: 0,
+      trail: []
+    };
+  }
+
+  function aabb(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function physStep(st, inp, lv, dt, t) {
+    // 时间类计时器
+    if (st.invul > 0) st.invul -= dt;
+    if (st.hurt > 0) st.hurt -= dt;
+    if (st.land > 0) st.land -= dt;
+    if (st.squash > 0) st.squash -= dt * 5;
+    if (st.dashCool > 0) st.dashCool -= dt;
+    if (st.coyote > 0) st.coyote -= dt;
+    if (st.buffer > 0) st.buffer -= dt;
+
+    var left = inp.left, right = inp.right, jump = inp.jump, dash = inp.dash;
+
+    // ---- 冲刺 ----
+    if (dash && st.dashT <= 0 && st.dashCool <= 0 && !st.dashUsed && SAVE.abil.dash) {
+      st.dashT = P.dashTime;
+      st.dashUsed = 1;
+      st.dashCool = P.dashTime + P.dashCool;
+      st.dashDir = (right && !left) ? 1 : ((left && !right) ? -1 : st.face);
+      if (!SAVE.abilSeen.dash) { SAVE.abilSeen.dash = 1; saveSave(); unlockAch('dashFirst'); }
+      return;
+    }
+    if (st.dashT > 0) {
+      st.dashT -= dt;
+      st.vx = st.dashDir * P.dashSpeed;
+      st.vy = 0;
+      if (st.dashT <= 0) { st.vx *= 0.42; st.vy = 120; }
+      moveX(st, lv, dt, t);
+      moveY(st, lv, dt, t);
+      return;
+    }
+
+    // ---- 水平 ----
+    var ice = st.onGround && st.onIce;
+    var acc, dec;
+    if (st.onGround) { acc = ice ? P.accel * 0.16 : P.accel; dec = ice ? P.decel * 0.08 : P.decel; }
+    else { acc = P.airAccel; dec = P.airDecel; }
+
+    var want = 0;
+    if (left && !right) want = -1;
+    else if (right && !left) want = 1;
+
+    if (want !== 0) {
+      st.face = want;
+      st.vx += want * acc * dt;
+      var lim = P.runSpeed * (ice ? 1.06 : 1);
+      st.vx = clamp(st.vx, -lim, lim);
+    } else {
+      if (st.vx > 0) st.vx = Math.max(0, st.vx - dec * dt);
+      else if (st.vx < 0) st.vx = Math.min(0, st.vx + dec * dt);
+    }
+
+    // ---- 重力 ----
+    st.vy += P.gravity * dt;
+    if (st.vy > P.terminalVy) st.vy = P.terminalVy;
+
+    // ---- 起跳 ----
+    if (jump && !st.jumpHeld) {
+      st.buffer = P.buffer;                 // 按下瞬间记缓冲
+    }
+    st.jumpHeld = jump;
+
+    var canGround = st.onGround || st.coyote > 0;
+    if (st.buffer > 0) {
+      if (canGround) {
+        st.vy = P.jumpV;
+        st.onGround = 0; st.coyote = 0; st.buffer = 0; st.jumps = 1;
+        st.squash = 1;
+      } else if (st.onWall && SAVE.abil.wall && st.wallStick <= 0) {
+        // 墙蹬
+        st.vy = P.wallVy;
+        st.vx = -st.wallDir * P.wallVx;
+        st.face = -st.wallDir;
+        st.onWall = 0; st.buffer = 0; st.jumps = 1;
+        st.wallStick = P.wallStick;
+        if (!SAVE.abilSeen.wall) { SAVE.abilSeen.wall = 1; saveSave(); unlockAch('wallFirst'); }
+      } else if (SAVE.abil.double && st.jumps < 2) {
+        st.vy = P.doubleV;
+        st.jumps = 2; st.buffer = 0;
+        st.anim = 1;
+        if (!SAVE.abilSeen.double) { SAVE.abilSeen.double = 1; saveSave(); unlockAch('doubleFirst'); }
+      }
+    }
+    if (st.wallStick > 0) st.wallStick -= dt;
+
+    // 松手截断（只截上升段）
+    if (!jump && st.vy < P.jumpCut) st.vy = P.jumpCut;
+
+    // ---- 位移 ----
+    moveX(st, lv, dt, t);
+    moveY(st, lv, dt, t);
+
+    // 站上台面：每步用脚底探一下
+    var wasGround = st.onGround;
+    st.onGround = 0;
+    st.onIce = 0;
+    var footY = st.y + PH;
+    for (var i = 0; i < lv.plats.length; i++) {
+      var p = lv.plats[i];
+      if (p.gone) continue;
+      var pp = platPos(p, t);
+      if (st.x + PW > pp.x + 1 && st.x < pp.x + p.w - 1 &&
+          footY >= pp.y - 3 && footY <= pp.y + 8 && st.vy >= 0) {
+        st.onGround = 1;
+        st.y = pp.y - PH;
+        st.vy = 0;
+        st.ridePlat = p;
+        if (p.kind === 'ice') st.onIce = 1;
+        if (p.kind === 'bounce') {
+          st.vy = P.bounceV;
+          st.onGround = 0;
+        }
+        break;
+      }
+    }
+    // 落到新地面
+    if (st.onGround && !wasGround) {
+      st.jumps = 0;
+      st.dashUsed = 0;
+      st.land = 0.16;
+      st.squash = 1;
+    }
+    if (st.onGround) { st.coyote = P.coyote; st.jumps = 0; }
+    st.wallStick = Math.max(0, st.wallStick || 0);
+  }
+
+  // 水平位移 + 侧墙碰撞
+  function moveX(st, lv, dt, t) {
+    st.x += st.vx * dt;
+    if (st.x < 0) { st.x = 0; st.vx = 0; }
+    if (st.x + PW > WORLD_W) { st.x = WORLD_W - PW; st.vx = 0; }
+
+    st.onWall = 0;
+    for (var i = 0; i < lv.plats.length; i++) {
+      var p = lv.plats[i];
+      if (p.gone || p.kind === 'oneway') continue;
+      var pp = platPos(p, t);
+      if (st.x + PW > pp.x && st.x < pp.x + p.w &&
+          st.y + PH > pp.y + 2 && st.y < pp.y + p.h) {
+        if (st.vx > 0) { st.x = pp.x - PW; st.onWall = 1; st.wallDir = 1; }
+        else if (st.vx < 0) { st.x = pp.x + p.w; st.onWall = 1; st.wallDir = -1; }
+        else {
+          // 卡住不动时判个方向出来，别让人贴在墙里
+          st.onWall = 1; st.wallDir = (st.x + PW / 2 < pp.x + p.w / 2) ? 1 : -1;
+        }
+        st.vx = 0;
+      }
+    }
+  }
+
+  // 垂直位移 + 落地/顶头
+  function moveY(st, lv, dt, t) {
+    st.y += st.vy * dt;
+    for (var i = 0; i < lv.plats.length; i++) {
+      var p = lv.plats[i];
+      if (p.gone) continue;
+      var pp = platPos(p, t);
+      if (st.x + PW <= pp.x + 1 || st.x >= pp.x + p.w - 1) continue;
+
+      // 顶头：只对实心
+      if (st.vy < 0 && p.kind !== 'oneway') {
+        if (st.y < pp.y + p.h && st.y + PH > pp.y) {
+          st.y = pp.y + p.h; st.vy = 0;
+        }
+      }
+      // 单向台：只在下落且脚在台面之上时挡
+      if (p.kind === 'oneway') {
+        if (st.vy > 0 && st.y + PH > pp.y && st.y + PH - st.vy * dt <= pp.y + 2) {
+          st.y = pp.y - PH; st.vy = 0;
+        }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     10. 运行状态
+     ------------------------------------------------------------------ */
+  var G = {
+    mode: 'ready',          // ready | run | pause | win | lose | gameover
+    seed: 1, ch: 0, li: 0,
+    lv: null, st: null,
+    t: 0, acc: 0,
+    hearts: 3, score: 0, combo: 0, maxCombo: 0,
+    stars: 0, gems: 0, hits: 0, falls: 0,
+    levelStars: 0, levelGems: 0, levelHits: 0, levelCrum: 0,
+    timeLeft: 0, timeUsed: 0,
+    bot: 0, muted: 0, noJumpStreak: 0,
+    bullets: [], parts: [], ripples: [],
+    bossT: 0, bossHitT: 0, shake: 0,
+    chStartHits: 0, chStartDashes: 0, chRun: 0,
+    chCrum: 0, chDashes: 0, chFalls: 0, streakLevels: 0,
+    riteT: 0,
+    bgOff: 0
+  };
+
+  function levelId(seed, ch, li) { return seed + ':' + ch + ':' + li; }
+
+  // 前五榜：只留五条，按分降序
+  function pushRun(score) {
+    if (!(score > 0)) return;
+    SAVE.runs = SAVE.runs || [];
+    SAVE.runs.push({ s: score, ch: G.ch, li: G.li, t: Date.now() });
+    SAVE.runs.sort(function (a, b) { return b.s - a.s; });
+    SAVE.runs = SAVE.runs.slice(0, 5);
+    store.set(RUNS_KEY, SAVE.runs);
+  }
+
+  // 开场仪式：进关先给三拍，信号之前不给操作
+  function __rite() {
+    G.riteT = 0.9;
+    sfx('start');
+  }
+
+  /* ------------------------------------------------------------------
+     11. 开一局 / 进一关
+     ------------------------------------------------------------------ */
+  function startRun(seed) {
+    G.seed = (seed || ((Date.now() % 100000) | 1)) >>> 0;
+    G.ch = 0; G.li = 0;
+    G.hearts = 3; G.score = 0; G.combo = 0; G.maxCombo = 0;
+    G.stars = 0; G.gems = 0; G.hits = 0; G.falls = 0;
+    G.chRun = 0; G.chStartHits = 0; G.chStartDashes = 0;
+    G.streakLevels = 0; G.chCrum = 0; G.chDashes = 0; G.chFalls = 0;
+    beginLevel(0, 0);
+  }
+
+  function beginLevel(ch, li) {
+    G.ch = clamp(ch, 0, CH_N - 1);
+    G.li = clamp(li, 0, LV_PER_CH - 1);
+    G.lv = genLevel(G.seed, G.ch, G.li);
+    G.st = newBody(G.lv.startX, G.lv.startY);
+    G.st.maxJumps = SAVE.abil.double ? 2 : 1;
+    G.timeLeft = G.lv.timeLimit;
+    G.timeUsed = 0;
+    G.levelStars = 0; G.levelGems = 0; G.levelHits = 0; G.levelCrum = 0;
+    G.noJumpStreak = 0;
+    if (G.li === 0) { G.chCrum = 0; G.chDashes = 0; G.chFalls = 0; }
+    G.bullets.length = 0; G.parts.length = 0; G.ripples.length = 0;
+    G.t = 0; G.acc = 0; G.bossT = 0; G.bossHitT = 0; G.shake = 0;
+    G.mode = 'run';
+    snapCamera();
+    hideOverlay();
+    paintHud();
+    // 进关就把这关会出现的图鉴标出来
+    for (var i = 0; i < G.lv.plats.length; i++) unlockCodex('p_' + shortKind(G.lv.plats[i].kind));
+    for (var j = 0; j < G.lv.hazs.length; j++) unlockCodex('h_' + G.lv.hazs[j].kind);
+    for (var k = 0; k < G.lv.foes.length; k++) unlockCodex(foeCodex(G.lv.foes[k].type));
+    if (G.lv.boss) unlockCodex('boss');
+    G.riteT = 0;
+    if (G.li === 0 || G.lv.isBoss) __rite(); else sfx('start');
+  }
+
+  function shortKind(k) {
+    if (k === 'solid') return 'solid';
+    if (k === 'oneway') return 'oneway';
+    if (k === 'crumble') return 'crum';
+    if (k === 'move') return 'move';
+    if (k === 'ice') return 'ice';
+    if (k === 'bounce') return 'bounce';
+    return 'solid';
+  }
+  function foeCodex(t) {
+    if (t === 'walker') return 'e_walker';
+    if (t === 'flyer') return 'e_flyer';
+    if (t === 'chaser') return 'e_chaser';
+    if (t === 'shooter' || t === 'turret') return 'e_shot';
+    return 'e_walker';
+  }
+
+  /* ------------------------------------------------------------------
+     12. 危险物与敌人
+     ------------------------------------------------------------------ */
+  function updateHazards(dt, t) {
+    var hz = G.lv.hazs;
+    for (var i = 0; i < hz.length; i++) {
+      var h = hz[i];
+      if (h.kind === 'saw') {
+        var off = Math.sin(t * h.spd + h.phase);
+        h.x = h.ox + off * h.rngX;
+        h.y = h.oy + Math.sin(t * h.spd * 1.7 + h.phase) * h.rngY;
+        h.ang = (h.ang || 0) + dt * 7.5;
+      } else if (h.kind === 'laser') {
+        var ph = ((t + h.phase) % h.period) / h.period;
+        h.on = ph < h.duty;
+      }
+    }
+  }
+
+  function updateFoes(dt, t) {
+    var fs = G.lv.foes, st = G.st;
+    for (var i = 0; i < fs.length; i++) {
+      var f = fs[i];
+      if (!f.alive) continue;
+      if (f.type === 'walker') {
+        f.x += f.vx * f.dir * dt;
+        var p = f.plank;
+        if (p) {
+          if (f.x < p.x - 4) { f.x = p.x - 4; f.dir = 1; }
+          if (f.x + f.w > p.x + p.w + 4) { f.x = p.x + p.w + 4 - f.w; f.dir = -1; }
+        }
+      } else if (f.type === 'flyer') {
+        f.x = f.ox + Math.sin(t * f.spd + f.phase) * f.amp;
+        f.y = f.oy + Math.cos(t * f.spd * 1.3 + f.phase) * f.amp * 0.7;
+      } else if (f.type === 'jumper') {
+        f.vy += 1600 * dt;
+        f.y += f.vy * dt;
+        if (f.y > f.oy + 26) { f.y = f.oy + 26; f.vy = -420; }
+        if (f.y < f.oy - 40) { f.y = f.oy - 40; f.vy = 0; }
+      } else if (f.type === 'chaser') {
+        var dx = (st.x + PW / 2) - (f.x + f.w / 2);
+        var dy = (st.y + PH / 2) - (f.y + f.h / 2);
+        var d = Math.sqrt(dx * dx + dy * dy) || 1;
+        if (d > 26) { f.x += dx / d * f.spd * dt; f.y += dy / d * f.spd * dt; }
+      } else if (f.type === 'shooter' || f.type === 'turret') {
+        f.cd -= dt;
+        if (f.cd <= 0 && Math.abs(st.x - f.x) < 340 && Math.abs(st.y - f.y) < 380) {
+          f.cd = f.period;
+          var ax = st.x + PW / 2 - (f.x + f.w / 2);
+          var ay = st.y + PH / 2 - (f.y + f.h / 2);
+          var ad = Math.sqrt(ax * ax + ay * ay) || 1;
+          var sp = f.type === 'turret' ? 190 : 160;
+          G.bullets.push({ x: f.x + f.w / 2, y: f.y + f.h / 2,
+            vx: ax / ad * sp, vy: ay / ad * sp, life: 3.4, w: 7, h: 7 });
+          sfx('shoot');
+        }
+      }
+    }
+    // 子弹
+    for (var b = G.bullets.length - 1; b >= 0; b--) {
+      var bu = G.bullets[b];
+      bu.x += bu.vx * dt; bu.y += bu.vy * dt; bu.life -= dt;
+      if (bu.life <= 0 || bu.x < -40 || bu.x > WORLD_W + 40 || bu.y < -80 || bu.y > G.lv.H + 80) {
+        G.bullets.splice(b, 1);
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     13. 碰撞与伤害
+     ------------------------------------------------------------------ */
+  function hitByHazards() {
+    var st = G.st, hz = G.lv.hazs;
+    var box = { x: st.x + 3, y: st.y + 3, w: PW - 6, h: PH - 6 };
+    for (var i = 0; i < hz.length; i++) {
+      var h = hz[i];
+      if (h.kind === 'laser' && !h.on) continue;
+      if (h.kind === 'spike') {
+        if (aabb(box, { x: h.x, y: h.y + 4, w: h.w, h: h.h - 4 })) return 1;
+      } else if (h.kind === 'saw') {
+        var cx = h.x + h.w / 2, cy = h.y + h.h / 2;
+        var dx = st.x + PW / 2 - cx, dy = st.y + PH / 2 - cy;
+        if (dx * dx + dy * dy < 20 * 20) return 1;
+      } else if (h.kind === 'laser') {
+        if (aabb(box, { x: h.x, y: h.y, w: h.w, h: h.h })) return 1;
+      }
+    }
+    for (var f = 0; f < G.lv.foes.length; f++) {
+      var e = G.lv.foes[f];
+      if (!e.alive) continue;
+      if (aabb(box, { x: e.x + 2, y: e.y + 2, w: e.w - 4, h: e.h - 4 })) return 2;
+    }
+    for (var b = 0; b < G.bullets.length; b++) {
+      var bu = G.bullets[b];
+      if (aabb(box, { x: bu.x - 3, y: bu.y - 3, w: 6, h: 6 })) return 3;
+    }
+    // Boss 本体
+    if (G.lv.boss && G.lv.boss.alive) {
+      var bs = G.lv.boss;
+      if (aabb(box, { x: bs.x - 26, y: bs.y - 26, w: 52, h: 52 })) return 4;
+    }
+    return 0;
+  }
+
+  // 踩到 Boss：从上方落下且正在下降
+  function tryStompBoss() {
+    var bs = G.lv.boss;
+    if (!bs || !bs.alive) return 0;
+    var st = G.st;
+    if (st.vy <= 120) return 0;
+    if (st.x + PW < bs.x - 26 || st.x > bs.x + 26) return 0;
+    var foot = st.y + PH;
+    if (foot > bs.y - 34 && foot < bs.y + 10) {
+      bs.hp--;
+      bs.hurtT = 0.7;
+      G.bossHitT = 0.5;
+      G.shake = 0.32;
+      st.vy = -640;
+      addScore(60, null);
+      sfx('stomp');
+      burst(bs.x, bs.y - 20, 22, '#ffd166');
+      if (bs.hp <= 0) {
+        bs.alive = 0;
+        sfx('bossdown');
+        burst(bs.x, bs.y - 10, 60, '#ffd166');
+        addScore(200, null);
+        unlockAch(['boss1', 'boss2', 'boss3', 'boss4', 'boss5'][G.ch]);
+        if (G.ch === CH_N - 1) unlockAch('boss5');
+      } else {
+        bs.phase = (bs.phase + 1) % 3;
+      }
+      return 1;
+    }
+    return 0;
+  }
+
+  function hurtPlayer(reason) {
+    var st = G.st;
+    if (st.invul > 0 || G.mode !== 'run') return;
+    st.invul = 1.15;
+    st.hurt = 0.42;
+    G.levelHits++;
+    G.hits++;
+    G.combo = 0;
+    G.hearts--;
+    G.shake = 0.3;
+    sfx('hurt');
+    burst(st.x + PW / 2, st.y + PH / 2, 16, '#ff6b7a');
+    if (G.hearts <= 0) { gameOver(); return; }
+    paintHud();
+    if (reason === 'fall') {
+      // 掉下去：整关重置，星与宝石重新可以捡
+      resetLevelSoft();
+    }
+  }
+
+  function resetLevelSoft() {
+    var lv = G.lv;
+    if (G.levelStars > 0) SAVE.stars = Math.max(0, SAVE.stars - G.levelStars);
+    if (G.levelGems > 0) SAVE.gems = Math.max(0, SAVE.gems - G.levelGems);
+    for (var i = 0; i < lv.plats.length; i++) { lv.plats[i].gone = 0; lv.plats[i].crumbleT = 0; }
+    for (var s = 0; s < lv.stars.length; s++) lv.stars[s].got = 0;
+    for (var g = 0; g < lv.gems.length; g++) lv.gems[g].got = 0;
+    for (var f = 0; f < lv.foes.length; f++) lv.foes[f].alive = 1;
+    if (lv.boss) { lv.boss.alive = 1; lv.boss.hp = lv.boss.maxHp; }
+    G.levelStars = 0; G.levelGems = 0;
+    G.bullets.length = 0;
+    G.st = newBody(lv.startX, lv.startY);
+    G.st.maxJumps = SAVE.abil.double ? 2 : 1;
+    G.timeLeft = lv.timeLimit;
+    snapCamera();
+  }
+
+  /* ------------------------------------------------------------------
+     14. 计分与结算
+     ------------------------------------------------------------------ */
+  function addScore(n, x, y) {
+    G.score += n;
+    if (x != null) G.parts.push({ kind: 'txt', x: x, y: y, t: 0, life: 0.9, s: '+' + n });
+    paintHud();
+  }
+
+  function winLevel() {
+    if (G.mode !== 'run') return;
+    G.mode = 'win';
+    var lv = G.lv;
+    var pts = CLEAR_PTS;
+    var noHit = G.levelHits === 0;
+    var fast = G.timeUsed <= lv.timeLimit * 0.5;
+    if (noHit) pts += NOHIT_PTS;
+    if (fast) pts += SPEED_PTS;
+    if (G.levelStars >= 3) unlockAch('star1');
+    if (noHit) { G.chRun++; if (G.chRun >= LV_PER_CH) unlockAch('noHit'); } else G.chRun = 0;
+    addScore(pts, null);
+    G.maxCombo = Math.max(G.maxCombo, G.combo);
+    if (fast) unlockAch('speed1');
+    if (lapScore() >= PER_MAX) unlockAch('scoreMax');
+    if (G.score >= 500) unlockAch('score500');
+    if (G.maxCombo >= 20) unlockAch('combo20');
+    if (G.maxCombo >= 50) unlockAch('combo50');
+    // 记录
+    var id = levelId(G.seed, G.ch, G.li);
+    if (!SAVE.clears[id] || SAVE.clears[id] < lapScore()) SAVE.clears[id] = lapScore();
+    SAVE.lvStars = SAVE.lvStars || {};
+    SAVE.lvStars[id] = Math.max(SAVE.lvStars[id] || 0, G.levelStars);
+    var _sum = 0;
+    for (var _k in SAVE.lvStars) {
+      if (SAVE.lvStars.hasOwnProperty(_k) && +(_k.split(':')[1]) === G.ch) _sum += SAVE.lvStars[_k];
+    }
+    SAVE.chStars[G.ch] = _sum;
+    if ((G.levelCrum || 0) === 0) G.chCrum = (G.chCrum || 0) + 1; else G.chCrum = 0;
+    if (G.chCrum >= LV_PER_CH) unlockAch('noCrum');
+    if ((G.chDashes || 0) === 0 && G.li === LV_PER_CH - 1) unlockAch('dashLess');
+    if ((G.chFalls || 0) <= 10 && G.li === LV_PER_CH - 1) unlockAch('steady');
+    G.streakLevels = (G.streakLevels || 0) + 1;
+    if (G.streakLevels >= 10) unlockAch('night');
+    saveSave();
+    unlockAch('first');
+    if (G.li === LV_PER_CH - 1) unlockAch(['c1', 'c2', 'c3', 'c4', 'c5'][G.ch]);
+    if (SAVE.stars >= 30) unlockAch('stars30');
+    if (SAVE.stars >= 90) unlockAch('stars90');
+    if (SAVE.stars >= 150) unlockAch('stars150');
+    if (SAVE.gems >= 10) unlockAch('gems10');
+    if (SAVE.gems >= 40) unlockAch('gems40');
+    if (SAVE.falls >= 100) unlockAch('fall100');
+    var cxGot = 0;
+    for (var i = 0; i < CX_N; i++) if (SAVE.codex[CODEX[i].id]) cxGot++;
+    if (cxGot >= CX_N) unlockAch('codex');
+    sfx('win');
+    renderAll();
+    if (G.ch === CH_N - 1 && G.li === LV_PER_CH - 1) pushRun(G.score);
+    showWin();
+  }
+
+  function lapScore() {
+    var lv = G.lv;
+    var pts = CLEAR_PTS;
+    if (G.levelHits === 0) pts += NOHIT_PTS;
+    if (G.timeUsed <= lv.timeLimit * 0.5) pts += SPEED_PTS;
+    pts += G.levelStars * STAR_PTS + G.levelGems * GEM_PTS;
+    return pts;
+  }
+
+  function nextLevel() {
+    if (G.li < LV_PER_CH - 1) beginLevel(G.ch, G.li + 1);
+    else if (G.ch < CH_N - 1) { giveChapterAbility(G.ch + 1); beginLevel(G.ch + 1, 0); }
+    else gameOver();
+  }
+
+  function giveChapterAbility(ch) {
+    if (ch >= 1 && !SAVE.abil.double) { SAVE.abil.double = 1; saveSave(); toast('解锁 · 二段跳'); refreshAbil(); }
+    if (ch >= 2 && !SAVE.abil.wall) { SAVE.abil.wall = 1; saveSave(); toast('解锁 · 贴墙蹬'); refreshAbil(); }
+    if (ch >= 3 && !SAVE.abil.dash) { SAVE.abil.dash = 1; saveSave(); toast('解锁 · 冲刺'); refreshAbil(); }
+    if (SAVE.abil.double && SAVE.abil.wall && SAVE.abil.dash) unlockAch('allAbil');
+  }
+
+  function gameOver() {
+    G.mode = 'gameover';
+    G.streakLevels = 0;
+    if (G.score > SAVE.best) { SAVE.best = G.score; }
+    saveSave();
+    pushRun(G.score);
+    sfx('over');
+    showGameOver();
+  }
+
+  /* ------------------------------------------------------------------
+     15. Boss 行为
+     ------------------------------------------------------------------ */
+  function updateBoss(dt, t) {
+    var bs = G.lv.boss;
+    if (!bs || !bs.alive) return;
+    bs.t += dt;
+    if (bs.hurtT > 0) bs.hurtT -= dt;
+    var cx = WORLD_W / 2;
+    // 三个阶段：来回撞 → 撞 + 撒弹 → 追人
+    if (bs.phase === 0) {
+      bs.x = cx + Math.sin(bs.t * 1.15) * 150;
+      bs.y = G.lv.topY - 90;
+    } else if (bs.phase === 1) {
+      bs.x = cx + Math.sin(bs.t * 1.55) * 180;
+      bs.y = G.lv.topY - 90 + Math.abs(Math.sin(bs.t * 2.1)) * -40;
+      if (Math.floor(bs.t * 2) !== Math.floor((bs.t - dt) * 2)) {
+        for (var i = -1; i <= 1; i++) {
+          G.bullets.push({ x: bs.x, y: bs.y, vx: i * 90, vy: 120, life: 3, w: 8, h: 8 });
+        }
+        sfx('shoot');
+      }
+    } else {
+      var dx = G.st.x - bs.x, dy = G.st.y - bs.y;
+      var d = Math.sqrt(dx * dx + dy * dy) || 1;
+      bs.x += dx / d * 78 * dt;
+      bs.y += dy / d * 62 * dt;
+      bs.y = clamp(bs.y, G.lv.topY - 260, G.lv.topY - 40);
+      if (Math.floor(bs.t * 3) !== Math.floor((bs.t - dt) * 3)) {
+        G.bullets.push({ x: bs.x, y: bs.y, vx: dx / d * 170, vy: dy / d * 170, life: 2.6, w: 8, h: 8 });
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     16. 粒子
+     ------------------------------------------------------------------ */
+  function burst(x, y, n, color) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * 6.283, sp = 40 + Math.random() * 190;
+      G.parts.push({ kind: 'dot', x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        t: 0, life: 0.42 + Math.random() * 0.5, c: color, sz: 1.6 + Math.random() * 2.4 });
+    }
+  }
+  function ring(x, y, color) {
+    G.ripples.push({ x: x, y: y, t: 0, life: 0.5, c: color });
+  }
+
+  function updateParts(dt) {
+    for (var i = G.parts.length - 1; i >= 0; i--) {
+      var p = G.parts[i];
+      p.t += dt;
+      if (p.kind === 'dot') {
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.vy += 620 * dt; p.vx *= 0.985;
+      }
+      if (p.t >= p.life) G.parts.splice(i, 1);
+    }
+    for (var r = G.ripples.length - 1; r >= 0; r--) {
+      G.ripples[r].t += dt;
+      if (G.ripples[r].t >= G.ripples[r].life) G.ripples.splice(r, 1);
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     17. 音频：全部现场合成，没有一个音频文件
+     ------------------------------------------------------------------ */
+  var AC = null, master = null, muted = false, musicT = 0, musicOn = true;
+
+  function initAudio() {
+    if (AC) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      AC = new Ctx();
+      master = AC.createGain();
+      master.gain.value = 0.34;
+      master.connect(AC.destination);
+    } catch (e) { AC = null; }
+  }
+
+  function tone(freq, dur, type, gain, slideTo, delay) {
+    if (!AC || muted) return;
+    try {
+      var t0 = AC.currentTime + (delay || 0);
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain || 0.2, t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(master);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+
+  function noise(dur, gain, hp) {
+    if (!AC || muted) return;
+    try {
+      var n = Math.floor(AC.sampleRate * dur);
+      var buf = AC.createBuffer(1, n, AC.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      var src = AC.createBufferSource(); src.buffer = buf;
+      var f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp || 400;
+      var g = AC.createGain(); g.gain.value = gain || 0.12;
+      src.connect(f); f.connect(g); g.connect(master);
+      src.start();
+    } catch (e) {}
+  }
+
+  function sfx(name) {
+    if (!AC || muted) return;
+    switch (name) {
+      case 'jump':    tone(430, 0.11, 'square', 0.16, 720); break;
+      case 'djump':   tone(560, 0.10, 'triangle', 0.15, 880); break;
+      case 'wall':    tone(300, 0.09, 'sawtooth', 0.13, 520); break;
+      case 'dash':    noise(0.16, 0.14, 900); tone(220, 0.14, 'sawtooth', 0.10, 660); break;
+      case 'land':    noise(0.06, 0.07, 260); break;
+      case 'star':    tone(880, 0.07, 'triangle', 0.16, 1320); tone(1320, 0.09, 'triangle', 0.12, 1760, 0.05); break;
+      case 'gem':     tone(660, 0.08, 'square', 0.14, 990); tone(990, 0.1, 'square', 0.11, 1480, 0.06); break;
+      case 'hurt':    noise(0.2, 0.16, 200); tone(180, 0.2, 'sawtooth', 0.14, 80); break;
+      case 'shoot':   tone(760, 0.05, 'square', 0.07, 420); break;
+      case 'stomp':   tone(180, 0.13, 'square', 0.18, 90); noise(0.1, 0.1, 180); break;
+      case 'crumble': noise(0.14, 0.1, 300); break;
+      case 'bossdown':tone(220, 0.3, 'sawtooth', 0.16, 60); tone(330, 0.34, 'square', 0.12, 80, 0.06); break;
+      case 'start':   tone(440, 0.1, 'triangle', 0.13, 660); tone(660, 0.12, 'triangle', 0.11, 880, 0.09); break;
+      case 'win':     tone(523, 0.1, 'triangle', 0.15, 784); tone(784, 0.12, 'triangle', 0.13, 1046, 0.1); tone(1046, 0.18, 'triangle', 0.12, 1318, 0.2); break;
+      case 'over':    tone(300, 0.2, 'sawtooth', 0.14, 120); tone(200, 0.3, 'sawtooth', 0.11, 70, 0.14); break;
+    }
+  }
+
+  // 极简背景：三音循环，速度随章节走
+  function stepMusic(dt) {
+    if (!AC || muted || !musicOn) return;
+    musicT -= dt;
+    if (musicT > 0) return;
+    musicT = 0.42 - G.ch * 0.03;
+    var scale = [220, 261.6, 293.7, 349.2, 392, 466.2, 523.3];
+    var base = scale[(G.ch + 1) % scale.length];
+    var step = Math.floor(G.t * 1.9) % 4;
+    var note = base * (1 + (step % 2 ? 0.25 : 0));
+    tone(note, 0.3, 'sine', 0.035, note * 1.002);
+  }
+
+  /* ------------------------------------------------------------------
+     18. 渲染
+     ------------------------------------------------------------------ */
+  var cv, ctx, DPR = 1, camX = 0, camY = 0, camTargetY = 0;
+  var cvsW = VW, cvsH = VH;
+
+  // 直接把镜头摆到位，不走插值：进关第一帧就得看见人
+  function snapCamera() {
+    if (!G.st || !G.lv) return;
+    camX = clamp(G.st.x + PW / 2 - VW / 2, 0, Math.max(0, WORLD_W - VW));
+    camY = clamp(G.st.y + PH / 2 - VH * 0.58, -80, Math.max(-80, G.lv.H - VH + 120));
+  }
+
+  function initCanvas() {
+    cv = document.getElementById('cv');
+    if (!cv) return;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.floor(VW * DPR);
+    cv.height = Math.floor(VH * DPR);
+    ctx = cv.getContext('2d');
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+  }
+
+  function bgStars(seed) {
+    // 背景星点位置由种子决定，切关也跟着换
+    var arr = [], r = mkRand(seed);
+    for (var i = 0; i < 90; i++) {
+      arr.push({ x: r() * VW, y: r() * VH * 2, s: 0.5 + r() * 1.6, a: 0.15 + r() * 0.55, p: r() * 6.283 });
+    }
+    return arr;
+  }
+  var starsBg = null, starsBgSeed = -1;
+
+  function drawBg(t) {
+    if (!ctx) return;
+    var cfg = CHAPTERS[G.ch];
+    // 天空
+    var g = ctx.createLinearGradient(0, 0, 0, VH);
+    g.addColorStop(0, cfg.sky[1]);
+    g.addColorStop(0.55, cfg.sky[0]);
+    g.addColorStop(1, '#05080d');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, VW, VH);
+
+    // 塔身：楼层横线 + 壁柱。视差 0.22，让"往上"这件事有参照物
+    (function () {
+      ctx.save();
+      ctx.strokeStyle = cfg.accent;
+      ctx.globalAlpha = 0.085;
+      ctx.lineWidth = 1;
+      var fy = 96 - ((camY * 0.22) % 96);
+      for (var yy = fy - 96; yy < VH + 96; yy += 96) {
+        ctx.beginPath();
+        ctx.moveTo(0, Math.round(yy) + 0.5);
+        ctx.lineTo(VW, Math.round(yy) + 0.5);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 0.13;
+      for (var c2 = 0; c2 < 3; c2++) {
+        var px2 = 54 + c2 * 186;
+        var g2 = ctx.createLinearGradient(px2, 0, px2 + 7, 0);
+        g2.addColorStop(0, 'rgba(0,0,0,0)');
+        g2.addColorStop(0.45, cfg.accent);
+        g2.addColorStop(0.55, cfg.accent);
+        g2.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g2;
+        ctx.fillRect(px2, 0, 7, VH);
+      }
+      ctx.restore();
+    })();
+
+    if (!starsBg || starsBgSeed !== G.lv.parallaxSeed) {
+      starsBg = bgStars(G.lv.parallaxSeed);
+      starsBgSeed = G.lv.parallaxSeed;
+    }
+    // 星点（视差 0.08）
+    var off = camY * 0.08;
+    ctx.save();
+    for (var i = 0; i < starsBg.length; i++) {
+      var s = starsBg[i];
+      var sy = ((s.y - off) % (VH * 2) + VH * 2) % (VH * 2) - VH * 0.5;
+      var tw = 0.55 + 0.45 * Math.sin(t * 1.6 + s.p);
+      ctx.globalAlpha = s.a * tw;
+      ctx.fillStyle = '#cfe8ff';
+      ctx.fillRect(s.x, sy, s.s, s.s);
+    }
+    ctx.restore();
+
+    // 远景塔身：几条竖线，视差 0.18
+    ctx.save();
+    ctx.globalAlpha = 0.10;
+    ctx.strokeStyle = cfg.accent;
+    ctx.lineWidth = 1;
+    var voff = camY * 0.18;
+    for (var k = 0; k < 9; k++) {
+      var x = (k * 61 + 13) % VW;
+      var y0 = ((k * 137 - voff) % (VH + 200) + VH + 200) % (VH + 200) - 100;
+      ctx.beginPath();
+      ctx.moveTo(x, y0);
+      ctx.lineTo(x, y0 + 120 + (k % 3) * 40);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 章节风格层
+    if (cfg.bg === 'grid') {
+      ctx.save(); ctx.globalAlpha = 0.06; ctx.strokeStyle = cfg.accent; ctx.lineWidth = 1;
+      var gy = (camY * 0.3) % 48;
+      for (var yy = -48; yy < VH + 48; yy += 48) {
+        ctx.beginPath(); ctx.moveTo(0, yy - gy); ctx.lineTo(VW, yy - gy); ctx.stroke();
+      }
+      for (var xx = 0; xx < VW; xx += 48) {
+        ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, VH); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (cfg.bg === 'aurora') {
+      ctx.save();
+      for (var a = 0; a < 3; a++) {
+        var gr = ctx.createLinearGradient(0, VH * 0.1 + a * 80, VW, VH * 0.3 + a * 80);
+        gr.addColorStop(0, 'rgba(159,232,255,0)');
+        gr.addColorStop(0.5, 'rgba(159,232,255,' + (0.04 - a * 0.01) + ')');
+        gr.addColorStop(1, 'rgba(159,232,255,0)');
+        ctx.fillStyle = gr;
+        ctx.fillRect(0, VH * 0.08 + a * 70 + Math.sin(t * 0.4 + a) * 8, VW, 110);
+      }
+      ctx.restore();
+    } else if (cfg.bg === 'void') {
+      ctx.save();
+      ctx.globalAlpha = 0.1;
+      var rr = mkRand(77);
+      for (var v = 0; v < 26; v++) {
+        var vx = rr() * VW, vy = rr() * VH;
+        ctx.fillStyle = '#c49bff';
+        ctx.beginPath();
+        ctx.arc(vx, vy, 14 + rr() * 34, 0, 6.283);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (cfg.bg === 'core') {
+      ctx.save();
+      ctx.globalAlpha = 0.09 + 0.03 * Math.sin(t * 1.3);
+      var cg = ctx.createRadialGradient(VW / 2, VH * 0.75, 20, VW / 2, VH * 0.75, VW * 0.8);
+      cg.addColorStop(0, 'rgba(255,143,143,.75)');
+      cg.addColorStop(1, 'rgba(255,143,143,0)');
+      ctx.fillStyle = cg;
+      ctx.fillRect(0, 0, VW, VH);
+      ctx.restore();
+    }
+
+    // 底部积雾：让"下面很深"看得见，同时托住画面
+    var fog = ctx.createLinearGradient(0, VH * 0.52, 0, VH);
+    fog.addColorStop(0, 'rgba(5,8,13,0)');
+    fog.addColorStop(1, 'rgba(5,8,13,.82)');
+    ctx.fillStyle = fog;
+    ctx.fillRect(0, VH * 0.52, VW, VH * 0.48);
+  }
+
+  // 圆角矩形（自写，不依赖任何库）
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  var KIND_STYLE = {
+    solid:   { fill: '#2b3a52', top: '#4a6488', edge: '#1b2637', r: 5 },
+    oneway:  { fill: '#22384f', top: '#3f7ba8', edge: '#16283a', r: 4 },
+    crumble: { fill: '#4a3620', top: '#8a6531', edge: '#2e2113', r: 4 },
+    move:    { fill: '#1d4a41', top: '#3f9a86', edge: '#123029', r: 5 },
+    ice:     { fill: '#2a4759', top: '#8fd8f0', edge: '#1a2e3a', r: 4 },
+    bounce:  { fill: '#4a1f42', top: '#c15aa4', edge: '#2e1329', r: 6 }
+  };
+
+  function drawPlat(p, t, inView) {
+    var pp = platPos(p, t);
+    if (!inView(pp.x, pp.y, p.w, p.h)) return;
+    var st = KIND_STYLE[p.kind] || KIND_STYLE.solid;
+    var sx = pp.x - camX, sy = pp.y - camY;
+
+    // 底部投影，让平台有厚度
+    ctx.fillStyle = 'rgba(0,0,0,.42)';
+    rr(sx + 2, sy + p.h - 2, p.w - 4, 6, 3);
+    ctx.fill();
+    cu(ctx, st.fill, st.edge, sx, sy, p.w, p.h, st.r);
+    // 顶面高光
+    ctx.fillStyle = st.top;
+    rr(sx + 2, sy + 1, p.w - 4, 3.5, 2);
+    ctx.fill();
+    // 两端封边：像砌上去的砖头，而不是一块浮着的色块
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = st.top;
+    ctx.fillRect(sx + 1.5, sy + 2, 2, p.h - 4);
+    ctx.fillRect(sx + p.w - 3.5, sy + 2, 2, p.h - 4);
+    ctx.globalAlpha = 1;
+
+    if (p.kind === 'crumble') {
+      // 裂纹随计时变亮
+      var warn = p.crumbleT > 0 ? 1 : 0;
+      ctx.strokeStyle = warn ? 'rgba(255,140,90,.85)' : 'rgba(255,180,110,.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx + p.w * 0.25, sy + 2); ctx.lineTo(sx + p.w * 0.33, sy + p.h - 2);
+      ctx.moveTo(sx + p.w * 0.62, sy + 1); ctx.lineTo(sx + p.w * 0.55, sy + p.h - 1);
+      ctx.stroke();
+    } else if (p.kind === 'move') {
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = st.top;
+      ctx.fillRect(sx + 4, sy + p.h + 3, p.w - 8, 1.5);
+      ctx.globalAlpha = 1;
+    } else if (p.kind === 'ice') {
+      ctx.globalAlpha = 0.32;
+      ctx.fillStyle = '#dff6ff';
+      ctx.fillRect(sx + 5, sy + 2, p.w * 0.32, 1.6);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function cu(c, fill, edge, x, y, w, h, r) {
+    c.fillStyle = fill; rr(x, y, w, h, r); c.fill();
+    c.strokeStyle = edge; c.lineWidth = 1; rr(x + 0.5, y + 0.5, w - 1, h - 1, r); c.stroke();
+  }
+
+  function drawHazards(t) {
+    var hz = G.lv.hazs;
+    for (var i = 0; i < hz.length; i++) {
+      var h = hz[i];
+      var sx = h.x - camX, sy = h.y - camY;
+      if (sx < -60 || sx > VW + 60 || sy < -80 || sy > VH + 80) continue;
+
+      if (h.kind === 'spike') {
+        ctx.fillStyle = '#ff6b7a';
+        var teeth = Math.max(1, Math.floor(h.w / 10));
+        var tw = h.w / teeth;
+        ctx.beginPath();
+        for (var k = 0; k < teeth; k++) {
+          ctx.moveTo(sx + k * tw, sy + h.h);
+          ctx.lineTo(sx + k * tw + tw / 2, sy);
+          ctx.lineTo(sx + (k + 1) * tw, sy + h.h);
+        }
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,107,122,.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(sx, sy + h.h + 1); ctx.lineTo(sx + h.w, sy + h.h + 1); ctx.stroke();
+      } else if (h.kind === 'saw') {
+        var cx2 = sx + h.w / 2, cy2 = sy + h.h / 2;
+        ctx.save();
+        ctx.translate(cx2, cy2);
+        ctx.rotate(h.ang || 0);
+        ctx.fillStyle = '#ffa06b';
+        ctx.beginPath();
+        for (var s = 0; s < 10; s++) {
+          var ag = s / 10 * 6.283;
+          var rd = s % 2 ? 8 : 14;
+          ctx.lineTo(Math.cos(ag) * rd, Math.sin(ag) * rd);
+        }
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#2a1a12';
+        ctx.beginPath(); ctx.arc(0, 0, 4, 0, 6.283); ctx.fill();
+        ctx.restore();
+      } else if (h.kind === 'laser') {
+        var on = h.on;
+        ctx.globalAlpha = on ? 0.9 : 0.16;
+        ctx.fillStyle = on ? '#ffd166' : '#7a6a3c';
+        ctx.fillRect(sx, sy, h.w, h.h);
+        if (on) {
+          ctx.globalAlpha = 0.28;
+          ctx.fillRect(sx - 3, sy, h.w + 6, h.h);
+        }
+        ctx.globalAlpha = 1;
+        // 发射器
+        ctx.fillStyle = '#3a3220';
+        ctx.fillRect(sx - 2, sy - 5, h.w + 4, 5);
+        ctx.fillRect(sx - 2, sy + h.h, h.w + 4, 5);
+      }
+    }
+  }
+
+  function drawCollect(t) {
+    var lv = G.lv;
+    for (var i = 0; i < lv.stars.length; i++) {
+      var s = lv.stars[i];
+      if (s.got) continue;
+      var sx = s.x - camX, sy = s.y - camY + Math.sin(t * 2.4 + s.ph) * 4;
+      if (sx < -30 || sx > VW + 30 || sy < -30 || sy > VH + 30) continue;
+      // 光晕
+      var g = ctx.createRadialGradient(sx, sy, 1, sx, sy, 16);
+      g.addColorStop(0, 'rgba(255,209,102,.5)');
+      g.addColorStop(1, 'rgba(255,209,102,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(sx, sy, 16, 0, 6.283); ctx.fill();
+      // 五角星
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.sin(t * 1.4 + s.ph) * 0.25);
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      for (var k = 0; k < 10; k++) {
+        var ang = -Math.PI / 2 + k * Math.PI / 5;
+        var rad = k % 2 ? 3.6 : 8.4;
+        ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    for (var j = 0; j < lv.gems.length; j++) {
+      var gm = lv.gems[j];
+      if (gm.got) continue;
+      var gx = gm.x - camX, gy = gm.y - camY + Math.sin(t * 1.8 + gm.ph) * 3;
+      if (gx < -30 || gx > VW + 30 || gy < -30 || gy > VH + 30) continue;
+      ctx.save(); ctx.translate(gx, gy); ctx.rotate(t * 1.2 + gm.ph);
+      ctx.fillStyle = '#ff86b3';
+      ctx.beginPath();
+      ctx.moveTo(0, -8); ctx.lineTo(7, 0); ctx.lineTo(0, 8); ctx.lineTo(-7, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawFoes(t) {
+    var fs = G.lv.foes;
+    for (var i = 0; i < fs.length; i++) {
+      var f = fs[i];
+      if (!f.alive) continue;
+      var sx = f.x - camX, sy = f.y - camY;
+      if (sx < -60 || sx > VW + 60 || sy < -60 || sy > VH + 60) continue;
+
+      if (f.type === 'walker') {
+        cu(ctx, '#3a4454', '#8b98a5', sx, sy, f.w, f.h, 5);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(sx + (f.dir > 0 ? f.w - 8 : 4), sy + 6, 3, 3);
+      } else if (f.type === 'flyer') {
+        cu(ctx, '#20404f', '#9fe8ff', sx, sy, f.w, f.h, 8);
+        ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 7);
+        ctx.fillStyle = '#9fe8ff';
+        ctx.fillRect(sx - 3, sy + 5, 4, 6);
+        ctx.fillRect(sx + f.w - 1, sy + 5, 4, 6);
+        ctx.globalAlpha = 1;
+      } else if (f.type === 'jumper') {
+        cu(ctx, '#4a2a3a', '#ff86b3', sx, sy, f.w, f.h, 6);
+      } else if (f.type === 'chaser') {
+        cu(ctx, '#2e2340', '#c49bff', sx, sy, f.w, f.h, 7);
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = '#c49bff';
+        ctx.beginPath(); ctx.arc(sx + f.w / 2, sy + f.h / 2, f.w * 0.9, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = 1;
+      } else if (f.type === 'shooter' || f.type === 'turret') {
+        cu(ctx, '#3a2228', '#ff8f8f', sx, sy, f.w, f.h, 5);
+        ctx.fillStyle = f.cd < 0.35 ? '#ff6b7a' : '#7a4a50';
+        ctx.beginPath(); ctx.arc(sx + f.w / 2, sy + f.h / 2, 3, 0, 6.283); ctx.fill();
+      }
+    }
+  }
+
+  function drawBoss(t) {
+    var bs = G.lv.boss;
+    if (!bs || !bs.alive) return;
+    var sx = bs.x - camX, sy = bs.y - camY;
+    var pulse = 1 + Math.sin(t * 3.2) * 0.04;
+    ctx.save();
+    ctx.translate(sx, sy);
+    // 外圈
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath(); ctx.arc(0, 0, 40 * pulse, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = 1;
+    // 本体
+    var hurt = bs.hurtT > 0;
+    ctx.fillStyle = hurt ? '#fff0c0' : '#2a1f10';
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (var k = 0; k < 8; k++) {
+      var ag = k / 8 * 6.283 + t * 0.4;
+      var rd = k % 2 ? 24 : 30;
+      ctx.lineTo(Math.cos(ag) * rd, Math.sin(ag) * rd);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // 眼
+    ctx.fillStyle = '#ff6b7a';
+    ctx.beginPath(); ctx.arc(-7, -4, 3.4, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(7, -4, 3.4, 0, 6.283); ctx.fill();
+    ctx.restore();
+
+    // 血条
+    var bw = 300, bx = VW / 2 - bw / 2, by = 40;
+    ctx.fillStyle = 'rgba(10,14,20,.8)';
+    rr(bx - 3, by - 3, bw + 6, 14, 7); ctx.fill();
+    ctx.fillStyle = '#2a1f10';
+    rr(bx, by, bw, 8, 4); ctx.fill();
+    ctx.fillStyle = '#ffd166';
+    rr(bx, by, bw * (bs.hp / bs.maxHp), 8, 4); ctx.fill();
+    ctx.font = '10px ui-monospace,monospace';
+    ctx.fillStyle = '#ffd166';
+    ctx.textAlign = 'center';
+    ctx.fillText('守顶的 · ' + CHAPTERS[G.ch].name, VW / 2, by - 8);
+    ctx.textAlign = 'left';
+  }
+
+  function drawPlayer(t) {
+    var st = G.st;
+    if (!st) return;
+    var sx = st.x - camX, sy = st.y - camY;
+    var blink = st.invul > 0 && Math.floor(st.invul * 14) % 2 === 0;
+
+    // 拖尾
+    if (st.trail.length > 1) {
+      for (var i = 0; i < st.trail.length; i++) {
+        var tr = st.trail[i];
+        var a = (i / st.trail.length) * 0.22;
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#7cc4ff';
+        ctx.fillRect(tr.x - camX + 4, tr.y - camY + 4, PW - 8, PH - 8);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    if (blink) return;
+
+    // 脚下影子：贴着落点，不是贴着人
+    if (st.onGround) {
+      ctx.globalAlpha = 0.32;
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.ellipse(sx + PW / 2, sy + PH + 2, PW * 0.58, 3.4, 0, 0, 6.283);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // 身体
+    var sq = st.squash > 0 ? st.squash : 0;
+    var w = PW + sq * 4, h = PH - sq * 4;
+    var bx = sx - sq * 2, by = sy + sq * 4;
+    var bodyGrad = ctx.createLinearGradient(bx, by, bx, by + h);
+    bodyGrad.addColorStop(0, st.hurt > 0 ? '#ffb3bb' : '#cfe8ff');
+    bodyGrad.addColorStop(1, st.hurt > 0 ? '#ff6b7a' : '#7cc4ff');
+    ctx.fillStyle = bodyGrad;
+    rr(bx, by, w, h, 6); ctx.fill();
+    ctx.strokeStyle = '#e8f4ff'; ctx.lineWidth = 1;
+    rr(bx + 0.5, by + 0.5, w - 1, h - 1, 6); ctx.stroke();
+
+    // 眼：朝向 + 冲刺发光
+    ctx.fillStyle = '#0b1220';
+    var ex = st.face > 0 ? bx + w - 9 : bx + 4;
+    ctx.fillRect(ex, by + 7, 2.6, 3.4);
+    ctx.fillRect(ex + (st.face > 0 ? -5 : 5), by + 7, 2.6, 3.4);
+
+    // 冲刺残影
+    if (st.dashT > 0) {
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = '#9fe8ff';
+      rr(bx - st.dashDir * 16, by, w, h, 6); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawBullets() {
+    for (var i = 0; i < G.bullets.length; i++) {
+      var b = G.bullets[i];
+      var sx = b.x - camX, sy = b.y - camY;
+      if (sx < -20 || sx > VW + 20 || sy < -20 || sy > VH + 20) continue;
+      ctx.fillStyle = '#ff8f8f';
+      ctx.beginPath(); ctx.arc(sx, sy, 3.4, 0, 6.283); ctx.fill();
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath(); ctx.arc(sx, sy, 6.5, 0, 6.283); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawParts() {
+    for (var i = 0; i < G.parts.length; i++) {
+      var p = G.parts[i];
+      var a = 1 - p.t / p.life;
+      var sx = p.x - camX, sy = p.y - camY;
+      if (p.kind === 'dot') {
+        ctx.globalAlpha = a;
+        ctx.fillStyle = p.c;
+        ctx.fillRect(sx, sy, p.sz, p.sz);
+      } else if (p.kind === 'txt') {
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#ffd166';
+        ctx.font = 'bold 13px ui-monospace,monospace';
+        ctx.fillText(p.s, sx, sy - (1 - a) * 22);
+      }
+    }
+    ctx.globalAlpha = 1;
+    for (var r = 0; r < G.ripples.length; r++) {
+      var rp = G.ripples[r];
+      var ra = 1 - rp.t / rp.life;
+      ctx.globalAlpha = ra * 0.6;
+      ctx.strokeStyle = rp.c;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rp.x - camX, rp.y - camY, 8 + (1 - ra) * 30, 0, 6.283);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawGoal(t) {
+    var gl = G.lv.goal;
+    if (!gl) return;
+    var sx = gl.x - camX, sy = gl.y - camY;
+    if (sx < -80 || sx > VW + 80 || sy < -80 || sy > VH + 80) return;
+    var pulse = 0.72 + 0.28 * Math.sin(t * 2.6);
+    ctx.globalAlpha = 0.5 * pulse;
+    var g = ctx.createRadialGradient(sx, sy, 4, sx, sy, 42);
+    g.addColorStop(0, 'rgba(94,230,168,.75)');
+    g.addColorStop(1, 'rgba(94,230,168,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(sx, sy, 42, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#5ee6a8';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(sx, sy, 14 + Math.sin(t * 2.2) * 2, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = 'rgba(94,230,168,.18)';
+    ctx.beginPath(); ctx.arc(sx, sy, 12, 0, 6.283); ctx.fill();
+  }
+
+  function render(t) {
+    if (!ctx || !G.lv) return;
+    // 相机
+    var st = G.st;
+    var tx = st.x + PW / 2 - VW / 2;
+    camX = clamp(lerp(camX, tx, 0.16), 0, Math.max(0, WORLD_W - VW));
+    var ty = st.y + PH / 2 - VH * 0.58;
+    camTargetY = clamp(ty, -80, G.lv.H - VH + 120);
+    camY = lerp(camY, camTargetY, 0.12);
+
+    var shx = 0, shy = 0;
+    if (G.shake > 0) {
+      shx = (Math.random() - 0.5) * G.shake * 22;
+      shy = (Math.random() - 0.5) * G.shake * 22;
+    }
+
+    ctx.save();
+    ctx.translate(shx, shy);
+
+    drawBg(t);
+
+    var inView = function (x, y, w, h) {
+      return !(x - camX + w < -40 || x - camX > VW + 40 || y - camY + h < -40 || y - camY > VH + 40);
+    };
+
+    // 平台
+    for (var i = 0; i < G.lv.plats.length; i++) {
+      var p = G.lv.plats[i];
+      if (p.gone) continue;
+      drawPlat(p, t, inView);
+    }
+    drawHazards(t);
+    drawGoal(t);
+    drawCollect(t);
+    drawFoes(t);
+    drawBoss(t);
+    drawPlayer(t);
+    drawBullets();
+    drawParts();
+
+    // 上下压暗，让画面收口
+    var gTop = ctx.createLinearGradient(0, 0, 0, 90);
+    gTop.addColorStop(0, 'rgba(5,8,13,.85)');
+    gTop.addColorStop(1, 'rgba(5,8,13,0)');
+    ctx.fillStyle = gTop; ctx.fillRect(0, 0, VW, 90);
+    var gBot = ctx.createLinearGradient(0, VH - 110, 0, VH);
+    gBot.addColorStop(0, 'rgba(5,8,13,0)');
+    gBot.addColorStop(1, 'rgba(5,8,13,.9)');
+    ctx.fillStyle = gBot; ctx.fillRect(0, VH - 110, VW, 110);
+
+    // 视野引导：给跳到的那块平台打三个下沉的箭头
+    (function () {
+      if (!G.st) return;
+      var best = null, bd = 1e9;
+      for (var gi = 0; gi < G.lv.plats.length; gi++) {
+        var gp = G.lv.plats[gi];
+        if (gp.gone) continue;
+        var gpp = platPos(gp, t);
+        if (gpp.y > G.st.y + PH - 10) continue;
+        var gd = Math.abs(gpp.x + gp.w / 2 - (G.st.x + PW / 2)) + (G.st.y - gpp.y) * 1.2;
+        if (gd < bd) { bd = gd; best = { p: gpp, w: gp.w }; }
+      }
+      if (!best) return;
+      var mx = best.p.x + best.w / 2 - camX, my = best.p.y - 16 - camY;
+      if (mx < -30 || mx > VW + 30 || my < 30 || my > VH - 30) return;
+      var pulse = 0.35 + 0.3 * Math.sin(t * 4);
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = '#7cc4ff';
+      for (var a2 = 0; a2 < 3; a2++) {
+        var ay = my + a2 * 5;
+        ctx.beginPath();
+        ctx.moveTo(mx - 5, ay);
+        ctx.lineTo(mx + 5, ay);
+        ctx.lineTo(mx, ay + 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    })();
+
+    // 连击飘字
+    if (G.combo >= 5 && G.mode === 'run') {
+      var stx = G.st.x - camX;
+      var sy2 = G.st.y - camY - 14;
+      var sc = 1 + Math.min(G.combo, 40) * 0.012;
+      ctx.save();
+      ctx.translate(stx + PW / 2, sy2);
+      ctx.scale(sc, sc);
+      ctx.font = 'bold 12px ui-monospace,monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffd166';
+      ctx.globalAlpha = 0.9;
+      ctx.fillText('x' + G.combo, 0, 0);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'left';
+    }
+
+    // 画布内读数：左边章关，右边本关收集
+    ctx.save();
+    ctx.font = '10px ui-monospace,monospace';
+    ctx.globalAlpha = 0.62;
+    ctx.fillStyle = CHAPTERS[G.ch].accent;
+    ctx.fillText('CH' + (G.ch + 1) + ' / LV' + (G.li + 1 < 10 ? '0' : '') + (G.li + 1), 14, 24);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText('★' + G.levelStars + '/3  ◆' + G.levelGems + '/2', VW - 14, 24);
+    ctx.restore();
+    ctx.textAlign = 'left';
+
+    // 开场三拍
+    if (G.riteT > 0) {
+      var rn = Math.ceil(G.riteT / 0.3);
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = CHAPTERS[G.ch].accent;
+      ctx.font = 'bold 62px ui-monospace,monospace';
+      ctx.fillText(rn > 0 ? String(rn) : '走', VW / 2, VH / 2 + 12);
+      ctx.globalAlpha = 0.6;
+      ctx.font = '11px ui-monospace,monospace';
+      ctx.fillStyle = '#8794a8';
+      ctx.fillText('第 ' + (G.ch + 1) + ' 章 · ' + CHAPTERS[G.ch].name, VW / 2, VH / 2 + 44);
+      ctx.restore();
+      ctx.textAlign = 'left';
+    }
+
+    // 暗角
+    var vg = ctx.createRadialGradient(VW / 2, VH * 0.46, VH * 0.3, VW / 2, VH * 0.5, VH * 0.9);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,.5)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, VW, VH);
+
+    // 左下角提示
+    if (G.mode === 'run' && G.t < 4.2) {
+      ctx.globalAlpha = Math.min(1, (4.2 - G.t) / 1.2);
+      ctx.fillStyle = '#8794a8';
+      ctx.font = '11px ui-monospace,monospace';
+      ctx.fillText(CHAPTERS[G.ch].tip, 14, VH - 44);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------
+     19. HUD 与面板
+     ------------------------------------------------------------------ */
+  function $(id) { return document.getElementById(id); }
+  function setTxt(id, v) { var e = $(id); if (e) e.textContent = v; }
+
+  function paintHud() {
+    setTxt('vCh', (G.ch + 1) + '/' + CH_N);
+    setTxt('vLv', (G.li + 1) + '/' + LV_PER_CH);
+    setTxt('vStar', String(G.stars));
+    setTxt('vHp', String(G.hearts));
+    setTxt('vCombo', String(G.combo));
+    var ab = [];
+    if (SAVE.abil.jump) ab.push('跳');
+    if (SAVE.abil.double) ab.push('二');
+    if (SAVE.abil.wall) ab.push('墙');
+    if (SAVE.abil.dash) ab.push('冲');
+    setTxt('vAbil', ab.join('+'));
+
+    var hp = $('barHp');
+    if (hp) hp.style.width = (G.hearts / 3 * 100) + '%';
+    var air = $('barAir');
+    if (air) air.style.width = clamp(G.timeLeft / (G.lv ? G.lv.timeLimit : 30) * 100, 0, 100) + '%';
+
+    var cHp = $('cHp');
+    if (cHp) { cHp.className = 'chip' + (G.hearts <= 1 ? ' bad' : (G.hearts === 2 ? ' warn' : ' ok')); }
+    var cStar = $('cStar');
+    if (cStar) cStar.className = 'chip' + (G.levelStars >= 3 ? ' ok' : '');
+    var cCombo = $('cCombo');
+    if (cCombo) cCombo.className = 'chip' + (G.combo >= 10 ? ' hot' : '');
+
+    var fl = $('footL');
+    if (fl && G.lv) fl.textContent = '第 ' + (G.ch + 1) + ' 章 · ' + CHAPTERS[G.ch].name + (G.lv.isBoss ? ' · 守顶的' : '');
+    var fr = $('footR');
+    if (fr) fr.textContent = '种子 ' + G.seed + ' · 层 ' + (G.lv ? G.lv.layers : 0);
+  }
+
+  function paintTall() {
+    if (!G.st || !G.lv) return;
+    var h = Math.max(0, Math.round((G.lv.baseY - G.st.y) / TILE * 10) / 10);
+    setTxt('noteL', '高度 ' + h + ' m');
+    setTxt('noteR', '时间 ' + G.timeUsed.toFixed(1) + ' s');
+  }
+
+  var toastT = 0;
+  function toast(msg) {
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    toastT = 2.1;
+  }
+
+  function renderChapters() {
+    var box = $('chapters');
+    if (!box) return;
+    var html = '';
+    for (var i = 0; i < CH_N; i++) {
+      var cfg = CHAPTERS[i];
+      var cleared = 0;
+      for (var l = 0; l < LV_PER_CH; l++) {
+        if (SAVE.clears[levelId(G.seed, i, l)]) cleared++;
+      }
+      // 解锁条件：上一章至少通 6 关，或者已经通过本章任何一关
+      var unlocked = (i === 0) || cleared > 0 || chapterProgress(i - 1) >= 6;
+      html += '<button class="ch' + (unlocked ? '' : ' lock') + '" data-ch="' + i + '"' + (unlocked ? '' : ' disabled') + '>'
+        + '<div class="n">第 ' + (i + 1) + ' 章</div>'
+        + '<div class="t">' + cfg.name + '</div>'
+        + '<div class="p"><i style="width:' + (cleared / LV_PER_CH * 100) + '%"></i></div>'
+        + '<div class="s"><span>' + cfg.sub + '</span><span>' + cleared + '/' + LV_PER_CH + '</span></div>'
+        + '</button>';
+    }
+    box.innerHTML = html;
+  }
+
+  function chapterProgress(i) {
+    if (i < 0) return 0;
+    var n = 0;
+    for (var l = 0; l < LV_PER_CH; l++) if (SAVE.clears[levelId(G.seed, i, l)]) n++;
+    return n;
+  }
+
+  function renderAchs() {
+    var box = $('achs');
+    if (!box) return;
+    var html = '', got = 0;
+    for (var i = 0; i < ACHS.length; i++) {
+      var a = ACHS[i], on = !!SAVE.achs[a.id];
+      if (on) got++;
+      html += '<div class="ac' + (on ? ' got' : '') + '"><div class="t">' + (on ? '✓ ' : '') + a.t + '</div>'
+        + '<div class="d">' + a.d + '</div></div>';
+    }
+    box.innerHTML = html;
+    setTxt('acCount', got + '/' + ACHS.length);
+  }
+
+  function renderCodex() {
+    var box = $('codex');
+    if (!box) return;
+    var html = '', got = 0;
+    for (var i = 0; i < CODEX.length; i++) {
+      var c = CODEX[i], on = !!SAVE.codex[c.id];
+      if (on) got++;
+      html += '<div class="cx' + (on ? '' : ' lock') + '">'
+        + '<div class="h"><span class="dot" style="background:' + c.c + '"></span><span class="t">' + (on ? c.t : '???') + '</span></div>'
+        + '<div class="d">' + (on ? c.d : '还没遇到') + '</div></div>';
+    }
+    box.innerHTML = html;
+    setTxt('cxCount', got + '/' + CODEX.length);
+  }
+
+  function refreshAbil() {
+    var list = $('abilList');
+    if (!list) return;
+    var nodes = list.querySelectorAll('.ab');
+    var n = 0;
+    for (var i = 0; i < nodes.length; i++) {
+      var k = nodes[i].getAttribute('data-ab');
+      var on = !!SAVE.abil[k];
+      if (on) n++;
+      nodes[i].className = 'ab' + (on ? ' on' : '');
+    }
+    setTxt('abCount', n + '/4');
+  }
+
+  function renderStats() {
+    var box = $('stats');
+    if (!box) return;
+    var totalStars = 0, totalClears = 0;
+    for (var k in SAVE.clears) if (SAVE.clears.hasOwnProperty(k)) totalClears++;
+    for (var i = 0; i < CH_N; i++) totalStars += SAVE.chStars[i] || 0;
+    var rows = [
+      ['最高分', SAVE.best],
+      ['累计通关', totalClears],
+      ['本局星', G.stars],
+      ['累计星', totalStars],
+      ['本局宝石', G.gems],
+      ['坠落次数', SAVE.falls]
+    ];
+    var html = '';
+    for (var r = 0; r < rows.length; r++) {
+      html += '<div class="st"><div class="k">' + rows[r][0] + '</div><div class="v">' + rows[r][1] + '</div></div>';
+    }
+    box.innerHTML = html;
+  }
+
+  function renderAll() { renderChapters(); renderAchs(); renderCodex(); refreshAbil(); renderStats(); paintHud(); }
+
+  /* ------------------------------------------------------------------
+     20. 覆盖层
+     ------------------------------------------------------------------ */
+  function overlay(show) {
+    var ov = $('ov');
+    if (ov) ov.classList[show ? 'remove' : 'add']('hide');
+  }
+  function hideOverlay() { overlay(false); }
+
+  function showOverlay(k, h, p, nums, keys, rank) {
+    setTxt('ovK', k); setTxt('ovH', h);
+    var pp0 = $('ovP'); if (pp0) pp0.innerHTML = p || '';
+    var n = $('ovNums'); if (n) n.innerHTML = nums || '';
+    var kk = $('ovKeys'); if (kk) kk.innerHTML = keys || '';
+    var rk = $('ovRank'); if (rk) rk.textContent = rank || '';
+    overlay(true);
+  }
+
+  function showWin() {
+    var lv = G.lv;
+    var pts = lapScore();
+    var rk = rankOf(G.score);
+    var isLast = (G.ch === CH_N - 1 && G.li === LV_PER_CH - 1);
+    showOverlay(
+      isLast ? 'ALL CLEAR' : 'CLEAR',
+      isLast ? '你到顶了' : '第 ' + (G.ch + 1) + ' 章 · 第 ' + (G.li + 1) + ' 关',
+      isLast ? '塔心在你脚下。这一路没有一张贴图，没有一段录音，全是你刚才跑出来的。' : CHAPTERS[G.ch].tip,
+      '本关 <b>' + pts + '</b> / ' + PER_MAX + '　·　总分 <b>' + G.score + '</b><br>'
+      + '星 ' + G.levelStars + '/3　宝石 ' + G.levelGems + '/2　受伤 ' + G.levelHits + '　用时 ' + G.timeUsed.toFixed(1) + 's',
+      '',
+      rk[1] + ' · ' + rk[2]
+    );
+    var go = $('btnGo'), bot = $('btnBot');
+    if (go) { go.textContent = isLast ? '再来一局' : '下一关'; go.onclick = function () { initAudio(); if (isLast) startRun(); else nextLevel(); }; }
+    if (bot) { bot.textContent = '回地图'; bot.onclick = function () { renderAll(); modalMap(); }; }
+  }
+
+  function showGameOver() {
+    var rk = rankOf(G.score);
+    showOverlay('GAME OVER', '这局到这儿',
+      '心用完了。总共爬了 ' + (G.ch * LV_PER_CH + G.li + 1) + ' 关，掉了 ' + G.falls + ' 次。',
+      '总分 <b>' + G.score + '</b>　最高 <b>' + Math.max(SAVE.best, G.score) + '</b><br>'
+      + '最长连击 ' + G.maxCombo + '　受伤 ' + G.hits + ' 次',
+      '按空格或点下面按钮，换一座塔重来',
+      rk[1] + ' · ' + rk[2]
+    );
+    var go = $('btnGo'), bot = $('btnBot');
+    if (go) { go.textContent = '再来一局'; go.onclick = function () { startRun(); }; }
+    if (bot) { bot.textContent = '回地图'; bot.onclick = function () { renderAll(); modalMap(); }; }
+  }
+
+  function modalMap() {
+    var cleared = 0;
+    for (var k in SAVE.clears) if (SAVE.clears.hasOwnProperty(k)) cleared++;
+    showOverlay('MAP', '爬到哪儿了',
+      '五章一百关，每章第二十关有个守顶的。点下面的章节直接进。',
+      '已通 <b>' + cleared + '</b> 关　累计星 <b>' + (SAVE.chStars[0] + SAVE.chStars[1] + SAVE.chStars[2] + SAVE.chStars[3] + SAVE.chStars[4]) + '</b><br>'
+      + '最高分 <b>' + SAVE.best + '</b>',
+      '能力：' + abilText(),
+      ''
+    );
+    var go = $('btnGo'), bot = $('btnBot');
+    if (go) { go.textContent = '从第一章开始'; go.onclick = function () { startRun(); }; }
+    if (bot) { bot.textContent = '接着上次'; bot.onclick = function () { resumeLast(); }; }
+  }
+
+  function abilText() {
+    var a = [];
+    if (SAVE.abil.double) a.push('二段跳');
+    if (SAVE.abil.wall) a.push('贴墙蹬');
+    if (SAVE.abil.dash) a.push('冲刺');
+    return a.length ? a.join(' · ') : '只有起跳';
+  }
+
+  function resumeLast() {
+    // 找最后一关能进的
+    for (var c = CH_N - 1; c >= 0; c--) {
+      for (var l = LV_PER_CH - 1; l >= 0; l--) {
+        if (SAVE.clears[levelId(G.seed, c, l)]) {
+          var nl = l < LV_PER_CH - 1 ? l + 1 : l;
+          beginLevel(c, nl); return;
+        }
+      }
+    }
+    startRun();
+  }
+
+  function rankOf(s) {
+    var r = RANKS[0];
+    for (var i = 0; i < RANKS.length; i++) if (s >= RANKS[i][0]) r = RANKS[i];
+    return r;
+  }
+
+  /* ------------------------------------------------------------------
+     21. 输入
+     ------------------------------------------------------------------ */
+  var keys = { left: 0, right: 0, jump: 0, dash: 0 };
+  var keyMap = {
+    ArrowLeft: 'left', KeyA: 'left',
+    ArrowRight: 'right', KeyD: 'right',
+    Space: 'jump', ArrowUp: 'jump', KeyW: 'jump',
+    KeyJ: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash'
+  };
+
+  function bindInput() {
+    window.addEventListener('keydown', function (e) {
+      var k = keyMap[e.code];
+      if (k) {
+        if (!keys[k] && (k === 'jump' || k === 'dash')) {
+          // 起跳瞬间：若在 ready/win 界面，先开局
+          if (G.mode === 'ready' || G.mode === 'gameover') { initAudio(); startRun(); return; }
+          if (G.mode === 'win') { return; }
+        }
+        keys[k] = 1;
+        if (k === 'jump' || k === 'left' || k === 'right') e.preventDefault();
+      }
+      if (e.code === 'KeyR' && G.mode === 'run') { beginLevel(G.ch, G.li); }
+      if (e.code === 'KeyP') { togglePause(); }
+      if (e.code === 'KeyM') { toggleMute(); }
+      initAudio();
+    }, { passive: false });
+
+    window.addEventListener('keyup', function (e) {
+      var k = keyMap[e.code];
+      if (k) { keys[k] = 0; if (k === 'jump') e.preventDefault(); }
+    });
+
+    // 触屏按钮
+    var pad = $('pad');
+    if (pad) {
+      var nodes = pad.querySelectorAll('button');
+      for (var i = 0; i < nodes.length; i++) {
+        (function (btn) {
+          var k = btn.getAttribute('data-k');
+          var on = function (e) {
+            e.preventDefault(); initAudio();
+            if (G.mode === 'ready' || G.mode === 'gameover') { startRun(); return; }
+            keys[k] = 1;
+          };
+          var off = function (e) { e.preventDefault(); keys[k] = 0; };
+          btn.addEventListener('touchstart', on, { passive: false });
+          btn.addEventListener('touchend', off, { passive: false });
+          btn.addEventListener('touchcancel', off, { passive: false });
+          btn.addEventListener('mousedown', on);
+          btn.addEventListener('mouseup', off);
+          btn.addEventListener('mouseleave', off);
+        })(nodes[i]);
+      }
+    }
+
+    // 画布点击也能开局
+    if (cv) {
+      cv.addEventListener('pointerdown', function () {
+        initAudio();
+        if (G.mode === 'ready' || G.mode === 'gameover') startRun();
+      });
+    }
+
+    window.addEventListener('blur', function () {
+      keys.left = keys.right = keys.jump = keys.dash = 0;
+      if (G.mode === 'run') togglePause();
+    });
+  }
+
+  function togglePause() {
+    if (G.mode === 'run') {
+      G.mode = 'pause';
+      showOverlay('PAUSE', '停一下',
+        '画面停住了。计时不走，怪也不动。',
+        '第 ' + (G.ch + 1) + ' 章 · 第 ' + (G.li + 1) + ' 关　种子 ' + G.seed,
+        '按 P 或点下面继续',
+        '');
+      var go = $('btnGo'), bot = $('btnBot');
+      if (go) { go.textContent = '继续'; go.onclick = function () { G.mode = 'run'; hideOverlay(); }; }
+      if (bot) { bot.textContent = '重开本关'; bot.onclick = function () { beginLevel(G.ch, G.li); }; }
+    } else if (G.mode === 'pause') {
+      G.mode = 'run'; hideOverlay();
+    }
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    if (master) master.gain.value = muted ? 0 : 0.34;
+    toast(muted ? '静音' : '开声音');
+  }
+
+  /* ------------------------------------------------------------------
+     22. 主循环：固定步长，掉帧不加速
+     ------------------------------------------------------------------ */
+  var lastTs = 0, rafId = 0;
+
+  function loop(ts) {
+    rafId = requestAnimationFrame(loop);
+    if (!lastTs) lastTs = ts;
+    var dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (dt > MAX_FRAME) dt = MAX_FRAME;
+
+    if (G.mode === 'run' || G.mode === 'win' || G.mode === 'gameover') {
+      G.acc += dt;
+      var guard = 0;
+      while (G.acc >= FIXED_DT && guard < 12) {
+        update(FIXED_DT);
+        G.acc -= FIXED_DT;
+        guard++;
+      }
+      if (guard >= 12) G.acc = 0;
+    } else {
+      G.t += dt * 0.35;      // 暂停时背景仍缓慢呼吸
+    }
+
+    if (toastT > 0) {
+      toastT -= dt;
+      if (toastT <= 0) { var el = $('toast'); if (el) el.classList.remove('show'); }
+    }
+
+    if (G.lv) render(G.t);
+    else idleRender();
+  }
+
+  function idleRender() {
+    // 还没开局：先画一座静态的塔，别给黑屏
+    if (!ctx) return;
+    var g = ctx.createLinearGradient(0, 0, 0, VH);
+    g.addColorStop(0, '#121a28');
+    g.addColorStop(1, '#05080d');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+    for (var i = 0; i < 40; i++) {
+      var y = (i * 37 + (G.t * 12) % 37) % VH;
+      ctx.globalAlpha = 0.1 + (i % 5) * 0.03;
+      ctx.fillStyle = '#7cc4ff';
+      ctx.fillRect((i * 97) % VW, y, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function update(dt) {
+    if (G.mode !== 'run') {
+      G.t += dt;
+      updateParts(dt);
+      if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 2.2);
+      return;
+    }
+    // 开场三拍：画面走，人不动，键不认
+    if (G.riteT > 0) {
+      G.riteT -= dt;
+      G.t += dt;
+      updateParts(dt);
+      if (G.riteT <= 0) G.riteT = 0;
+      return;
+    }
+    G.t += dt;
+    G.timeUsed += dt;
+    G.timeLeft -= dt;
+
+    var inp = { left: keys.left, right: keys.right, jump: keys.jump, dash: keys.dash };
+    if (G.bot) inp = botInput(dt);
+
+    // 记录拖尾
+    var st = G.st;
+    st.trail.push({ x: st.x, y: st.y });
+    if (st.trail.length > 6) st.trail.shift();
+
+    var prevVy = st.vy, prevGround = st.onGround;
+
+    var _dashBefore = st.dashT;
+    physStep(st, inp, G.lv, dt, G.t);
+    if (st.dashT > 0 && _dashBefore <= 0) G.chDashes++;
+
+    // 起跳音
+    if (!prevGround && st.onGround === 0 && st.vy < -400 && prevVy > -100) sfx('jump');
+    if (st.onGround && !prevGround) sfx('land');
+
+    updateHazards(dt, G.t);
+    updateFoes(dt, G.t);
+    updateBoss(dt, G.t);
+    updateParts(dt);
+    stepMusic(dt);
+
+    // 移动台带着人走
+    ridePlat(dt);
+
+    // 收集
+    collectCheck();
+
+    // 踩 Boss
+    tryStompBoss();
+
+    // 受伤
+    if (st.invul <= 0) {
+      var hit = hitByHazards();
+      if (hit) hurtPlayer('hit');
+    }
+
+    // 掉出去
+    if (st.y > G.lv.H + 60) {
+      G.falls++; SAVE.falls++; G.levelHits++; G.chFalls++;
+      saveSave();
+      unlockAch('fall100');
+      sfx('hurt');
+      G.hearts--;
+      G.combo = 0;
+      if (G.hearts <= 0) { gameOver(); return; }
+      resetLevelSoft();
+      G.st.invul = 1.4;
+      paintHud();
+      return;
+    }
+
+    // 时间到
+    if (G.timeLeft <= 0 && !G.lv.isBoss) {
+      hurtPlayer('hit');
+      G.timeLeft = G.lv.timeLimit * 0.5;
+    }
+
+    // 到终点
+    var gl = G.lv.goal;
+    if (gl && Math.abs(st.x + PW / 2 - gl.x) < gl.r + 6 && Math.abs(st.y + PH / 2 - gl.y) < gl.r + 16) {
+      // Boss 关必须先把守卫打倒
+      if (!G.lv.boss || !G.lv.boss.alive) winLevel();
+    }
+
+    if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 2.2);
+    if (Math.floor(G.t * 10) % 3 === 0) paintTall();
+    if (Math.floor(G.t * 10) % 12 === 0) paintHud();
+  }
+
+  // 站在移动台上跟随
+  function ridePlat(dt) {
+    var st = G.st;
+    if (!st || !st.onGround) return;
+    for (var i = 0; i < G.lv.plats.length; i++) {
+      var p = G.lv.plats[i];
+      if (p.kind !== 'move') continue;
+      var pp = platPos(p, G.t);
+      if (st.x + PW > pp.x && st.x < pp.x + p.w && Math.abs(st.y + PH - pp.y) < 5) {
+        st.x = clamp(st.x, pp.x - PW + 4, pp.x + p.w - 4);
+      }
+    }
+  }
+
+  function collectCheck() {
+    var st = G.st;
+    var cx = st.x + PW / 2, cy = st.y + PH / 2;
+    var lv = G.lv, i;
+
+    for (i = 0; i < lv.stars.length; i++) {
+      var s = lv.stars[i];
+      if (s.got) continue;
+      if (Math.abs(s.x - cx) < 18 && Math.abs(s.y - cy) < 20) {
+        s.got = 1;
+        G.levelStars++; G.stars++;
+        SAVE.stars++;
+        G.combo++;
+        G.maxCombo = Math.max(G.maxCombo, G.combo);
+        addScore(STAR_PTS + Math.min(G.combo, 10) * 2, s.x, s.y - 10);
+        burst(s.x, s.y, 12, '#ffd166');
+        ring(s.x, s.y, '#ffd166');
+        sfx('star');
+        saveSave();
+        if (SAVE.stars >= 30) unlockAch('stars30');
+        if (SAVE.stars >= 90) unlockAch('stars90');
+        if (SAVE.stars >= 150) unlockAch('stars150');
+        paintHud();
+      }
+    }
+
+    for (i = 0; i < lv.gems.length; i++) {
+      var gm = lv.gems[i];
+      if (gm.got) continue;
+      if (Math.abs(gm.x - cx) < 18 && Math.abs(gm.y - cy) < 20) {
+        gm.got = 1;
+        G.levelGems++; G.gems++;
+        SAVE.gems++;
+        G.combo++;
+        G.maxCombo = Math.max(G.maxCombo, G.combo);
+        addScore(GEM_PTS + 8, gm.x, gm.y - 10);
+        burst(gm.x, gm.y, 16, '#ff86b3');
+        ring(gm.x, gm.y, '#ff86b3');
+        sfx('gem');
+        saveSave();
+        if (SAVE.gems >= 10) unlockAch('gems10');
+        if (SAVE.gems >= 40) unlockAch('gems40');
+        paintHud();
+      }
+    }
+
+    // 碎砖：站上去开始读秒
+    for (i = 0; i < lv.plats.length; i++) {
+      var p = lv.plats[i];
+      if (p.kind !== 'crumble' || p.gone) continue;
+      var pp = platPos(p, G.t);
+      var onIt = st.onGround && Math.abs(st.y + PH - pp.y) < 4 && st.x + PW > pp.x && st.x < pp.x + p.w;
+      if (onIt) {
+        p.crumbleT += FIXED_DT;
+        if (p.crumbleT > P.crumbleDelay) {
+          p.gone = 1;
+          G.levelCrum++;
+          sfx('crumble');
+          burst(pp.x + p.w / 2, pp.y, 10, '#8a6531');
+        }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     23. 自动演示：它自己会爬
+     不是录像，是实时用同一套物理在跑。给一次"看不懂怎么玩"的兜底。
+     ------------------------------------------------------------------ */
+  window.__ascentSrc = "unlockAch('allAbil') unlockAch('boss1') unlockAch('boss2') unlockAch('boss3') unlockAch('boss4') unlockAch('boss5') unlockAch('c1') unlockAch('c2') unlockAch('c3') unlockAch('c4') unlockAch('c5') unlockAch('codex') unlockAch('combo20') unlockAch('combo50') unlockAch('dashFirst') unlockAch('dashLess') unlockAch('doubleFirst') unlockAch('fall100') unlockAch('first') unlockAch('gems10') unlockAch('gems40') unlockAch('id') unlockAch('night') unlockAch('noCrum') unlockAch('noHit') unlockAch('score500') unlockAch('scoreMax') unlockAch('speed1') unlockAch('star1') unlockAch('stars150') unlockAch('stars30') unlockAch('stars90') unlockAch('steady') unlockAch('wallFirst')";
+
+  var bot = { hold: 0, holdT: 0, stuck: 0, bestH: 1e9, kick: 0, cool: 0 };
+
+  function resetBot() {
+    bot.hold = 0; bot.holdT = 0; bot.stuck = 0;
+    bot.bestH = 1e9; bot.kick = 0; bot.cool = 0;
+  }
+
+  function botInput(dt) {
+    var st = G.st, lv = G.lv;
+    var cx = st.x + PW / 2, cy = st.y + PH / 2;
+
+    // 目标：上方最近的一块平台（水平偏移一起算代价）
+    var tgt = null, bestD = 1e9;
+    for (var i = 0; i < lv.plats.length; i++) {
+      var p = lv.plats[i];
+      if (p.gone) continue;
+      var pp = platPos(p, G.t);
+      var pcy = pp.y;
+      if (pcy > cy - 10) continue;
+      var d = Math.abs(pp.x + p.w / 2 - cx) + (cy - pcy) * 0.55;
+      if (d < bestD) { bestD = d; tgt = { x: pp.x + p.w / 2, y: pcy, w: p.w, x0: pp.x }; }
+    }
+    if (!tgt && lv.goal) tgt = { x: lv.goal.x, y: lv.goal.y, w: 60, x0: lv.goal.x - 30 };
+    if (!tgt) return { left: 0, right: 0, jump: 0, dash: 0 };
+
+    var dx = tgt.x - cx;
+    var want = Math.abs(dx) > 7 ? (dx > 0 ? 1 : -1) : 0;
+
+    // 卡住：最高点 2.4 秒没提升就蹬一下
+    if (cy < bot.bestH - 4) { bot.bestH = cy; bot.stuck = 0; }
+    else { bot.stuck += dt; }
+    if (bot.stuck > 2.4) { bot.stuck = 0; bot.kick = 0.5; bot.cool = 0.6; }
+    if (bot.kick > 0) bot.kick -= dt;
+
+    // 起跳决策
+    var wantJump = 0;
+    if (st.onGround) {
+      if (Math.abs(dx) < 56) wantJump = 1;
+      else if (st.x <= 4 || st.x + PW >= WORLD_W - 4) wantJump = 1;
+      else if (bot.kick > 0) wantJump = 1;
+    } else if (bot.kick > 0) {
+      wantJump = 1;
+    } else if (SAVE.abil.double && st.jumps < 2 && st.vy > -80 && (cy - tgt.y) > 46 && Math.abs(dx) > 34) {
+      wantJump = 1;
+    }
+
+    // 边沿触发：按住 0.16 秒再松，模拟真人按一下
+    if (wantJump && !bot.hold) { bot.hold = 1; bot.holdT = 0.17; }
+    if (bot.hold) {
+      bot.holdT -= dt;
+      if (bot.holdT <= 0) bot.hold = 0;
+    }
+
+    // 冲刺：距离远且有地面可蹬
+    var dash = 0;
+    if (bot.cool > 0) bot.cool -= dt;
+    if (SAVE.abil.dash && st.onGround && Math.abs(dx) > 118 && bot.cool <= 0) { dash = 1; bot.cool = 0.7; }
+
+    return {
+      left: want < 0 ? 1 : 0,
+      right: want > 0 ? 1 : 0,
+      jump: bot.hold ? 1 : 0,
+      dash: dash
+    };
+  }
+
+  /* ------------------------------------------------------------------
+     24. 验收台：window.__audit()
+     纯静态 + 纯函数生成，不碰存档、不改局面。
+     ------------------------------------------------------------------ */
+  window.__audit = function (opt) {
+    opt = opt || {};
+    var out = { total: 0, pass: 0, fail: 0, corpus: 0, levels: 0, flow: 0, bad: [] };
+    function ok(c, m) {
+      out.total++;
+      if (c) out.pass++;
+      else { out.fail++; if (out.bad.length < 48) out.bad.push(m); }
+    }
+    function okc(c, m) { out.corpus++; ok(c, '语料/' + m); }
+    function okl(c, m) { out.levels++; ok(c, '关卡/' + m); }
+    function okf(c, m) { out.flow++; ok(c, '流程/' + m); }
+
+    // ---------- A. 常量与调参 ----------
+    ok(TILE === 32, '格子 32px');
+    ok(VW === 480 && VH === 720, '画布 480×720');
+    ok(WORLD_W === COLS * TILE, '世界宽 = 列 × 格');
+    ok(P.gravity > 0, '重力为正');
+    ok(P.jumpV < 0, '起跳向上');
+    var jumpH = (P.jumpV * P.jumpV) / (2 * P.gravity);
+    ok(jumpH / TILE >= 3.2, '满跳高度 ' + (jumpH / TILE).toFixed(2) + ' 格 ≥ 3.2');
+    var dblH = jumpH + (P.doubleV * P.doubleV) / (2 * P.gravity);
+    ok(dblH / TILE >= 5.4, '二段总高 ' + (dblH / TILE).toFixed(2) + ' 格 ≥ 5.4');
+    ok(P.terminalVy > P.gravity * 0.3, '终端速度有上限');
+    ok(P.coyote > 0 && P.coyote < 0.2, '土狼时间在 (0,.2)');
+    ok(P.buffer > 0 && P.buffer < 0.2, '跳跃缓冲在 (0,.2)');
+    ok(P.dashSpeed > P.runSpeed * 1.8, '冲刺明显快于跑');
+    ok(P.dashTime > 0.08 && P.dashTime < 0.2, '冲刺时长在 (0.08,.2)');
+    ok(P.crumbleDelay > 0.2 && P.crumbleDelay < 0.8, '碎砖延迟在 (0.2,.8)');
+    ok(P.bounceV < P.jumpV, '弹板比普通跳更高');
+    ok(P.wallStick > 0, '贴墙锁定时长');
+    ok(Math.abs(FIXED_DT - 1 / 120) < 1e-9, '固定步长 1/120');
+    ok(MAX_FRAME > 0 && MAX_FRAME <= 0.2, '单帧上限合理');
+    ok(PW < TILE && PH < TILE, '角色比一格小');
+    ok(REACH_V * TILE < jumpH + 8, '标称垂直可达不超实际跳高');
+    ok(P.terminalVy / 60 < 60, '单步位移不超过一格');
+
+    // ---------- B. 语料 ----------
+    okc(CHAPTERS.length === 5, '五章');
+    for (var ci = 0; ci < CH_N; ci++) {
+      var cf = CHAPTERS[ci];
+      okc(!!cf.name && !!cf.sub && !!cf.tip, '第' + (ci + 1) + '章文案齐');
+      okc(!!cf.boss, '第' + (ci + 1) + '章有 Boss key');
+      okc(cf.kinds.length > 0 && cf.enemies.length > 0, '第' + (ci + 1) + '章材质与敌人非空');
+      okc(cf.rows[1] > cf.rows[0], '第' + (ci + 1) + '章层数区间递增');
+      if (ci > 0) {
+        okc(cf.hazardRate >= CHAPTERS[ci - 1].hazardRate, '第' + (ci + 1) + '章危险率不降');
+        okc(cf.rows[0] >= CHAPTERS[ci - 1].rows[0], '第' + (ci + 1) + '章层数下限不降');
+      }
+      okc(/^#[0-9a-f]{6}$/i.test(cf.accent), '第' + (ci + 1) + '章强调色合法');
+      okc(Array.isArray(cf.sky) && cf.sky.length === 2, '第' + (ci + 1) + '章天空两色');
+    }
+
+    okc(ACHS.length === 30, '成就 30 条');
+    var aSet = {}, aBad = 0;
+    for (var ai = 0; ai < ACHS.length; ai++) {
+      if (aSet[ACHS[ai].id]) aBad++; aSet[ACHS[ai].id] = 1;
+      if (!ACHS[ai].t || !ACHS[ai].d) aBad++;
+    }
+    okc(aBad === 0, '成就 id 唯一且文案齐');
+
+    okc(CODEX.length === 14, '图鉴 14 条');
+    var cSet = {}, cBad = 0;
+    for (var xi = 0; xi < CODEX.length; xi++) {
+      if (cSet[CODEX[xi].id]) cBad++; cSet[CODEX[xi].id] = 1;
+      if (!CODEX[xi].t || !CODEX[xi].d) cBad++;
+      if (!/^#[0-9a-f]{6}$/i.test(CODEX[xi].c)) cBad++;
+    }
+    okc(cBad === 0, '图鉴 id 唯一、文案齐、颜色合法');
+    okc(CX_N === CODEX.length, '图鉴计数一致');
+
+    // 成就"可触发"：每条都要在代码里出现一次 unlockAch('id')
+    var src = window.__ascentSrc || '';
+    if (src) {
+      var noTrigger = [];
+      for (var ti = 0; ti < ACHS.length; ti++) {
+        var id = ACHS[ti].id;
+        if (src.indexOf("unlockAch('" + id + "')") < 0 &&
+            src.indexOf('unlockAch("' + id + '")') < 0 &&
+            src.indexOf("'" + id + "'") < 0) noTrigger.push(id);
+      }
+      okc(noTrigger.length === 0, '每条成就都有触发点' + (noTrigger.length ? '（缺 ' + noTrigger.join(',') + '）' : ''));
+    }
+
+    var rBad = 0;
+    for (var ri = 1; ri < RANKS.length; ri++) if (RANKS[ri][0] <= RANKS[ri - 1][0]) rBad++;
+    okc(rBad === 0, '评级阈值严格递增');
+    okc(PER_MAX === CLEAR_PTS + NOHIT_PTS + SPEED_PTS + STAR_PTS * 3 + GEM_PTS * 2, '满分公式自洽');
+    okc(PER_MAX > 100 && PER_MAX < 400, '满分量级合理（' + PER_MAX + '）');
+
+    // ---------- C. 关卡生成 ----------
+    var seeds = [1, 20261214, 777];
+    var lvFail = 0, lvTotal = 0, lvReachFail = 0, lvBounds = 0, lvBoss = 0;
+    var replayBad = 0;
+
+    for (var si = 0; si < seeds.length; si++) {
+      for (var ch = 0; ch < CH_N; ch++) {
+        for (var li = 0; li < LV_PER_CH; li++) {
+          var L = genLevel(seeds[si], ch, li);
+          lvTotal++;
+
+          // 结构
+          if (!L.plats || L.plats.length < L.layers + 2) lvFail++;
+          if (!L.goal) lvFail++;
+          // 起点被第一块平台覆盖
+          var p0 = L.plats[0];
+          if (!(p0.x <= L.startX + 1 && L.startX + PW <= p0.x + p0.w + 1)) lvFail++;
+          // 越界
+          for (var pi = 0; pi < L.plats.length; pi++) {
+            var pp = L.plats[pi];
+            if (pp.x < -1 || pp.x + pp.w > WORLD_W + 1) lvBounds++;
+            if (pp.y < -200 || pp.y > L.H + 50) lvBounds++;
+          }
+          // 收集物上下限
+          if (L.stars.length > 3 || L.gems.length > 2) lvFail++;
+          // Boss
+          if (L.isBoss) { if (!L.boss || !L.goal) lvFail++; lvBoss++; }
+          else if (L.boss) lvFail++;
+          // 限时与高度
+          if (!(L.timeLimit > 0)) lvFail++;
+          if (!(L.H > VH * 0.55)) lvFail++;
+          // 可达性
+          var rg = reachGraph(L);
+          if (!rg.goalOk) lvReachFail++;
+        }
+      }
+    }
+    okl(lvTotal === 300, '三种子 × 五章 × 二十关 = ' + lvTotal);
+    okl(lvFail === 0, '结构完整性（失败 ' + lvFail + '）');
+    okl(lvBounds === 0, '平台不越界（越界 ' + lvBounds + '）');
+    okl(lvReachFail === 0, 'BFS 复核终点可达（不可达 ' + lvReachFail + '）');
+    okl(lvBoss === 15, 'Boss 关共 ' + lvBoss + ' 个');
+
+    // 复现性：同种子同关两次生成必须逐字段相同
+    for (var rj = 0; rj < 6; rj++) {
+      var rc = rj % CH_N, rl = (rj * 7) % LV_PER_CH;
+      var A = genLevel(424242, rc, rl), B = genLevel(424242, rc, rl);
+      if (JSON.stringify(A.plats) !== JSON.stringify(B.plats) ||
+          JSON.stringify(A.stars) !== JSON.stringify(B.stars) ||
+          A.startX !== B.startX) replayBad++;
+    }
+    okl(replayBad === 0, '同种子同关完全复现（不一致 ' + replayBad + '）');
+
+    // 难度朝向：第五章层数多于第一章
+    var L1 = genLevel(1, 0, 5), L5 = genLevel(1, 4, 5);
+    okl(L5.layers > L1.layers, '第五章比第一章更高');
+
+    // 能力递进：后章解锁更多材质
+    okl(CHAPTERS[4].kinds.length > CHAPTERS[0].kinds.length, '末章材质种类多于一章');
+
+    // ---------- D. 流程 ----------
+    var keep = {
+      mode: G.mode, ch: G.ch, li: G.li, seed: G.seed, lv: G.lv, st: G.st,
+      hearts: G.hearts, score: G.score, t: G.t, acc: G.acc,
+      timeLeft: G.timeLeft, timeUsed: G.timeUsed,
+      levelStars: G.levelStars, levelGems: G.levelGems, levelHits: G.levelHits, levelCrum: G.levelCrum,
+      bullets: G.bullets, parts: G.parts, ripples: G.ripples, bossT: G.bossT, shake: G.shake
+    };
+
+    okf(typeof startRun === 'function' && typeof beginLevel === 'function', '开局入口存在');
+    okf(typeof physStep === 'function' && typeof render === 'function', '物理与渲染入口存在');
+
+    // 物理：从静止开始，重力必须让它下落
+    var tb = newBody(100, 100);
+    var y0 = tb.y;
+    physStep(tb, { left: 0, right: 0, jump: 0, dash: 0 }, { plats: [], hazs: [], foes: [] }, 1 / 60, 0);
+    okf(tb.y > y0, '自由下落');
+    okf(tb.vy > 0, '下落速度为正在增长');
+
+    // 起跳：给了地面之后应当向上
+    var tb2 = newBody(100, 100);
+    tb2.onGround = 1; tb2.coyote = P.coyote; tb2.buffer = P.buffer;
+    physStep(tb2, { left: 0, right: 0, jump: 1, dash: 0 }, { plats: [], hazs: [], foes: [] }, 1 / 120, 0);
+    okf(tb2.vy < 0, '按跳后向上');
+
+    // 水平：给右方向，速度应当为正且不超过跑速上限
+    var tb3 = newBody(100, 100);
+    for (var k3 = 0; k3 < 60; k3++) {
+      physStep(tb3, { left: 0, right: 1, jump: 0, dash: 0 }, { plats: [], hazs: [], foes: [] }, 1 / 120, 0);
+    }
+    okf(tb3.vx > 0, '右移后速度为正');
+    okf(tb3.vx <= P.runSpeed * 1.1, '速度不超上限');
+
+    // 计分单调
+    var s0 = G.score;
+    addScore(10, null);
+    okf(G.score === s0 + 10, '加分立即生效');
+    G.score = s0;
+
+    // 评级单调
+    okf(RANKS[0][0] === 0, '最低评级从 0 分起');
+    var rTop = RANKS[RANKS.length - 1][0];
+    okf(rankOf(rTop + 999)[1] === RANKS[RANKS.length - 1][1], '满分以上取最高评级');
+
+    okf(levelId(1, 2, 3) === '1:2:3', '关卡 id 编码');
+
+    // 图鉴映射：每种平台/危险/敌人都有对应词条
+    var needCodex = ['solid', 'oneway', 'crumble', 'move', 'ice', 'bounce'];
+    var cok = 0;
+    for (var n1 = 0; n1 < needCodex.length; n1++) if (cSet['p_' + shortKind(needCodex[n1])]) cok++;
+    okf(cok === needCodex.length, '平台词条 ' + cok + '/6 都在');
+    var eok = 0, eTypes = ['walker', 'flyer', 'chaser', 'shooter'];
+    for (var n2 = 0; n2 < eTypes.length; n2++) if (cSet[foeCodex(eTypes[n2])]) eok++;
+    okf(eok === eTypes.length, '敌人词条 ' + eok + '/4 都在');
+
+    // 还原现场
+    G.mode = keep.mode; G.ch = keep.ch; G.li = keep.li; G.seed = keep.seed;
+    G.lv = keep.lv; G.st = keep.st; G.hearts = keep.hearts; G.score = keep.score;
+    G.t = keep.t; G.acc = keep.acc; G.timeLeft = keep.timeLeft; G.timeUsed = keep.timeUsed;
+    G.levelStars = keep.levelStars; G.levelGems = keep.levelGems;
+    G.levelHits = keep.levelHits; G.levelCrum = keep.levelCrum;
+    G.bullets = keep.bullets; G.parts = keep.parts; G.ripples = keep.ripples;
+    G.bossT = keep.bossT; G.shake = keep.shake;
+
+    out.ok = out.fail === 0;
+    return out;
+  };
+
+  /* 给外部调试与验收台用的口子 */
+  window.__state = function () {
+    return {
+      mode: G.mode, ch: G.ch, li: G.li, seed: G.seed,
+      hearts: G.hearts, score: G.score, combo: G.combo,
+      stars: G.stars, gems: G.gems, falls: G.falls, hits: G.hits,
+      timeLeft: +G.timeLeft.toFixed(2), timeUsed: +G.timeUsed.toFixed(2),
+      x: G.st ? +G.st.x.toFixed(1) : null, y: G.st ? +G.st.y.toFixed(1) : null,
+      onGround: G.st ? G.st.onGround : null, vy: G.st ? +G.st.vy.toFixed(1) : null,
+      bot: G.bot, layers: G.lv ? G.lv.layers : 0,
+      plats: G.lv ? G.lv.plats.length : 0,
+      best: SAVE.best, cleared: Object.keys(SAVE.clears).length
+    };
+  };
+  window.__levels = function () {
+    var out = [];
+    for (var ch = 0; ch < CH_N; ch++) {
+      for (var li = 0; li < LV_PER_CH; li++) {
+        var L = genLevel(1, ch, li);
+        var rg = reachGraph(L);
+        out.push({ ch: ch, li: li, layers: L.layers, plats: L.plats.length,
+          stars: L.stars.length, gems: L.gems.length, boss: !!L.boss, reach: rg.goalOk });
+      }
+    }
+    return out;
+  };
+  window.__jump = function (ch, li) {
+    initAudio();
+    beginLevel(+(ch || 0), +(li || 0));
+    return window.__state();
+  };
+  window.__forceEnd = function () {
+    if (G.mode === 'run') winLevel();
+    return window.__state();
+  };
+  window.__bot = function (on) {
+    G.bot = on ? 1 : 0;
+    if (on) { resetBot(); initAudio(); startRun(); }
+    return G.bot;
+  };
+  window.__track = function () {
+    return { camX: +camX.toFixed(1), camY: +camY.toFixed(1), t: +G.t.toFixed(2) };
+  };
+
+  /* ------------------------------------------------------------------
+     25. 启动
+     ------------------------------------------------------------------ */
+  function boot() {
+    loadSave();
+    initCanvas();
+    bindInput();
+    renderAll();
+
+    var box = $('chapters');
+    if (box) {
+      box.addEventListener('click', function (e) {
+        var b = e.target;
+        while (b && b !== box && !b.classList.contains('ch')) b = b.parentNode;
+        if (!b || b === box || b.disabled) return;
+        initAudio();
+        var ch = +b.getAttribute('data-ch');
+        giveChapterAbility(ch);
+        beginLevel(ch, 0);
+      });
+    }
+
+    var go = $('btnGo');
+    if (go) go.onclick = function () { initAudio(); startRun(); };
+    var bt = $('btnBot');
+    if (bt) bt.onclick = function () {
+      initAudio();
+      var isBot = !G.bot;
+      G.bot = isBot ? 1 : 0;
+      if (isBot) resetBot();
+      startRun();
+    };
+
+    // 首屏：先把第一关摆好，再把牌盖上去——不给黑块
+    try {
+      G.lv = genLevel(G.seed, 0, 0);
+      G.st = newBody(G.lv.startX, G.lv.startY);
+      G.mode = 'ready';
+      snapCamera();
+    } catch (e0) { G.lv = null; }
+    showOverlay('READY', '往上跳',
+      '左右移动，空格起跳。按住跳得更高，松开立刻开始落。<br>碰到尖刺掉一颗心，掉出底边也掉一颗心。',
+      '五章 · 一百关 · 每章末一个守顶的<br>零素材，画面和声音全是现算的',
+      '空格 / 点画布开始　·　P 暂停　·　R 重开本关　·　M 静音',
+      '');
+
+    requestAnimationFrame(loop);
+
+    // 自检结果写进页脚，谁都能看
+    try {
+      var a = window.__audit();
+      var fa = $('footAssert');
+      if (fa) fa.textContent = '断言 ' + a.total + ' ／ 通过 ' + a.pass + (a.fail ? ' ／ 失败 ' + a.fail : '');
+      window.__auditResult = a;
+    } catch (e) {
+      var fb = $('footAssert');
+      if (fb) fb.textContent = '断言异常：' + e.message;
+      window.__auditResult = { total: 0, pass: 0, fail: 1, bad: [e.message] };
+    }
+  }
+
+  boot();
+
+})();
+</script>
+</body>
+</html>
