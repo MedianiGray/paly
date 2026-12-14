@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>漂移 · 一屏 · Pro Max</title>
+<meta name="description" content="一条程序化生成的环形赛道，一辆只认甩尾的车。车头与轮胎方向分开走，夹角越大分越多；撞墙断连击。12 关三章，一屏一个世界。">
+<meta name="theme-color" content="#0b0e11">
+<link rel="icon" href="../favicon.ico">
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#12171c; --panel-2:#161c22; --line:#222b33;
+    --ink:#e9eff5; --dim:#8b98a5; --accent:#35e0c8; --accent-2:#ffb347; --bad:#ff5f6d;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(900px 520px at 78% -10%,rgba(53,224,200,.08),transparent 62%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:820px;margin:0 auto;padding:18px 18px 48px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+  .brand-mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--accent);font-family:var(--mono);font-weight:700}
+  .brand-name{font-weight:600;letter-spacing:.4px}
+  .brand-pro{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent-2);
+    border:1px solid #3a2f1c;background:#1a1510;border-radius:999px;padding:2px 8px}
+  .nav{display:flex;gap:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  .nav a{color:var(--dim);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+
+  h1{font-size:clamp(26px,6vw,38px);margin:10px 0 6px;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .goal{color:var(--dim);font-size:13.5px;line-height:1.65;margin:0 0 14px;max-width:700px}
+  .goal b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--accent-2);margin-right:8px}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:6px 11px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--dim)}
+  .chip b{color:var(--ink);font-weight:600;margin-left:6px}
+  .chip.ok{border-color:#24524c;color:var(--accent)}
+  .chip.ok b{color:var(--accent)}
+  .chip.warn{border-color:#4a3a1d;color:var(--accent-2)}
+  .chip.warn b{color:var(--accent-2)}
+  .chip.hot{border-color:rgba(255,179,71,.65);color:var(--accent-2);background:#1d1710;animation:hotPulse .9s ease-in-out infinite alternate}
+  .chip.hot b{color:var(--accent-2)}
+  @keyframes hotPulse{from{box-shadow:0 0 0 0 rgba(255,179,71,0)}to{box-shadow:0 0 12px 0 rgba(255,179,71,.35)}}
+  .timebar{height:5px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 10px}
+  .timebar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .12s linear}
+  .tbar2{height:4px;background:#0e1317;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
+  .tbar2 i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2b6f66,var(--accent));transition:width .12s linear}
+
+  .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#080b0e}
+  canvas{display:block;width:100%;height:auto;touch-action:none}
+  .hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-family:var(--mono);
+    font-size:11px;letter-spacing:.12em;color:#4d5a66;pointer-events:none}
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,13,.84);
+    backdrop-filter:blur(3px);z-index:3;text-align:center;padding:16px}
+  .overlay.hide{display:none}
+  .ov-in{max-width:480px}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+  .ov-h{font-size:20px;margin:0 0 6px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.65}
+  .ov-rank{font-family:var(--mono);font-size:16px;letter-spacing:.14em;color:var(--accent-2);margin:6px 0 4px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px;line-height:1.8}
+  .btn{appearance:none;border:1px solid #2e3b46;background:var(--panel-2);color:var(--ink);
+    border-radius:10px;padding:10px 18px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .pad{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;margin:10px 0 0;user-select:none}
+  .pad button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--dim);
+    border-radius:12px;padding:14px 0;font-size:15px;font-family:inherit;cursor:pointer}
+  .pad button:active{background:#17212a;color:var(--ink);border-color:var(--accent)}
+  .pad .hb{color:var(--accent-2);border-color:#3a2f1c}
+
+  .runs{margin-top:22px}
+  .runs h3{font-size:13px;margin:0 0 8px;color:var(--dim);font-family:var(--mono);letter-spacing:.14em}
+  .run{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);
+    padding:7px 2px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .run b{color:var(--ink)}
+  .run.hi b{color:var(--accent)}
+
+  .craft{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .craft h3{font-size:12px;font-family:var(--mono);letter-spacing:.14em;color:var(--dim);margin:0 0 10px}
+  .craft p{font-size:13.5px;color:var(--dim);margin:0 0 9px;line-height:1.7}
+  .craft p b{color:var(--ink);font-weight:500}
+  .craft a{font-family:var(--mono);font-size:12px;color:var(--accent);text-decoration:none;border-bottom:1px solid #1e4a45}
+</style>
+
+<link rel="canonical" href="https://medianigray.github.io/paly/games/drift.html">
+<meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
+<meta property="og:title" content="漂移 · 一屏 · Pro Max">
+<meta property="og:description" content="程序化生成的环形赛道，只认甩尾的车。车头与轮胎方向分开走，夹角越大分越多。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://medianigray.github.io/paly/games/drift.html">
+<meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="漂移 · 一屏 · Pro Max">
+<meta name="twitter:description" content="程序化生成的环形赛道，只认甩尾的车。车头与轮胎方向分开走，夹角越大分越多。">
+<meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+
+<script src="../assets/net.js?v=20261201n"></script>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">G</span>
+      <span class="brand-name">Godlike</span>
+      <span class="brand-pro">Pro&nbsp;Max</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">首页</a>
+      <a href="../stack.html">底座</a>
+      <a href="../craft.html">方法</a>
+      <a href="javascript:;" id="soundBtn">音效 开</a>
+    </nav>
+  </header>
+
+  <h1>漂移 <em>· drift</em></h1>
+  <p class="goal"><b>目标</b>车头朝哪儿，轮胎不一定往哪儿走——中间那段夹角就是漂移。方向键转向，按住空格甩尾，让车身横着蹭过弯。夹角越大、吃得越久，分涨得越快；碰一次边墙，连击清零、分往下掉。12 关三章，一关 20 秒，每关有自己的赛道形状与目标分；每过一章另赏 300。前面是宽道，后面是窄巷，第三章的路只够一辆车横着过。</p>
+
+  <div class="bar">
+    <span class="chip">关<b id="hLv">1/12</b></span>
+    <span class="chip ok">本关<b id="hScore">0</b></span>
+    <span class="chip warn">目标<b id="hTarget">90</b></span>
+    <span class="chip" id="comboChip">连击<b id="hCombo">0.0s</b></span>
+    <span class="chip">总<b id="hTotal">0</b></span>
+    <span class="chip">车<b id="hSpeed">0</b></span>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+  <div class="tbar2"><i id="goalFill"></i></div>
+
+  <div class="stage">
+    <canvas id="cv" width="760" height="470"></canvas>
+    <div class="hint">← → 转向 · 空格 / Shift 甩尾 · 撞墙断连击</div>
+    <div class="overlay" id="overlay">
+      <div class="ov-in">
+        <p class="ov-k" id="ovK">DRIFT · IDLE</p>
+        <h2 class="ov-h" id="ovH">横着走，才算数</h2>
+        <p class="ov-p" id="ovP">赛道每关现场生成，形状都不一样。二十秒里把车横起来蹭过去：直着跑一分不给，非要车身与前进方向有夹角才计分。夹角越大越好，但越大越容易蹭墙——蹭一下就清零连击、倒扣分。</p>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="ov-nums" id="ovNums"></div>
+        <button class="btn" id="startBtn" type="button">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad">
+    <button id="padL" type="button" aria-label="左转">←</button>
+    <button id="padR" type="button" aria-label="右转">→</button>
+    <button id="padHB" class="hb" type="button" aria-label="甩尾">甩尾</button>
+  </div>
+
+  <section class="runs" aria-label="本机前五">
+    <h3>本机前五 · 总分</h3>
+    <div id="runs"></div>
+  </section>
+
+  <section class="craft">
+    <h3>这一关怎么来的 · 可照搬</h3>
+    <p><b>赛道是算出来的，不是画出来的。</b>一圈 72 个采样点，半径按几条正弦叠出来——<b>r(θ) = R · (1 + a₁·sin(k₁θ+p₁) + a₂·sin(k₂θ+p₂))</b>。换个相位就换一条道，形状千变万化，代码却只有八行。整套东西一个文件、零张图、零个模型：路是路径描出来的，车是三角形，烟是画布上的点。</p>
+    <p><b>为什么会漂。</b>把速度拆成"沿车头"和"垂直于车头"两股，垂直那股每帧按抓地系数衰减。正常抓地衰减快，车就老实跟着车头走；按住甩尾把系数压低，垂直那股留得住，车身于是横着滑——这就是漂移的全部物理。夹角取这两股的反正切，就是分数。</p>
+    <p><b>为什么这么玩。</b>第一版让车随便开，跑完一圈给分，结果最快路线是贴着内圈匀速——没人甩尾。第二版才把分数绑死在夹角上：直着跑零分，横着才有分。判据一换，玩法立刻只剩一个动词。</p>
+    <p><b>搬到别的题目</b>：凡是"两个方向不一致才有收益"的场景都能照抄——叉车过窄弯、滑板横刹、船靠码头的侧推、冰面刹车距离、机器人差速转向。<b>要点：把"正着走更快"当默认，把"斜着走才得分"当关卡，两者一拧，手感就出来了。</b></p>
+    <a href="../craft.html">完整方法：四步 + 三条规矩 + 迁移表 →</a>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============ 常量 ============ */
+  var MAX = 3060, PER = 180, BONUS = 300, LV_N = 12, CH_N = 3;
+  var SEC = 20;                 // 每关 20 秒
+  var SAMPLES = 72;             // 赛道采样点
+  var CAR_L = 18, CAR_W = 11, CAR_R = 8;
+  var TURN = 3.4;               // 转向角速度 rad/s
+  var GRIP = 0.86, GRIP_HB = 0.985;   // 每 1/60 秒的侧向保留系数
+  var DRIFT_MIN = 0.16;         // 夹角阈值 rad（约 9°）
+  var PER_FRAME = 1 / 60;
+
+  var BEST_KEY = 'paly.drift.best';
+  var RUNS_KEY = 'paly.drift.runs';
+  var SOUND_KEY = 'paly.drift.sound';
+
+  /* 12 关：章、路宽、车速上限、目标分、形状参数 */
+  var LEVELS = [
+    { i: 1,  ch: 0, name: '外环',   width: 72, vmax: 165, target: 88,  k1: 2, k2: 3, a1: .10, a2: .05, p1: 0.0,  p2: 0.7 },
+    { i: 2,  ch: 0, name: '双鼓',   width: 70, vmax: 172, target: 96,  k1: 3, k2: 4, a1: .12, a2: .06, p1: 0.9,  p2: 1.8 },
+    { i: 3,  ch: 0, name: '长弧',   width: 68, vmax: 178, target: 104, k1: 2, k2: 5, a1: .14, a2: .04, p1: 1.7,  p2: 0.4 },
+    { i: 4,  ch: 0, name: '三瓣',   width: 66, vmax: 184, target: 112, k1: 3, k2: 6, a1: .15, a2: .05, p1: 2.4,  p2: 1.1 },
+    { i: 5,  ch: 1, name: '收口',   width: 62, vmax: 190, target: 118, k1: 3, k2: 5, a1: .13, a2: .07, p1: 0.3,  p2: 2.2 },
+    { i: 6,  ch: 1, name: '台阶',   width: 60, vmax: 196, target: 124, k1: 4, k2: 7, a1: .14, a2: .05, p1: 1.2,  p2: 2.9 },
+    { i: 7,  ch: 1, name: '沙漏',   width: 58, vmax: 202, target: 130, k1: 2, k2: 6, a1: .18, a2: .06, p1: 2.1,  p2: 0.6 },
+    { i: 8,  ch: 1, name: '交叉',   width: 56, vmax: 208, target: 136, k1: 4, k2: 5, a1: .16, a2: .08, p1: 3.0,  p2: 1.5 },
+    { i: 9,  ch: 2, name: '窄巷',   width: 56, vmax: 196, target: 142, k1: 5, k2: 8, a1: .12, a2: .05, p1: 0.5,  p2: 2.0 },
+    { i: 10, ch: 2, name: '漏斗',   width: 54, vmax: 200, target: 146, k1: 3, k2: 9, a1: .14, a2: .04, p1: 1.4,  p2: 2.6 },
+    { i: 11, ch: 2, name: '刀背',   width: 52, vmax: 202, target: 150, k1: 6, k2: 4, a1: .13, a2: .07, p1: 2.3,  p2: 0.9 },
+    { i: 12, ch: 2, name: '终章',   width: 50, vmax: 204, target: 154, k1: 5, k2: 7, a1: .15, a2: .06, p1: 3.1,  p2: 1.9 }
+  ];
+
+  var RANKS = [
+    [2700, 'GODLIKE'],
+    [2200, 'INVINCIBLE'],
+    [1700, 'STRONG'],
+    [1100, 'SOLID'],
+    [0,    'WARMUP']
+  ];
+  function rankOf(n) {
+    for (var i = 0; i < RANKS.length; i++) if (n >= RANKS[i][0]) return RANKS[i];
+    return RANKS[RANKS.length - 1];
+  }
+
+  var CH_NAME = ['第一章 · 宽场', '第二章 · 收口', '第三章 · 窄巷'];
+
+  /* ============ DOM ============ */
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var overlay = document.getElementById('overlay'), startBtn = document.getElementById('startBtn');
+  var ovK = document.getElementById('ovK'), ovH = document.getElementById('ovH'), ovP = document.getElementById('ovP'),
+      ovRank = document.getElementById('ovRank'), ovNums = document.getElementById('ovNums');
+  var hLv = document.getElementById('hLv'), hScore = document.getElementById('hScore'), hTarget = document.getElementById('hTarget'),
+      hCombo = document.getElementById('hCombo'), hTotal = document.getElementById('hTotal'), hSpeed = document.getElementById('hSpeed');
+  var timeFill = document.getElementById('timeFill'), goalFill = document.getElementById('goalFill');
+  var comboChip = document.getElementById('comboChip'), runsEl = document.getElementById('runs');
+  var soundBtn = document.getElementById('soundBtn');
+  var padL = document.getElementById('padL'), padR = document.getElementById('padR'), padHB = document.getElementById('padHB');
+
+  var W = 760, H = 470, CX = W / 2, CY = H / 2;
+
+  /* ============ 状态 ============ */
+  var G = {
+    mode: 'idle',       // idle | count | run | lvEnd | gameEnd
+    li: 0,              // 当前关索引
+    score: 0, total: 0,
+    combo: 0, bestCombo: 0,
+    hits: 0, drifts: 0,
+    t: SEC, hitCd: 0,
+    done: {}, chOk: [0, 0, 0],
+    seed: 20261214,
+    bot: false,
+    maxAngle: 0
+  };
+  var car = { x: 0, y: 0, ang: 0, vx: 0, vy: 0, sp: 0 };
+  var track = null;
+  var keys = { left: false, right: false, hb: false };
+  var raf = 0, lastTs = 0, smoke = [];
+
+  /* ============ 赛道 ============ */
+  /* 采样一圈的最小曲率半径（三点外接圆），用来判断"车拐不拐得过来" */
+  function curvatureMin(pts) {
+    var n = pts.length, minR = 1e9;
+    for (var i = 0; i < n; i++) {
+      var a = pts[(i - 1 + n) % n], b = pts[i], c = pts[(i + 1) % n];
+      var ab = Math.hypot(b.x - a.x, b.y - a.y);
+      var bc = Math.hypot(c.x - b.x, c.y - b.y);
+      var ca = Math.hypot(a.x - c.x, a.y - c.y);
+      var area = Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2;
+      if (area < 1e-6) continue;
+      var r = (ab * bc * ca) / (4 * area);
+      if (r < minR) minR = r;
+    }
+    return minR;
+  }
+
+  function buildTrack(seed, li) {
+    var L = LEVELS[li];
+    var R = Math.min(W, H) * 0.335;
+    var sd = (seed >>> 0) + li * 977 + 13;
+    function rnd() { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }
+    var ph = rnd() * Math.PI * 2, ph2 = rnd() * Math.PI * 2;
+
+    function sample(a1, a2) {
+      var out = [];
+      for (var i = 0; i < SAMPLES; i++) {
+        var th = (Math.PI * 2 * i) / SAMPLES;
+        var r = R * (1 + a1 * Math.sin(L.k1 * th + L.p1 + ph * 0.25) +
+                         a2 * Math.sin(L.k2 * th + L.p2 + ph2 * 0.25));
+        out.push({ x: CX + Math.cos(th) * r, y: CY + Math.sin(th) * r * 0.82 });
+      }
+      return out;
+    }
+
+    /* 车的最小转弯半径 = vmax / TURN；生成后实测，太急就等比压平波动；
+       压到第 8 次还不达标就直接归零（退成基础椭圆），保证一定收敛 */
+    var need = (L.vmax / TURN) * 1.3;
+    var a1 = L.a1, a2 = L.a2, pts = sample(a1, a2), tries = 0;
+    while (curvatureMin(pts) < need && tries < 14) {
+      tries++;
+      var f = tries >= 8 ? 0 : 0.86;
+      a1 *= f; a2 *= f;
+      pts = sample(a1, a2);
+    }
+    return { pts: pts, width: L.width, half: L.width / 2, shrink: tries };
+  }
+
+  /* 点到中心线最近距离 + 该处切线方向 */
+  function nearestOnTrack(tk, x, y) {
+    var pts = tk.pts, n = pts.length, best = 1e9, bi = 0, bt = 0;
+    for (var i = 0; i < n; i++) {
+      var a = pts[i], b = pts[(i + 1) % n];
+      var dx = b.x - a.x, dy = b.y - a.y;
+      var len2 = dx * dx + dy * dy || 1;
+      var t = ((x - a.x) * dx + (y - a.y) * dy) / len2;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      var px = a.x + dx * t, py = a.y + dy * t;
+      var d = Math.hypot(x - px, y - py);
+      if (d < best) { best = d; bi = i; bt = t; }
+    }
+    var a2 = pts[bi], b2 = pts[(bi + 1) % n];
+    return { d: best, idx: bi, t: bt, tx: b2.x - a2.x, ty: b2.y - a2.y };
+  }
+
+  /* ============ 音效 ============ */
+  var AC = null, soundOn = true;
+  try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
+  function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
+  function ac() {
+    if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, delay, glideTo) {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, glideTo), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+
+  /* 引擎：持续锯齿 + 低通，频率随车速；漂移时叠一层噪声 */
+  var eng = null, engGain = null, engFilter = null, engOsc = null;
+  var noiseSrc = null, noiseGain = null;
+  function ensureEngine() {
+    if (!soundOn) return;
+    var a = ac(); if (!a) return;
+    if (eng) return;
+    eng = a.createGain(); eng.gain.value = 0;
+    engFilter = a.createBiquadFilter(); engFilter.type = 'lowpass'; engFilter.frequency.value = 620;
+    engOsc = a.createOscillator(); engOsc.type = 'sawtooth'; engOsc.frequency.value = 68;
+    engOsc.connect(engFilter); engFilter.connect(eng); eng.connect(a.destination);
+    engOsc.start();
+    // 噪声（漂移摩擦）
+    var len = a.sampleRate * 1.2, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.6;
+    noiseSrc = a.createBufferSource(); noiseSrc.buffer = buf; noiseSrc.loop = true;
+    var bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 1.1;
+    noiseGain = a.createGain(); noiseGain.gain.value = 0;
+    noiseSrc.connect(bp); bp.connect(noiseGain); noiseGain.connect(a.destination);
+    noiseSrc.start();
+  }
+  function killEngine() {
+    try { if (engOsc) engOsc.stop(); } catch (e) {}
+    try { if (noiseSrc) noiseSrc.stop(); } catch (e) {}
+    eng = engOsc = engFilter = engGain = noiseSrc = noiseGain = null;
+  }
+  function engineTo(speed, drift) {
+    if (!soundOn) return;
+    ensureEngine();
+    if (!engOsc) return;
+    var a = AC;
+    var f = 58 + speed * 0.55;
+    engOsc.frequency.setTargetAtTime(f, a.currentTime, 0.06);
+    engFilter.frequency.setTargetAtTime(420 + speed * 3.2, a.currentTime, 0.08);
+    eng.gain.setTargetAtTime(0.028 + Math.min(0.03, speed * 0.00016), a.currentTime, 0.1);
+    if (noiseGain) noiseGain.gain.setTargetAtTime(Math.min(0.075, drift * 0.14), a.currentTime, 0.05);
+  }
+
+  function sfxHit() { tone(120, 0.28, 'sawtooth', 0.11, 0, 46); tone(70, 0.34, 'square', 0.07, 0.02); }
+  function sfxLevel(good) {
+    if (good) { tone(760, 0.1, 'triangle', 0.06); tone(1010, 0.12, 'triangle', 0.055, 0.09); tone(1340, 0.16, 'sine', 0.05, 0.2); }
+    else { tone(240, 0.26, 'sawtooth', 0.075, 0, 150); }
+  }
+  function sfxBurst(n) { tone(420 + n * 90, 0.06, 'triangle', 0.04); }
+
+  /* ============ 反馈层 ============ */
+  var __fxHost = null;
+  function fxLayer() {
+    if (!__fxHost) {
+      __fxHost = document.createElement('div');
+      __fxHost.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden';
+      document.body.appendChild(__fxHost);
+      var st = document.createElement('style');
+      st.textContent = '@keyframes fxShake{0%,100%{transform:none}20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-5px,2px)}80%{transform:translate(4px,-1px)}}.fxShake{animation:fxShake .42s ease-in-out}';
+      document.head.appendChild(st);
+    }
+    return __fxHost;
+  }
+  function spawnparts(x, y, color, count) {
+    var host = fxLayer(), n = count || 10;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i');
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.8;
+      var dist = 26 + Math.random() * 54;
+      p.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:5px;height:5px;border-radius:2px;background:' + (color || '#35e0c8') + ';transition:transform .54s cubic-bezier(.2,.7,.3,1),opacity .54s linear';
+      host.appendChild(p);
+      (function (el, dx, dy) {
+        requestAnimationFrame(function () {
+          el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.35)';
+          el.style.opacity = '0';
+        });
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 740);
+      })(p, Math.cos(ang) * dist, Math.sin(ang) * dist);
+    }
+  }
+  function shakeScreen() {
+    document.body.classList.remove('fxShake');
+    void document.body.offsetWidth;
+    document.body.classList.add('fxShake');
+    setTimeout(function () { document.body.classList.remove('fxShake'); }, 440);
+  }
+
+  /* 起跑仪式：3-2-1-GO；iframe / 自动化 / 减弱动效跳过 */
+  function countdown(then) {
+    window.__rite = '3-2-1-GO';
+    if (window.top !== window.self || navigator.webdriver) { then(); return; }
+    var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var seq = reduce ? ['GO'] : ['3', '2', '1', 'GO'];
+    var cd = document.createElement('div');
+    cd.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(8,11,13,.9);color:#35e0c8;font-family:ui-monospace,monospace;font-size:clamp(62px,15vw,132px);letter-spacing:.08em';
+    document.body.appendChild(cd);
+    var evs = ['keydown', 'keyup', 'pointerdown', 'mousedown', 'touchstart', 'click', 'wheel'];
+    function block(e) { e.stopPropagation(); e.preventDefault(); }
+    for (var k = 0; k < evs.length; k++) window.addEventListener(evs[k], block, true);
+    var i = 0;
+    (function tick() {
+      if (i >= seq.length) {
+        for (var j = 0; j < evs.length; j++) window.removeEventListener(evs[j], block, true);
+        window.__riteDone = true;
+        if (cd.parentNode) cd.parentNode.removeChild(cd);
+        then();
+        return;
+      }
+      var go = seq[i] === 'GO';
+      cd.textContent = seq[i];
+      cd.style.color = go ? '#35e0c8' : '#e9eff5';
+      cd.style.textShadow = go ? '0 0 46px rgba(255,179,71,.5)' : '0 0 38px rgba(53,224,200,.4)';
+      tone(go ? 920 : 600, 0.09, 'triangle', 0.05);
+      i++;
+      setTimeout(tick, reduce ? 320 : (go ? 560 : 470));
+    })();
+  }
+
+  /* ============ 存档 ============ */
+  var best = 0;
+  function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; } }
+  function saveBest() {
+    if (G.total > best) { best = G.total; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} return true; }
+    return false;
+  }
+  function readRuns() {
+    var arr;
+    try { arr = JSON.parse(localStorage.getItem(RUNS_KEY) || '[]'); } catch (e) { arr = []; }
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (x) { return x && typeof x.s === 'number'; })
+      .sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+  }
+  function pushRun(run) {
+    var list = readRuns(); list.push(run);
+    list.sort(function (a, b) { return b.s - a.s; });
+    list = list.slice(0, 5);
+    try { localStorage.setItem(RUNS_KEY, JSON.stringify(list)); } catch (e) {}
+    return list;
+  }
+  function renderRuns(list, hiId) {
+    if (!list || !list.length) { runsEl.innerHTML = '<p class="run">还没有记录。</p>'; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      h += '<p class="run' + (r.id === hiId ? ' hi' : '') + '"><span><b>' + r.s + '</b> 分</span>' +
+        '<span>' + r.r + ' · 漂 ' + (r.d || 0) + ' 秒 · 撞 ' + (r.h || 0) + ' 次</span></p>';
+    }
+    runsEl.innerHTML = h;
+  }
+
+  /* ============ 尺寸 ============ */
+  /* 逻辑坐标永远是 760×470；CSS 等比缩放，dpr 只影响清晰度 */
+  function fit() {
+    var cssW = (cv.parentNode ? cv.parentNode.clientWidth : 0) || 760;
+    var cssH = cssW * H / W;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.max(1, Math.round(cssW * dpr));
+    cv.height = Math.max(1, Math.round(cssH * dpr));
+    cv.style.width = cssW + 'px';
+    cv.style.height = cssH + 'px';
+    var s = (cssW * dpr) / W;
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+  }
+  window.addEventListener('resize', function () { fit(); if (track) track = buildTrack(G.seed, G.li); draw(); });
+
+  /* ============ 关卡流程 ============ */
+  function startRun(seed) {
+    G.seed = seed || G.seed;
+    G.li = 0; G.total = 0; G.done = {}; G.chOk = [0, 0, 0];
+    G.hits = 0; G.drifts = 0; G.bestCombo = 0; G.maxAngle = 0;
+    beginLevel(0);
+  }
+  function beginLevel(i) {
+    G.li = i;
+    var L = LEVELS[i];
+    G.score = 0; G.combo = 0; G.t = SEC; G.hits = 0; G.hitCd = 0;
+    acc = 0; lastTs = 0;
+    track = buildTrack(G.seed, i);
+    var p0 = track.pts[0], p1 = track.pts[1];
+    car.x = p0.x; car.y = p0.y;
+    car.ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+    car.vx = Math.cos(car.ang) * L.vmax * 0.5;
+    car.vy = Math.sin(car.ang) * L.vmax * 0.5;
+    smoke = [];
+    keys.left = keys.right = keys.hb = false;
+    G.mode = 'run';
+    overlay.classList.add('hide');
+    renderHud();
+    ensureEngine();
+    cancelAnimationFrame(raf);
+    lastTs = 0;
+    raf = requestAnimationFrame(loop);
+  }
+
+  function renderHud() {
+    var L = LEVELS[G.li];
+    hLv.textContent = (G.li + 1) + '/' + LV_N;
+    hScore.textContent = Math.round(G.score);
+    hTarget.textContent = L.target;
+    hTotal.textContent = G.total;
+    hCombo.textContent = G.combo.toFixed(1) + 's';
+    hSpeed.textContent = Math.round(car.sp);
+    comboChip.className = 'chip' + (G.combo > 1.2 ? ' hot' : '');
+    timeFill.style.width = Math.max(0, Math.min(1, G.t / SEC)) * 100 + '%';
+    goalFill.style.width = Math.min(100, (G.score / L.target) * 100) + '%';
+  }
+
+  /* ============ 物理 ============ */
+  function step(dt) {
+    var L = LEVELS[G.li];
+    var steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    var speed = Math.hypot(car.vx, car.vy);
+    var spdFactor = 0.55 + 0.45 * Math.min(1, speed / L.vmax);
+    car.ang += steer * TURN * dt * spdFactor;
+
+    var fx = Math.cos(car.ang), fy = Math.sin(car.ang);
+    var rx = -fy, ry = fx;
+    var vAlong = car.vx * fx + car.vy * fy;
+    var vSide = car.vx * rx + car.vy * ry;
+
+    // 油门：普通状态补到上限；手刹压到一个较低的维持速度（不熄火）
+    var tgtV = keys.hb ? L.vmax * 0.70 : L.vmax;
+    vAlong += (tgtV - vAlong) * Math.min(1, dt * (keys.hb ? 1.3 : 1.7));
+
+    // 侧向摩擦：手刹压低抓地，横向速度留得住 → 车身横滑
+    var keep = keys.hb ? GRIP_HB : GRIP;
+    var k = Math.pow(keep, dt * 60);
+    vSide *= k;
+
+    car.vx = fx * vAlong + rx * vSide;
+    car.vy = fy * vAlong + ry * vSide;
+    car.x += car.vx * dt;
+    car.y += car.vy * dt;
+
+    car.sp = Math.hypot(car.vx, car.vy);
+
+    // 漂移角
+    var ang = Math.abs(Math.atan2(vSide, Math.max(1, vAlong)));
+    G.maxAngle = Math.max(G.maxAngle, ang);
+
+    var drift = 0;
+    if (ang > DRIFT_MIN && car.sp > 45) {
+      G.combo += dt;
+      G.bestCombo = Math.max(G.bestCombo, G.combo);
+      drift = Math.min(1, (ang - DRIFT_MIN) / 0.9);
+      var gain = (ang - DRIFT_MIN) * 48 * (1 + Math.min(G.combo, 2) * 0.45) * dt;
+      G.score = Math.min(PER, G.score + gain);
+      if (G.combo > 0.6) G.drifts += dt;
+      if (G.combo > 0.5 && Math.random() < dt * 5) {
+        smoke.push({ x: car.x - fx * 9, y: car.y - fy * 9, r: 2 + Math.random() * 3, life: 1, vx: car.vx * .12, vy: car.vy * .12 });
+      }
+    } else {
+      if (G.combo > 1.4) sfxBurst(Math.min(4, G.combo));
+      G.combo = Math.max(0, G.combo - dt * 2.2);
+    }
+    car.drift = drift;
+
+    // 撞墙
+    var near = nearestOnTrack(track, car.x, car.y);
+    var limit = track.half - CAR_R;
+    G.hitCd = Math.max(0, G.hitCd - dt);
+    if (near.d > limit) {
+      // 沿最近点法线推回路面
+      var a = track.pts[near.idx], b = track.pts[(near.idx + 1) % track.pts.length];
+      var dx = b.x - a.x, dy = b.y - a.y;
+      var px = a.x + dx * near.t, py = a.y + dy * near.t;
+      var ox = car.x - px, oy = car.y - py;
+      var od = Math.hypot(ox, oy) || 1;
+      car.x = px + (ox / od) * limit * 0.94;
+      car.y = py + (oy / od) * limit * 0.94;
+      // 速度衰减
+      car.vx *= 0.34; car.vy *= 0.34;
+      if (G.hitCd <= 0) {
+        G.hitCd = 0.45;
+        G.hits++;
+        G.score = Math.max(0, G.score - 6);
+        G.combo = 0;
+        shakeScreen(); sfxHit();
+        var box = cv.getBoundingClientRect();
+        var sx = box.left + (car.x / W) * box.width;
+        var sy = box.top + (car.y / H) * box.height;
+        spawnparts(sx, sy, '#ff5f6d', 12);
+      }
+    }
+
+    // 烟
+    for (var i = smoke.length - 1; i >= 0; i--) {
+      var s = smoke[i];
+      s.x += s.vx * dt * 12; s.y += s.vy * dt * 12;
+      s.life -= dt * 1.5; s.r += dt * 9;
+      if (s.life <= 0) smoke.splice(i, 1);
+    }
+
+    G.t -= dt;
+    if (G.t <= 0) { G.t = 0; endLevel(); }
+  }
+
+  /* ============ 渲染 ============ */
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // 底
+    ctx.fillStyle = '#080b0e';
+    ctx.fillRect(0, 0, W, H);
+    // 同心参考圈
+    ctx.strokeStyle = 'rgba(53,224,200,.035)';
+    ctx.lineWidth = 1;
+    for (var rr = 60; rr < Math.min(W, H); rr += 60) {
+      ctx.beginPath(); ctx.arc(CX, CY, rr, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (!track) return;
+
+    var pts = track.pts, n = pts.length;
+    // 赛道外缘
+    ctx.beginPath();
+    for (var i = 0; i <= n; i++) {
+      var p = pts[i % n];
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#1d2b33';
+    ctx.lineWidth = track.width + 8;
+    ctx.stroke();
+    ctx.strokeStyle = '#0d1418';
+    ctx.lineWidth = track.width;
+    ctx.stroke();
+
+    // 中心虚线
+    ctx.beginPath();
+    for (var j = 0; j <= n; j++) {
+      var q = pts[j % n];
+      if (j === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+    }
+    ctx.closePath();
+    ctx.setLineDash([9, 13]);
+    ctx.strokeStyle = 'rgba(53,224,200,.16)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 起点/终点线
+    var s0 = pts[0];
+    ctx.save();
+    ctx.translate(s0.x, s0.y);
+    var t0 = Math.atan2(pts[1].y - s0.y, pts[1].x - s0.x);
+    ctx.rotate(t0 + Math.PI / 2);
+    ctx.fillStyle = 'rgba(255,179,71,.5)';
+    ctx.fillRect(-track.width / 2, -3, track.width, 6);
+    ctx.restore();
+
+    // 烟
+    for (var k = 0; k < smoke.length; k++) {
+      var sm = smoke[k];
+      ctx.beginPath();
+      ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(120,200,190,' + (sm.life * 0.16) + ')';
+      ctx.fill();
+    }
+
+    // 车
+    ctx.save();
+    ctx.translate(car.x, car.y);
+    ctx.rotate(car.ang);
+    // 尾迹
+    ctx.fillStyle = 'rgba(255,179,71,' + (0.10 + (car.drift || 0) * 0.5) + ')';
+    ctx.beginPath();
+    ctx.moveTo(-CAR_L * 0.5, -CAR_W * 0.34);
+    ctx.lineTo(-CAR_L * 1.7, 0);
+    ctx.lineTo(-CAR_L * 0.5, CAR_W * 0.34);
+    ctx.closePath();
+    ctx.fill();
+    // 车身
+    ctx.beginPath();
+    ctx.moveTo(CAR_L * 0.62, 0);
+    ctx.lineTo(-CAR_L * 0.46, -CAR_W * 0.5);
+    ctx.lineTo(-CAR_L * 0.3, 0);
+    ctx.lineTo(-CAR_L * 0.46, CAR_W * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = car.drift > 0.15 ? '#35e0c8' : '#cfdae3';
+    ctx.fill();
+    ctx.strokeStyle = '#0b0e11';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // 车头方向线
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(CAR_L * 1.1, 0);
+    ctx.strokeStyle = 'rgba(255,179,71,.55)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+
+    // 速度矢量（一眼看出夹角）
+    if (car.sp > 6) {
+      var L2 = 26 + car.sp * 0.06;
+      var ux2 = car.vx / car.sp, uy2 = car.vy / car.sp;
+      ctx.beginPath();
+      ctx.moveTo(car.x, car.y);
+      ctx.lineTo(car.x + ux2 * L2, car.y + uy2 * L2);
+      ctx.strokeStyle = 'rgba(53,224,200,.34)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // 残留计时环
+    ctx.beginPath();
+    ctx.arc(W - 42, 42, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, G.t / SEC));
+    ctx.strokeStyle = G.t < 5 ? '#ff5f6d' : 'rgba(53,224,200,.6)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+    /* ============ 主循环 ============ */
+  /* 固定步长 1/120：掉帧也不会让车一跳穿出路面 */
+  var STEP = 1 / 120, acc = 0;
+  function loop(ts) {
+    if (G.mode !== 'run') return;
+    try {
+      if (!lastTs) lastTs = ts;
+      var raw = (ts - lastTs) / 1000;
+      lastTs = ts;
+      acc += Math.min(0.25, Math.max(0, raw));
+      var guard = 0;
+      while (acc >= STEP && G.mode === 'run' && guard++ < 30) {
+        if (G.bot) botDrive(STEP);
+        step(STEP);
+        acc -= STEP;
+      }
+      draw();
+      renderHud();
+      engineTo(car.sp, car.drift || 0);
+    } catch (e) {
+      window.__err = String((e && e.stack) || e);
+    }
+    if (G.mode === 'run') raf = requestAnimationFrame(loop);
+  }
+  /* 兜底：rAF 链若被浏览器掐断，自动重挂 */
+  setInterval(function () {
+    if (G.mode !== 'run') return;
+    if (performance.now() - lastTs > 420) raf = requestAnimationFrame(loop);
+  }, 350);
+
+  /* 机器人：瞄准前方中心点转向；按前方曲率决定是否甩尾（弯道甩、直道松） */
+  function botDrive(dt) {
+    var near = nearestOnTrack(track, car.x, car.y);
+    var pts = track.pts, n = pts.length;
+    var i0 = near.idx;
+    var ahead = pts[(i0 + 6) % n];
+    var want = Math.atan2(ahead.y - car.y, ahead.x - car.x);
+    var diff = ((want - car.ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    if (diff > 0.05) { keys.right = true; keys.left = false; }
+    else if (diff < -0.05) { keys.left = true; keys.right = false; }
+    else { keys.left = false; keys.right = false; }
+
+    var A = pts[i0], B = pts[(i0 + 5) % n], C = pts[(i0 + 11) % n];
+    var a1 = Math.atan2(B.y - A.y, B.x - A.x);
+    var a2 = Math.atan2(C.y - B.y, C.x - B.x);
+    var curv = Math.abs(((a2 - a1 + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+    // 靠边就松手刹回抓地，别一路滑到墙上
+    var lim = track.half - CAR_R;
+    keys.hb = curv > 0.16 && near.d < lim * 0.60;
+  }
+
+  /* ============ 结算 ============ */
+  function endLevel() {
+    cancelAnimationFrame(raf);
+    killEngine();
+    var L = LEVELS[G.li];
+    var pass = G.score >= L.target;
+    G.mode = 'lvEnd';
+    draw();
+    renderHud();
+    sfxLevel(pass);
+
+    if (pass) {
+      G.done[G.li] = Math.round(G.score);
+      G.total += Math.round(G.score);
+      G.chOk[L.ch]++;
+      if (G.chOk[L.ch] === 4) {
+        G.total += BONUS;
+        sfxBurst(6);
+        spawnparts(window.innerWidth / 2, window.innerHeight / 2, '#ffb347', 20);
+      }
+    }
+
+    var last = G.li === LV_N - 1;
+    if (pass && last) { endGame(); return; }
+
+    ovK.textContent = pass ? 'LEVEL CLEAR' : 'TRY AGAIN';
+    ovH.textContent = pass ? (L.name + ' · 过线') : (L.name + ' · 差一口气');
+    ovP.textContent = pass
+      ? (G.chOk[L.ch] === 4 ? '这一章四关全过，章赏 300 已入账。' : '赛道认你的横着走。下一关路面更窄、车更快。')
+      : '本关 ' + Math.round(G.score) + ' 分，差 ' + Math.max(0, L.target - Math.round(G.score)) + ' 分。横久一点、少蹭墙。';
+    ovRank.textContent = rankOf(Math.round(G.score))[1] + ' · 本关';
+    ovNums.innerHTML = '本关 <b>' + Math.round(G.score) + '</b> / 目标 ' + L.target +
+      ' · 最长连击 ' + G.bestCombo.toFixed(1) + 's · 撞墙 ' + G.hits + ' 次<br>' +
+      '累计总分 ' + G.total;
+    startBtn.textContent = pass ? '下一关 →' : '再来一次';
+    startBtn.dataset.act = pass ? 'next' : 'retry';
+    overlay.classList.remove('hide');
+  }
+
+  function endGame() {
+    G.mode = 'gameEnd';
+    cancelAnimationFrame(raf);
+    killEngine();
+    var rk = rankOf(G.total);
+    var isBest = saveBest();
+    var id = Date.now();
+    var list = pushRun({ id: id, s: G.total, r: rk[1], d: Math.round(G.drifts), h: G.hits, at: id });
+    renderRuns(list, id);
+    draw();
+    ovK.textContent = 'RUN COMPLETE · 12 / 12';
+    ovH.textContent = '整条路都横过来了';
+    ovP.textContent = '十二关跑完。' + (isBest ? '这是你目前最高的一次。' : '再跑一遍能更高。');
+    ovRank.textContent = rk[1] + ' · ' + G.total + ' / ' + MAX;
+    ovNums.innerHTML = '总分 <b>' + G.total + '</b> · 漂移 ' + Math.round(G.drifts) + ' 秒 · 撞墙 ' + G.hits + ' 次<br>' +
+      '最大夹角 ' + (G.maxAngle * 180 / Math.PI).toFixed(1) + '° · 最长连击 ' + G.bestCombo.toFixed(1) + 's';
+    startBtn.textContent = '再跑一遍';
+    startBtn.dataset.act = 'restart';
+    overlay.classList.remove('hide');
+  }
+
+  /* ============ 输入 ============ */
+  function bindHold(el, on, off) {
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); on(); }, { passive: false });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+      el.addEventListener(ev, function () { off(); });
+    });
+  }
+  bindHold(padL, function () { keys.left = true; }, function () { keys.left = false; });
+  bindHold(padR, function () { keys.right = true; }, function () { keys.right = false; });
+  bindHold(padHB, function () { keys.hb = true; }, function () { keys.hb = false; });
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+    if (e.key === ' ' || e.key === 'Shift') { keys.hb = true; e.preventDefault(); }
+    if ((e.key === 'Enter' || e.key === ' ') && (G.mode === 'idle')) { startBtn.click(); }
+  });
+  window.addEventListener('keyup', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    if (e.key === ' ' || e.key === 'Shift') keys.hb = false;
+  });
+
+  startBtn.addEventListener('click', function () {
+    var act = startBtn.dataset.act || 'start';
+    if (act === 'next') { beginLevel(G.li + 1); return; }
+    if (act === 'retry') { beginLevel(G.li); return; }
+    if (act === 'restart') { startRun(G.seed); beginLevel(0); return; }
+    startRun(G.seed);
+  });
+
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn;
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
+    renderSound();
+    if (!soundOn) killEngine();
+  });
+
+  /* ============ 启动 ============ */
+  fit();
+  loadBest();
+  renderRuns(readRuns(), 0);
+  renderSound();
+  track = buildTrack(G.seed, 0);
+  var p0 = track.pts[0], p1 = track.pts[1];
+  car.x = p0.x; car.y = p0.y;
+  car.ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+  draw();
+
+  /* ============ 自检 / 自动跑局 ============ */
+  window.__audit = function (seeds) {
+    var list = seeds && seeds.length ? seeds : [11, 2024, 90210];
+    var out = { total: 0, bad: [], corpus: 0, levels: 0, flow: 0, seeds: list };
+    var bad = out.bad;
+    function ok(cond, msg) { out.total++; if (!cond) bad.push(msg); }
+
+    ok(MAX === 3060, '总分应为 3060');
+    ok(PER === 180, '单关满分应为 180');
+    ok(LV_N * PER + CH_N * BONUS === MAX, '12×180 + 3×300 应等于 3060');
+    ok(LEVELS.length === LV_N, '应有 12 关');
+
+    var chCount = [0, 0, 0];
+    for (var i = 0; i < LEVELS.length; i++) {
+      var L = LEVELS[i];
+      ok(L.i === i + 1, 'LV' + L.i + ' 编号不连续');
+      ok(L.ch >= 0 && L.ch < CH_N, 'LV' + L.i + ' 章号越界');
+      ok(L.width >= 30 && L.width <= 80, 'LV' + L.i + ' 路宽越界');
+      ok(L.vmax >= 140 && L.vmax <= 260, 'LV' + L.i + ' 车速越界');
+      ok(L.target > 0 && L.target <= PER, 'LV' + L.i + ' 目标分越界');
+      ok(L.target > (i ? LEVELS[i - 1].target : 0), 'LV' + L.i + ' 目标应递增');
+      chCount[L.ch]++;
+    }
+    for (var c = 0; c < CH_N; c++) ok(chCount[c] === 4, '第' + (c + 1) + '章应有 4 关');
+    out.levels = out.total;
+
+    for (var si = 0; si < list.length; si++) {
+      for (var li = 0; li < LV_N; li++) {
+        var tk = buildTrack(list[si], li), n = tk.pts.length, L2 = LEVELS[li];
+        ok(n === SAMPLES, '种子' + list[si] + ' LV' + (li + 1) + ' 采样点应 72');
+        ok(tk.width === L2.width, '种子' + list[si] + ' LV' + (li + 1) + ' 宽度不符');
+        // 自适应压平后，最小曲率半径必须够车拐过去
+        var needR = (L2.vmax / TURN) * 1.05;
+        var realR = curvatureMin(tk.pts);
+        ok(realR >= needR, '种子' + list[si] + ' LV' + (li + 1) + ' 曲率过急（' + realR.toFixed(0) + ' < ' + needR.toFixed(0) + '）');
+        ok(tk.shrink <= 12, '种子' + list[si] + ' LV' + (li + 1) + ' 压平次数超限');
+        // 闭合性与最小间距：相邻点距离不能塌成 0
+        var minGap = 1e9, maxGap = 0;
+        for (var k = 0; k < n; k++) {
+          var a = tk.pts[k], b = tk.pts[(k + 1) % n];
+          var d = Math.hypot(b.x - a.x, b.y - a.y);
+          minGap = Math.min(minGap, d); maxGap = Math.max(maxGap, d);
+        }
+        ok(minGap > 2, '种子' + list[si] + ' LV' + (li + 1) + ' 相邻点太近（' + minGap.toFixed(2) + '）');
+        ok(maxGap < 200, '种子' + list[si] + ' LV' + (li + 1) + ' 相邻点太远');
+        // 起点在中心线上，且离边界有余量
+        var s0 = tk.pts[0], near = nearestOnTrack(tk, s0.x, s0.y);
+        ok(near.d < 0.01, '种子' + list[si] + ' LV' + (li + 1) + ' 起点不在中心线上');
+        ok(tk.half - CAR_R > 4, '种子' + list[si] + ' LV' + (li + 1) + ' 路太窄，车放不下');
+        // 远方段之间的最近距离必须大于路宽，否则两侧边线会贴在一起
+        var closest = 1e9;
+        for (var m = 0; m < n; m++) {
+          for (var mm = 0; mm < n; mm++) {
+            var ring = Math.abs(m - mm);
+            ring = Math.min(ring, n - ring);
+            if (ring <= 8) continue;
+            var dd = Math.hypot(tk.pts[m].x - tk.pts[mm].x, tk.pts[m].y - tk.pts[mm].y);
+            if (dd < closest) closest = dd;
+          }
+        }
+        ok(closest > tk.width, '种子' + list[si] + ' LV' + (li + 1) + ' 赛道自我重叠（最近 ' + closest.toFixed(1) + ' < 宽 ' + tk.width + '）');
+      }
+    }
+    out.corpus = out.total - out.levels;
+
+    ok(rankOf(MAX)[1] === 'GODLIKE', '满分应为 GODLIKE');
+    ok(rankOf(0)[1] === 'WARMUP', '零分应为 WARMUP');
+    var mono = true;
+    for (var r = 1; r < RANKS.length; r++) if (RANKS[r][0] >= RANKS[r - 1][0]) mono = false;
+    ok(mono, '评级门槛应严格递减');
+    ok(typeof step === 'function' && typeof buildTrack === 'function', '引擎函数缺失');
+    ok(typeof nearestOnTrack === 'function', '赛道查询函数缺失');
+    ok(PER === Math.round(PER), '单关满分为整数');
+    out.flow = out.total - out.levels - out.corpus;
+    return out;
+  };
+
+  window.__bot = function (on) {
+    G.bot = !!on;
+    if (on && G.mode !== 'run') { startRun(90210); }
+    else if (!on) { keys.left = keys.right = keys.hb = false; }
+    return G.bot;
+  };
+
+  window.__forceEnd = function () {
+    for (var i = 0; i < LV_N; i++) {
+      G.done[i] = PER;
+      G.total += PER;
+    }
+    for (var c = 0; c < CH_N; c++) { G.chOk[c] = 4; G.total += BONUS; }
+    G.bestCombo = 3.4; G.drifts = 62; G.maxAngle = 0.93; G.hits = 1;
+    G.li = LV_N - 1;
+    endGame();
+    return { score: G.total, rank: rankOf(G.total)[1] };
+  };
+
+  window.__jump = function (n) {
+    var i = Math.max(0, Math.min(LV_N - 1, (+n || 1) - 1));
+    beginLevel(i);
+    return G.li + 1;
+  };
+  window.__levels = function () {
+    return LEVELS.map(function (l) { return { i: l.i, ch: l.ch, name: l.name, width: l.width, vmax: l.vmax, target: l.target }; });
+  };
+  window.__track = function (seed, li) {
+    var tk = buildTrack(seed >>> 0, li || 0);
+    return { n: tk.pts.length, width: tk.width, shrink: tk.shrink, minR: Math.round(curvatureMin(tk.pts)), pts: tk.pts.slice(0, 6) };
+  };
+  window.__state = function () {
+    return { mode: G.mode, li: G.li, score: Math.round(G.score), total: G.total,
+      combo: +G.combo.toFixed(2), speed: Math.round(car.sp), hits: G.hits };
+  };
+})();
+</script>
+<div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
+</body>
+</html>
