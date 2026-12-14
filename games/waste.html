@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>荒原 · 无尽 · Pro Max</title>
+<meta name="description" content="荒原：一片现算出来的大陆，一辆只认惯性的车。八个信标散在四周，油只够你挑一条路。没有贴图、没有引擎、没有一段录音。">
+<meta property="og:title" content="荒原 · 无尽 · Pro Max">
+<meta property="og:description" content="程序化大陆、自行车模型、现场合成引擎声。一百公里，只有一个方向。">
+<meta name="theme-color" content="#0a0806">
+<style>
+  :root{
+    --bg:#08060a; --bg-2:#100c0a; --ink:#f4eee3; --dim:#b0a48f; --dim-2:#7b6f5e;
+    --line:#2a231c; --accent:#e8a34a; --accent-2:#8fd0c8; --bad:#e2603f; --good:#9fd47a;
+    --rust:#b4552f; --sand:#d8b076;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;min-height:100dvh;color:var(--ink);
+    background:radial-gradient(1200px 720px at 50% -14%,#1c130c 0%,var(--bg) 56%,#05040a 100%);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    padding-bottom:env(safe-area-inset-bottom);overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:920px;margin:0 auto;padding:16px 16px 40px}
+
+  /* ---------- 顶栏 ---------- */
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:8px}
+  .mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(150deg,#4a2c16,#1e130a);border:1px solid #6b4423;
+    font-family:var(--mono);font-size:13px;color:var(--accent);letter-spacing:.02em}
+  .brand b{font-size:15px;letter-spacing:.04em}
+  .pill{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;padding:3px 7px;border-radius:999px;
+    border:1px solid #6b4423;color:var(--accent);background:rgba(232,163,74,.07)}
+  .nav{margin-left:auto;display:flex;gap:14px;font-size:12px;color:var(--dim)}
+  .nav a:hover{color:var(--ink)}
+  .nav a.on{color:var(--accent)}
+
+  /* ---------- 标题 ---------- */
+  h1{margin:2px 0 4px;font-size:clamp(30px,7.2vw,44px);letter-spacing:-1px;line-height:1.05}
+  h1 em{font-style:normal;color:var(--accent)}
+  .sub{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--dim-2);margin-bottom:10px}
+  .sub b{color:var(--accent-2);font-weight:400}
+  .lede{color:var(--dim);font-size:13.5px;line-height:1.72;margin:0 0 14px}
+  .lede b{color:var(--ink);font-weight:600}
+
+  /* ---------- HUD ---------- */
+  .stats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .ch{display:flex;align-items:baseline;gap:5px;padding:5px 9px;border-radius:9px;
+    border:1px solid var(--line);background:rgba(18,13,9,.74);
+    font-family:var(--mono);font-size:11px;color:var(--dim-2);letter-spacing:.06em}
+  .ch b{font-size:13px;color:var(--ink);font-weight:500;letter-spacing:0}
+  .ch.fuel b{color:var(--accent)}
+  .ch.dmg b{color:var(--bad)}
+  .ch.bcn b{color:var(--accent-2)}
+  .tracks{display:flex;gap:8px;margin-bottom:12px}
+  .track{flex:1;height:4px;border-radius:999px;background:#1d1611;overflow:hidden;position:relative}
+  .track i{position:absolute;inset:0 auto 0 0;width:0;border-radius:999px;transition:width .16s linear}
+  .track.fu i{background:linear-gradient(90deg,#e8a34a,#ffd79a)}
+  .track.dm i{background:linear-gradient(90deg,#e2603f,#ffb09a)}
+  .track.bc i{background:linear-gradient(90deg,#8fd0c8,#d5f7f2)}
+
+  /* ---------- 舞台 ---------- */
+  .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    max-width:min(100%,calc((100dvh - 236px) * 16 / 9));margin:0 auto;
+    background:#0a0806;box-shadow:0 20px 50px -26px rgba(0,0,0,.92),inset 0 1px 0 rgba(255,255,255,.03)}
+  canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;
+    margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .stage-foot{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--dim-2);
+    border-top:1px solid var(--line);background:#0d0a07;flex-wrap:wrap}
+  .stage-foot span{white-space:nowrap}
+  .foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    margin-top:16px;padding:11px 2px 0;border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim-2)}
+  .foot a{color:var(--accent)}
+  .foot a:hover{text-decoration:underline}
+
+  /* ---------- 覆盖层 ---------- */
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;z-index:6;
+    background:linear-gradient(180deg,rgba(6,4,3,.88) 0%,rgba(6,4,3,.44) 26%,
+      rgba(6,4,3,.44) 74%,rgba(6,4,3,.92) 100%);
+    text-align:center;padding:16px;overflow:auto}
+  .overlay.hide{display:none}
+  .ov-in{max-width:520px;width:100%;padding:22px 20px 20px;border-radius:16px;
+    background:rgba(14,10,7,.78);border:1px solid rgba(232,163,74,.12);
+    box-shadow:0 24px 60px -30px rgba(0,0,0,.92)}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--accent);margin-bottom:9px}
+  .ov-h{font-size:clamp(19px,4.6vw,24px);margin:0 0 7px;letter-spacing:-.2px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 13px;line-height:1.75}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.16em;color:var(--accent-2);margin:4px 0 5px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px;line-height:1.9}
+  .ov-nums b{color:var(--ink)}
+  .ov-keys{font-family:var(--mono);font-size:11px;color:var(--dim-2);line-height:2;margin-bottom:14px}
+  .btns{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+  button{font:inherit;font-size:13px;padding:9px 16px;border-radius:10px;cursor:pointer;
+    border:1px solid #6b4423;background:#241708;color:var(--ink);transition:.14s}
+  button:hover{background:#33200c;border-color:var(--accent)}
+  button.pri{background:linear-gradient(160deg,#7a4a1c,#3d2410);border-color:#a06a2e;color:#ffe9c8}
+  button.ghost{background:transparent;border-color:var(--line);color:var(--dim)}
+  button.ghost:hover{color:var(--ink);border-color:#4a3a2a}
+
+  /* ---------- 触屏 ---------- */
+  .pad{display:none;position:absolute;inset:auto 0 0 0;height:124px;z-index:5;
+    padding:0 10px 10px;gap:10px;align-items:flex-end;justify-content:space-between;pointer-events:none}
+  @media (hover:none) and (pointer:coarse){ .pad{display:flex} }
+  .stick{width:100px;height:100px;border-radius:50%;border:1px solid #6b4423;
+    background:rgba(26,17,10,.66);position:relative;pointer-events:auto;touch-action:none}
+  .stick i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;
+    border-radius:50%;background:rgba(232,163,74,.26);border:1px solid #a06a2e}
+  .rbtns{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+  .rbtn{width:62px;height:62px;border-radius:50%;border:1px solid #6b4423;
+    background:rgba(26,17,10,.66);color:var(--accent);font-size:11px;letter-spacing:.1em;
+    display:grid;place-items:center;touch-action:none;font-family:var(--mono)}
+  .rbtn.gas{width:72px;height:72px;background:rgba(159,212,122,.14);border-color:#3f6b32;color:#c8ecb0}
+  .rbtn:active{background:rgba(232,163,74,.24)}
+
+  /* ---------- 提示 ---------- */
+  #toast{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);
+    z-index:7;padding:6px 13px;border-radius:999px;white-space:nowrap;
+    background:rgba(14,10,7,.9);border:1px solid rgba(232,163,74,.34);
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;color:#ffd79a;
+    box-shadow:0 8px 22px -10px rgba(0,0,0,.9);pointer-events:none;max-width:92%;overflow:hidden}
+
+  /* ---------- 面板 ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  @media (max-width:640px){ .grid{grid-template-columns:1fr} }
+  .card{border:1px solid var(--line);border-radius:12px;background:rgba(14,10,7,.74);padding:12px 13px}
+  .card h3{margin:0 0 8px;font-size:12px;letter-spacing:.12em;color:var(--dim-2);
+    font-family:var(--mono);font-weight:400;display:flex;justify-content:space-between;align-items:baseline}
+  .card h3 span{color:var(--accent);letter-spacing:0;font-size:10.5px}
+  .bios{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:7px}
+  @media (max-width:520px){ .bios{grid-template-columns:1fr 1fr} }
+  .bio{border:1px solid var(--line);border-radius:9px;padding:8px 9px;background:#120d08;
+    display:flex;gap:8px;align-items:flex-start;transition:.14s}
+  .bio.on{border-color:#5a3a20;background:#1a1209}
+  .bio i{width:10px;height:10px;border-radius:3px;flex:0 0 auto;margin-top:3px;display:block}
+  .bio b{display:block;font-size:12px;margin-bottom:1px}
+  .bio span{font-family:var(--mono);font-size:9.5px;color:var(--dim-2);letter-spacing:.05em;display:block}
+  .bio p{margin:3px 0 0;font-size:10.5px;color:var(--dim-2);line-height:1.45}
+  .achs{display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:7px;max-height:250px;overflow:auto}
+  .ach{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#120d08;
+    font-size:11.5px;color:var(--dim-2);display:flex;gap:7px;align-items:flex-start;line-height:1.45}
+  .ach.on{border-color:#3f5a2e;background:#111a0b;color:#d3ecc0}
+  .ach u{text-decoration:none;font-family:var(--mono);font-size:10px;color:#4a3a2a;min-width:12px}
+  .ach.on u{color:var(--good)}
+  .note{color:var(--dim-2);font-size:11.5px;line-height:1.7;margin:14px 0 0}
+
+  @media (max-width:640px){
+    html,body{overflow-x:hidden}
+    .wrap{padding:10px 10px 26px;max-width:100%}
+    h1{font-size:clamp(26px,9vw,34px)}
+    .lede{font-size:12.5px}
+    .stats{gap:5px}
+    .ch{padding:4px 7px;font-size:10px}
+    .ch b{font-size:12px}
+    .nav{gap:10px;font-size:11px}
+    canvas{max-height:calc(100dvh - 250px)}
+    .achs{max-height:none}
+    .overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;
+      justify-content:center;padding:18px 14px;overflow-y:auto;
+      background:rgba(6,4,3,.9);backdrop-filter:blur(7px)}
+    .ov-in{padding:18px 15px 16px;max-width:420px}
+    .ov-p{font-size:12px}
+  }
+  @media (orientation:landscape) and (max-height:520px){
+    h1{font-size:24px}
+    .lede,.sub{display:none}
+    canvas{max-height:calc(100dvh - 96px)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <a class="brand" href="../index.html"><span class="mark">荒</span><b>waste</b></a>
+    <span class="pill">OPEN WORLD</span>
+    <div class="nav">
+      <a href="../index.html">全部</a>
+      <a href="../verify.html">验收台</a>
+      <a href="../quality.html">品质看板</a>
+      <a href="../PLAN.md">规划</a>
+    </div>
+  </div>
+
+  <h1>荒原<em>.</em></h1>
+  <div class="sub">PRO MAX · <b>油只够你挑一条路</b></div>
+  <p class="lede">
+    <b>只做一件事</b>：一片现算出来的大陆，一辆只认惯性的车。八个信标散在四周，点亮才算认路；
+    油、车况、天黑三样一起逼你选，选完就没有回头的那一箱。
+    没有贴图、没有引擎、没有一段录音 —— 地是一格一格算的，车是一个轮一个轮推的，引擎声是当场合成的。
+  </p>
+
+  <div class="stats">
+    <span class="ch">里程 <b id="vOdo">0.0</b></span>
+    <span class="ch fuel">油 <b id="vFuel">100</b></span>
+    <span class="ch dmg">车况 <b id="vDmg">100</b></span>
+    <span class="ch bcn">信标 <b id="vBcn">0/8</b></span>
+    <span class="ch">时速 <b id="vSpd">0</b></span>
+    <span class="ch">见 <b id="vBiome">砾漠</b></span>
+  </div>
+  <div class="tracks">
+    <div class="track fu"><i id="tFu"></i></div>
+    <div class="track dm"><i id="tDm"></i></div>
+    <div class="track bc"><i id="tBc"></i></div>
+  </div>
+
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div class="pad" id="pad">
+      <div class="stick" id="stick"><i id="stickK"></i></div>
+      <div class="rbtns">
+        <div class="rbtn" id="btnBrake">刹</div>
+        <div class="rbtn gas" id="btnGas">油门</div>
+      </div>
+    </div>
+    <div class="overlay hide" id="ov">
+      <div class="ov-in" id="ovIn">
+        <div class="ov-k" id="ovK">READY</div>
+        <h2 class="ov-h" id="ovH">荒原</h2>
+        <p class="ov-p" id="ovP"></p>
+        <div class="ov-nums" id="ovNums"></div>
+        <div class="ov-keys" id="ovKeys"></div>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="btns">
+          <button class="pri" id="btnGo">出发</button>
+          <button class="ghost" id="btnBot">让它自己开</button>
+        </div>
+      </div>
+    </div>
+    <div id="toast"></div>
+    <div class="stage-foot">
+      <span id="footL">车库 · 起点</span>
+      <span id="footR">种子 —</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>地貌 <span>开过去就认得了</span></h3>
+      <div class="bios" id="bios"></div>
+    </div>
+    <div class="card">
+      <h3>成就 <span id="achN">0/10</span></h3>
+      <div class="achs" id="achs"></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>© 2026 MedianiGray · paly · <a href="../verify.html">验收台</a></span>
+    <span id="footAssert">断言 — ／ 通过 —</span>
+  </div>
+
+  <p class="note">
+    记录只留在本机：`paly_waste_v1` 存进度，`paly.waste.runs` 存前五。刷新回到车库，但地貌按种子复现，跑过的路还是那条路。
+    本页不联网取任何资源；每一格地、每一条胎痕、引擎的每一个谐波，都是打开这一页之后现算出来的。
+  </p>
+</div>
+<script>
+
+(function () {
+  'use strict';
+
+  /* =========================================================
+     荒原 · 无尽 —— 常量与数据
+     一切都在一个 IIFE 里，只往 window 上挂验收钩子。
+     ========================================================= */
+
+  var W = 960, H = 540;              // 逻辑画布
+  var CELL = 64;                     // 一格地的世界边长
+  var SAVE_KEY = 'paly_waste_v1';
+  var RUN_KEY = 'paly.waste.runs';
+
+  /* ---------- 车 ---------- */
+  var CAR = {
+    len: 46, wid: 26,                // 车身（世界单位）
+    wheel: 17,                       // 轮距半宽
+    maxSpd: 430,                     // 前进极速
+    revSpd: 150,                     // 倒车极速
+    accel: 340,                      // 油门加速度
+    brake: 560,                      // 刹车减速度
+    drag: 0.62,                      // 空气阻力系数（每单位速度）
+    roll: 0.55,                      // 滚动阻力
+    turnMax: 2.35,                   // 最大转向角速度（rad/s，低速）
+    gripBase: 7.4,                   // 侧向抓地
+    slipFall: 0.86,                  // 甩尾时抓地衰减
+    fuelRate: 0.36,                  // 满油门每秒耗油
+    idleRate: 0.04                   // 怠速每秒耗油
+  };
+
+  /* ---------- 世界 ---------- */
+  var WORLD = {
+    radius: 2900,                    // 可行驶半径，出界是软墙
+    beaconR: 8,                      // 信标数
+    beaconRing: [760, 2680],         // 信标散布的半径区间
+    startX: 0, startY: 0,
+    fuelCanR: 520,                   // 油桶刷新半径
+    fuelCanN: 26,                    // 油桶数
+    fogDay: 1, fogNight: 0.44        // 视野半径（倍率）
+  };
+
+  /* ---------- 群系 ----------
+     grip  抓地（越高越不滑）   roll 滚动阻力   dmg 每秒颠簸伤
+     col   底色   col2 暗部   dot 细节色
+     */
+  var BIOS = [
+    { id: 'gravel', name: '砾漠', en: 'GRAVEL',
+      grip: 1.00, roll: 1.00, dmg: 0.00,
+      col: '#8a7355', col2: '#6b5740', dot: '#a8916f',
+      note: '碎石铺的底，抓得住，跑得稳。' },
+    { id: 'salt', name: '盐碱', en: 'SALT FLAT',
+      grip: 0.52, roll: 0.62, dmg: 0.00,
+      col: '#c9c2ae', col2: '#a49d8a', dot: '#e2dccb',
+      note: '白得晃眼，滑得像结了冰。' },
+    { id: 'dead', name: '枯林', en: 'DEADWOOD',
+      grip: 0.88, roll: 1.18, dmg: 0.30,
+      col: '#5d5836', col2: '#413d26', dot: '#7a7248',
+      note: '枯杆子一根根立着，撞断比绕开便宜。' },
+    { id: 'rift', name: '裂谷', en: 'RIFT',
+      grip: 0.74, roll: 1.30, dmg: 1.60,
+      col: '#4c3a33', col2: '#33251f', dot: '#6b4d40',
+      note: '一道道裂缝横着，轮子掉下去就磕一下。' },
+    { id: 'ruin', name: '残城', en: 'RUIN',
+      grip: 0.93, roll: 1.06, dmg: 0.90,
+      col: '#6d655a', col2: '#4d473e', dot: '#8b8274',
+      note: '半截墙挡路，钢筋露在外面。' },
+    { id: 'oasis', name: '绿洲', en: 'OASIS',
+      grip: 0.82, roll: 1.42, dmg: 0.00,
+      col: '#4a6b45', col2: '#31492e', dot: '#6d9463',
+      note: '唯一有水的地方，也是唯一陷车的地方。' }
+  ];
+
+  /* ---------- 光与天 ---------- */
+  var SKY = {
+    dayLen: 150,                     // 一整昼夜的秒数
+    dawn: 0.09, dusk: 0.80,          // 昼夜切换点（0..1）
+    stormEvery: 47,                  // 每隔多久起一次沙暴
+    stormLen: 14
+  };
+
+  /* ---------- 计分 ---------- */
+  var SCORE = {
+    perBeacon: 420,
+    homeBonus: 900,
+    spareFuel: 6,                    // 每点剩油
+    spareHull: 8,                    // 每点剩车况
+    odoPts: 0.09                     // 每公里
+  };
+
+  var RANKS = [
+    [0, 'PEDESTRIAN', '搭车的'],
+    [1600, 'DRIFTER', '跑野的'],
+    [3200, 'PATHFINDER', '认路的'],
+    [5000, 'SURVEYOR', '量地的'],
+    [7000, 'CARTOGRAPHER', '画图的'],
+    [9200, 'WASTE LORD', '荒原之主']
+  ];
+
+  /* ---------- 成就 ---------- */
+  var ACHS = [
+    { id: 'a1', n: '第一次点火', d: '把车开出车库' },
+    { id: 'a2', n: '第一个信标', d: '点亮任意一处信标' },
+    { id: 'a3', n: '四种地貌', d: '一局里开过 4 种地貌' },
+    { id: 'a4', n: '六种地貌', d: '一局里开过全部 6 种地貌' },
+    { id: 'a5', n: '不刹车过弯', d: '全程不踩刹车跑完 3 公里' },
+    { id: 'a6', n: '沙暴里跑', d: '在沙暴里累计跑过 1 公里' },
+    { id: 'a7', n: '一滴不剩', d: '油低于 3 点还开回车库' },
+    { id: 'a8', n: '铁皮一块没掉', d: '车况 100 回库' },
+    { id: 'a9', n: '八个都点亮', d: '一局点亮全部信标' },
+    { id: 'a10', n: '天黑前回家', d: '在第一个夜里之前回库' }
+  ];
+
+  /* ---------- 工具 ---------- */
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y, seed) {
+    var h = x * 374761393 + y * 668265263 + seed * 2147483647;
+    h = (h ^ (h >>> 13)) * 1274126177;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+  function vnoise(x, y, seed) {
+    var xi = Math.floor(x), yi = Math.floor(y);
+    var xf = smooth(x - xi), yf = smooth(y - yi);
+    var a = hash2(xi, yi, seed), b = hash2(xi + 1, yi, seed);
+    var c = hash2(xi, yi + 1, seed), d = hash2(xi + 1, yi + 1, seed);
+    return lerp(lerp(a, b, xf), lerp(c, d, xf), yf);
+  }
+  function fbm(x, y, seed, oct) {
+    var s = 0, amp = 0.5, f = 1;
+    for (var i = 0; i < oct; i++) {
+      s += vnoise(x * f, y * f, seed + i * 77) * amp;
+      amp *= 0.5; f *= 2.03;
+    }
+    return s;
+  }
+  function $id(id) { return document.getElementById(id); }
+  function setTxt(id, v) { var e = $id(id); if (e) e.textContent = v; }
+  function fmt(n, d) {
+    d = d || 0;
+    var s = n.toFixed(d);
+    return s;
+  }
+  function dist(ax, ay, bx, by) {
+    var dx = ax - bx, dy = ay - by;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  function angDiff(a, b) {
+    var d = (a - b) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+
+  /* =========================================================
+     地形：两路噪声定群系，一格一格算，不存整张图
+     ========================================================= */
+
+  var BIOME_CACHE = Object.create(null);
+  var CACHE_N = 0;
+
+  function biomeIdxAt(wx, wy, seed) {
+    // 两路低频噪声：m 湿度、r 粗糙度
+    var m = fbm(wx * 0.00135, wy * 0.00135, seed + 11, 3);
+    var r = fbm(wx * 0.0029, wy * 0.0029, seed + 29, 3);
+
+    // 粗糙的先分两头
+    if (r > 0.615) return 4;                 // 残城
+    if (r < 0.355) return 3;                 // 裂谷
+    if (m > 0.645) return 5;                 // 绿洲
+    if (m > 0.505) return 2;                 // 枯林
+    if (m < 0.305) return 1;                 // 盐碱
+    return 0;                                // 砾漠
+  }
+
+  /* 连续权重版：同一套噪声，但边界做 soft 过渡，交给渲染层混色，
+     这样地面是"长出来的地貌"而不是"贴上去的方格" */
+  function smoothstep(a, b, x) {
+    var t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  function biomeWeights(wx, wy, seed, out) {
+    var o = out || [0, 0, 0, 0, 0, 0];
+    var m = fbm(wx * 0.00135, wy * 0.00135, seed + 11, 3);
+    var r = fbm(wx * 0.0029, wy * 0.0029, seed + 29, 3);
+
+    var wRuin = smoothstep(0.600, 0.672, r);
+    var wRift = 1 - smoothstep(0.312, 0.396, r);
+    var mid = Math.max(0, 1 - wRuin - wRift);
+
+    var wOasis = smoothstep(0.612, 0.700, m) * mid;
+    var rest = Math.max(0, mid - wOasis);
+    var wDead = smoothstep(0.462, 0.556, m) * rest;
+    var left = Math.max(0, rest - wDead);
+    var wSalt = (1 - smoothstep(0.272, 0.372, m)) * left;
+    var wGravel = Math.max(0, left - wSalt);
+
+    var sum = wGravel + wSalt + wDead + wRift + wRuin + wOasis;
+    if (sum <= 0.0001) { o[0] = 1; o[1] = o[2] = o[3] = o[4] = o[5] = 0; return o; }
+    var inv = 1 / sum;
+    o[0] = wGravel * inv;
+    o[1] = wSalt * inv;
+    o[2] = wDead * inv;
+    o[3] = wRift * inv;
+    o[4] = wRuin * inv;
+    o[5] = wOasis * inv;
+    return o;
+  }
+
+  function cellBiome(cx, cy, seed) {    var k = cx + ',' + cy;
+    var v = BIOME_CACHE[k];
+    if (v === undefined) {
+      v = biomeIdxAt(cx * CELL, cy * CELL, seed);
+      BIOME_CACHE[k] = v;
+      CACHE_N++;
+      if (CACHE_N > 90000) { BIOME_CACHE = Object.create(null); CACHE_N = 0; }
+    }
+    return v;
+  }
+
+  function biomeAt(wx, wy, seed) {
+    return cellBiome(Math.floor(wx / CELL), Math.floor(wy / CELL), seed);
+  }
+
+  /* 一格内的地形细节：不存，全部由 hash 派生 */
+  function cellDetail(cx, cy, seed) {
+    var h = hash2(cx, cy, seed + 501);
+    var h2 = hash2(cx + 31, cy - 17, seed + 733);
+    return {
+      rot: h * Math.PI * 2,
+      n: 2 + Math.floor(h2 * 4),          // 装饰数量 2..5
+      tone: h2,                            // 明暗偏移
+      tilt: (h - 0.5) * 0.12
+    };
+  }
+
+  /* ---------- 信标 ---------- */
+  function makeBeacons(seed) {
+    var rnd = mulberry32(seed ^ 0x9e3779b9);
+    var out = [];
+    var base = rnd() * Math.PI * 2;
+    for (var i = 0; i < WORLD.beaconR; i++) {
+      var ang = base + (i / WORLD.beaconR) * Math.PI * 2 + (rnd() - 0.5) * 0.34;
+      var rad = lerp(WORLD.beaconRing[0], WORLD.beaconRing[1], (i + rnd() * 0.7) / WORLD.beaconR);
+      out.push({
+        i: i,
+        x: Math.cos(ang) * rad,
+        y: Math.sin(ang) * rad,
+        r: 34,
+        lit: false,
+        name: ['一号', '二号', '三号', '四号', '五号', '六号', '七号', '八号'][i] + '信标'
+      });
+    }
+    return out;
+  }
+
+  /* ---------- 油桶 ---------- */
+  function makeFuelCans(seed) {
+    var rnd = mulberry32(seed ^ 0x51ed270b);
+    var out = [];
+    var guard = 0;
+    while (out.length < WORLD.fuelCanN && guard < 4000) {
+      guard++;
+      var ang = rnd() * Math.PI * 2;
+      var rad = 220 + rnd() * (WORLD.radius - 320);
+      var x = Math.cos(ang) * rad, y = Math.sin(ang) * rad;
+      var bi = biomeIdxAt(x, y, seed);
+      if (bi === 5 && rnd() > 0.3) continue;     // 绿洲里少放
+      out.push({ x: x, y: y, r: 22, got: false, amt: 16 + Math.floor(rnd() * 20) });
+    }
+    return out;
+  }
+
+  /* ---------- 软墙 ---------- */
+  function outOfWorld(x, y) {
+    return Math.sqrt(x * x + y * y) > WORLD.radius;
+  }
+
+  /* ---------- 出生点：车库在原点，给一小片砾漠 ---------- */
+  function garageClear(seed) {
+    // 原点周围 3 格强制定成砾漠，免得一开局就陷在绿洲泥里
+    for (var dy = -3; dy <= 3; dy++) {
+      for (var dx = -3; dx <= 3; dx++) {
+        BIOME_CACHE[dx + ',' + dy] = 0;
+      }
+    }
+  }
+
+  /* =========================================================
+     状态与物理：自行车模型 + 侧向摩擦，一格一格推
+     ========================================================= */
+
+  var G = {
+    mode: 'ready',
+    seed: 1,
+    t: 0,
+    car: { x: 0, y: 0, a: -Math.PI / 2, vx: 0, vy: 0, steer: 0, slip: 0, bob: 0, roll: 0 },
+    fuel: 100,
+    dmg: 100,
+    odo: 0,
+    bcn: [],
+    cans: [],
+    lit: 0,
+    dayT: 0.30,
+    stormT: 0,
+    stormOn: 0,
+    usedBrake: 0,
+    bioSeen: {},
+    trail: [],
+    parts: [],
+    score: 0,
+    best: 0,
+    bot: 0,
+    freeze: 0,
+    shake: 0,
+    stormKm: 0,
+    homeBonus: 0,
+    started: 0
+  };
+
+  var SAVE = { best: 0, runs: [], seen: {} };
+
+  function loadSave() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        SAVE.best = o.best || 0;
+        SAVE.seen = o.seen || {};
+      }
+      var rr = localStorage.getItem(RUN_KEY);
+      if (rr) SAVE.runs = JSON.parse(rr) || [];
+    } catch (e) {
+      SAVE.best = 0; SAVE.runs = []; SAVE.seen = {};
+    }
+  }
+
+  function pushRun(pts, lit, odo, dmg) {
+    var row = { pts: Math.round(pts), lit: lit, odo: Math.round(odo), dmg: Math.round(dmg), at: Date.now() };
+    SAVE.runs.push(row);
+    SAVE.runs.sort(function (a, b) { return b.pts - a.pts; });
+    SAVE.runs = SAVE.runs.slice(0, 5);
+    try { localStorage.setItem(RUN_KEY, JSON.stringify(SAVE.runs)); } catch (e) {}
+  }
+
+  function writeSave() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        best: Math.round(Math.max(SAVE.best, G.score)),
+        seen: G.bioSeen
+      }));
+    } catch (e) {}
+  }
+
+  /* ---------- 障碍：残城与枯林里有实体，裂谷没有 ---------- */
+  var OBS_CACHE = Object.create(null);
+
+  function cellObstacles(cx, cy, seed) {
+    var k = cx + '|' + cy;
+    var v = OBS_CACHE[k];
+    if (v) return v;
+    var bi = cellBiome(cx, cy, seed);
+    var out = [];
+    if (bi === 4 || bi === 2) {
+      // 密度场调制：废墟成片、林地成丛，别均匀撒
+      var dens = fbm(cx * 0.052, cy * 0.052, seed + 1701, 2);
+      var p = (bi === 4 ? 0.66 : 0.52) * (0.22 + dens * 1.05);
+      var h = hash2(cx + 7, cy + 13, seed + 909);
+      if (h < p) {
+        var n = h < p * 0.34 ? 2 : 1;
+        for (var i = 0; i < n; i++) {
+          var hx = hash2(cx + i * 3, cy + i * 5, seed + 131);
+          var hy = hash2(cx - i * 7, cy + i * 2, seed + 271);
+          out.push({
+            x: (cx + 0.10 + hx * 0.80) * CELL,
+            y: (cy + 0.10 + hy * 0.80) * CELL,
+            r: bi === 4 ? 11 + hy * 13 : 8 + hy * 7,
+            kind: bi === 4 ? 'wall' : 'stump',
+            rot: (hx - 0.5) * 0.5
+          });
+        }
+      }
+    }
+    OBS_CACHE[k] = out;
+    return out;
+  }
+
+  /* ---------- 物理一步 ---------- */
+  function stepCar(dt, throttle, brakeIn, steerIn) {
+    var c = G.car;
+    var bi = biomeAt(c.x, c.y, G.seed);
+    var B = BIOS[bi];
+
+    // 记录见过的地貌
+    if (G.mode === 'run') G.bioSeen[B.id] = 1;
+
+    // 转向（速度越低越转不动，倒车反向）
+    var spd = Math.sqrt(c.vx * c.vx + c.vy * c.vy);
+    var steerAuth = clamp(spd / 130, 0, 1) * CAR.turnMax;
+    var fwd = (c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a));
+    var sgn = fwd >= 0 ? 1 : -1;
+    c.a += steerIn * steerAuth * dt * sgn;
+    c.steer = lerp(c.steer, steerIn, clamp(dt * 12, 0, 1));
+
+    // 分解为前向 / 侧向
+    var ca = Math.cos(c.a), sa = Math.sin(c.a);
+    var vf = c.vx * ca + c.vy * sa;
+    var vs = -c.vx * sa + c.vy * ca;
+
+    // 油门与刹车
+    var thr = throttle;
+    if (G.fuel <= 0) thr = 0;
+    if (thr > 0) {
+      if (vf < CAR.maxSpd) vf += CAR.accel * thr * B.grip * dt;
+    }
+    if (brakeIn > 0) {
+      if (vf > 4) vf -= CAR.brake * brakeIn * dt;
+      else if (vf > -CAR.revSpd) vf -= CAR.accel * 0.55 * brakeIn * dt;
+      if (G.mode === 'run') G.usedBrake = 1;
+    }
+
+    // 阻力
+    var dragF = (CAR.drag * 0.0016 * vf * Math.abs(vf)) + (CAR.roll * 0.9 * B.roll * vf * 0.06);
+    vf -= dragF * dt;
+    if (thr === 0 && brakeIn === 0 && Math.abs(vf) < 6) vf *= (1 - 2.4 * dt);
+
+    // 侧向抓地：地形越滑，侧滑保留越久
+    var grip = CAR.gripBase * B.grip;
+    c.slip = clamp(Math.abs(vs) / 90, 0, 1);
+    var keep = Math.exp(-grip * dt * (1 - c.slip * (1 - CAR.slipFall)));
+    vs *= keep;
+
+    // 回到世界速度
+    c.vx = vf * ca - vs * sa;
+    c.vy = vf * sa + vs * ca;
+
+    // 位置
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+
+    // 世界边界：软墙
+    var rr = Math.sqrt(c.x * c.x + c.y * c.y);
+    if (rr > WORLD.radius) {
+      var nx = c.x / rr, ny = c.y / rr;
+      c.x = nx * WORLD.radius;
+      c.y = ny * WORLD.radius;
+      var dot = c.vx * nx + c.vy * ny;
+      if (dot > 0) { c.vx -= nx * dot * 1.7; c.vy -= ny * dot * 1.7; }
+      G.shake = Math.max(G.shake, 6);
+    }
+
+    // 障碍
+    var pcx = Math.floor(c.x / CELL), pcy = Math.floor(c.y / CELL);
+    var carR = 15;
+    for (var oy = -1; oy <= 1; oy++) {
+      for (var ox = -1; ox <= 1; ox++) {
+        var list = cellObstacles(pcx + ox, pcy + oy, G.seed);
+        for (var i = 0; i < list.length; i++) {
+          var ob = list[i];
+          var dx = c.x - ob.x, dy = c.y - ob.y;
+          var dd = Math.sqrt(dx * dx + dy * dy);
+          var minD = ob.r + carR;
+          if (dd < minD && dd > 0.001) {
+            var ux = dx / dd, uy = dy / dd;
+            c.x = ob.x + ux * minD;
+            c.y = ob.y + uy * minD;
+            var vn = c.vx * ux + c.vy * uy;
+            if (vn < 0) {
+              var hit = Math.abs(vn);
+              c.vx -= ux * vn * 1.45;
+              c.vy -= uy * vn * 1.45;
+              c.vx *= 0.72; c.vy *= 0.72;
+              G.shake = Math.max(G.shake, clamp(hit * 0.09, 2, 11));
+              if (hit > 80) {
+                G.dmg = clamp(G.dmg - hit * 0.035, 0, 100);
+                spawnDebris(c.x, c.y, ux, uy, clamp(hit / 22, 3, 12));
+                sfx('bump', clamp(hit / 320, 0.2, 1));
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 里程
+    var mv = Math.sqrt(c.vx * c.vx + c.vy * c.vy) * dt;
+    G.odo += mv;
+
+    // 油耗
+    var burn = (thr > 0 ? CAR.fuelRate * thr : CAR.idleRate) * (1 + Math.abs(vf) / CAR.maxSpd * 0.55);
+    G.fuel = clamp(G.fuel - burn * dt, 0, 100);
+
+    // 地形颠簸伤
+    if (B.dmg > 0 && spd > 60) {
+      G.dmg = clamp(G.dmg - B.dmg * (spd / CAR.maxSpd) * dt, 0, 100);
+    }
+
+    // 悬挂视觉
+    c.roll = lerp(c.roll, -steerIn * clamp(spd / CAR.maxSpd, 0, 1) * 0.16, clamp(dt * 8, 0, 1));
+    c.bob = Math.sin(G.t * (6 + spd * 0.05)) * clamp(spd / CAR.maxSpd, 0, 1) * 1.2;
+
+    // 胎痕
+    if (spd > 40) {
+      if (G.trail.length > 900) G.trail.splice(0, 30);
+      G.trail.push({ x: c.x, y: c.y, a: c.a, s: c.slip, life: 1 });
+    }
+
+    // 尘土
+    if (spd > 90 && Math.random() < clamp(spd / CAR.maxSpd, 0, 1) * 0.7) {
+      spawnDust(c.x, c.y, c.a, spd);
+    }
+
+    return { spd: spd, vf: vf, vs: vs, bi: bi };
+  }
+
+  /* ---------- 拾取与触发 ---------- */
+  function tryPickups() {
+    var c = G.car;
+    for (var i = 0; i < G.cans.length; i++) {
+      var k = G.cans[i];
+      if (k.got) continue;
+      if (dist(c.x, c.y, k.x, k.y) < 40) {
+        k.got = true;
+        G.fuel = clamp(G.fuel + k.amt, 0, 100);
+        sfx('pick');
+        spawnSpark(k.x, k.y, '#8fd0c8', 10);
+        toast('捡到一桶油 +' + k.amt);
+      }
+    }
+    for (var j = 0; j < G.bcn.length; j++) {
+      var b = G.bcn[j];
+      if (b.lit) continue;
+      if (dist(c.x, c.y, b.x, b.y) < 66) {
+        b.lit = true;
+        G.lit++;
+        G.score += SCORE.perBeacon;
+        sfx('beacon');
+        spawnSpark(b.x, b.y, '#e8a34a', 26);
+        toast('点亮 ' + b.name + '　（' + G.lit + '/' + WORLD.beaconR + '）');
+      }
+    }
+  }
+
+  /* ---------- 开局 ---------- */
+  function startRun() {
+    BIOME_CACHE = Object.create(null); CACHE_N = 0;
+    OBS_CACHE = Object.create(null);
+    G.seed = 1 + (Date.now() % 99991);
+    garageClear(G.seed);
+    G.mode = 'run';
+    G.t = 0;
+    G.started = 1;
+    G.car = { x: 0, y: 0, a: -Math.PI / 2, vx: 0, vy: 0, steer: 0, slip: 0, bob: 0, roll: 0 };
+    G.fuel = 100;
+    G.dmg = 100;
+    G.odo = 0;
+    G.score = 0;
+    G.lit = 0;
+    G.dayT = 0.30;
+    G.stormT = 0;
+    G.stormOn = 0;
+    G.usedBrake = 0;
+    G.bioSeen = {};
+    G.trail = [];
+    G.parts = [];
+    G.stormKm = 0;
+    G.shake = 0;
+    G.freeze = 0;
+    G.bcn = makeBeacons(G.seed);
+    G.cans = makeFuelCans(G.seed);
+    overlay(false);
+    toast('点火。八个信标，油箱一百。');
+  }
+
+  function finishRun(home) {
+    G.mode = 'win';
+    var pts = G.score;
+    if (home) {
+      pts += SCORE.homeBonus;
+      pts += Math.round(G.fuel * SCORE.spareFuel);
+      pts += Math.round(G.dmg * SCORE.spareHull);
+    }
+    pts += Math.round((G.odo / 1000) * SCORE.odoPts * 100);
+    G.score = pts;
+    SAVE.best = Math.max(SAVE.best, pts);
+    pushRun(pts, G.lit, G.odo, G.dmg);
+    writeSave();
+    sfx('win');
+    showWin(home);
+  }
+
+  function failRun(why) {
+    G.mode = 'over';
+    pushRun(G.score, G.lit, G.odo, G.dmg);
+    writeSave();
+    sfx('fail');
+    showOver(why);
+  }
+
+  /* =========================================================
+     声音：引擎是连续的，撞与拾取是一次性的
+     ========================================================= */
+
+  var AC = null, MASTER = null, ENG = null, ENG2 = null, ENGF = null, ENGG = null;
+  var WIND = null, WINDG = null, MUTED = 0;
+
+  function initAudio() {
+    if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+    try {
+      var Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return;
+      AC = new Ctor();
+      MASTER = AC.createGain();
+      MASTER.gain.value = MUTED ? 0 : 0.5;
+      MASTER.connect(AC.destination);
+
+      // 引擎：两个锯齿波 + 低通
+      ENG = AC.createOscillator(); ENG.type = 'sawtooth'; ENG.frequency.value = 48;
+      ENG2 = AC.createOscillator(); ENG2.type = 'square'; ENG2.frequency.value = 25;
+      ENGF = AC.createBiquadFilter(); ENGF.type = 'lowpass'; ENGF.frequency.value = 420; ENGF.Q.value = 6;
+      ENGG = AC.createGain(); ENGG.gain.value = 0;
+      ENG.connect(ENGF);
+      var g2 = AC.createGain(); g2.gain.value = 0.45; ENG2.connect(g2); g2.connect(ENGF);
+      ENGF.connect(ENGG); ENGG.connect(MASTER);
+      ENG.start(); ENG2.start();
+
+      // 风：噪声 buffer 循环
+      var len = AC.sampleRate * 2;
+      var buf = AC.createBuffer(1, len, AC.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.5;
+      WIND = AC.createBufferSource(); WIND.buffer = buf; WIND.loop = true;
+      var wf = AC.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 720; wf.Q.value = 0.7;
+      WINDG = AC.createGain(); WINDG.gain.value = 0;
+      WIND.connect(wf); wf.connect(WINDG); WINDG.connect(MASTER);
+      WIND.start();
+    } catch (e) { AC = null; }
+  }
+
+  function engineTone(spd, thr) {
+    if (!AC || !ENG) return;
+    var r = clamp(spd / CAR.maxSpd, 0, 1);
+    var f = 42 + r * 96 + thr * 14;
+    ENG.frequency.setTargetAtTime(f, AC.currentTime, 0.06);
+    ENG2.frequency.setTargetAtTime(f * 0.5, AC.currentTime, 0.08);
+    ENGF.frequency.setTargetAtTime(380 + r * 900, AC.currentTime, 0.08);
+    ENGG.gain.setTargetAtTime(0.035 + r * 0.075 + thr * 0.02, AC.currentTime, 0.09);
+    if (WINDG) {
+      var storm = G.stormOn ? 0.09 : 0;
+      WINDG.gain.setTargetAtTime(storm + r * 0.022, AC.currentTime, 0.12);
+    }
+  }
+
+  function sfx(kind, mag) {
+    if (!AC || !MASTER) return;
+    var t = AC.currentTime;
+    if (kind === 'bump') {
+      var n = AC.createBufferSource();
+      var len = Math.floor(AC.sampleRate * 0.13);
+      var b = AC.createBuffer(1, len, AC.sampleRate);
+      var dd = b.getChannelData(0);
+      for (var i = 0; i < len; i++) dd[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      n.buffer = b;
+      var f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520 + 900 * (mag || 0.5);
+      var g = AC.createGain(); g.gain.setValueAtTime(0.2 * (mag || 0.5), t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      n.connect(f); f.connect(g); g.connect(MASTER); n.start(t);
+      return;
+    }
+    var o = AC.createOscillator(), gg = AC.createGain();
+    var freqs = { pick: [520, 880], beacon: [330, 990], win: [392, 784], fail: [180, 90], ui: [660, 660] };
+    var fr = freqs[kind] || [440, 440];
+    o.type = kind === 'fail' ? 'sawtooth' : 'triangle';
+    o.frequency.setValueAtTime(fr[0], t);
+    o.frequency.exponentialRampToValueAtTime(fr[1], t + 0.18);
+    gg.gain.setValueAtTime(0.0001, t);
+    gg.gain.exponentialRampToValueAtTime(0.15, t + 0.012);
+    gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    o.connect(gg); gg.connect(MASTER); o.start(t); o.stop(t + 0.3);
+  }
+
+  function setMuted(m) {
+    MUTED = m;
+    if (MASTER) MASTER.gain.setTargetAtTime(m ? 0 : 0.5, AC.currentTime, 0.05);
+  }
+
+  /* =========================================================
+     粒子
+     ========================================================= */
+  function spawnDust(x, y, a, spd) {
+    if (G.parts.length > 260) return;
+    var back = a + Math.PI;
+    var sp = 18 + Math.random() * 30;
+    G.parts.push({
+      x: x + Math.cos(back) * 20, y: y + Math.sin(back) * 20,
+      vx: Math.cos(back + (Math.random() - 0.5) * 0.9) * sp,
+      vy: Math.sin(back + (Math.random() - 0.5) * 0.9) * sp,
+      r: 3 + Math.random() * 7, life: 1, kind: 'dust',
+      col: biomeAt(x, y, G.seed) === 1 ? '210,200,180' : '150,128,96'
+    });
+  }
+  function spawnDebris(x, y, ux, uy, n) {
+    for (var i = 0; i < n; i++) {
+      var sp = 40 + Math.random() * 90;
+      var ang = Math.atan2(-uy, -ux) + (Math.random() - 0.5) * 1.6;
+      G.parts.push({
+        x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        r: 1.4 + Math.random() * 2.6, life: 1, kind: 'bit', col: '190,160,120'
+      });
+    }
+  }
+  function spawnSpark(x, y, col, n) {
+    for (var i = 0; i < n; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      var sp = 30 + Math.random() * 120;
+      G.parts.push({
+        x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        r: 1.5 + Math.random() * 2.4, life: 1, kind: 'spark', col: col.replace('#', '')
+      });
+    }
+  }
+  function stepParts(dt) {
+    for (var i = G.parts.length - 1; i >= 0; i--) {
+      var p = G.parts[i];
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= (1 - 1.6 * dt); p.vy *= (1 - 1.6 * dt);
+      p.life -= dt * (p.kind === 'dust' ? 0.9 : 2.2);
+      if (p.life <= 0) G.parts.splice(i, 1);
+    }
+    for (var j = G.trail.length - 1; j >= 0; j--) {
+      G.trail[j].life -= dt * 0.055;
+      if (G.trail[j].life <= 0) G.trail.splice(j, 1);
+    }
+  }
+
+  /* =========================================================
+     渲染
+     ========================================================= */
+  var cv = null, cx2 = null;
+  var cam = { x: 0, y: 0, zoom: 1 };
+
+  function initCanvas() {
+    cv = $id('cv');
+    if (!cv) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr;
+    cx2 = cv.getContext('2d');
+    cx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function nightAmt() {
+    // 0 = 全亮，1 = 全黑
+    var t = G.dayT;
+    if (t < SKY.dawn) return 1 - t / SKY.dawn;
+    if (t > SKY.dusk) return (t - SKY.dusk) / (1 - SKY.dusk);
+    return 0;
+  }
+
+  /* ---------- 地面：低分辨率连续场 + 世界坐标撒点纹理 ---------- */
+  var BIO_RGB = null;
+  function initBioRGB() {
+    if (BIO_RGB) return;
+    BIO_RGB = [];
+    for (var i = 0; i < BIOS.length; i++) {
+      var h = BIOS[i].col;
+      BIO_RGB.push([
+        parseInt(h.substr(1, 2), 16),
+        parseInt(h.substr(3, 2), 16),
+        parseInt(h.substr(5, 2), 16)
+      ]);
+    }
+  }
+
+  var GB = null, gbx = null, GBW = 96, GBH = 56;
+  var gBufX = -1e9, gBufY = -1e9, gBufZ = 0, gSpan = 1.55;
+  var gW = [0, 0, 0, 0, 0, 0];
+
+  function buildGroundMap() {
+    if (!GB) {
+      GB = document.createElement('canvas');
+      GB.width = GBW; GB.height = GBH;
+      gbx = GB.getContext('2d');
+    }
+    initBioRGB();
+    var z = cam.zoom;
+    var spanW = W / z * gSpan, spanH = H / z * gSpan;
+    gBufX = cam.x - spanW / 2;
+    gBufY = cam.y - spanH / 2;
+    gBufZ = z;
+
+    var img = gbx.createImageData(GBW, GBH);
+    var d = img.data;
+    var sx = spanW / GBW, sy = spanH / GBH;
+    var w = gW;
+    for (var j = 0; j < GBH; j++) {
+      var wy = gBufY + (j + 0.5) * sy;
+      for (var i = 0; i < GBW; i++) {
+        var wx = gBufX + (i + 0.5) * sx;
+        biomeWeights(wx, wy, G.seed, w);
+        var rr = 0, gg = 0, bb = 0;
+        for (var k = 0; k < 6; k++) {
+          var ww = w[k];
+          if (ww < 0.004) continue;
+          var c = BIO_RGB[k];
+          rr += c[0] * ww; gg += c[1] * ww; bb += c[2] * ww;
+        }
+        var tone = 0.80 + fbm(wx * 0.0032, wy * 0.0032, G.seed + 77, 2) * 0.42;
+        var o = (j * GBW + i) * 4;
+        d[o] = clamp(rr * tone, 0, 255);
+        d[o + 1] = clamp(gg * tone, 0, 255);
+        d[o + 2] = clamp(bb * tone, 0, 255);
+        d[o + 3] = 255;
+      }
+    }
+    gbx.putImageData(img, 0, 0);
+  }
+
+  function groundNeedsRebuild() {
+    if (!GB) return true;
+    // zoom 是 lerp 出来的浮点，不能拿相等当判据，否则每帧都重建整块地面
+    if (Math.abs(gBufZ - cam.zoom) > 0.02) return true;
+    var spanW = W / cam.zoom * gSpan, spanH = H / cam.zoom * gSpan;
+    if (Math.abs(cam.x - (gBufX + spanW / 2)) > spanW * 0.10) return true;
+    if (Math.abs(cam.y - (gBufY + spanH / 2)) > spanH * 0.10) return true;
+    return false;
+  }
+
+  function drawGround() {
+    if (groundNeedsRebuild()) buildGroundMap();
+    var z = cam.zoom;
+    var spanW = W / z * gSpan, spanH = H / z * gSpan;
+    cx2.imageSmoothingEnabled = true;
+    // 注意：这里已经在世界坐标系里，直接用世界矩形贴图
+    cx2.drawImage(GB, 0, 0, GBW, GBH, gBufX, gBufY, spanW, spanH);
+    drawGroundDetail();
+  }
+
+  /* 撒点纹理：全部按世界坐标网格定位，跨格连续，不再有方格边 */
+  function drawGroundDetail() {
+    var z = cam.zoom;
+    var halfW = W / 2 / z, halfH = H / 2 / z;
+    var x0 = Math.floor((cam.x - halfW) / 30) - 1, x1 = Math.ceil((cam.x + halfW) / 30) + 1;
+    var y0 = Math.floor((cam.y - halfH) / 30) - 1, y1 = Math.ceil((cam.y + halfH) / 30) + 1;
+    var gx, gy, h, h2, wx, wy, bi;
+
+    // 细颗粒层：密度高、体量极小
+    for (gy = y0; gy <= y1; gy++) {
+      for (gx = x0; gx <= x1; gx++) {
+        h = hash2(gx, gy, G.seed + 311);
+        if (h > 0.62) continue;
+        wx = (gx + 0.12 + h * 0.76) * 30;
+        wy = (gy + 0.12 + hash2(gx + 7, gy + 3, G.seed + 313) * 0.76) * 30;
+        cx2.fillStyle = h < 0.24 ? 'rgba(255,246,224,.15)' : 'rgba(26,20,14,.19)';
+        cx2.fillRect(wx, wy, 1.7, 1.7);
+      }
+    }
+
+    // 地貌物件层
+    for (gy = y0; gy <= y1; gy++) {
+      for (gx = x0; gx <= x1; gx++) {
+        h = hash2(gx, gy, G.seed + 501);
+        h2 = hash2(gx - 5, gy + 11, G.seed + 503);
+        wx = (gx + 0.1 + h * 0.8) * 30;
+        wy = (gy + 0.1 + h2 * 0.8) * 30;
+        bi = biomeAt(wx, wy, G.seed);
+        var x = wx, y = wy;
+        // 密度场：让物件有聚有散，而不是铺满
+        var dens = fbm(wx * 0.0052, wy * 0.0052, G.seed + 1201, 2);
+        var h3 = hash2(gx + 41, gy - 23, G.seed + 509);
+        if (h3 > dens * 1.05) continue;
+
+        if (bi === 0) {
+          // 砾漠：碎石
+          cx2.fillStyle = h > 0.5 ? 'rgba(176,152,116,.34)' : 'rgba(58,47,35,.34)';
+          cx2.beginPath();
+          cx2.ellipse(x, y, 1.4 + h * 2.6, 1.0 + h2 * 1.8, h * 3.14, 0, 6.283);
+          cx2.fill();
+        } else if (bi === 1) {
+          // 盐碱：硬壳白斑 + 细裂
+          cx2.fillStyle = 'rgba(246,242,232,.20)';
+          cx2.beginPath();
+          cx2.ellipse(x, y, 4 + h * 9, 2.5 + h2 * 5, h * 3.14, 0, 6.283);
+          cx2.fill();
+          if (h > 0.72) {
+            cx2.strokeStyle = 'rgba(206,200,184,.16)';
+            cx2.lineWidth = 0.9;
+            cx2.beginPath();
+            cx2.moveTo(x - 5, y);
+            cx2.lineTo(x + 3, y + (h2 - 0.5) * 8);
+            cx2.lineTo(x + 9, y + (h2 - 0.5) * 3);
+            cx2.stroke();
+          }
+        } else if (bi === 2) {
+          // 枯林：立着的枯杆（带影子）
+          var tl = 8 + h * 15;
+          cx2.strokeStyle = 'rgba(20,16,8,.30)';
+          cx2.lineWidth = 1.4;
+          cx2.beginPath(); cx2.moveTo(x + 2, y + 2); cx2.lineTo(x + 6, y + 4); cx2.stroke();
+          cx2.strokeStyle = 'rgba(46,38,22,.80)';
+          cx2.lineWidth = 1.2 + h2 * 1.6;
+          cx2.beginPath(); cx2.moveTo(x, y); cx2.lineTo(x + (h - 0.5) * 4, y - tl); cx2.stroke();
+          cx2.lineWidth = 1.0;
+          cx2.beginPath();
+          cx2.moveTo(x + (h - 0.5) * 2, y - tl * 0.62);
+          cx2.lineTo(x + (h2 - 0.5) * 18, y - tl * (0.86 + h * 0.3));
+          cx2.stroke();
+        } else if (bi === 3) {
+          // 裂谷：深缝折线
+          if (h > 0.55) {
+            cx2.strokeStyle = 'rgba(10,6,4,.62)';
+            cx2.lineWidth = 1.2 + h2 * 3.2;
+            cx2.beginPath();
+            cx2.moveTo(x - 12, y - 9);
+            cx2.lineTo(x + (h - 0.5) * 10, y);
+            cx2.lineTo(x + 6, y + 11);
+            cx2.stroke();
+            cx2.strokeStyle = 'rgba(150,116,86,.13)';
+            cx2.lineWidth = 0.8;
+            cx2.beginPath();
+            cx2.moveTo(x - 11, y - 10);
+            cx2.lineTo(x + (h - 0.5) * 10, y - 1.5);
+            cx2.stroke();
+          }
+        } else if (bi === 4) {
+          // 残城：碎砖、钢筋、半截墙
+          cx2.fillStyle = h > 0.55 ? 'rgba(158,150,136,.34)' : 'rgba(48,43,37,.46)';
+          cx2.fillRect(x, y, 3 + h * 8, 2 + h2 * 5);
+          if (h > 0.70) {
+            cx2.strokeStyle = 'rgba(132,96,64,.44)';
+            cx2.lineWidth = 0.9;
+            cx2.beginPath();
+            cx2.moveTo(x - 2, y + 3);
+            cx2.lineTo(x + (h2 - 0.5) * 22, y - 8);
+            cx2.stroke();
+          }
+        } else {
+          // 绿洲：草簇 + 湿痕
+          if (h > 0.34) {
+            cx2.strokeStyle = 'rgba(118,170,92,.42)';
+            cx2.lineWidth = 1.0;
+            for (var b = 0; b < 3; b++) {
+              cx2.beginPath();
+              cx2.moveTo(x + (b - 1) * 2.4, y);
+              cx2.lineTo(x + (b - 1) * 3.4 + (h2 - 0.5) * 3, y - (4 + h * 7));
+              cx2.stroke();
+            }
+          }
+          if (h < 0.10) {
+            cx2.fillStyle = 'rgba(46,92,80,.16)';
+            cx2.beginPath();
+            cx2.ellipse(x, y, 9 + h2 * 14, 5 + h2 * 8, h * 3.14, 0, 6.283);
+            cx2.fill();
+          }
+        }
+      }
+    }
+  }
+
+  /* 撒点纹理：全部按世界坐标网格定位，跨格连续，不再有方格边 */
+  function drawObstacles() {
+    var z = cam.zoom;
+    var halfW = W / 2 / z, halfH = H / 2 / z;
+    var x0 = Math.floor((cam.x - halfW) / CELL) - 1;
+    var x1 = Math.ceil((cam.x + halfW) / CELL) + 1;
+    var y0 = Math.floor((cam.y - halfH) / CELL) - 1;
+    var y1 = Math.ceil((cam.y + halfH) / CELL) + 1;
+    for (var cy = y0; cy <= y1; cy++) {
+      for (var cxi = x0; cxi <= x1; cxi++) {
+        var list = cellObstacles(cxi, cy, G.seed);
+        for (var i = 0; i < list.length; i++) {
+          var o = list[i];
+          // 影子
+          cx2.fillStyle = 'rgba(0,0,0,.36)';
+          cx2.beginPath();
+          cx2.ellipse(o.x + 5, o.y + 6, o.r * 1.16, o.r * 0.74, 0, 0, 6.283);
+          cx2.fill();
+
+          cx2.save();
+          cx2.translate(o.x, o.y);
+          cx2.rotate(o.rot || 0);
+
+          if (o.kind === 'wall') {
+            // 断墙：实体 + 顶面 + 破损锯齿 + 露出的钢筋
+            cx2.fillStyle = '#3c362d';
+            cx2.fillRect(-o.r, -o.r, o.r * 2, o.r * 2);
+            cx2.fillStyle = '#6d6355';
+            cx2.fillRect(-o.r + 1.5, -o.r + 1.5, o.r * 2 - 3, o.r * 1.15);
+            cx2.fillStyle = '#524a3f';
+            cx2.fillRect(-o.r + 3, o.r * 0.12, o.r * 0.95, o.r * 0.72);
+            cx2.fillStyle = '#2b261f';
+            cx2.beginPath();
+            cx2.moveTo(-o.r, -o.r);
+            cx2.lineTo(-o.r * 0.34, -o.r);
+            cx2.lineTo(-o.r * 0.12, -o.r * 0.52);
+            cx2.lineTo(o.r * 0.44, -o.r * 0.82);
+            cx2.lineTo(o.r, -o.r * 0.18);
+            cx2.lineTo(o.r, -o.r);
+            cx2.closePath();
+            cx2.fill();
+            cx2.strokeStyle = 'rgba(16,12,8,.85)';
+            cx2.lineWidth = 1.2 / z;
+            cx2.strokeRect(-o.r, -o.r, o.r * 2, o.r * 2);
+            cx2.strokeStyle = 'rgba(150,92,52,.8)';
+            cx2.lineWidth = 1.5 / z;
+            cx2.beginPath();
+            cx2.moveTo(-o.r * 0.36, -o.r * 0.56);
+            cx2.lineTo(-o.r * 0.52, -o.r * 1.5);
+            cx2.moveTo(o.r * 0.2, -o.r * 0.72);
+            cx2.lineTo(o.r * 0.44, -o.r * 1.36);
+            cx2.stroke();
+          } else {
+            // 枯树桩：桩体 + 岔枝
+            cx2.fillStyle = 'rgba(22,18,9,.92)';
+            cx2.beginPath(); cx2.arc(0, 0, o.r * 0.86, 0, 6.283); cx2.fill();
+            cx2.fillStyle = '#5d5433';
+            cx2.beginPath(); cx2.arc(-o.r * 0.15, -o.r * 0.18, o.r * 0.72, 0, 6.283); cx2.fill();
+            cx2.strokeStyle = 'rgba(72,64,37,.95)';
+            cx2.lineWidth = 1.8 / z;
+            cx2.beginPath();
+            cx2.moveTo(0, -o.r * 0.5);
+            cx2.lineTo(o.r * 0.92, -o.r * 2.1);
+            cx2.moveTo(o.r * 0.3, -o.r * 1.1);
+            cx2.lineTo(-o.r * 0.72, -o.r * 1.9);
+            cx2.stroke();
+          }
+          cx2.restore();
+        }
+      }
+    }
+  }
+
+  function drawTrail() {
+    for (var i = 0; i < G.trail.length; i++) {
+      var t = G.trail[i];
+      var alpha = t.life * 0.20;
+      if (alpha <= 0.008) continue;
+      cx2.fillStyle = 'rgba(24,18,12,' + alpha.toFixed(3) + ')';
+      var ox = Math.cos(t.a + Math.PI / 2) * CAR.wheel * 0.9;
+      var oy = Math.sin(t.a + Math.PI / 2) * CAR.wheel * 0.9;
+      cx2.fillRect(t.x + ox - 2, t.y + oy - 2, 4, 4);
+      cx2.fillRect(t.x - ox - 2, t.y - oy - 2, 4, 4);
+    }
+  }
+
+  function drawCans() {
+    for (var i = 0; i < G.cans.length; i++) {
+      var k = G.cans[i];
+      if (k.got) continue;
+      var d = dist(k.x, k.y, cam.x, cam.y);
+      if (d > 1200) continue;
+      cx2.fillStyle = 'rgba(0,0,0,.4)';
+      cx2.beginPath(); cx2.ellipse(k.x + 2, k.y + 3, 9, 6, 0, 0, 6.283); cx2.fill();
+      cx2.fillStyle = '#3d6f68';
+      cx2.fillRect(k.x - 7, k.y - 9, 14, 18);
+      cx2.fillStyle = '#8fd0c8';
+      cx2.fillRect(k.x - 6, k.y - 8, 12, 4);
+      cx2.strokeStyle = 'rgba(8,14,12,.8)';
+      cx2.lineWidth = 1 / cam.zoom;
+      cx2.strokeRect(k.x - 7, k.y - 9, 14, 18);
+    }
+  }
+
+  function drawBeacons() {
+    var pulse = 0.5 + 0.5 * Math.sin(G.t * 2.4);
+    for (var i = 0; i < G.bcn.length; i++) {
+      var b = G.bcn[i];
+      var d = dist(b.x, b.y, cam.x, cam.y);
+      if (d > 2600) continue;
+      if (b.lit) {
+        // 光柱
+        var gr = cx2.createRadialGradient(b.x, b.y, 2, b.x, b.y, 96 + pulse * 26);
+        gr.addColorStop(0, 'rgba(232,163,74,.46)');
+        gr.addColorStop(0.45, 'rgba(232,163,74,.14)');
+        gr.addColorStop(1, 'rgba(232,163,74,0)');
+        cx2.fillStyle = gr;
+        cx2.beginPath(); cx2.arc(b.x, b.y, 120, 0, 6.283); cx2.fill();
+        cx2.fillStyle = '#e8a34a';
+        cx2.beginPath(); cx2.arc(b.x, b.y, 7, 0, 6.283); cx2.fill();
+        cx2.fillStyle = '#fff2d8';
+        cx2.beginPath(); cx2.arc(b.x, b.y, 3, 0, 6.283); cx2.fill();
+      } else {
+        cx2.strokeStyle = 'rgba(232,163,74,' + (0.34 + pulse * 0.24).toFixed(3) + ')';
+        cx2.lineWidth = 2 / cam.zoom;
+        cx2.beginPath(); cx2.arc(b.x, b.y, 20 + pulse * 4, 0, 6.283); cx2.stroke();
+        cx2.fillStyle = 'rgba(232,163,74,.22)';
+        cx2.beginPath(); cx2.arc(b.x, b.y, 9, 0, 6.283); cx2.fill();
+        cx2.fillStyle = 'rgba(255,240,214,.7)';
+        cx2.beginPath(); cx2.arc(b.x, b.y, 3.4, 0, 6.283); cx2.fill();
+      }
+    }
+  }
+
+  function drawCar() {
+    var c = G.car;
+    cx2.save();
+    cx2.translate(c.x, c.y);
+    cx2.rotate(c.a + Math.PI / 2);
+
+    // 影子
+    cx2.fillStyle = 'rgba(0,0,0,.46)';
+    cx2.beginPath();
+    cx2.ellipse(3, 5, CAR.wid * 0.62, CAR.len * 0.56, 0, 0, 6.283);
+    cx2.fill();
+
+    var roll = c.roll;
+    cx2.rotate(roll * 0.5);
+
+    // 轮胎
+    cx2.fillStyle = '#1a1612';
+    var w = CAR.wid * 0.5, l = CAR.len * 0.5;
+    cx2.fillRect(-w - 3, -l + 6, 7, 14);
+    cx2.fillRect(w - 4, -l + 6, 7, 14);
+    cx2.fillRect(-w - 3, l - 20, 7, 14);
+    cx2.fillRect(w - 4, l - 20, 7, 14);
+
+    // 车身
+    cx2.fillStyle = G.dmg < 40 ? '#7a3a24' : '#8f5a2a';
+    roundRect(-w, -l, w * 2, l * 2, 7);
+    cx2.fill();
+    // 明暗
+    cx2.fillStyle = 'rgba(255,220,170,.24)';
+    roundRect(-w + 2, -l + 3, w - 3, l * 2 - 8, 5);
+    cx2.fill();
+    // 引擎盖
+    cx2.fillStyle = 'rgba(30,20,12,.62)';
+    cx2.fillRect(-w + 4, -l + 8, w * 2 - 8, 9);
+    // 挡风
+    cx2.fillStyle = 'rgba(140,200,220,.62)';
+    cx2.beginPath();
+    cx2.moveTo(-w + 5, -l + 20);
+    cx2.lineTo(w - 5, -l + 20);
+    cx2.lineTo(w - 8, -l + 30);
+    cx2.lineTo(-w + 8, -l + 30);
+    cx2.closePath(); cx2.fill();
+    // 驾驶舱
+    cx2.fillStyle = 'rgba(22,16,10,.82)';
+    roundRect(-w + 6, -l + 32, w * 2 - 12, 12, 3);
+    cx2.fill();
+    // 车灯
+    cx2.fillStyle = '#ffe9b8';
+    cx2.fillRect(-w + 3, -l + 1, 6, 4);
+    cx2.fillRect(w - 9, -l + 1, 6, 4);
+    // 尾灯
+    cx2.fillStyle = '#c4402a';
+    cx2.fillRect(-w + 3, l - 5, 6, 3);
+    cx2.fillRect(w - 9, l - 5, 6, 3);
+
+    cx2.restore();
+  }
+
+  function roundRect(x, y, w2, h2, r) {
+    cx2.beginPath();
+    cx2.moveTo(x + r, y);
+    cx2.lineTo(x + w2 - r, y);
+    cx2.quadraticCurveTo(x + w2, y, x + w2, y + r);
+    cx2.lineTo(x + w2, y + h2 - r);
+    cx2.quadraticCurveTo(x + w2, y + h2, x + w2 - r, y + h2);
+    cx2.lineTo(x + r, y + h2);
+    cx2.quadraticCurveTo(x, y + h2, x, y + h2 - r);
+    cx2.lineTo(x, y + r);
+    cx2.quadraticCurveTo(x, y, x + r, y);
+    cx2.closePath();
+  }
+
+  function drawParts() {
+    for (var i = 0; i < G.parts.length; i++) {
+      var p = G.parts[i];
+      var a = p.life * (p.kind === 'dust' ? 0.34 : 0.9);
+      if (a <= 0.01) continue;
+      cx2.fillStyle = 'rgba(' + p.col + ',' + a.toFixed(3) + ')';
+      cx2.beginPath();
+      cx2.arc(p.x, p.y, p.r * (p.kind === 'dust' ? (1.6 - p.life * 0.6) : 1), 0, 6.283);
+      cx2.fill();
+    }
+  }
+
+  function drawLight() {
+    var na = nightAmt();
+    var storm = G.stormOn ? 1 : 0;
+    if (na <= 0.01 && !storm) return;
+
+    if (na > 0.01) {
+      // 夜里：整屏压暗，车灯开一个锥形
+      cx2.save();
+      cx2.globalCompositeOperation = 'multiply';
+      var dark = 1 - na * 0.72;
+      cx2.fillStyle = 'rgba(' + Math.round(40 * dark) + ',' + Math.round(46 * dark) + ',' + Math.round(70 * dark) + ',1)';
+      cx2.fillRect(0, 0, W, H);
+      cx2.restore();
+
+      cx2.save();
+      cx2.globalCompositeOperation = 'lighter';
+      var c = G.car;
+      var z = cam.zoom;
+      var sx = (c.x - cam.x) * z + W / 2;
+      var sy = (c.y - cam.y) * z + H / 2;
+      cx2.translate(sx, sy);
+      cx2.rotate(c.a);
+      var lg = cx2.createRadialGradient(0, 0, 8, 0, 0, 330 * z);
+      lg.addColorStop(0, 'rgba(255,226,178,' + (0.34 * na).toFixed(3) + ')');
+      lg.addColorStop(0.52, 'rgba(255,214,150,' + (0.14 * na).toFixed(3) + ')');
+      lg.addColorStop(1, 'rgba(255,200,130,0)');
+      cx2.fillStyle = lg;
+      cx2.beginPath();
+      cx2.moveTo(0, 0);
+      cx2.arc(0, 0, 330 * z, -0.46, 0.46);
+      cx2.closePath();
+      cx2.fill();
+      cx2.restore();
+    }
+
+    if (storm) {
+      cx2.fillStyle = 'rgba(168,138,96,.26)';
+      cx2.fillRect(0, 0, W, H);
+      // 沙线
+      cx2.strokeStyle = 'rgba(226,204,168,.20)';
+      cx2.lineWidth = 1;
+      var t = G.t * 420;
+      for (var i = 0; i < 46; i++) {
+        var yy = (i * 37 + t * 0.6) % H;
+        var xx = (i * 131 + t) % (W + 160) - 80;
+        cx2.beginPath();
+        cx2.moveTo(xx, yy);
+        cx2.lineTo(xx + 46 + (i % 5) * 12, yy - 6);
+        cx2.stroke();
+      }
+    }
+  }
+
+  function drawVignette() {
+    var g = cx2.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 0.96);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(8,6,4,.40)');
+    cx2.fillStyle = g;
+    cx2.fillRect(0, 0, W, H);
+  }
+
+  function drawMinimap() {
+    var R = 62, pad = 14;
+    var mx = W - R - pad, my = H - R - pad;
+    cx2.save();
+    cx2.beginPath(); cx2.arc(mx, my, R, 0, 6.283); cx2.clip();
+    cx2.fillStyle = 'rgba(10,7,5,.72)';
+    cx2.fillRect(mx - R, my - R, R * 2, R * 2);
+
+    var scale = R / WORLD.radius;
+    // 信标
+    for (var i = 0; i < G.bcn.length; i++) {
+      var b = G.bcn[i];
+      var bx = mx + b.x * scale, by = my + b.y * scale;
+      cx2.fillStyle = b.lit ? '#e8a34a' : 'rgba(232,163,74,.42)';
+      cx2.beginPath(); cx2.arc(bx, by, b.lit ? 3.4 : 2.4, 0, 6.283); cx2.fill();
+    }
+    // 油桶
+    cx2.fillStyle = 'rgba(143,208,200,.6)';
+    for (var j = 0; j < G.cans.length; j++) {
+      var k = G.cans[j];
+      if (k.got) continue;
+      cx2.fillRect(mx + k.x * scale - 1, my + k.y * scale - 1, 2, 2);
+    }
+    // 车
+    var c = G.car;
+    cx2.save();
+    cx2.translate(mx + c.x * scale, my + c.y * scale);
+    cx2.rotate(c.a);
+    cx2.fillStyle = '#f4eee3';
+    cx2.beginPath();
+    cx2.moveTo(5, 0); cx2.lineTo(-3, 3.4); cx2.lineTo(-3, -3.4);
+    cx2.closePath(); cx2.fill();
+    cx2.restore();
+    cx2.restore();
+
+    cx2.strokeStyle = 'rgba(232,163,74,.34)';
+    cx2.lineWidth = 1.4;
+    cx2.beginPath(); cx2.arc(mx, my, R, 0, 6.283); cx2.stroke();
+    cx2.strokeStyle = 'rgba(232,163,74,.12)';
+    cx2.beginPath(); cx2.arc(mx, my, R * 0.5, 0, 6.283); cx2.stroke();
+  }
+
+  function render() {
+    if (!cx2) return;
+    var c = G.car;
+
+    // 相机跟随 + 速度前瞻 + 抖动
+    var zTarget = 1.0 - clamp(Math.sqrt(c.vx * c.vx + c.vy * c.vy) / CAR.maxSpd, 0, 1) * 0.16;
+    cam.zoom = lerp(cam.zoom, zTarget, 0.08);
+    var lookX = c.vx * 0.42, lookY = c.vy * 0.42;
+    cam.x = lerp(cam.x, c.x + lookX, 0.10);
+    cam.y = lerp(cam.y, c.y + lookY, 0.10);
+
+    cx2.setTransform(1, 0, 0, 1, 0, 0);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cx2.scale(dpr, dpr);
+
+    var sh = G.shake;
+    var shx = sh > 0 ? (Math.random() - 0.5) * sh : 0;
+    var shy = sh > 0 ? (Math.random() - 0.5) * sh : 0;
+
+    cx2.save();
+    cx2.translate(W / 2 + shx, H / 2 + shy);
+    cx2.scale(cam.zoom, cam.zoom);
+    cx2.translate(-cam.x, -cam.y);
+
+    drawGround();
+    drawTrail();
+    drawObstacles();
+    drawCans();
+    drawBeacons();
+    drawParts();
+    drawCar();
+
+    cx2.restore();
+
+    drawLight();
+    drawVignette();
+    drawMinimap();
+  }
+
+  function idleRender() {
+    if (!cx2) return;
+    cam.x = lerp(cam.x, 0, 0.05);
+    cam.y = lerp(cam.y, 0, 0.05);
+    render();
+  }
+
+  /* =========================================================
+     UI
+     ========================================================= */
+  var toastT = 0, toastMsg = '';
+
+  function toast(m) {
+    toastMsg = m;
+    toastT = 2.6;
+  }
+
+  function paintHud() {
+    setTxt('vOdo', (G.odo * 0.00004).toFixed(2));
+    setTxt('vFuel', Math.round(G.fuel));
+    setTxt('vDmg', Math.round(G.dmg));
+    setTxt('vBcn', G.lit + '/' + WORLD.beaconR);
+    var spd = Math.sqrt(G.car.vx * G.car.vx + G.car.vy * G.car.vy);
+    setTxt('vSpd', Math.round(spd * 0.144));
+    var bi = biomeAt(G.car.x, G.car.y, G.seed);
+    setTxt('vBiome', BIOS[bi].name);
+
+    var tf = $id('tFu'), td = $id('tDm'), tb = $id('tBc');
+    if (tf) tf.style.width = clamp(G.fuel, 0, 100) + '%';
+    if (td) td.style.width = clamp(G.dmg, 0, 100) + '%';
+    if (tb) tb.style.width = (G.lit / WORLD.beaconR * 100) + '%';
+
+    var fl = $id('footL');
+    if (fl) {
+      var nm = ['车库 · 起点', '正在路上', '正在路上'];
+      fl.textContent = (G.mode === 'run' ? '里程 ' + (G.odo * 0.00004).toFixed(2) + ' km · ' + BIOS[bi].name
+        : (G.mode === 'ready' ? '车库 · 起点' : nm[0]));
+    }
+  }
+
+  function renderBios() {
+    var box = $id('bios');
+    if (!box) return;
+    var h = '';
+    for (var i = 0; i < BIOS.length; i++) {
+      var B = BIOS[i];
+      var on = G.bioSeen[B.id] ? ' on' : '';
+      h += '<div class="bio' + on + '"><i style="background:' + B.col + '"></i><div>'
+        + '<b>' + B.name + '</b><span>' + B.en + '</span>'
+        + '<p>' + B.note + '</p></div></div>';
+    }
+    box.innerHTML = h;
+  }
+
+  function renderAchs() {
+    var box = $id('achs');
+    if (!box) return;
+    var n = 0, h = '';
+    for (var i = 0; i < ACHS.length; i++) {
+      var a = ACHS[i];
+      var on = SAVE.seen[a.id] ? ' on' : '';
+      if (SAVE.seen[a.id]) n++;
+      h += '<div class="ach' + on + '"><u>' + (SAVE.seen[a.id] ? '✓' : '·') + '</u><div>'
+        + '<b>' + a.n + '</b><br>' + a.d + '</div></div>';
+    }
+    box.innerHTML = h;
+    setTxt('achN', n + '/' + ACHS.length);
+  }
+
+  function unlock(id) {
+    if (SAVE.seen[id]) return;
+    SAVE.seen[id] = 1;
+    renderAchs();
+    sfx('ui');
+    toast('成就 · ' + (function () {
+      for (var i = 0; i < ACHS.length; i++) if (ACHS[i].id === id) return ACHS[i].n;
+      return id;
+    })());
+    writeSave();
+  }
+
+  function checkAchs() {
+    if (G.odo > 0) unlock('a1');
+    if (G.lit >= 1) unlock('a2');
+    var seen = 0;
+    for (var k in G.bioSeen) if (G.bioSeen.hasOwnProperty(k)) seen++;
+    if (seen >= 4) unlock('a3');
+    if (seen >= 6) unlock('a4');
+    if (G.odo > 3000 * 25 && !G.usedBrake) unlock('a5');
+    if (G.stormKm > 1000) unlock('a6');
+    if (G.lit >= WORLD.beaconR) unlock('a9');
+    if (G.dayT < SKY.dusk && G.lit >= WORLD.beaconR) unlock('a10');
+  }
+
+  function overlay(on) {
+    var ov = $id('ov');
+    if (!ov) return;
+    if (on) ov.classList.remove('hide');
+    else ov.classList.add('hide');
+  }
+
+  function showOverlay(k, h, p, nums, keys, rank) {
+    setTxt('ovK', k); setTxt('ovH', h);
+    var pp = $id('ovP'); if (pp) pp.innerHTML = p || '';
+    var nn = $id('ovNums'); if (nn) nn.innerHTML = nums || '';
+    var kk = $id('ovKeys'); if (kk) kk.innerHTML = keys || '';
+    var rr = $id('ovRank'); if (rr) rr.textContent = rank || '';
+    overlay(true);
+  }
+
+  function rankOf(pts) {
+    var r = RANKS[0];
+    for (var i = 0; i < RANKS.length; i++) if (pts >= RANKS[i][0]) r = RANKS[i];
+    return r;
+  }
+
+  function showWin(home) {
+    var rk = rankOf(G.score);
+    var km = (G.odo * 0.00004).toFixed(2);
+    showOverlay(
+      home ? 'HOME' : 'CLOSE',
+      home ? '回到车库了' : '这一趟到此为止',
+      home
+        ? '油还有 ' + Math.round(G.fuel) + '，车况 ' + Math.round(G.dmg) + '。这箱油走到了头，路还在。'
+        : '信标亮了 ' + G.lit + ' 个。灯会留在这儿，下一趟从它旁边过。',
+      '信标 <b>' + G.lit + '/' + WORLD.beaconR + '</b>　·　里程 <b>' + km + ' km</b><br>'
+      + '总分 <b>' + G.score + '</b>　·　历史最高 <b>' + SAVE.best + '</b>',
+      '前五：' + (SAVE.runs.length ? SAVE.runs.map(function (r) { return r.pts; }).join(' · ') : '还没有'),
+      rk[1] + ' · ' + rk[2]
+    );
+    var g = $id('btnGo'), b = $id('btnBot');
+    if (g) { g.textContent = '再出发'; g.onclick = function () { initAudio(); startRun(); }; }
+    if (b) { b.textContent = '回车库'; b.onclick = function () { initAudio(); G.mode = 'ready'; goReady(); }; }
+  }
+
+  function showOver(why) {
+    var rk = rankOf(G.score);
+    showOverlay('STRANDED', '抛在荒原上了',
+      why + '。信标亮了 ' + G.lit + ' 个，剩下的路得下次接着走。',
+      '信标 <b>' + G.lit + '/' + WORLD.beaconR + '</b>　·　里程 <b>' + (G.odo * 0.00004).toFixed(2) + ' km</b><br>'
+      + '总分 <b>' + G.score + '</b>　·　历史最高 <b>' + SAVE.best + '</b>',
+      '前五：' + (SAVE.runs.length ? SAVE.runs.map(function (r) { return r.pts; }).join(' · ') : '还没有'),
+      rk[1] + ' · ' + rk[2]
+    );
+    var g = $id('btnGo'), b = $id('btnBot');
+    if (g) { g.textContent = '再来一趟'; g.onclick = function () { initAudio(); startRun(); }; }
+    if (b) { b.textContent = '回车库'; b.onclick = function () { initAudio(); G.mode = 'ready'; goReady(); }; }
+  }
+
+  function goReady() {
+    BIOME_CACHE = Object.create(null); CACHE_N = 0;
+    OBS_CACHE = Object.create(null);
+    G.seed = 1 + (Math.floor(Date.now() / 1000) % 99991);
+    garageClear(G.seed);
+    G.car = { x: 0, y: 0, a: -Math.PI / 2, vx: 0, vy: 0, steer: 0, slip: 0, bob: 0, roll: 0 };
+    G.fuel = 100; G.dmg = 100; G.odo = 0; G.score = 0; G.lit = 0;
+    G.dayT = 0.30; G.trail = []; G.parts = []; G.bcn = makeBeacons(G.seed);
+    G.cans = makeFuelCans(G.seed); G.bioSeen = {}; G.stormT = 0; G.stormOn = 0;
+    G.mode = 'ready';
+    renderBios();
+    paintHud();
+    showOverlay('READY', '荒原',
+      '八个信标散在四周，油只有一箱。<br>点亮才认路，回库才算这一趟。',
+      '地图半径 <b>2.9 km</b>　·　信标 <b>8</b>　·　地貌 <b>6</b> 种<br>车是后驱的，甩尾比刹车快',
+      'W 油门　·　S 刹车 / 倒车　·　A D 转向　·　空格 手刹　·　M 静音　·　P 暂停',
+      '');
+    readyBtns();
+  }
+
+  function readyBtns() {
+    var g = $id('btnGo'), b = $id('btnBot');
+    if (g) { g.textContent = '出发'; g.onclick = function () { initAudio(); G.bot = 0; startRun(); }; }
+    if (b) { b.textContent = '让它自己开'; b.onclick = function () { initAudio(); G.bot = 1; startRun(); }; }
+  }
+
+  /* =========================================================
+     输入
+     ========================================================= */
+  var keys = Object.create(null);
+  var touch = { on: 0, dx: 0, dy: 0, gas: 0, brake: 0 };
+
+  function bindInput() {
+    window.addEventListener('keydown', function (e) {
+      var k = e.key.toLowerCase();
+      keys[k] = 1;
+      if (k === ' ' || k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright') e.preventDefault();
+      if (k === 'm') { initAudio(); setMuted(!MUTED); toast(MUTED ? '静音' : '声音开'); }
+      if (k === 'p') { if (G.mode === 'run') { G.mode = 'pause'; showOverlay('PAUSED', '停一下', '轮子还在转，是时间停了。', '', '按 P 继续', ''); } else if (G.mode === 'pause') { G.mode = 'run'; overlay(false); } }
+      if (k === 'r' && G.mode !== 'ready') { startRun(); overlay(false); }
+    });
+    window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = 0; });
+
+    var stick = $id('stick'), knob = $id('stickK');
+    if (stick) {
+      var active = 0, cx0 = 0, cy0 = 0;
+      var move = function (t) {
+        var r = stick.getBoundingClientRect();
+        var x = t.clientX - (r.left + r.width / 2);
+        var y = t.clientY - (r.top + r.height / 2);
+        var m = Math.sqrt(x * x + y * y);
+        var lim = r.width * 0.36;
+        if (m > lim) { x = x / m * lim; y = y / m * lim; }
+        touch.dx = x / lim; touch.dy = y / lim;
+        if (knob) knob.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+      };
+      stick.addEventListener('touchstart', function (e) {
+        active = 1; move(e.touches[0]); e.preventDefault();
+      }, { passive: false });
+      stick.addEventListener('touchmove', function (e) {
+        if (active) move(e.touches[0]);
+        e.preventDefault();
+      }, { passive: false });
+      stick.addEventListener('touchend', function (e) {
+        active = 0; touch.dx = 0; touch.dy = 0;
+        if (knob) knob.style.transform = 'translate(0,0)';
+        e.preventDefault();
+      }, { passive: false });
+    }
+
+    var bg = $id('btnGas'), bb = $id('btnBrake');
+    if (bg) {
+      bg.addEventListener('touchstart', function (e) { touch.gas = 1; e.preventDefault(); }, { passive: false });
+      bg.addEventListener('touchend', function (e) { touch.gas = 0; e.preventDefault(); }, { passive: false });
+      bg.addEventListener('touchcancel', function () { touch.gas = 0; });
+    }
+    if (bb) {
+      bb.addEventListener('touchstart', function (e) { touch.brake = 1; e.preventDefault(); }, { passive: false });
+      bb.addEventListener('touchend', function (e) { touch.brake = 0; e.preventDefault(); }, { passive: false });
+      bb.addEventListener('touchcancel', function () { touch.brake = 0; });
+    }
+
+    cv = $id('cv');
+    if (cv) {
+      cv.addEventListener('pointerdown', function () { initAudio(); });
+    }
+  }
+
+  function readInput() {
+    var thr = 0, br = 0, st = 0;
+    if (keys['w'] || keys['arrowup']) thr = 1;
+    if (keys['s'] || keys['arrowdown']) br = 1;
+    if (keys['a'] || keys['arrowleft']) st -= 1;
+    if (keys['d'] || keys['arrowright']) st += 1;
+    if (keys[' ']) br = Math.max(br, 1);
+
+    if (touch.gas) thr = 1;
+    if (touch.brake) br = 1;
+    if (Math.abs(touch.dx) > 0.12) st += touch.dx > 0 ? 1 : -1;
+    if (touch.dy < -0.35) thr = 1;
+    if (touch.dy > 0.35) br = 1;
+
+    if (G.bot) {
+      var bd = botDrive();
+      thr = bd.thr; br = bd.br; st = bd.st;
+    }
+    return { thr: clamp(thr, 0, 1), br: clamp(br, 0, 1), st: clamp(st, -1, 1) };
+  }
+
+  /* =========================================================
+     主循环
+     ========================================================= */
+  var lastT = 0, acc = 0, FIXED = 1 / 120;
+
+  function loop(ts) {
+    if (!lastT) lastT = ts;
+    var dt = Math.min((ts - lastT) / 1000, 0.06);
+    lastT = ts;
+
+    if (G.mode === 'run' && !G.freeze) {
+      acc += dt;
+      var guard = 0;
+      while (acc >= FIXED && guard < 8) {
+        acc -= FIXED;
+        guard++;
+        var inp = readInput();
+        var r = stepCar(FIXED, inp.thr, inp.br, inp.st);
+        G.t += FIXED;
+        stepParts(FIXED);
+        tryPickups();
+        engineTone(r.spd, inp.thr);
+        // 昼夜
+        G.dayT = (G.dayT + FIXED / SKY.dayLen) % 1;
+        // 沙暴
+        G.stormT += FIXED;
+        if (!G.stormOn && G.stormT > SKY.stormEvery) { G.stormOn = 1; G.stormT = 0; toast('沙暴起了'); }
+        else if (G.stormOn && G.stormT > SKY.stormLen) { G.stormOn = 0; G.stormT = 0; toast('沙暴过了'); }
+        if (G.stormOn) G.stormKm += r.spd * FIXED;
+
+        // 结算判定
+        if (G.fuel <= 0 && r.spd < 12) { failRun('没油了'); break; }
+        if (G.dmg <= 0) { failRun('车散架了'); break; }
+        var nearHome = dist(G.car.x, G.car.y, 0, 0) < 78;
+        if (nearHome && G.lit > 0) { finishRun(true); break; }
+      }
+      if (G.mode === 'run') checkAchs();
+      paintHud();
+    } else if (G.mode === 'ready') {
+      idleRender();
+    } else {
+      render();
+    }
+
+    if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 34);
+    if (toastT > 0) {
+      toastT -= dt;
+      var tl = $id('toast');
+      if (tl) {
+        if (toastT > 0) { tl.textContent = toastMsg; tl.style.opacity = Math.min(1, toastT * 1.6); tl.style.display = 'block'; }
+        else tl.style.display = 'none';
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     托管驾驶
+     ========================================================= */
+  var botMem = { stuck: 0, rev: 0, tgt: -1, lastD: 1e9 };
+
+  function nearestUnlit() {
+    var best = -1, bd = 1e18;
+    for (var i = 0; i < G.bcn.length; i++) {
+      if (G.bcn[i].lit) continue;
+      var d = dist(G.car.x, G.car.y, G.bcn[i].x, G.bcn[i].y);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return { i: best, d: bd };
+  }
+
+  function nearestCan() {
+    var best = -1, bd = 1e18;
+    for (var i = 0; i < G.cans.length; i++) {
+      if (G.cans[i].got) continue;
+      var d = dist(G.car.x, G.car.y, G.cans[i].x, G.cans[i].y);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return { i: best, d: bd };
+  }
+
+  function botDrive() {
+    var c = G.car;
+    var spd = Math.sqrt(c.vx * c.vx + c.vy * c.vy);
+    var bx = 0, by = 0;
+
+    var u = nearestUnlit();
+    var k = nearestCan();
+    var wantHome = (u.i < 0);
+
+    if (G.fuel < 26 && k.i >= 0 && k.d < 900) {
+      bx = G.cans[k.i].x; by = G.cans[k.i].y;
+    } else if (!wantHome) {
+      bx = G.bcn[u.i].x; by = G.bcn[u.i].y;
+    } else {
+      bx = 0; by = 0;
+    }
+
+    var wantA = Math.atan2(by - c.y, bx - c.x);
+    var da = angDiff(wantA, c.a);
+    var st = clamp(da * 2.1, -1, 1);
+    var dd = dist(c.x, c.y, bx, by);
+
+    // 卡住检测
+    if (spd < 24) botMem.stuck += FIXED; else botMem.stuck = Math.max(0, botMem.stuck - FIXED * 2);
+    if (botMem.stuck > 1.1) { botMem.rev = 0.85; botMem.stuck = 0; }
+    if (botMem.rev > 0) {
+      botMem.rev -= FIXED;
+      return { thr: 0, br: 1, st: -clamp(da * 2, -1, 1) };
+    }
+
+    // 油门：直就踩，弯大就收
+    var straight = 1 - clamp(Math.abs(da) / 1.1, 0, 1);
+    var thr = dd > 120 ? (0.45 + straight * 0.55) : 0.34;
+    var br = 0;
+    if (Math.abs(da) > 1.5 && spd > 210) { thr = 0.1; br = 0.5; }
+    if (dd < 90 && wantHome) { thr = 0.28; }
+    if (G.fuel < 6) thr *= 0.6;
+
+    return { thr: clamp(thr, 0, 1), br: br, st: st };
+  }
+
+  /* =========================================================
+     验收钩子
+     ========================================================= */
+  window.__state = function () {
+    return {
+      mode: G.mode, seed: G.seed,
+      x: +G.car.x.toFixed(2), y: +G.car.y.toFixed(2), a: +G.car.a.toFixed(3),
+      vx: +G.car.vx.toFixed(2), vy: +G.car.vy.toFixed(2),
+      spd: +Math.sqrt(G.car.vx * G.car.vx + G.car.vy * G.car.vy).toFixed(2),
+      fuel: +G.fuel.toFixed(2), dmg: +G.dmg.toFixed(2), odo: +G.odo.toFixed(1),
+      lit: G.lit, score: G.score, dayT: +G.dayT.toFixed(3),
+      stormOn: G.stormOn, bot: G.bot, biome: BIOS[biomeAt(G.car.x, G.car.y, G.seed)].id
+    };
+  };
+
+  window.__beacons = function () {
+    return G.bcn.map(function (b) {
+      return { i: b.i, x: b.x, y: b.y, lit: b.lit, d: +dist(b.x, b.y, G.car.x, G.car.y).toFixed(1) };
+    });
+  };
+
+  window.__cans = function () {
+    return G.cans.map(function (k) {
+      return { x: k.x, y: k.y, got: k.got, amt: k.amt };
+    });
+  };
+
+  window.__biomeAt = function (x, y) {
+    return { i: biomeAt(x, y, G.seed), id: BIOS[biomeAt(x, y, G.seed)].id };
+  };
+
+  window.__pose = function (x, y, a) {
+    // 只在空地放人：周围 1 格内不能有障碍
+    var pcx = Math.floor(x / CELL), pcy = Math.floor(y / CELL);
+    for (var oy = -1; oy <= 1; oy++) {
+      for (var ox = -1; ox <= 1; ox++) {
+        var list = cellObstacles(pcx + ox, pcy + oy, G.seed);
+        for (var i = 0; i < list.length; i++) {
+          if (dist(x, y, list[i].x, list[i].y) < list[i].r + 26) return null;
+        }
+      }
+    }
+    G.car.x = x; G.car.y = y;
+    if (a !== undefined) G.car.a = a;
+    G.car.vx = 0; G.car.vy = 0;
+    return { x: x, y: y, a: G.car.a };
+  };
+
+  window.__teleportBeacon = function (i) {
+    var b = G.bcn[i];
+    if (!b) return null;
+    G.car.x = b.x + 20; G.car.y = b.y;
+    G.car.vx = 0; G.car.vy = 0;
+    return { x: G.car.x, y: G.car.y };
+  };
+
+  window.__forceFinish = function (home) { finishRun(!!home); };
+  window.__startRun = function () { startRun(); };
+  window.__bot = function (on) { G.bot = on ? 1 : 0; if (on) startRun(); };
+  window.__freeze = function (on) { G.freeze = on ? 1 : 0; };
+
+  /* 一次推进若干秒，不依赖 rAF —— 演示模式与截图都走它 */
+  function simRun(sec, useBot) {
+    var n = Math.floor((sec || 1) / FIXED);
+    var last = null;
+    for (var i = 0; i < n; i++) {
+      var inp = useBot ? botDrive() : { thr: 1, br: 0, st: 0 };
+      last = stepCar(FIXED, inp.thr, inp.br, inp.st);
+      G.t += FIXED;
+      stepParts(FIXED);
+      tryPickups();
+      G.dayT = (G.dayT + FIXED / SKY.dayLen) % 1;
+      if (G.fuel <= 0 && last.spd < 12) break;
+      if (G.dmg <= 0) break;
+    }
+    return window.__state();
+  }
+  window.__simDrive = function (sec, useBot) { return simRun(sec, useBot); };
+  window.__setDay = function (v) { G.dayT = clamp(v, 0, 1); };
+  window.__setStorm = function (on) { G.stormOn = on ? 1 : 0; };
+  window.__goReady = function () { goReady(); };
+  window.__step = function (n, thr, br, st) {
+    var r = null;
+    for (var i = 0; i < n; i++) {
+      r = stepCar(FIXED, thr || 0, br || 0, st || 0);
+      G.t += FIXED;
+    }
+    return r;
+  };
+  window.__setFuel = function (v) { G.fuel = clamp(v, 0, 100); };
+  window.__setDmg = function (v) { G.dmg = clamp(v, 0, 100); };
+  window.__pickAll = function () { tryPickups(); };
+
+  /* =========================================================
+     自检
+     ========================================================= */
+  function __audit() {
+    var T = [], pass = 0, fail = 0, bad = [];
+    function ok(name, cond, info) {
+      T.push(name);
+      if (cond) pass++;
+      else { fail++; bad.push(name + (info ? (' · ' + info) : '')); }
+    }
+
+    var keepMode = G.mode, keepFuel = G.fuel, keepDmg = G.dmg;
+
+    // ---- 常量 ----
+    ok('CELL 是 64', CELL === 64, '' + CELL);
+    ok('极速为正', CAR.maxSpd > 100, '' + CAR.maxSpd);
+    ok('信标 8 个', WORLD.beaconR === 8, '' + WORLD.beaconR);
+    ok('群系 6 种', BIOS.length === 6, '' + BIOS.length);
+    ok('成就 10 条', ACHS.length === 10, '' + ACHS.length);
+    ok('评级 6 档', RANKS.length === 6, '' + RANKS.length);
+    ok('固定步长 1/120', Math.abs(FIXED - 1 / 120) < 1e-9, '' + FIXED);
+
+    // ---- 噪声确定性 ----
+    var n1 = fbm(12.34, 56.78, 7, 3);
+    var n2 = fbm(12.34, 56.78, 7, 3);
+    var n3 = fbm(12.34, 56.78, 8, 3);
+    ok('噪声可复现', n1 === n2, n1 + ' vs ' + n2);
+    ok('换种子就变', Math.abs(n1 - n3) > 1e-9, n1 + ' vs ' + n3);
+
+    // ---- 群系分布：采样 4000 点，6 种都要出现 ----
+    var cnt = [0, 0, 0, 0, 0, 0];
+    var total = 0;
+    for (var sy = -12; sy <= 12; sy++) {
+      for (var sx = -12; sx <= 12; sx++) {
+        var wx = sx * 260, wy = sy * 260;
+        if (Math.sqrt(wx * wx + wy * wy) > WORLD.radius) continue;
+        var bi = biomeIdxAt(wx, wy, 12345);
+        cnt[bi]++; total++;
+      }
+    }
+    var kinds = 0;
+    for (var ci = 0; ci < 6; ci++) if (cnt[ci] > 0) kinds++;
+    ok('六种地貌都能生成', kinds === 6, JSON.stringify(cnt));
+    ok('没有一种地貌霸屏', Math.max.apply(null, cnt) / total < 0.55, JSON.stringify(cnt));
+
+    // ---- 群系属性合法 ----
+    var attrOk = true;
+    for (var gi = 0; gi < BIOS.length; gi++) {
+      var B = BIOS[gi];
+      if (!(B.grip > 0 && B.grip <= 1.2)) attrOk = false;
+      if (!(B.roll > 0)) attrOk = false;
+      if (!/^#[0-9a-f]{6}$/i.test(B.col)) attrOk = false;
+    }
+    ok('群系属性合法', attrOk);
+
+    // ---- 信标布置 ----
+    var bs = makeBeacons(777);
+    var inRing = true, noDup = true;
+    for (var b1 = 0; b1 < bs.length; b1++) {
+      var rr = Math.sqrt(bs[b1].x * bs[b1].x + bs[b1].y * bs[b1].y);
+      if (rr < WORLD.beaconRing[0] * 0.9 || rr > WORLD.beaconRing[1] * 1.05) inRing = false;
+      for (var b2 = b1 + 1; b2 < bs.length; b2++) {
+        if (dist(bs[b1].x, bs[b1].y, bs[b2].x, bs[b2].y) < 200) noDup = false;
+      }
+    }
+    ok('信标都在环带上', inRing);
+    ok('信标互不重叠', noDup);
+
+    // ---- 油桶 ----
+    var cs = makeFuelCans(777);
+    ok('油桶够量', cs.length >= 20, '' + cs.length);
+    var canIn = true;
+    for (var c1 = 0; c1 < cs.length; c1++) {
+      if (Math.sqrt(cs[c1].x * cs[c1].x + cs[c1].y * cs[c1].y) > WORLD.radius) canIn = false;
+      if (!(cs[c1].amt > 0)) canIn = false;
+    }
+    ok('油桶都在界内且给油', canIn);
+
+    // ---- 物理：起步 / 刹车 / 转向 ----
+    startRun();
+    G.car.a = 0;
+    window.__step(120, 1, 0, 0);
+    var v1 = Math.sqrt(G.car.vx * G.car.vx + G.car.vy * G.car.vy);
+    ok('踩一秒油门会动', v1 > 40, v1.toFixed(1));
+
+    window.__step(90, 0, 1, 0);
+    var v2 = Math.sqrt(G.car.vx * G.car.vx + G.car.vy * G.car.vy);
+    ok('刹一秒半会慢下来', v2 < v1, v1.toFixed(1) + ' → ' + v2.toFixed(1));
+
+    // 转向
+    startRun();
+    G.car.a = 0;
+    window.__step(40, 1, 0, 0);
+    var a0 = G.car.a;
+    window.__step(40, 1, 0, 1);
+    ok('打方向会改朝向', Math.abs(G.car.a - a0) > 0.12, a0.toFixed(2) + ' → ' + G.car.a.toFixed(2));
+
+    // 低速转不动
+    startRun();
+    G.car.a = 0;
+    window.__step(20, 0, 0, 1);
+    ok('停着转不动', Math.abs(G.car.a) < 0.02, G.car.a.toFixed(3));
+
+    // ---- 侧滑：盐碱比砾漠滑 ----
+    function slipTest(biomeId) {
+      BIOME_CACHE = Object.create(null);
+      for (var yy = -2; yy <= 2; yy++) for (var xx = -2; xx <= 2; xx++) BIOME_CACHE[xx + ',' + yy] = biomeId;
+      G.car = { x: 0, y: 0, a: 0, vx: 260, vy: 0, steer: 0, slip: 0, bob: 0, roll: 0 };
+      G.seed = 1;
+      G.fuel = 100;
+      window.__step(30, 0, 0, 0);
+      return Math.abs(-G.car.vx * Math.sin(G.car.a) + G.car.vy * Math.cos(G.car.a));
+    }
+    var gGravel = slipTest(0);
+    var gSalt = slipTest(1);
+    ok('盐碱比砾漠滑', gSalt >= gGravel, gGravel.toFixed(2) + ' vs ' + gSalt.toFixed(2));
+
+    // ---- 油耗 ----
+    startRun();
+    var f0 = G.fuel;
+    window.__step(240, 1, 0, 0);
+    ok('踩油门会掉油', G.fuel < f0, f0.toFixed(1) + ' → ' + G.fuel.toFixed(1));
+
+    // ---- 没油开不动 ----
+    startRun();
+    G.fuel = 0;
+    G.car.vx = 0; G.car.vy = 0;
+    window.__step(120, 1, 0, 0);
+    var v0 = Math.sqrt(G.car.vx * G.car.vx + G.car.vy * G.car.vy);
+    ok('没油油门无效', v0 < 20, v0.toFixed(1));
+
+    // ---- 边界软墙 ----
+    startRun();
+    G.car.x = WORLD.radius - 6; G.car.y = 0; G.car.a = 0;
+    G.car.vx = 300; G.car.vy = 0;
+    window.__step(60, 1, 0, 0);
+    var rr2 = Math.sqrt(G.car.x * G.car.x + G.car.y * G.car.y);
+    ok('出界会被拉回', rr2 <= WORLD.radius + 1, rr2.toFixed(1));
+
+    // ---- 拾取油桶 ----
+    startRun();
+    if (G.cans.length) {
+      var kk = G.cans[0];
+      G.fuel = 40;
+      G.car.x = kk.x; G.car.y = kk.y;
+      tryPickups();
+      ok('开到油桶上会加油', G.fuel > 40 && kk.got, G.fuel.toFixed(1));
+      ok('油桶拿过就不会再拿', (function () {
+        var f1 = G.fuel; tryPickups(); return Math.abs(G.fuel - f1) < 1e-6;
+      })());
+    } else { ok('油桶列表非空', false, '0'); ok('油桶去重', false); }
+
+    // ---- 点亮信标 ----
+    startRun();
+    if (G.bcn.length) {
+      G.car.x = G.bcn[0].x; G.car.y = G.bcn[0].y;
+      tryPickups();
+      ok('开到信标会点亮', G.bcn[0].lit && G.lit === 1, '' + G.lit);
+      ok('点亮加分', G.score >= SCORE.perBeacon, '' + G.score);
+    } else { ok('信标列表非空', false, '0'); ok('点亮加分', false); }
+
+    // ---- 结算 ----
+    startRun();
+    G.lit = 3; G.score = SCORE.perBeacon * 3; G.odo = 20000; G.fuel = 30; G.dmg = 70;
+    finishRun(true);
+    ok('回库结算有分', G.score > SCORE.perBeacon * 3, '' + G.score);
+    ok('结算会记一局', SAVE.runs.length > 0, '' + SAVE.runs.length);
+    ok('前五最多五条', SAVE.runs.length <= 5, '' + SAVE.runs.length);
+    ok('评级能算', rankOf(G.score)[1].length > 0, rankOf(G.score)[1]);
+
+    // ---- 存档键 ----
+    ok('存档键名固定', SAVE_KEY === 'paly_waste_v1', SAVE_KEY);
+    ok('榜键名固定', RUN_KEY === 'paly.waste.runs', RUN_KEY);
+
+    // ---- 页面结构 ----
+    ok('画布存在', !!$id('cv'));
+    ok('覆盖层存在', !!$id('ov'));
+    var hudIds = ['vOdo', 'vFuel', 'vDmg', 'vBcn', 'vSpd', 'vBiome'];
+    var hudOk = true;
+    for (var hi = 0; hi < hudIds.length; hi++) if (!$id(hudIds[hi])) hudOk = false;
+    ok('HUD 六读数齐', hudOk);
+    ok('地貌卡六张', (document.querySelectorAll('#bios .bio') || []).length === 6,
+      '' + document.querySelectorAll('#bios .bio').length);
+    ok('成就卡十条', (document.querySelectorAll('#achs .ach') || []).length === 10,
+      '' + document.querySelectorAll('#achs .ach').length);
+    ok('页脚断言位存在', !!$id('footAssert'));
+
+    // ---- 渲染不抛 ----
+    var renderOk = true;
+    try { G.mode = 'run'; render(); } catch (e) { renderOk = false; }
+    ok('一帧渲染不抛', renderOk);
+
+    // ---- 回到可玩状态 ----
+    startRun();
+    G.mode = 'run';
+
+    return {
+      ok: fail === 0, total: T.length, pass: pass, fail: fail,
+      bad: bad, bios: BIOS.length, achs: ACHS.length, beacons: WORLD.beaconR
+    };
+  }
+
+  window.__audit = __audit;
+
+  /* =========================================================
+     启动
+     ========================================================= */
+  /* 演示模式：?demo=1&t=8&d=0.9&storm=1 —— 同步跑到指定时刻就停住，可直接截图 */
+  function demoFromUrl() {
+    var q = location.search || '';
+    if (q.indexOf('demo') < 0) return false;
+    var mt = /[?&]t=([\d.]+)/.exec(q);
+    var md = /[?&]d=([\d.]+)/.exec(q);
+    var sec = mt ? parseFloat(mt[1]) : 8;
+    startRun();
+    G.bot = 1;
+    if (md) G.dayT = clamp(parseFloat(md[1]), 0, 1);
+    if (/[?&]storm/.test(q)) G.stormOn = 1;
+    simRun(sec, true);
+    cam.x = G.car.x + G.car.vx * 0.42;
+    cam.y = G.car.y + G.car.vy * 0.42;
+    cam.zoom = 1 - clamp(Math.sqrt(G.car.vx * G.car.vx + G.car.vy * G.car.vy) / CAR.maxSpd, 0, 1) * 0.16;
+    G.freeze = 1;
+    paintHud();
+    renderBios();
+    renderAchs();
+    render();
+    return true;
+  }
+
+  function boot() {
+    loadSave();
+    initCanvas();
+    bindInput();
+    renderBios();
+    renderAchs();
+
+    if (demoFromUrl()) {
+      requestAnimationFrame(loop);
+      try {
+        var st = window.__state();
+        var fd = $id('footR');
+        if (fd) fd.textContent = '演示 · ' + (st.biome) + ' · ' + st.spd.toFixed(0) + ' u/s';
+        var fb = $id('footAssert');
+        if (fb) fb.textContent = '演示模式 · 分母页自检';
+      } catch (e0) {}
+      return;
+    }
+
+    goReady();
+    requestAnimationFrame(loop);
+
+    try {
+      var a = __audit();
+      window.__auditResult = a;
+      var f = $id('footR');
+      if (f) f.textContent = '种子 ' + G.seed + ' · 自检 ' + a.pass + '/' + a.total;
+      var fa = $id('footAssert');
+      if (fa) fa.textContent = '断言 ' + a.total + ' ／ 通过 ' + a.pass + (a.fail ? (' ／ 未过 ' + a.fail) : '');
+    } catch (e) {}
+
+    // 自检会把状态推着走一遍，跑完必须回到车库，别让玩家一进来就看见结算
+    try {
+      G.bot = 0; G.freeze = 0;
+      goReady();
+    } catch (e2) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
+})();
+
+</script>
+</body>
+</html>
