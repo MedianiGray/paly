@@ -25,6 +25,7 @@
     var card = document.createElement('div');
     card.className = 'card';
     card.setAttribute('data-cat', w.cat);
+    if (w.kind === 'hub') card.setAttribute('data-kind', 'hub');
 
     var main = document.createElement('a');
     main.className = 'card-main';
@@ -32,7 +33,8 @@
     main.innerHTML =
       '<div class="card-cover" data-cat="' + esc(w.cat) + '"><span class="cc-ch">' + esc(ch) + '</span></div>' +
       '<div class="card-top"><span class="num">' + esc(num) + '</span>' +
-      '<span class="tag">' + esc(w.tag) + '</span></div>' +
+      '<span class="tag">' + esc(w.tag) + '</span>' +
+      (w.kind === 'hub' ? '<span class="tag tag-hub">入口 · 10 局</span>' : '') + '</div>' +
       '<h2>' + esc(w.title) + '</h2>' +
       '<p>' + esc(w.desc) + '</p>' +
       '<p class="aim"><b>目标</b>' + esc(w.aim) + '</p>' +

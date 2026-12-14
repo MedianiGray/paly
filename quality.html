@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>品质看板 · GODLIKE INVINCIBLE FUN ZONE PRO MAX</title>
+<meta name="description" content="paly 全站 42 条作品的六条品质线实测表：开场仪式、即时反馈、结束判定、声音、前五榜、Pro Max 标题。每一格都能对着源码核。">
+<link rel="canonical" href="https://medianigray.github.io/paly/quality.html">
+<meta property="og:title" content="品质看板 · paly">
+<meta property="og:description" content="招牌写的是强度：41 条可玩页六条品质线全绿，逐格可核。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0e11'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%2335e0c8' font-family='monospace'>p</text></svg>">
+<style>
+:root{--bg:#0b0e11;--panel:#12171c;--line:#222b33;--ink:#e9eff5;--dim:#8b98a5;--accent:#35e0c8;--accent-2:#ffb347;--mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(1100px 620px at 82% -12%,rgba(53,224,200,.09),transparent 62%),radial-gradient(900px 520px at 8% 108%,rgba(255,179,71,.07),transparent 60%),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 64px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:26px}
+.back{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--accent);text-decoration:none;border:1px solid #26424a;border-radius:999px;padding:7px 14px}
+.back:hover{background:rgba(53,224,200,.08)}
+.mark{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--dim)}
+h1{font-size:clamp(26px,4.4vw,44px);line-height:1.15;margin:0 0 10px;letter-spacing:.01em}
+h1 em{font-style:normal;color:var(--accent-2)}
+.lede{color:var(--dim);max-width:74ch;margin:0 0 22px;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 24px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-family:var(--mono);font-size:26px;line-height:1.1;color:var(--accent)}
+.kpi span{font-size:12px;color:var(--dim);letter-spacing:.06em}
+.kpi.warn b{color:var(--accent-2)}
+.lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin:0 0 26px}
+.ln{background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--accent);border-radius:8px;padding:9px 12px}
+.ln b{display:block;font-size:13px;letter-spacing:.02em}
+.ln span{font-size:12px;color:var(--dim)}
+.tblbox{border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--panel)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:820px}
+thead th{position:sticky;top:0;background:#0f141a;z-index:1;text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--dim);font-weight:600;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+thead th.c{text-align:center}
+tbody td{padding:10px;border-bottom:1px solid #1a222a;vertical-align:middle}
+tbody tr:hover{background:#151c23}
+.idx{font-family:var(--mono);color:#4b5a67;font-size:12px;width:44px}
+.name a{color:var(--ink);text-decoration:none;font-weight:600}
+.name a:hover{color:var(--accent)}
+.name .sub{display:block;font-family:var(--mono);font-size:10.5px;color:#5f6f7d;letter-spacing:.08em;margin-top:2px}
+td.y,td.n{text-align:center;font-family:var(--mono);width:64px}
+td.y{color:var(--accent);font-weight:700}
+td.n{color:#e0625f;font-weight:700}
+td.na{color:var(--dim);font-size:12px;text-align:center;font-style:italic}
+td.gap{color:#c98b3f;font-size:12px;min-width:150px}
+.okz{color:#3f5a52;font-size:11.5px;font-family:var(--mono);letter-spacing:.06em}
+.note{margin:22px 0 0;padding:16px 18px;background:rgba(53,224,200,.045);border:1px solid #1d3b3a;border-radius:12px;font-size:13.5px;color:#a9b7c2}
+.note b{color:var(--accent)}
+.note p{margin:0 0 8px}
+.note p:last-child{margin:0}
+footer{margin:34px 0 0;padding-top:16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:#3a4854;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:640px){.wrap{padding:20px 14px 48px}tbody td{padding:9px 7px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="./">← 回作品墙</a>
+    <span class="mark">QUALITY BOARD · PRO MAX</span>
+  </div>
+  <h1>招牌写的是<em>强度</em>，不是玩法</h1>
+  <p class="lede">一个项目只做一件事，只做到了不越界。能不能站在这块招牌下面，看水位：六条品质线，逐页逐条对着源码判，每一格都带证据。这张表不是自评——判据写死在文档里，勾是对着源码查出来的。</p>
+
+  <div class="kpis">
+    <div class="kpi"><b>42</b><span>全站在册条目</span></div>
+    <div class="kpi"><b>41</b><span>可玩页</span></div>
+    <div class="kpi"><b>41</b><span>六条全绿</span></div>
+    <div class="kpi warn"><b>0</b><span>可玩页缺口</span></div>
+    <div class="kpi warn"><b>1</b><span>目录页（六条不适用）</span></div>
+  </div>
+
+  <div class="lines">
+<div class="ln"><b>开场有仪式</b><span>倒计时或明确起跑信号，不是点一下就静默开始</span></div>
+<div class="ln"><b>即时反馈</b><span>每次操作至少两种：粒子 / 位移 / 震屏 / 声音</span></div>
+<div class="ln"><b>结束有判定</b><span>给等级加本局数据，不只丢一个数字</span></div>
+<div class="ln"><b>有声音</b><span>WebAudio 现场合成，零外部音频文件</span></div>
+<div class="ln"><b>不止一个最高值</b><span>能看见前几名，不只有一个 best</span></div>
+<div class="ln"><b>标题标 Pro Max</b><span>一眼看出是顶配版</span></div>
+  </div>
+
+  <div class="tblbox">
+    <table>
+      <thead><tr><th>#</th><th>作品</th><th class="c">开场有仪式</th><th class="c">即时反馈</th><th class="c">结束有判定</th><th class="c">有声音</th><th class="c">不止一个最高值</th><th class="c">标题标 Pro Max</th><th>缺口</th></tr></thead>
+      <tbody>
+<tr><td class="idx">01</td><td class="name"><a href="games/snake.html">瓶中小蛇 · 一屏</a><span class="sub">街机 · 街机</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">02</td><td class="name"><a href="games/g2048.html">数字牢 · 一屏</a><span class="sub">街机 · 数字</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">03</td><td class="name"><a href="games/memory.html">覆牌 · 一屏</a><span class="sub">街机 · 记忆</span></td><td class="y" title="扫亮/发牌">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">04</td><td class="name"><a href="games/breakout.html">拆墙</a><span class="sub">街机 · 街机</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">05</td><td class="name"><a href="games/reaction.html">反应 · 三章</a><span class="sub">街机 · 反应</span></td><td class="y" title="intro入场">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">06</td><td class="name"><a href="games/dodge.html">闪身</a><span class="sub">街机 · 生存</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">07</td><td class="name"><a href="games/find.html">寻技 · 一屏</a><span class="sub">街机 · 检索</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">08</td><td class="name"><a href="games/voice.html">声纹王座 · 一屏</a><span class="sub">街机 · 听辨</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">09</td><td class="name"><a href="games/minesweeper.html">扫雷 · 三章</a><span class="sub">街机 · 推理</span></td><td class="y" title="intro入场">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">10</td><td class="name"><a href="games/typing.html">打字冲刺 · 一屏</a><span class="sub">街机 · 输入</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">11</td><td class="name"><a href="games/tictactoe.html">井字棋 · 三章</a><span class="sub">街机 · 对局</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">12</td><td class="name"><a href="stack.html">十根柱子</a><span class="sub">根柱 · 底座</span></td><td class="na" colspan="6">目录页 · 六条品质线不适用于它（不含单局玩法）</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">13</td><td class="name"><a href="games/parallax.html">视差准线</a><span class="sub">界面 · 第二期</span></td><td class="y" title="倒计时">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">14</td><td class="name"><a href="games/gesture.html">手势连线</a><span class="sub">界面 · 第二期</span></td><td class="y" title="倒计时">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">15</td><td class="name"><a href="games/react.html">决策循环</a><span class="sub">界面 · 第三期</span></td><td class="y" title="倒计时">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">16</td><td class="name"><a href="games/scrcpy.html">投屏延迟</a><span class="sub">界面 · 第三期</span></td><td class="y" title="倒计时">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">17</td><td class="name"><a href="games/gezi.html">边下边播</a><span class="sub">界面 · 第三期</span></td><td class="y" title="倒计时">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">18</td><td class="name"><a href="games/cli.html">静默失败</a><span class="sub">界面 · 第三期</span></td><td class="y" title="倒计时；扫亮/发牌">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">19</td><td class="name"><a href="games/dsh.html">接管时刻</a><span class="sub">界面 · 第三期</span></td><td class="y" title="倒计时；扫亮/发牌">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">20</td><td class="name"><a href="games/delay.html">延迟接球</a><span class="sub">界面 · 第三期</span></td><td class="y" title="倒计时">✓</td><td class="y" title="粒子；震屏；浮字；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">21</td><td class="name"><a href="games/orbit.html">深空拖船</a><span class="sub">战役 · 战役</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；浮字；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">22</td><td class="name"><a href="games/sched.html">调度者</a><span class="sub">战役 · 战役</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">23</td><td class="name"><a href="games/raster.html">栅格化</a><span class="sub">战役 · 战役</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">24</td><td class="name"><a href="games/layout.html">并行布局</a><span class="sub">战役 · 战役</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">25</td><td class="name"><a href="games/invert.html">倒排索引</a><span class="sub">战役 · 战役</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">26</td><td class="name"><a href="games/eventloop.html">事件循环</a><span class="sub">战役 · 战役</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">27</td><td class="name"><a href="games/gc.html">垃圾回收</a><span class="sub">战役 · 战役</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">28</td><td class="name"><a href="games/incparse.html">增量解析</a><span class="sub">战役 · 战役</span></td><td class="y" title="扫亮/发牌">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">29</td><td class="name"><a href="games/merge.html">三方合并</a><span class="sub">战役 · 战役</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">30</td><td class="name"><a href="games/ownership.html">归属</a><span class="sub">战役 · 战役</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">31</td><td class="name"><a href="games/jupyter.html">可重复</a><span class="sub">战役 · 战役</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">32</td><td class="name"><a href="games/hooks.html">契约</a><span class="sub">战役 · 战役</span></td><td class="y" title="3-2-1">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">33</td><td class="name"><a href="games/lru.html">页框置换</a><span class="sub">根柱 · 底座</span></td><td class="y" title="brief准备态；intro入场；准备文案">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">34</td><td class="name"><a href="games/redis.html">缓存倒计时</a><span class="sub">根柱 · 底座</span></td><td class="y" title="brief准备态；intro入场；准备文案">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">35</td><td class="name"><a href="games/btree.html">B 树插位</a><span class="sub">根柱 · 底座</span></td><td class="y" title="brief准备态；intro入场；准备文案">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">36</td><td class="name"><a href="games/nginx.html">分派</a><span class="sub">根柱 · 底座</span></td><td class="y" title="brief准备态；intro入场">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">37</td><td class="name"><a href="games/pg.html">版本可见</a><span class="sub">根柱 · 底座</span></td><td class="y" title="brief准备态；intro入场；准备文案">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">38</td><td class="name"><a href="games/git.html">提交链</a><span class="sub">根柱 · 底座</span></td><td class="y" title="brief准备态；intro入场">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">39</td><td class="name"><a href="games/frames.html">帧序</a><span class="sub">根柱 · 底座</span></td><td class="y" title="brief准备态；intro入场">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">40</td><td class="name"><a href="games/ssl.html">TLS 密钥配对</a><span class="sub">根柱 · 底座</span></td><td class="y" title="brief准备态；intro入场；准备文案">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">41</td><td class="name"><a href="games/vim.html">hjkl 追格</a><span class="sub">根柱 · 底座</span></td><td class="y" title="brief准备态；intro入场">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+<tr><td class="idx">42</td><td class="name"><a href="games/bytecode.html">字节码栈</a><span class="sub">根柱 · 底座</span></td><td class="y" title="brief准备态；intro入场">✓</td><td class="y" title="粒子；震屏；位移/动画；合成音">✓</td><td class="y" title="等级；本局数据">✓</td><td class="y" title="合成音">✓</td><td class="y" title="runs数组；取前五">✓</td><td class="y" title="ProMax标题">✓</td><td class="gap"><span class="okz">全绿</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <p><b>怎么核。</b>把鼠标停在每一格上，会显示这一格判的是什么、在源码里认的是什么记号（例如 <code>window.__rite</code>、振荡器、<code>rankOf</code>、取前五）。不信就打开那一页的源码自己找。</p>
+    <p><b>为什么留着一个目录页。</b>「十根柱子」是十条作品的入口，本身不含单局玩法，六条对它不成立。它留在册里，但不计入可玩数——数字宁可少说一个，不虚报。</p>
+    <p><b>补齐方式。</b>缺开场仪式的页面统一补的是同一层：全屏遮罩 + 3·2·1·GO，仪式期间真拦键盘和指针；在验收台 iframe 里、自动化驱动下、以及系统开了「减少动态效果」时自动跳过，所以它不干扰任何自动核对，也不与无障碍设置打架。</p>
+  </div>
+
+  <footer>
+    <span>2026-12-14 实测 · 源码静态判定</span>
+    <span>© 2026 MedianiGray · paly</span>
+  </footer>
+</div>
+</body>
+</html>

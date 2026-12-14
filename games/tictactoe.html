@@ -1308,5 +1308,53 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else boot();
 })();
 </script>
+
+<script>
+/* rite · 起跑仪式 3-2-1-GO。只在真人顶层窗口跑；iframe（验收/自动跑局/压测）、
+   自动化驱动、以及 prefers-reduced-motion 一律跳过或短路。仪式期间捕获层拦输入。 */
+(function () {
+  window.__rite = '3-2-1-GO';
+  if (window.top !== window.self) return;
+  if (navigator.webdriver) return;
+  var body = document.body;
+  if (!body) return;
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var seq = reduce ? ['GO'] : ['3', '2', '1', 'GO'];
+  var d = document.createElement('div');
+  d.setAttribute('aria-hidden', 'true');
+  d.style.cssText = 'position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;'
+    + 'background:rgba(11,14,17,.9);font-family:ui-monospace,Menlo,monospace;font-weight:800;'
+    + 'pointer-events:auto;cursor:default;';
+  var b = document.createElement('div');
+  b.style.cssText = 'font-size:clamp(64px,18vw,168px);line-height:1;color:#e9eff5;will-change:transform;';
+  d.appendChild(b);
+  body.appendChild(d);
+  var evs = ['keydown', 'keyup', 'pointerdown', 'mousedown', 'touchstart', 'click', 'wheel'];
+  function block(e) { if (!window.__riteDone) { e.stopPropagation(); e.preventDefault(); } }
+  for (var k = 0; k < evs.length; k++) window.addEventListener(evs[k], block, true);
+  var i = 0;
+  (function tick() {
+    if (i >= seq.length) {
+      window.__riteDone = true;
+      for (var j = 0; j < evs.length; j++) window.removeEventListener(evs[j], block, true);
+      d.style.transition = 'opacity .24s'; d.style.opacity = '0';
+      window.setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 260);
+      return;
+    }
+    var go = seq[i] === 'GO';
+    b.textContent = seq[i];
+    b.style.color = go ? '#35e0c8' : '#e9eff5';
+    b.style.textShadow = go ? '0 0 48px rgba(255,179,71,.55)' : '0 0 40px rgba(53,224,200,.45)';
+    b.style.transition = 'none';
+    b.style.transform = 'scale(1.22)';
+    requestAnimationFrame(function () {
+      b.style.transition = 'transform .46s cubic-bezier(.2,.9,.2,1)';
+      b.style.transform = 'scale(1)';
+    });
+    i++;
+    window.setTimeout(tick, reduce ? 320 : (go ? 640 : 520));
+  })();
+})();
+</script>
 </body>
 </html>

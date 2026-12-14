@@ -331,6 +331,17 @@ main {
   letter-spacing: 0.1em;
 }
 
+/* 目录型条目（如「十根柱子」）：标出入口性质，不计入可玩局数 */
+.tag-hub {
+  border-color: #3a4b54;
+  color: var(--accent-2);
+  opacity: 0.9;
+}
+
+.card[data-kind="hub"] .card-cover {
+  border-style: dashed;
+}
+
 .card h2 {
   margin: 2px 0 0;
   font-size: 23px;
