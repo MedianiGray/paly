@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>清场 · 十二层 · Pro Max</title>
+<meta name="description" content="清场：一座程序化生成的迷宫，你拿着枪，一层一层清空再走。十二层三章，零素材、零引擎、光栅化全部现算。">
+<meta property="og:title" content="清场 · 十二层 · Pro Max">
+<meta property="og:description" content="程序化迷宫、光栅化第一人称、现场合成枪声。清空才算过。">
+<meta name="theme-color" content="#060910">
+<style>
+  :root{
+    --bg:#05080d; --bg-2:#080d16; --ink:#e9eef8; --dim:#95a3bd; --dim-2:#64718b;
+    --line:#1b2436; --accent:#7cc4ff; --accent-2:#ffd166; --bad:#ff6b81; --good:#7ce8a4;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;min-height:100dvh;color:var(--ink);
+    background:radial-gradient(1200px 700px at 50% -12%,#0d1626 0%,var(--bg) 58%,#04060a 100%);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    padding-bottom:env(safe-area-inset-bottom);overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:880px;margin:0 auto;padding:16px 16px 40px}
+
+  /* ---------- 顶栏 ---------- */
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:8px}
+  .mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(150deg,#1b3a5e,#0e1c2e);border:1px solid #2a4a72;
+    font-family:var(--mono);font-size:13px;color:var(--accent);letter-spacing:.02em}
+  .brand b{font-size:15px;letter-spacing:.04em}
+  .pill{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;padding:3px 7px;border-radius:999px;
+    border:1px solid #2a4a72;color:var(--accent);background:rgba(124,196,255,.07)}
+  .nav{margin-left:auto;display:flex;gap:14px;font-size:12px;color:var(--dim)}
+  .nav a:hover{color:var(--ink)}
+  .nav a.on{color:var(--accent)}
+
+  /* ---------- 标题 ---------- */
+  h1{margin:2px 0 4px;font-size:clamp(30px,7.2vw,44px);letter-spacing:-1px;line-height:1.05}
+  h1 em{font-style:normal;color:var(--accent)}
+  .sub{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--dim-2);margin-bottom:10px}
+  .sub b{color:var(--accent-2);font-weight:400}
+  .lede{color:var(--dim);font-size:13.5px;line-height:1.72;margin:0 0 14px}
+  .lede b{color:var(--ink);font-weight:600}
+
+  /* ---------- HUD 条 ---------- */
+  .stats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .ch{display:flex;align-items:baseline;gap:5px;padding:5px 9px;border-radius:9px;
+    border:1px solid var(--line);background:rgba(10,16,26,.72);
+    font-family:var(--mono);font-size:11px;color:var(--dim-2);letter-spacing:.06em}
+  .ch b{font-size:13px;color:var(--ink);font-weight:500;letter-spacing:0}
+  .ch.hp b{color:var(--bad)}
+  .ch.am b{color:var(--accent-2)}
+  .tracks{display:flex;gap:8px;margin-bottom:12px}
+  .track{flex:1;height:4px;border-radius:999px;background:#121a28;overflow:hidden;position:relative}
+  .track i{position:absolute;inset:0 auto 0 0;width:0;border-radius:999px;transition:width .16s linear}
+  .track.hp i{background:linear-gradient(90deg,#ff6b81,#ffb1a8)}
+  .track.cl i{background:linear-gradient(90deg,#7cc4ff,#9df5ff)}
+  .track span{position:absolute;right:0;top:-15px;font-family:var(--mono);font-size:9.5px;color:var(--dim-2)}
+
+  /* ---------- 舞台 ---------- */
+  .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    max-width:min(100%,calc((100dvh - 232px) * 16 / 9));margin:0 auto;
+    background:#04070c;box-shadow:0 20px 50px -26px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.03)}
+  canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;
+    margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .stage-foot{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--dim-2);
+    border-top:1px solid var(--line);background:#080d16;flex-wrap:wrap}
+  .stage-foot span{white-space:nowrap}
+  .foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    margin-top:16px;padding:11px 2px 0;border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim-2)}
+  .foot a{color:var(--accent);text-decoration:none}
+  .foot a:hover{text-decoration:underline}
+
+  /* ---------- 覆盖层 ---------- */
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;z-index:6;
+    background:linear-gradient(180deg,rgba(4,7,12,.86) 0%,rgba(4,7,12,.46) 26%,
+      rgba(4,7,12,.46) 74%,rgba(4,7,12,.9) 100%);
+    text-align:center;padding:16px;overflow:auto}
+  .overlay.hide{display:none}
+  .ov-in{max-width:500px;width:100%;padding:22px 20px 20px;border-radius:16px;
+    background:rgba(8,12,20,.74);border:1px solid rgba(124,196,255,.10);
+    box-shadow:0 24px 60px -30px rgba(0,0,0,.9)}
+  .ov-k{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--accent);margin-bottom:9px}
+  .ov-h{font-size:clamp(19px,4.6vw,24px);margin:0 0 7px;letter-spacing:-.2px}
+  .ov-p{color:var(--dim);font-size:13px;margin:0 0 13px;line-height:1.75}
+  .ov-p br{display:block;content:'';margin-top:4px}
+  .ov-rank{font-family:var(--mono);font-size:15px;letter-spacing:.16em;color:var(--accent-2);margin:4px 0 5px}
+  .ov-nums{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:14px;line-height:1.9}
+  .ov-nums b{color:var(--ink)}
+  .ov-keys{font-family:var(--mono);font-size:11px;color:var(--dim-2);line-height:2;margin-bottom:14px}
+  .btns{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+  button{font:inherit;font-size:13px;padding:9px 16px;border-radius:10px;cursor:pointer;
+    border:1px solid #2a4a72;background:#12203a;color:var(--ink);transition:.14s}
+  button:hover{background:#1a2d4c;border-color:var(--accent)}
+  button.pri{background:linear-gradient(160deg,#1e4470,#12315a);border-color:#3a6b9e;color:#eaf4ff}
+  button.ghost{background:transparent;border-color:var(--line);color:var(--dim)}
+  button.ghost:hover{color:var(--ink);border-color:#33455f}
+
+  /* ---------- 触屏 ---------- */
+  .pad{display:none;position:absolute;inset:auto 0 0 0;height:120px;z-index:5;
+    padding:0 10px 10px;gap:10px;align-items:flex-end;justify-content:space-between;pointer-events:none}
+  @media (hover:none) and (pointer:coarse){ .pad{display:flex} }
+  .stick{width:96px;height:96px;border-radius:50%;border:1px solid #2a4a72;
+    background:rgba(12,20,34,.62);position:relative;pointer-events:auto;touch-action:none}
+  .stick i{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;
+    border-radius:50%;background:rgba(124,196,255,.28);border:1px solid #4a7cb0}
+  .rbtns{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+  .rbtn{width:64px;height:64px;border-radius:50%;border:1px solid #2a4a72;
+    background:rgba(12,20,34,.62);color:var(--accent);font-size:11px;letter-spacing:.1em;
+    display:grid;place-items:center;touch-action:none;font-family:var(--mono)}
+  .rbtn.fire{width:74px;height:74px;background:rgba(255,107,129,.16);border-color:#7a2f3c;color:#ffb1b8}
+  .rbtn:active{background:rgba(124,196,255,.24)}
+
+  /* ---------- 面板 ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  @media (max-width:640px){ .grid{grid-template-columns:1fr} }
+  @media (max-width:520px){ .chs{grid-template-columns:1fr 1fr} }
+  .card{border:1px solid var(--line);border-radius:12px;background:rgba(8,13,21,.72);padding:12px 13px}
+  .card h3{margin:0 0 8px;font-size:12px;letter-spacing:.12em;color:var(--dim-2);
+    font-family:var(--mono);font-weight:400;display:flex;justify-content:space-between;align-items:baseline}
+  .card h3 span{color:var(--accent);letter-spacing:0;font-size:10.5px}
+  .chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:7px}
+  .chc{border:1px solid var(--line);border-radius:9px;padding:8px 9px;background:#0a1018;
+    cursor:pointer;transition:.14s}
+  .chc:hover{border-color:#2a4a72;background:#0d1622}
+  .chc b{display:block;font-size:12px;margin-bottom:2px}
+  .chc span{font-family:var(--mono);font-size:10px;color:var(--dim-2);letter-spacing:.06em}
+  .chc i{font-style:normal;color:var(--dim);font-size:10.5px;display:block;margin-top:3px;line-height:1.5}
+  .achs{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:7px;max-height:240px;overflow:auto}
+  .ach{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#0a1018;
+    font-size:11.5px;color:var(--dim-2);display:flex;gap:7px;align-items:flex-start;line-height:1.45}
+  .ach.on{border-color:#2e5a3f;background:#0a1a12;color:#bfe9cf}
+  .ach u{text-decoration:none;font-family:var(--mono);font-size:10px;color:#3a4a60;min-width:12px}
+  .ach.on u{color:var(--good)}
+  .note{color:var(--dim-2);font-size:11.5px;line-height:1.7;margin:14px 0 0}
+
+  @media (max-width:640px){
+    html,body{overflow-x:hidden}
+    .wrap{padding:10px 10px 26px;max-width:100%}
+    h1{font-size:clamp(26px,9vw,34px)}
+    .lede{font-size:12.5px}
+    .stats{gap:5px}
+    .ch{padding:4px 7px;font-size:10px}
+    .ch b{font-size:12px}
+    .nav{gap:10px;font-size:11px}
+    canvas{max-height:calc(100dvh - 250px)}
+    .achs{max-height:none}
+    .overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;
+      justify-content:center;padding:18px 14px;overflow-y:auto;
+      background:rgba(4,7,11,.88);backdrop-filter:blur(7px)}
+    .ov-in{padding:18px 15px 16px;max-width:420px}
+    .ov-p{font-size:12px}
+  }
+  @media (orientation:landscape) and (max-height:520px){
+    h1{font-size:24px}
+    .lede,.sub{display:none}
+    canvas{max-height:calc(100dvh - 96px)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <a class="brand" href="../index.html"><span class="mark">清</span><b>sweep</b></a>
+    <span class="pill">PLATFORM</span>
+    <div class="nav">
+      <a href="../index.html">全部</a>
+      <a href="../verify.html">验收台</a>
+      <a href="../quality.html">品质看板</a>
+      <a href="../PLAN.md">规划</a>
+    </div>
+  </div>
+
+  <h1>清场<em>.</em></h1>
+  <div class="sub">PRO MAX · <b>清完这一层，才准走</b></div>
+  <p class="lede">
+    <b>只做一件事</b>：一座现算出来的迷宫，每一层都关着几个东西。把这一层清空，出口才认你。
+    十二层三章 —— 厂房、管道、核心。没有贴图、没有引擎、没有一段录音，墙是逐列射出来的，人是逐笔画的。
+  </p>
+
+  <div class="stats">
+    <span class="ch">层 <b id="vCh">1/3</b></span>
+    <span class="ch">关 <b id="vLv">1/4</b></span>
+    <span class="ch hp">血 <b id="vHp">100</b></span>
+    <span class="ch am">弹 <b id="vAm">8/8</b></span>
+    <span class="ch">剩 <b id="vLeft">0</b></span>
+    <span class="ch">命中 <b id="vAcc">—</b></span>
+  </div>
+  <div class="tracks">
+    <div class="track hp"><i id="tHp"></i><span id="tHpT">血量</span></div>
+    <div class="track cl"><i id="tCl"></i><span id="tClT">清场</span></div>
+  </div>
+
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div class="pad" id="pad">
+      <div class="stick" id="stick"><i id="stickK"></i></div>
+      <div class="rbtns">
+        <div class="rbtn" id="btnTurnL">◀</div>
+        <div class="rbtn fire" id="btnFire">开枪</div>
+        <div class="rbtn" id="btnTurnR">▶</div>
+      </div>
+    </div>
+    <div class="overlay" id="ov">
+      <div class="ov-in" id="ovIn">
+        <div class="ov-k" id="ovK">READY</div>
+        <h2 class="ov-h" id="ovH">清场</h2>
+        <p class="ov-p" id="ovP">把这一层清空，出口才会亮。</p>
+        <div class="ov-nums" id="ovNums"></div>
+        <div class="ov-keys" id="ovKeys"></div>
+        <div class="ov-rank" id="ovRank"></div>
+        <div class="btns">
+          <button class="pri" id="btnGo">开始</button>
+          <button class="ghost" id="btnBot">看它自己打</button>
+        </div>
+      </div>
+    </div>
+    <div class="stage-foot">
+      <span id="footL">层 1 · 关 1 · 厂房</span>
+      <span id="footR">种子 —</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>章节 <span>点开就进</span></h3>
+      <div class="chs" id="chs"></div>
+    </div>
+    <div class="card">
+      <h3>成就 <span id="achN">0/10</span></h3>
+      <div class="achs" id="achs"></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>© 2026 MedianiGray · paly · <a href="../verify.html">验收台</a></span>
+    <span id="footAssert">断言 — ／ 通过 —</span>
+  </div>
+
+  <p class="note">
+    记录只留在本机：`paly_sweep_v1` 存进度，`paly.sweep.runs` 存前五。刷新即回到你上次所在的一层。
+    本页不联网取任何资源；墙面的每一列、敌人的每一笔、枪声的每一个采样，都是打开这一页之后现算出来的。
+  </p>
+</div>
+<script>
