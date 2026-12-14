@@ -232,33 +232,43 @@
   #sink{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}
 
   @media (max-width:860px){
-    body{overflow:auto}
-    .app{height:auto;min-height:100%}
-    .main{grid-template-columns:1fr}
-    .hud{height:auto;flex-wrap:wrap;gap:10px;padding:9px 12px}
+    html,body{height:100%;height:100dvh;overflow:hidden}
+    .app{height:100%;min-height:0}
+    .hud{height:auto;flex-wrap:wrap;gap:4px 10px;padding:7px 12px}
     .hud-act{gap:0;margin-left:auto}
     .hud-lv{display:none}
-    .world{order:1;padding:10px 12px 0}
-    .viewbox{height:42vh;min-height:250px;max-height:360px}
-    .rail{order:2;border-right:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-    .rail-h{padding:8px 12px 0}
-    .levels{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:7px 10px 10px;max-height:none;
-      width:100%;max-width:100vw;scrollbar-width:none}
+    .hud-title{font-size:12.5px}
+    .hud-read{gap:9px}
+    .hud-read .v{font-size:16px}
+    .main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto auto;min-height:0}
+    .world{order:1;padding:8px 10px 0;min-height:0}
+    .viewbox{height:auto;min-height:0;max-height:none}
+    .judge{margin:7px 0 0;font-size:12px;white-space:normal;
+      display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+    .meta{gap:10px;padding:6px 0 7px;font-size:9px;flex-wrap:nowrap;overflow:hidden}
+    .rail{order:2;border-right:0;border-top:1px solid var(--line);border-bottom:0;padding:0 6px}
+    .rail-h{padding:6px 7px 4px;font-size:9px}
+    .levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;
+      padding:0 0 7px;overflow:visible;max-height:none;width:auto;max-width:none}
     .levels::-webkit-scrollbar{display:none}
     .chapter{display:none}
-    .lv{flex:0 0 auto;grid-template-columns:auto;column-gap:0;padding:5px 9px;
-      border:1px solid #1b242c;border-radius:7px;background:#0a1015}
-    .lv .n{margin-right:5px}
-    .lv .t{font-size:11.5px}
+    .lv{grid-template-columns:auto minmax(0,1fr);column-gap:4px;padding:6px 5px;min-height:36px;
+      border:1px solid #1b242c;border-radius:6px;background:#0a1015;align-items:center}
+    .lv .n{margin:0;font-size:9.5px}
+    .lv .t{font-size:10.5px}
     .lv .m{display:none}
-    .nums{order:3;display:grid;grid-template-columns:repeat(4,1fr);border-left:0;border-top:1px solid var(--line);padding:0}
-    .nums .n{border-bottom:0;border-right:1px solid var(--line2);padding:7px 9px}
-    .nums .n.big{padding:7px 9px}
-    .nums .n.big b{font-size:19px}
+    .nums{order:3;display:grid;grid-template-columns:repeat(4,1fr);border-left:0;
+      border-top:1px solid var(--line);padding:0}
+    .nums .n{border-bottom:0;border-right:1px solid var(--line2);padding:5px 8px}
+    .nums .n i{font-size:7.5px;margin-bottom:0}
+    .nums .n b{font-size:13px}
+    .nums .n.big{padding:5px 8px}
+    .nums .n.big b{font-size:17px}
     .nums .n:nth-child(4){border-right:0}
-    .nums .st{grid-column:1/-1;margin-top:0;border-top:1px solid var(--line2);padding:6px 9px}
-    .judge{white-space:normal}
-    .bar{flex-wrap:wrap;height:auto;padding:6px 12px;row-gap:4px}
+    .nums .st{grid-column:1/-1;margin-top:0;border-top:1px solid var(--line2);padding:4px 8px;font-size:8.5px}
+    .bar{height:auto;flex-wrap:nowrap;gap:8px;padding:7px 118px 7px 10px}
+    .bar #tip{min-width:0;flex:1 1 auto;font-size:9px}
+    .bar button{flex:0 0 auto;padding:4px 8px}
     .panel,.panel.wide{width:100%;padding:18px 16px}
     .big-t{font-size:34px;letter-spacing:5px}
     .verse{font-size:12px;line-height:1.95;letter-spacing:.6px;max-width:330px}
@@ -268,8 +278,32 @@
     .grid3{grid-template-columns:repeat(2,1fr)}
     .plan{grid-template-columns:repeat(4,1fr)}
     .log{height:130px}
+    .book{max-height:58vh}
   }
 </style>
+<!-- mobile-baseline:start -->
+<style>
+/* paly · mobile baseline · 只在窄屏 / 触屏生效，桌面零影响 */
+@media (max-width:860px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{max-width:100%;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+  img,canvas,video{max-width:100%}
+  a,button,[role="button"],summary,label{touch-action:manipulation}
+  @supports (padding:env(safe-area-inset-bottom)){body{padding-bottom:env(safe-area-inset-bottom)}}
+}
+@supports (height:100dvh){@media (max-width:860px){html{min-height:100dvh}}}
+@media (pointer:coarse){
+  a,button,[role="button"],summary,label,input[type=range]{touch-action:manipulation}
+  body{-webkit-tap-highlight-color:transparent}
+}
+@media (max-width:860px){
+  body>div[aria-hidden="true"][style*="position:fixed"]{
+    font-size:7.5px!important;letter-spacing:0!important;opacity:.72;
+    right:6px!important;bottom:1px!important;line-height:1!important;
+  }
+}
+</style>
+<!-- mobile-baseline:end -->
 </head>
 <body>
 <div class="app">
@@ -327,7 +361,7 @@
   </footer>
 </div>
 
-<input id="sink" autocomplete="off" spellcheck="false" aria-label="input sink">
+<input id="sink" inputmode="none" readonly autocomplete="off" spellcheck="false" aria-label="input sink">
 
 <div class="ov on" id="ovTitle">
   <div class="panel">
@@ -1055,7 +1089,7 @@
       vctx.fillStyle = '#7ff0dc';
       vctx.font = '500 ' + Math.round(Math.max(11, geo.cell * .42)) + 'px ui-monospace,monospace';
       vctx.textAlign = 'center';
-      vctx.fillText('按方向键出发', VW / 2, geo.oy - Math.round(geo.cell * .35));
+      vctx.fillText(COARSE ? '点一下出发 · 滑动转向' : '按方向键出发', VW / 2, geo.oy - Math.round(geo.cell * .35));
       vctx.restore();
     }
     vctx.save();
@@ -1613,7 +1647,8 @@
   }
 
   /* ================= 输入 ================= */
-  function focusSink() { const s = document.getElementById('sink'); if (s) { try { s.focus({ preventScroll: true }); } catch (e) {} } }
+  var COARSE = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
+function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches) return; var s=document.getElementById('sink'); if(s){ try{ s.focus({preventScroll:true}); }catch(e){} } }
   function togglePause() {
     if (G.mode !== 'work') return;
     G.paused = !G.paused;
@@ -1644,15 +1679,19 @@
       if (k === ' ') { e.preventDefault(); togglePause(); return; }
     });
 
-    let sx = 0, sy = 0;
+    let sx = 0, sy = 0, tapGuard = false;
     view.addEventListener('pointerdown', function (e) {
       focusSink();
-      if (G.mode === 'title') { hideAllOv(); startRun(Date.now() >>> 0); return; }
       sx = e.clientX; sy = e.clientY;
+      if (G.mode === 'title') { tapGuard = true; hideAllOv(); startRun(Date.now() >>> 0); }
     });
     view.addEventListener('pointerup', function (e) {
       const dx = e.clientX - sx, dy = e.clientY - sy;
-      if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+      if (tapGuard) { tapGuard = false; return; }
+      if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+        if (COARSE && G.mode === 'work' && G.phase !== 'chapter') togglePause();
+        return;
+      }
       if (Math.abs(dx) > Math.abs(dy)) turn(dx > 0 ? 1 : -1, 0); else turn(0, dy > 0 ? 1 : -1);
     });
     document.querySelectorAll('#chips b').forEach(function (chip) {
@@ -1844,6 +1883,12 @@
     G.best = lsJson(K.best, {});
     renderBook(); renderLevels(); syncSwitches();
     bindInput(); bindButtons();
+    if (COARSE) {
+      const j0 = document.getElementById('judge');
+      if (j0) j0.textContent = '点一下画面开始 · 滑动转向';
+      const tp0 = document.getElementById('tip');
+      if (tp0) tp0.textContent = '滑动转向 · 点一下暂停 · 「分析」看死在哪一格';
+    }
     G.world = genWorld(G.seed, 0);
     const st = G.world.start;
     G.snake = [{ x: st.x, y: st.y }, { x: st.x - 1, y: st.y }, { x: st.x - 2, y: st.y }];

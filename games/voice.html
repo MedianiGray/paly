@@ -276,6 +276,29 @@
   }
 
 </style>
+<!-- mobile-baseline:start -->
+<style>
+/* paly · mobile baseline · 只在窄屏 / 触屏生效，桌面零影响 */
+@media (max-width:860px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{max-width:100%;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+  img,canvas,video{max-width:100%}
+  a,button,[role="button"],summary,label{touch-action:manipulation}
+  @supports (padding:env(safe-area-inset-bottom)){body{padding-bottom:env(safe-area-inset-bottom)}}
+}
+@supports (height:100dvh){@media (max-width:860px){html{min-height:100dvh}}}
+@media (pointer:coarse){
+  a,button,[role="button"],summary,label,input[type=range]{touch-action:manipulation}
+  body{-webkit-tap-highlight-color:transparent}
+}
+@media (max-width:860px){
+  body>div[aria-hidden="true"][style*="position:fixed"]{
+    font-size:7.5px!important;letter-spacing:0!important;opacity:.72;
+    right:6px!important;bottom:1px!important;line-height:1!important;
+  }
+}
+</style>
+<!-- mobile-baseline:end -->
 <body>
 <style>
   /* 本页局部微调（不覆盖共用骨架） */
@@ -347,7 +370,7 @@
   </footer>
 </div>
 
-<input id="sink" autocomplete="off" spellcheck="false" aria-label="input sink">
+<input id="sink" inputmode="none" readonly autocomplete="off" spellcheck="false" aria-label="input sink">
 
 <div class="ov on" id="ovTitle">
   <div class="panel">
@@ -1644,7 +1667,7 @@ window.__md = function(){ return exportMd(); };
 window.__json = function(){ return exportJson(); };
 
 /* ================= 启动 ================= */
-function focusSink(){ try{ document.getElementById('sink').focus({ preventScroll:true }); }catch(e){} }
+function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches) return; var s=document.getElementById('sink'); if(s){ try{ s.focus({preventScroll:true}); }catch(e){} } }
 window.addEventListener('resize', computeGeometry);
 computeGeometry();
 document.getElementById('navSound').textContent = '音效 '+(SET.sound?'开':'关');

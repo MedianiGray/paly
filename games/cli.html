@@ -118,6 +118,29 @@
 <meta name="twitter:description" content="命令行的因果：它不报错，不等于它做对了。每条命令里只有一处会让它悄悄做错。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
+<!-- mobile-baseline:start -->
+<style>
+/* paly · mobile baseline · 只在窄屏 / 触屏生效，桌面零影响 */
+@media (max-width:860px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{max-width:100%;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+  img,canvas,video{max-width:100%}
+  a,button,[role="button"],summary,label{touch-action:manipulation}
+  @supports (padding:env(safe-area-inset-bottom)){body{padding-bottom:env(safe-area-inset-bottom)}}
+}
+@supports (height:100dvh){@media (max-width:860px){html{min-height:100dvh}}}
+@media (pointer:coarse){
+  a,button,[role="button"],summary,label,input[type=range]{touch-action:manipulation}
+  body{-webkit-tap-highlight-color:transparent}
+}
+@media (max-width:860px){
+  body>div[aria-hidden="true"][style*="position:fixed"]{
+    font-size:7.5px!important;letter-spacing:0!important;opacity:.72;
+    right:6px!important;bottom:1px!important;line-height:1!important;
+  }
+}
+</style>
+<!-- mobile-baseline:end -->
 </head>
 <body>
 <div class="wrap">

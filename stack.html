@@ -17,7 +17,7 @@
   .px-rule { margin: 0; color: var(--ink); border-left: 2px solid var(--accent); padding-left: 12px; }
   .px-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 30px; }
   @media (max-width: 760px) { .px-grid { grid-template-columns: 1fr; } }
-  .px-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 16px; }
+  .px-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 16px; min-width: 0; }
   .px-card:hover { border-color: #2e3b46; }
   .px-head { display: flex; align-items: baseline; gap: 10px; }
   .px-no { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: 0.12em; }
@@ -25,8 +25,8 @@
   .px-tag { margin: 0 0 0 auto; font-family: var(--mono); font-size: 11px; color: var(--accent-2); border: 1px solid #3a2f1c; background: #1a1510; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
   .px-row { margin: 12px 0 0; font-size: 14.5px; }
   .px-row b { display: inline-block; min-width: 62px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; color: var(--dim); font-weight: 400; }
-  .px-cmd { margin: 12px 0 0; display: flex; align-items: center; gap: 8px; background: #070a0c; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
-  .px-cmd code { font-family: var(--mono); font-size: 12.5px; color: #cfe6e1; overflow-x: auto; white-space: nowrap; }
+  .px-cmd { margin: 12px 0 0; display: flex; align-items: center; gap: 8px; background: #070a0c; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .px-cmd code { font-family: var(--mono); font-size: 12.5px; color: #cfe6e1; overflow-x: auto; white-space: nowrap; min-width: 0; }
   .px-cmd span { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--dim); letter-spacing: 0.1em; white-space: nowrap; }
   .px-link { display: inline-block; margin-top: 12px; font-family: var(--mono); font-size: 12px; color: var(--accent); text-decoration: none; border-bottom: 1px solid #1e4a45; }
   .px-link:hover { border-bottom-color: var(--accent); }
@@ -59,6 +59,29 @@
 <meta name="twitter:title" content="底座 · 撑起互联网的十个 C 项目 · Pro Max">
 <meta name="twitter:description" content="十个用 C 写成的底层项目：Linux、Redis、SQLite、Nginx、Git、FFmpeg、PostgreSQL、Vim、CPython、OpenSSL。每条给一条能在本机验身的命令。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<!-- mobile-baseline:start -->
+<style>
+/* paly · mobile baseline · 只在窄屏 / 触屏生效，桌面零影响 */
+@media (max-width:860px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{max-width:100%;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+  img,canvas,video{max-width:100%}
+  a,button,[role="button"],summary,label{touch-action:manipulation}
+  @supports (padding:env(safe-area-inset-bottom)){body{padding-bottom:env(safe-area-inset-bottom)}}
+}
+@supports (height:100dvh){@media (max-width:860px){html{min-height:100dvh}}}
+@media (pointer:coarse){
+  a,button,[role="button"],summary,label,input[type=range]{touch-action:manipulation}
+  body{-webkit-tap-highlight-color:transparent}
+}
+@media (max-width:860px){
+  body>div[aria-hidden="true"][style*="position:fixed"]{
+    font-size:7.5px!important;letter-spacing:0!important;opacity:.72;
+    right:6px!important;bottom:1px!important;line-height:1!important;
+  }
+}
+</style>
+<!-- mobile-baseline:end -->
 </head>
 <body>
 
