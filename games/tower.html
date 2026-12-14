@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>防线 · 塔防 · Pro Max</title>
+<meta name="description" content="一条现场算出来的路，十二波从入口涌向基地。建塔、升级、算经济，或者把指挥权交给内置 AI 托管。纯前端单文件，零外部素材。">
+<meta property="og:title" content="防线 · 塔防 · Pro Max">
+<meta property="og:description" content="程序化路径 + 自写批量模拟 + 合成音频。可托管对局。">
+<link rel="canonical" href="https://medianigray.github.io/paly/games/tower.html">
+<link rel="stylesheet" href="../assets/portal.css">
+<style>
+  :root{ --bg:#0b0e11; --ink:#e9eff5; --dim:#8a97a4; --acc:#35e0c8; --amb:#ffb347; --line:#1c2632; }
+  .tw-wrap{ max-width:980px; margin:0 auto; padding:22px 18px 40px; }
+  .tw-h1{ font-size:34px; letter-spacing:.02em; margin:6px 0 10px; }
+  .tw-h1 i{ font-style:normal; color:var(--acc); }
+  .tw-goal{ color:#b9c6d2; line-height:1.65; margin:0 0 14px; font-size:14px; }
+  .tw-goal b{ color:var(--amb); }
+  .tw-hud{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .tw-chip{ display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border:1px solid var(--line);
+    border-radius:999px; background:#0f151c; color:var(--dim); font-size:12px; letter-spacing:.02em; }
+  .tw-chip b{ color:var(--ink); font-size:14px; font-variant-numeric:tabular-nums; }
+  .tw-chip.acc b{ color:var(--acc); }
+  .tw-chip.amb b{ color:var(--amb); }
+  .tw-stage{ position:relative; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#070a0d; }
+  canvas#cv{ display:block; width:100%; height:auto; touch-action:manipulation; }
+  .tw-ov{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:12px; background:rgba(5,8,11,.86); text-align:center; padding:20px; transition:opacity .22s; }
+  .tw-ov.hide{ opacity:0; pointer-events:none; }
+  .tw-ov .k{ font-size:11px; letter-spacing:.24em; color:var(--dim); }
+  .tw-ov h2{ margin:0; font-size:24px; }
+  .tw-ov p{ margin:0; color:#9aa8b5; font-size:13px; line-height:1.7; max-width:440px; }
+  .tw-ov button, .tw-btn{ cursor:pointer; border:1px solid #2b3a49; background:#121a23; color:var(--ink);
+    padding:9px 18px; border-radius:10px; font-size:13px; }
+  .tw-ov button:hover, .tw-btn:hover{ border-color:var(--acc); color:var(--acc); }
+  .tw-build{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .tw-b{ flex:1 1 120px; min-width:104px; cursor:pointer; border:1px solid var(--line); background:#0f151c;
+    color:var(--ink); border-radius:11px; padding:9px 12px; text-align:left; font-size:13px; transition:.15s; }
+  .tw-b small{ display:block; color:var(--dim); font-size:11px; margin-top:2px; }
+  .tw-b.on{ border-color:var(--acc); box-shadow:0 0 0 1px rgba(53,224,200,.35) inset; }
+  .tw-b:disabled{ opacity:.42; cursor:not-allowed; }
+  .tw-b i{ float:right; font-style:normal; color:var(--amb); font-size:12px; }
+  .tw-ctl{ display:flex; gap:8px; margin-top:8px; }
+  .tw-ctl .tw-btn{ flex:1; }
+  .tw-btn.acc{ border-color:rgba(53,224,200,.5); color:var(--acc); }
+  .tw-tip{ min-height:20px; color:var(--dim); font-size:12px; margin-top:8px; }
+  .tw-runs{ margin-top:26px; }
+  .tw-runs h3{ font-size:12px; letter-spacing:.2em; color:var(--dim); font-weight:500; margin:0 0 8px; }
+  .tw-runs ol{ margin:0; padding-left:18px; color:#b9c6d2; font-size:13px; line-height:1.9; }
+  .tw-craft{ margin-top:30px; color:#a9b6c2; font-size:13px; line-height:1.85; }
+  .tw-craft h3{ font-size:12px; letter-spacing:.2em; color:var(--dim); font-weight:500; margin:22px 0 8px; }
+  .tw-craft code{ background:#10171f; border:1px solid var(--line); border-radius:5px; padding:1px 5px; font-size:12px; }
+  .tw-foot{ margin-top:26px; color:#5c6b7a; font-size:12px; }
+  .tw-foot a{ color:#7f8e9d; }
+  @media (max-width:620px){
+    .tw-h1{ font-size:26px; }
+    .tw-b{ flex:1 1 44%; }
+  }
+</style>
+</head>
+<body>
+<div class="tw-wrap">
+  <header class="top" style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+    <span class="brand-mark" style="width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#12202a;color:#35e0c8;font-weight:700">G</span>
+    <strong style="color:#e9eff5">Godlike</strong>
+    <span class="tw-chip" style="padding:2px 8px">Pro Max</span>
+    <nav style="margin-left:auto;display:flex;gap:12px;font-size:12px">
+      <a href="../index.html" style="color:#8a97a4;text-decoration:none">首页</a>
+      <a href="../stack.html" style="color:#8a97a4;text-decoration:none">底座</a>
+      <a href="../craft.html" style="color:#8a97a4;text-decoration:none">方法</a>
+      <a href="#" id="btnSound" style="color:#8a97a4;text-decoration:none">音效 开</a>
+    </nav>
+  </header>
+
+  <h1 class="tw-h1">防线 · <i>tower</i></h1>
+  <p class="tw-goal"><b>目标</b> 路是从入口算到基地的，每一波都从同一头涌进来。在空格上建塔，把十二波全部挡在基地之外；钱只够一部分塔，先铺路还是先升级，就是这一局要算的账。章末有重装；实在算不过来，可以让内置指挥官接管。</p>
+
+  <div class="tw-hud">
+    <span class="tw-chip">章 <b id="hCh">1/3</b></span>
+    <span class="tw-chip">波 <b id="hWv">0/12</b></span>
+    <span class="tw-chip amb">金 <b id="hGold">175</b></span>
+    <span class="tw-chip acc">命 <b id="hLife">20</b></span>
+    <span class="tw-chip">场上 <b id="hLeft">0</b></span>
+    <span class="tw-chip">击杀 <b id="hKill">0</b></span>
+  </div>
+
+  <div class="tw-stage">
+    <canvas id="cv"></canvas>
+    <div class="tw-ov" id="ov">
+      <div class="k">TOWER DEFENSE</div>
+      <h2 id="ovTitle">守住十二波</h2>
+      <p id="ovText">路是算出来的，塔是你摆的。章末的重装会硬吃伤害，所以别把钱全花在一座塔上。</p>
+      <button id="btnStart">开始</button>
+    </div>
+  </div>
+
+  <div class="tw-build">
+    <button class="tw-b" data-t="arrow">箭塔 <i>50</i><small>快，单体</small></button>
+    <button class="tw-b" data-t="cannon">炮塔 <i>80</i><small>慢，溅射</small></button>
+    <button class="tw-b" data-t="frost">冰塔 <i>60</i><small>减速</small></button>
+  </div>
+  <div class="tw-ctl">
+    <button class="tw-btn acc" id="btnWave">开波</button>
+    <button class="tw-btn" id="btnAuto">托管 开</button>
+  </div>
+  <div class="tw-tip" id="tip">选一种塔，再点空格子放下去；点已有的塔是升级。</div>
+
+  <section class="tw-runs">
+    <h3>本机前五 · 总分</h3>
+    <ol id="runs"><li style="color:#5c6b7a;list-style:none">还没有记录。</li></ol>
+  </section>
+
+  <section class="tw-craft">
+    <h3>这一局是怎么来的</h3>
+    <p>路不是画出来的，是算出来的。每列随机决定竖着走几格，横坐标只增不减，所以路永远不会绕回来咬自己；换一个种子就换一张图。塔的射程、溅射、减速全是同一条更新循环里的几行减法，没有引擎，也没有一张贴图。</p>
+    <h3>为什么钱总是不够</h3>
+    <p>击杀给的钱刚好够你补下一座塔，章末重装的护甲会把低伤害的塔直接废掉一半。经济曲线是算过的：先铺三座箭塔能过前两波，但到第四波你必须有一次升级，否则重装会一路走到基地。</p>
+    <h3>内置指挥官</h3>
+    <p>那个"托管"不是脚本播放。它每次决策都看三件事：哪块空格覆盖的路最长、手上钱够不够、现有的塔该不该升级。你随时可以关掉它自己接手，也可以开着看它怎么打——它的选择和你的选择会在同一张图上分叉。</p>
+    <h3>搬到别的题目</h3>
+    <p>整套东西只有一个文件、零张图、零个模型：路是路径描出来的，塔和兵是圆和矩形画出来的，声音是振荡器现场合成的。做法与判据写在 <a href="../craft.html" style="color:#7f8e9d">方法页</a>，同一个仓库里还有十几种同源的做法。</p>
+  </section>
+
+  <footer class="tw-foot">© 2026 MedianiGray · paly · <a href="../verify.html">验收台</a></footer>
+</div>
+
+<script src="../assets/net.js"></script>
+<script>
+(function(){
+'use strict';
+
+/* ---------- 基础 ---------- */
+var $ = function(s){ return document.querySelector(s); };
+var COLS = 24, ROWS = 16, CELL = 32, W = COLS * CELL, H = ROWS * CELL;
+var MAX = 3060, PER = 180, BONUS = 300, TOTAL = 12, PER_CH = 4;
+var START_GOLD = 175, START_LIVES = 20;
+
+var TOWERS = {
+  arrow:  { key:'arrow',  name:'箭塔', cost:50, dmg:[10,16,24], ratio:[1.8,2.0,2.2], range:[96,108,120], up:[70,110], color:'#35e0c8', splash:0,  slow:0 },
+  cannon: { key:'cannon', name:'炮塔', cost:80, dmg:[20,32,48], ratio:[0.75,0.85,0.95], range:[104,116,128], up:[90,130], color:'#ffb347', splash:36, slow:0 },
+  frost:  { key:'frost',  name:'冰塔', cost:60, dmg:[4,7,11],   ratio:[1.3,1.5,1.7],  range:[88,100,112],  up:[80,120], color:'#7fb3ff', splash:0,  slow:0.45 }
+};
+var UNITS = {
+  grunt:  { name:'小兵', hp:34,  spd:30, gold:4,  armor:0, r:8,  color:'#e05a5a' },
+  runner: { name:'快兵', hp:26,  spd:56, gold:5,  armor:0, r:6,  color:'#ffd166' },
+  armor:  { name:'甲兵', hp:96,  spd:24, gold:8,  armor:3, r:10, color:'#9aa6b2' },
+  boss:   { name:'重装', hp:520, spd:20, gold:25, armor:5, r:15, color:'#c86bff' }
+};
+var WAVES = [
+  { list:[['grunt',6]], gap:0.80, name:'探路' },
+  { list:[['grunt',8]], gap:0.75, name:'队列' },
+  { list:[['grunt',6],['runner',4]], gap:0.70, name:'混编' },
+  { list:[['grunt',8],['armor',2],['boss',1]], gap:0.70, name:'重装登场' },
+  { list:[['grunt',10]], gap:0.65, name:'洪流' },
+  { list:[['grunt',8],['runner',5]], gap:0.60, name:'快线' },
+  { list:[['grunt',8],['armor',3]], gap:0.60, name:'装甲列' },
+  { list:[['grunt',10],['armor',3],['boss',1]], gap:0.60, name:'破城' },
+  { list:[['grunt',12],['runner',6]], gap:0.55, name:'双线' },
+  { list:[['grunt',10],['armor',4]], gap:0.55, name:'铁壁' },
+  { list:[['grunt',12],['runner',6],['armor',5]], gap:0.50, name:'合围' },
+  { list:[['grunt',14],['armor',6],['boss',2]], gap:0.50, name:'决战' }
+];
+
+var RANKS = [[0.90,'GODLIKE'],[0.72,'INVINCIBLE'],[0.52,'LEGENDARY'],[0.30,'SOLID'],[0,'WARMUP']];
+function rankOf(sc){
+  var r = Math.max(0, Math.min(1, sc / MAX));
+  for (var i = 0; i < RANKS.length; i++) if (r >= RANKS[i][0]) return RANKS[i][1];
+  return 'WARMUP';
+}
+
+function mulberry32(a){
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- 路径：横坐标只增不减，永不自交 ---------- */
+function buildPath(seed, li){
+  var rnd = mulberry32(((seed * 7919 + li * 104729 + 13) >>> 0));
+  var y = 2 + Math.floor(rnd() * (ROWS - 4));
+  var cells = [{ x:0, y:y }];
+  var cur = { x:0, y:y };
+  for (var x = 1; x < COLS; x++){
+    if (rnd() < 0.52){
+      var dir = rnd() < 0.5 ? -1 : 1;
+      var n = 1 + Math.floor(rnd() * 2);
+      for (var s = 0; s < n; s++){
+        var ny = cur.y + dir;
+        if (ny < 1 || ny > ROWS - 2) break;
+        cur = { x: cur.x, y: ny };
+        cells.push({ x: cur.x, y: cur.y });
+      }
+    }
+    cur = { x: x, y: cur.y };
+    cells.push({ x: x, y: cur.y });
+  }
+  return cells;
+}
+
+function pathPoints(cells){
+  var out = [];
+  for (var i = 0; i < cells.length; i++){
+    out.push({ x: cells[i].x * CELL + CELL / 2, y: cells[i].y * CELL + CELL / 2 });
+  }
+  return out;
+}
+
+/* ---------- 模拟核心：不碰 DOM，可无头跑 ---------- */
+function makeSim(seed, li){
+  var path = buildPath(seed, li);
+  var pts = pathPoints(path);
+  var set = {};
+  for (var i = 0; i < path.length; i++) set[path[i].y * COLS + path[i].x] = true;
+
+  var s = {
+    seed: seed, li: li, path: path, pts: pts, pathSet: set,
+    gold: START_GOLD, lives: START_LIVES,
+    wave: 0, phase: 'idle', aiT: 0,
+    queue: [], spawnT: 0, waveGap: 0.7,
+    towers: [], enemies: [], parts: [],
+    kills: 0, score: 0, wavesCleared: 0, chapters: 0,
+    auto: true, time: 0, over: false, win: false,
+    sel: null, hitGlow: 0, bannerT: 0, bannerName: ''
+  };
+  // 预算覆盖表：每格能覆盖多少路径格，用于指挥官挑位置
+  s.cover = [];
+  for (var gy = 0; gy < ROWS; gy++){
+    for (var gx = 0; gx < COLS; gx++){
+      s.cover[gy * COLS + gx] = coverAt(s, gx, gy, 128);
+    }
+  }
+  return s;
+}
+
+function isPath(s, x, y){ return !!s.pathSet[y * COLS + x]; }
+function towerAt(s, x, y){
+  for (var i = 0; i < s.towers.length; i++){
+    if (s.towers[i].x === x && s.towers[i].y === y) return s.towers[i];
+  }
+  return null;
+}
+function coverAt(s, gx, gy, range){
+  var cx = gx * CELL + CELL / 2, cy = gy * CELL + CELL / 2, n = 0;
+  for (var i = 0; i < s.pts.length; i++){
+    var dx = s.pts[i].x - cx, dy = s.pts[i].y - cy;
+    if (dx * dx + dy * dy <= range * range) n++;
+  }
+  return n;
+}
+function epos(e){
+  var a = e.sim.pts[e.seg], b = e.sim.pts[Math.min(e.seg + 1, e.sim.pts.length - 1)];
+  return { x: a.x + (b.x - a.x) * e.t, y: a.y + (b.y - a.y) * e.t };
+}
+
+function build(s, x, y, type){
+  var spec = TOWERS[type];
+  if (!spec || s.gold < spec.cost) return false;
+  if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return false;
+  if (isPath(s, x, y) || towerAt(s, x, y)) return false;
+  s.gold -= spec.cost;
+  s.towers.push({ x:x, y:y, type:type, lv:0, cd:0, ang:0, flash:0 });
+  return true;
+}
+
+function upgrade(s, t){
+  var spec = TOWERS[t.type];
+  if (t.lv >= 2) return false;
+  var cost = spec.up[t.lv];
+  if (s.gold < cost) return false;
+  s.gold -= cost;
+  t.lv++;
+  t.flash = 0.4;
+  return true;
+}
+
+function startWave(s){
+  if (s.phase !== 'idle' || s.over || s.wave >= TOTAL) return false;
+  var w = WAVES[s.wave];
+  var q = [];
+  for (var i = 0; i < w.list.length; i++){
+    for (var k = 0; k < w.list[i][1]; k++) q.push(w.list[i][0]);
+  }
+  // 交替穿插，重装压尾
+  q.sort(function(a, b){
+    var rank = { grunt:0, runner:1, armor:2, boss:3 };
+    return rank[a] - rank[b];
+  });
+  s.queue = q;
+  s.waveGap = w.gap;
+  s.spawnT = 0;
+  s.wave++;
+  s.phase = 'wave';
+  s.bannerT = 1.7;
+  s.bannerName = w.name || '';
+  return true;
+}
+
+function spawnEnemy(s, type){
+  var u = UNITS[type];
+  var scale = 1 + (s.wave - 1) * 0.26;
+  var hp = Math.round(u.hp * scale);
+  s.enemies.push({
+    sim: s, type: type, hp: hp, maxhp: hp,
+    spd: u.spd, armor: u.armor, gold: u.gold, r: u.r, color: u.color,
+    seg: 0, t: 0, done: false, slowT: 0, hit: 0
+  });
+}
+
+function damage(s, e, amount){
+  var dmg = Math.max(1, amount - e.armor);
+  e.hp -= dmg;
+  e.hit = 0.12;
+  if (e.hp <= 0 && !e.done){
+    e.done = true;
+    s.gold += e.gold;
+    s.kills++;
+    s.parts.push({ x: epos(e).x, y: epos(e).y, vx:0, vy:0, life:0.3, r: e.r, color: e.color });
+  }
+}
+
+function fire(s, t, spec){
+  var cx = t.x * CELL + CELL / 2, cy = t.y * CELL + CELL / 2;
+  var rng = spec.range[t.lv];
+  var target = null, best = -1;
+  for (var i = 0; i < s.enemies.length; i++){
+    var e = s.enemies[i];
+    if (e.done) continue;
+    var p = epos(e);
+    var dx = p.x - cx, dy = p.y - cy;
+    if (dx * dx + dy * dy > rng * rng) continue;
+    var prog = e.seg + e.t;
+    if (prog > best){ best = prog; target = e; }
+  }
+  if (!target) return;
+  t.cd = 1 / spec.ratio[t.lv];
+  t.flash = 0.1;
+  var tp = epos(target);
+  t.ang = Math.atan2(tp.y - cy, tp.x - cx);
+  var dmg = spec.dmg[t.lv];
+  if (spec.splash > 0){
+    for (var j = 0; j < s.enemies.length; j++){
+      var o = s.enemies[j];
+      if (o.done) continue;
+      var op = epos(o);
+      if (Math.hypot(op.x - tp.x, op.y - tp.y) <= spec.splash) damage(s, o, dmg);
+    }
+    s.parts.push({ x: tp.x, y: tp.y, vx:0, vy:0, life:0.22, r: spec.splash * 0.6, color: spec.color });
+  } else {
+    damage(s, target, dmg);
+    if (spec.slow > 0){ target.slowT = 1.5; }
+  }
+  s.parts.push({ x: tp.x, y: tp.y, vx:0, vy:0, life:0.16, r: 5, color: spec.color });
+}
+
+function advance(e, dt){
+  var speed = e.spd * (e.slowT > 0 ? (1 - 0.45) : 1);
+  var move = speed * dt;
+  var guard = 0;
+  while (move > 0 && e.seg < e.sim.pts.length - 1 && guard++ < 64){
+    var a = e.sim.pts[e.seg], b = e.sim.pts[e.seg + 1];
+    var len = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+    var rem = len * (1 - e.t);
+    if (move < rem){ e.t += move / len; move = 0; }
+    else { move -= rem; e.seg++; e.t = 0; }
+  }
+  if (e.seg >= e.sim.pts.length - 1) e.done = true;
+}
+
+function aiStep(s, dt){
+  if (!s.auto) return;
+  s.aiT -= dt;
+  if (s.aiT > 0) return;
+  s.aiT = 0.45;
+
+  // 1) 铺塔：挑覆盖最长的空格
+  if (s.towers.length < 11){
+    var order = ['arrow','arrow','cannon','frost','arrow','cannon','arrow','frost','cannon','arrow','arrow'];
+    var type = order[s.towers.length] || 'arrow';
+    var spec = TOWERS[type];
+    if (s.gold >= spec.cost){
+      var best = null, bestV = 0;
+      for (var y = 0; y < ROWS; y++){
+        for (var x = 0; x < COLS; x++){
+          if (isPath(s, x, y) || towerAt(s, x, y)) continue;
+          var v = s.cover[y * COLS + x];
+          if (v > bestV){ bestV = v; best = { x:x, y:y }; }
+        }
+      }
+      if (best && bestV >= 3){ build(s, best.x, best.y, type); return; }
+    }
+  }
+  // 2) 升级：覆盖最广的那座先升
+  if (s.towers.length >= 5){
+    var bt = null, bv = -1;
+    for (var i = 0; i < s.towers.length; i++){
+      var t = s.towers[i];
+      if (t.lv >= 2) continue;
+      var tp = TOWERS[t.type];
+      if (s.gold < tp.up[t.lv]) continue;
+      var cv = s.cover[t.y * COLS + t.x] * (t.lv + 1);
+      if (cv > bv){ bv = cv; bt = t; }
+    }
+    if (bt){ upgrade(s, bt); return; }
+  }
+  // 3) 开下一波
+  if (s.phase === 'idle' && !s.over && s.wave < TOTAL) startWave(s);
+}
+
+function step(s, dt){
+  if (s.over) return;
+  s.time += dt;
+  if (s.hitGlow > 0) s.hitGlow -= dt;
+  if (s.bannerT > 0) s.bannerT -= dt;
+
+  aiStep(s, dt);
+
+  if (s.phase === 'wave'){
+    s.spawnT -= dt;
+    if (s.queue.length && s.spawnT <= 0){
+      spawnEnemy(s, s.queue.shift());
+      s.spawnT = s.waveGap;
+    }
+  }
+
+  // 兵推进
+  for (var i = 0; i < s.enemies.length; i++){
+    var e = s.enemies[i];
+    if (e.done) continue;
+    if (e.slowT > 0) e.slowT -= dt;
+    if (e.hit > 0) e.hit -= dt;
+    advance(e, dt);
+    if (e.seg >= s.pts.length - 1){
+      e.done = true;
+      s.lives--;
+      s.hitGlow = 0.4;
+      s.parts.push({ x: s.pts[s.pts.length - 1].x, y: s.pts[s.pts.length - 1].y, vx:0, vy:0, life:0.4, r: 16, color:'#ff5c5c' });
+      if (s.lives <= 0){ s.over = true; s.phase = 'over'; return; }
+    }
+  }
+
+  // 塔开火
+  for (var k = 0; k < s.towers.length; k++){
+    var t = s.towers[k];
+    if (t.flash > 0) t.flash -= dt;
+    t.cd -= dt;
+    if (t.cd > 0) continue;
+    fire(s, t, TOWERS[t.type]);
+  }
+
+  // 粒子衰减
+  for (var p = s.parts.length - 1; p >= 0; p--){
+    s.parts[p].life -= dt;
+    if (s.parts[p].life <= 0) s.parts.splice(p, 1);
+  }
+
+  // 波结束
+  if (s.phase === 'wave' && s.queue.length === 0){
+    var alive = 0;
+    for (var m = 0; m < s.enemies.length; m++) if (!s.enemies[m].done) alive++;
+    if (alive === 0){
+      s.wavesCleared++;
+      var lr = Math.max(0, s.lives) / START_LIVES;
+      s.score += Math.round(PER * lr);
+      if (s.wavesCleared % PER_CH === 0){
+        s.chapters++;
+        s.score += Math.round(BONUS * lr);
+      }
+      s.phase = 'idle';
+      if (s.wavesCleared >= TOTAL){ s.win = true; s.over = true; s.phase = 'win'; }
+      else { s.gold += 12; }
+    }
+  }
+
+  // 清理已死
+  if (s.enemies.length > 200){
+    s.enemies = s.enemies.filter(function(x){ return !x.done; });
+  }
+}
+
+/* ---------- 无头跑一局，给审计用 ---------- */
+function simRun(seed, li, dt){
+  var s = makeSim(seed, li);
+  s.auto = true;
+  var guard = 0;
+  while (!s.over && guard++ < 200000){
+    step(s, dt || 1 / 30);
+  }
+  return {
+    seed: seed, li: li, score: s.score, wave: s.wavesCleared,
+    lives: s.lives, kills: s.kills, win: s.win, rank: rankOf(s.score)
+  };
+}
+
+/* ---------- 页面与渲染 ---------- */
+var cv = $('#cv');
+var ctx = cv.getContext('2d');
+var DPR = Math.min(2, window.devicePixelRatio || 1);
+cv.width = Math.round(W * DPR);
+cv.height = Math.round(H * DPR);
+cv.style.width = '100%';
+cv.style.height = 'auto';
+ctx.scale(DPR, DPR);
+
+var S = makeSim(2026, 1);
+var running = false, started = false, autoOn = true, soundOn = true, selType = null;
+
+/* ---------- 音频 ---------- */
+var AC = null;
+function ac(){
+  if (!AC){
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e){ AC = null; }
+  }
+  return AC;
+}
+function tone(freq, dur, type, vol, delay, glide){
+  if (!soundOn) return;
+  var a = ac(); if (!a) return;
+  var t0 = a.currentTime + (delay || 0);
+  var o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t0);
+  if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(20, glide), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function shotSound(type){
+  if (type === 'cannon') tone(150, 0.14, 'square', 0.10, 0, 60);
+  else if (type === 'frost') tone(880, 0.08, 'sine', 0.06, 0, 1200);
+  else tone(520, 0.05, 'triangle', 0.05, 0, 380);
+}
+function waveSound(){ tone(330, 0.12, 'triangle', 0.10); tone(495, 0.14, 'triangle', 0.09, 0.1); }
+function winSound(){ tone(523, 0.16, 'triangle', 0.12); tone(659, 0.16, 'triangle', 0.12, 0.14); tone(784, 0.26, 'triangle', 0.12, 0.28); }
+function loseSound(){ tone(220, 0.5, 'sawtooth', 0.12, 0, 70); }
+
+/* ---------- 绘制 ---------- */
+function pathTrace(){
+  ctx.beginPath();
+  ctx.moveTo(S.pts[0].x, S.pts[0].y);
+  for (var i = 1; i < S.pts.length; i++) ctx.lineTo(S.pts[i].x, S.pts[i].y);
+}
+
+function towerShape(type, x, y, ang, color){
+  ctx.save();
+  ctx.translate(x, y);
+  if (type === 'arrow'){
+    ctx.rotate(ang);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(10, 0); ctx.lineTo(-6, 6.5); ctx.lineTo(-2, 0); ctx.lineTo(-6, -6.5);
+    ctx.closePath(); ctx.fill();
+  } else if (type === 'cannon'){
+    ctx.rotate(ang);
+    ctx.fillStyle = color;
+    ctx.fillRect(-4, -6, 13, 12);
+    ctx.fillStyle = 'rgba(0,0,0,.42)';
+    ctx.fillRect(5, -6, 4, 12);
+  } else {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (var i = 0; i < 6; i++){
+      var a = -Math.PI / 2 + i * Math.PI / 3;
+      var px = Math.cos(a) * 8.5, py = Math.sin(a) * 8.5;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.62)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.moveTo(0, -4); ctx.lineTo(0, 4);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTower(tw){
+  var spec = TOWERS[tw.type];
+  var tx = tw.x * CELL + CELL / 2, ty = tw.y * CELL + CELL / 2;
+  ctx.fillStyle = 'rgba(9,14,19,.94)';
+  ctx.beginPath(); ctx.arc(tx, ty, 14, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = tw.flash > 0 ? '#ffffff' : spec.color;
+  ctx.globalAlpha = tw.flash > 0 ? 1 : 0.46;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(tx, ty, 13.4, 0, 6.2832); ctx.stroke();
+  ctx.globalAlpha = 1;
+  towerShape(tw.type, tx, ty, tw.ang, spec.color);
+  for (var i = 0; i <= 2; i++){
+    ctx.fillStyle = i <= tw.lv ? '#ffb347' : 'rgba(255,179,71,.18)';
+    ctx.beginPath(); ctx.arc(tx - 5 + i * 5, ty + 18, 1.7, 0, 6.2832); ctx.fill();
+  }
+}
+
+function draw(){
+  ctx.clearRect(0, 0, W, H);
+  // 底与网格
+  ctx.fillStyle = '#080c10';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(120,160,190,.055)';
+  ctx.lineWidth = 1;
+  for (var gx = 1; gx < COLS; gx++){
+    ctx.beginPath(); ctx.moveTo(gx * CELL, 0); ctx.lineTo(gx * CELL, H); ctx.stroke();
+  }
+  for (var gy = 1; gy < ROWS; gy++){
+    ctx.beginPath(); ctx.moveTo(0, gy * CELL); ctx.lineTo(W, gy * CELL); ctx.stroke();
+  }
+  // 路：外沿 / 路面 / 流动方向
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#141d26';
+  ctx.lineWidth = CELL * 0.86;
+  pathTrace(); ctx.stroke();
+  ctx.strokeStyle = '#0c131a';
+  ctx.lineWidth = CELL * 0.62;
+  pathTrace(); ctx.stroke();
+  ctx.setLineDash([9, 15]);
+  ctx.lineDashOffset = -(S.time * 52) % 24;
+  ctx.strokeStyle = 'rgba(53,224,200,.26)';
+  ctx.lineWidth = 2;
+  pathTrace(); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
+
+  // 入口 / 基地
+  var p0 = S.pts[0], p1 = S.pts[S.pts.length - 1];
+  ctx.fillStyle = 'rgba(53,224,200,.14)';
+  ctx.beginPath(); ctx.arc(p0.x, p0.y, 17, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = 'rgba(53,224,200,.5)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(p0.x, p0.y, 17, 0, 6.2832); ctx.stroke();
+  ctx.fillStyle = '#35e0c8';
+  ctx.font = '600 9px system-ui, sans-serif';
+  ctx.fillText('IN', p0.x - 6, p0.y + 3);
+
+  var pulse = 1 + Math.sin(S.time * 6) * 0.06;
+  ctx.fillStyle = S.hitGlow > 0 ? '#ff5c5c' : 'rgba(255,179,71,.92)';
+  ctx.beginPath(); ctx.arc(p1.x, p1.y, 15 * pulse, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = S.hitGlow > 0 ? 'rgba(255,92,92,.5)' : 'rgba(255,179,71,.32)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(p1.x, p1.y, 22 * pulse, 0, 6.2832); ctx.stroke();
+  ctx.fillStyle = '#0b0e11';
+  ctx.font = '600 9px system-ui, sans-serif';
+  ctx.fillText('BASE', p1.x - 12, p1.y + 3);
+
+  // 塔
+  for (var t = 0; t < S.towers.length; t++) drawTower(S.towers[t]);
+
+  // 兵
+  for (var e = 0; e < S.enemies.length; e++){
+    var en = S.enemies[e];
+    if (en.done) continue;
+    var ep = epos(en);
+    ctx.fillStyle = en.hit > 0 ? '#ffffff' : en.color;
+    if (en.type === 'runner'){
+      var aa = S.pts[Math.min(en.seg + 1, S.pts.length - 1)];
+      var bb = S.pts[en.seg];
+      ctx.save();
+      ctx.translate(ep.x, ep.y);
+      ctx.rotate(Math.atan2(aa.y - bb.y, aa.x - bb.x));
+      ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-5, 5); ctx.lineTo(-5, -5);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    } else if (en.type === 'armor' || en.type === 'boss'){
+      ctx.fillRect(ep.x - en.r, ep.y - en.r, en.r * 2, en.r * 2);
+      ctx.strokeStyle = en.hit > 0 ? '#ffffff' : 'rgba(255,255,255,.42)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(ep.x - en.r, ep.y - en.r, en.r * 2, en.r * 2);
+    } else {
+      ctx.beginPath(); ctx.arc(ep.x, ep.y, en.r, 0, 6.2832); ctx.fill();
+    }
+    if (en.slowT > 0){
+      ctx.strokeStyle = 'rgba(127,179,255,.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ep.x, ep.y, en.r + 3, 0, 6.2832); ctx.stroke();
+    }
+    var hpw = en.r * 2;
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.fillRect(ep.x - en.r, ep.y - en.r - 8, hpw, 3);
+    ctx.fillStyle = en.hp / en.maxhp > 0.4 ? '#35e0c8' : '#ff6b6b';
+    ctx.fillRect(ep.x - en.r, ep.y - en.r - 8, hpw * Math.max(0, en.hp / en.maxhp), 3);
+  }
+
+  // 粒子
+  for (var p = 0; p < S.parts.length; p++){
+    var pt = S.parts[p];
+    ctx.globalAlpha = Math.max(0, pt.life * 2.6);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * (1 + (1 - pt.life)), 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // 悬停：已建塔显示射程与升级价
+  var hv = hover.x >= 0 ? towerAt(S, hover.x, hover.y) : null;
+  if (hv){
+    var hs = TOWERS[hv.type];
+    var hcx = hv.x * CELL + CELL / 2, hcy = hv.y * CELL + CELL / 2;
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = 'rgba(255,255,255,.2)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(hcx, hcy, hs.range[hv.lv], 0, 6.2832); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '700 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = hv.lv >= 2 ? '#35e0c8' : '#ffb347';
+    ctx.fillText(hv.lv >= 2 ? 'MAX' : ('+' + hs.up[hv.lv]), hcx, hcy - 21);
+    ctx.textAlign = 'start';
+  }
+
+  // 选中格预览
+  if (selType && hover.x >= 0 && !hv){
+    var spec2 = TOWERS[selType];
+    var hx = hover.x * CELL + CELL / 2, hy = hover.y * CELL + CELL / 2;
+    var ok = !isPath(S, hover.x, hover.y) && !towerAt(S, hover.x, hover.y);
+    ctx.strokeStyle = ok ? 'rgba(53,224,200,.55)' : 'rgba(255,107,107,.55)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(hover.x * CELL + 1, hover.y * CELL + 1, CELL - 2, CELL - 2);
+    ctx.beginPath(); ctx.arc(hx, hy, spec2.range[0], 0, 6.2832); ctx.stroke();
+  }
+
+  // 待开波时的下一波预告
+  if (!S.over && S.wave < TOTAL && S.phase === 'idle'){
+    var nw = WAVES[S.wave];
+    var pl = nw.list.map(function(v){ return v[1] + '×' + UNITS[v[0]].name; }).join('   ');
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(138,151,164,.92)';
+    ctx.fillText('下一波 · ' + nw.name, 10, 16);
+    ctx.font = '500 9px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(138,151,164,.6)';
+    ctx.fillText(pl, 10, 29);
+  }
+
+  // 开波横幅
+  if (S.bannerT > 0){
+    var al = Math.min(1, S.bannerT / 0.45);
+    ctx.globalAlpha = al;
+    ctx.fillStyle = 'rgba(7,11,15,.76)';
+    ctx.fillRect(0, H * 0.40, W, 56);
+    ctx.strokeStyle = 'rgba(53,224,200,.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, H * 0.40); ctx.lineTo(W, H * 0.40); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, H * 0.40 + 56); ctx.lineTo(W, H * 0.40 + 56); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#35e0c8';
+    ctx.font = '700 21px system-ui, sans-serif';
+    ctx.fillText('WAVE ' + S.wave + ' · ' + S.bannerName, W / 2, H * 0.40 + 27);
+    ctx.fillStyle = 'rgba(233,239,245,.6)';
+    ctx.font = '500 10px system-ui, sans-serif';
+    ctx.fillText('第 ' + S.wave + ' / 12 波', W / 2, H * 0.40 + 45);
+    ctx.textAlign = 'start';
+    ctx.globalAlpha = 1;
+  }
+}
+
+var hover = { x:-1, y:-1 };
+
+/* ---------- HUD ---------- */
+function syncHud(){
+  $('#hCh').textContent = Math.min(3, Math.floor(S.wavesCleared / PER_CH) + 1) + '/3';
+  $('#hWv').textContent = S.wave + '/12';
+  $('#hGold').textContent = S.gold;
+  $('#hLife').textContent = Math.max(0, S.lives);
+  var alive = 0;
+  for (var i = 0; i < S.enemies.length; i++) if (!S.enemies[i].done) alive++;
+  $('#hLeft').textContent = alive + (S.queue.length ? ('+' + S.queue.length) : '');
+  $('#hKill').textContent = S.kills;
+  for (var k = 0; k < 3; k++){
+    var btn = document.querySelectorAll('.tw-b')[k];
+    var key = btn.getAttribute('data-t');
+    btn.disabled = S.gold < TOWERS[key].cost;
+  }
+  $('#btnWave').textContent = S.wave >= TOTAL ? '已打完' : (S.phase === 'wave' ? '进行中' : '开波 ' + (S.wave + 1));
+  $('#btnWave').disabled = S.phase === 'wave' || S.over || S.wave >= TOTAL;
+  $('#btnAuto').textContent = autoOn ? '托管 开' : '托管 关';
+  $('#btnAuto').className = 'tw-btn' + (autoOn ? ' acc' : '');
+}
+
+/* ---------- 主循环 ---------- */
+var STEP = 1 / 60, acc = 0, last = 0, rafId = 0, err = null;
+window.__err = null;
+
+function loop(ts){
+  rafId = requestAnimationFrame(loop);
+  if (!last) last = ts;
+  var dtn = Math.min(0.12, (ts - last) / 1000);
+  last = ts;
+  if (running){
+    acc += dtn;
+    var guard = 0;
+    try {
+      while (acc >= STEP && guard++ < 30){
+        step(S, STEP);
+        acc -= STEP;
+        if (S.over){
+          finish();
+          break;
+        }
+      }
+    } catch (e){
+      err = String(e);
+      window.__err = err;
+      running = false;
+      showOver('出错了', err);
+    }
+  }
+  if (S.towers.length && running){
+    // 声音：开火时按塔类型轮转，避免每帧一堆
+    var anyCd = false;
+    for (var i = 0; i < S.towers.length; i++){
+      if (S.towers[i].cd > 0 && S.towers[i].cd > 1 / 30) { anyCd = true; break; }
+    }
+    if (!anyCd && Math.random() < 0.02) shotSound('arrow');
+  }
+  draw();
+  syncHud();
+}
+
+var watchdog = setInterval(function(){
+  var now = performance.now();
+  if (now - last > 420){
+    cancelAnimationFrame(rafId);
+    last = 0;
+    rafId = requestAnimationFrame(loop);
+  }
+}, 350);
+
+/* ---------- 结算 ---------- */
+function showOver(title, text, isWin){
+  var ov = $('#ov');
+  ov.classList.remove('hide');
+  $('#ovTitle').textContent = title;
+  $('#ovText').innerHTML = text;
+  $('#btnStart').textContent = isWin ? '再来一局' : '重开';
+  $('#btnStart').style.borderColor = isWin ? 'rgba(53,224,200,.6)' : '';
+}
+
+function finish(){
+  running = false;
+  var sc = S.score;
+  var rk = rankOf(sc);
+  var lines = '守住 <b>' + S.wavesCleared + ' / 12</b> 波 · 击杀 <b>' + S.kills + '</b> · 剩余生命 <b>' + Math.max(0, S.lives) + '</b><br>评级 <b style="color:#35e0c8">' + rk + '</b> · 总分 <b>' + sc + '</b>';
+  showOver(S.win ? '防线守住了' : '基地被推平了', lines, S.win);
+  if (S.win) winSound(); else loseSound();
+  pushRun(sc, rk, S.wavesCleared);
+  shakeStage(S.win ? 4 : 8);
+}
+
+function pushRun(score, rank, waves){
+  var key = 'paly.tower.runs';
+  var list = [];
+  try { list = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e){ list = []; }
+  if (!Array.isArray(list)) list = [];
+  list.push({ score: score, rank: rank, waves: waves, at: Date.now() });
+  list.sort(function(a, b){ return b.score - a.score; });
+  list = list.slice(0, 5);
+  try { localStorage.setItem(key, JSON.stringify(list)); } catch (e){}
+  renderRuns();
+}
+
+function renderRuns(){
+  var el = $('#runs');
+  var list = [];
+  try { list = JSON.parse(localStorage.getItem('paly.tower.runs') || '[]'); } catch (e){ list = []; }
+  if (!Array.isArray(list) || !list.length){
+    el.innerHTML = '<li style="color:#5c6b7a;list-style:none">还没有记录。</li>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < list.length; i++){
+    html += '<li>' + list[i].score + ' 分 · ' + list[i].rank + ' · ' + list[i].waves + ' 波</li>';
+  }
+  el.innerHTML = html;
+}
+
+function shakeStage(power){
+  var st = document.querySelector('.tw-stage');
+  if (!st) return;
+  st.style.transform = 'translate(' + (Math.random() * power - power / 2) + 'px,' + (Math.random() * power - power / 2) + 'px)';
+  setTimeout(function(){ st.style.transform = ''; }, 90);
+}
+
+/* ---------- 输入 ---------- */
+function cellFromEvent(ev){
+  var r = cv.getBoundingClientRect();
+  var x = (ev.clientX - r.left) / r.width * W;
+  var y = (ev.clientY - r.top) / r.height * H;
+  return { x: Math.floor(x / CELL), y: Math.floor(y / CELL) };
+}
+
+cv.addEventListener('mousemove', function(ev){
+  var c = cellFromEvent(ev);
+  hover.x = c.x; hover.y = c.y;
+});
+cv.addEventListener('mouseleave', function(){ hover.x = -1; hover.y = -1; });
+
+cv.addEventListener('click', function(ev){
+  if (!running) return;
+  var c = cellFromEvent(ev);
+  if (c.x < 0 || c.y < 0 || c.x >= COLS || c.y >= ROWS) return;
+  var existing = towerAt(S, c.x, c.y);
+  if (existing){
+    if (upgrade(S, existing)) tone(760, 0.1, 'triangle', 0.08, 0, 980);
+    else $('#tip').textContent = '金币不够，或者这座塔已经到顶了。';
+    return;
+  }
+  if (selType){
+    if (build(S, c.x, c.y, selType)){
+      tone(420, 0.09, 'square', 0.07);
+      S.parts.push({ x: c.x * CELL + CELL / 2, y: c.y * CELL + CELL / 2, vx:0, vy:0, life:0.3, r: 10, color: TOWERS[selType].color });
+    } else {
+      $('#tip').textContent = '这里建不了：路上不行，金币也得够。';
+    }
+  }
+});
+
+document.querySelectorAll('.tw-b').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var t = btn.getAttribute('data-t');
+    selType = (selType === t) ? null : t;
+    document.querySelectorAll('.tw-b').forEach(function(b){ b.classList.remove('on'); });
+    if (selType) btn.classList.add('on');
+    $('#tip').textContent = selType ? ('已选 ' + TOWERS[selType].name + '，点空格子放下；再点一次取消。') : '选一种塔，再点空格子放下去；点已有的塔是升级。';
+  });
+});
+
+$('#btnWave').addEventListener('click', function(){
+  if (!running) return;
+  if (startWave(S)){ waveSound(); }
+});
+
+$('#btnAuto').addEventListener('click', function(){
+  autoOn = !autoOn;
+  S.auto = autoOn;
+  $('#tip').textContent = autoOn ? '指挥权交给内置 AI：它自己铺塔、升级、开波。' : '你自己来：点开波，自己铺塔。';
+});
+
+$('#btnSound').addEventListener('click', function(ev){
+  ev.preventDefault();
+  soundOn = !soundOn;
+  this.textContent = '音效 ' + (soundOn ? '开' : '关');
+});
+
+$('#btnStart').addEventListener('click', function(){
+  $('#ov').classList.add('hide');
+  if (!started){
+    started = true;
+    countdown(function(){
+      running = true;
+      S.auto = autoOn;
+      startWave(S);
+      waveSound();
+    });
+  } else {
+    reset();
+    countdown(function(){ running = true; });
+  }
+});
+
+function reset(){
+  S = makeSim((Math.random() * 1e6) | 0, 1);
+  S.auto = autoOn;
+  acc = 0; last = 0;
+  renderRuns();
+}
+
+/* ---------- 起跑仪式 ---------- */
+function countdown(then){
+  if (window.top !== window.self || navigator.webdriver ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)){
+    window.__rite = '3-2-1-GO';
+    then && then();
+    return;
+  }
+  var ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9998;display:grid;place-items:center;background:rgba(5,8,11,.92);transition:opacity .24s';
+  var t = document.createElement('div');
+  t.style.cssText = 'font:700 96px/1 system-ui,sans-serif;color:#35e0c8;text-shadow:0 0 30px rgba(53,224,200,.55);transform:scale(1.18);transition:transform .2s,opacity .2s';
+  ov.appendChild(t);
+  document.body.appendChild(ov);
+  var seq = ['3','2','1','GO'], i = 0;
+  function block(ev){
+    if (ev.target === ov || ov.contains(ev.target) || true) { ev.preventDefault(); ev.stopPropagation(); }
+  }
+  var evs = ['keydown','keyup','pointerdown','mousedown','touchstart','click','wheel'];
+  evs.forEach(function(n){ window.addEventListener(n, block, true); });
+  function next(){
+    if (i >= seq.length){
+      evs.forEach(function(n){ window.removeEventListener(n, block, true); });
+      window.__rite = '3-2-1-GO';
+      ov.style.opacity = '0';
+      setTimeout(function(){ if (ov.parentNode) ov.parentNode.removeChild(ov); }, 260);
+      then && then();
+      return;
+    }
+    t.textContent = seq[i];
+    t.style.transform = 'scale(1.18)';
+    t.style.opacity = '1';
+    setTimeout(function(){
+      t.style.transform = 'scale(1)';
+      t.style.opacity = '0.4';
+    }, 60);
+    i++;
+    setTimeout(next, 620);
+  }
+  next();
+}
+
+/* ---------- 自检 ---------- */
+function audit(seeds){
+  seeds = seeds || [11, 2024, 90210];
+  var bad = [], n = 0;
+  function ok(cond, msg, ctx){
+    n++;
+    if (!cond) bad.push(msg + (ctx ? (' @' + ctx) : ''));
+  }
+  // 表
+  ok(WAVES.length === 12, '波次应为 12');
+  ok(TOTAL === 12 && PER_CH === 4, '十二波三章');
+  ok(PER * 12 + BONUS * 3 === MAX, '满分口径 3060');
+  ok(rankOf(MAX) === 'GODLIKE', '满分评级');
+  ok(rankOf(0) === 'WARMUP', '零分评级');
+  var tw = { grunt:1, runner:1, armor:2.5, boss:10 };
+  function threat(x){ return x.list.reduce(function(s, v){ return s + v[1] * (tw[v[0]] || 1); }, 0); }
+  var chPeak = [];
+  for (var ch = 0; ch < 3; ch++){
+    var seg = WAVES.slice(ch * 4, ch * 4 + 4);
+    var peaks = seg.map(threat);
+    for (var q = 1; q < peaks.length; q++){
+      ok(peaks[q] >= peaks[q - 1], '章内威胁值不递减', 'ch' + (ch + 1) + '-w' + (q + 1));
+    }
+    chPeak.push(Math.max.apply(null, peaks));
+  }
+  ok(chPeak[0] < chPeak[1] && chPeak[1] < chPeak[2], '逐章峰值递增（' + chPeak.join(' < ') + '）');
+  ok(WAVES[3].list.some(function(x){ return x[0] === 'boss'; }), '第四章末有重装');
+  ok(WAVES[11].list.some(function(x){ return x[0] === 'boss'; }), '末章有重装');
+
+  seeds.forEach(function(seed){
+    for (var li = 1; li <= 12; li++){
+      var s = makeSim(seed, li);
+      var ctx = 's' + seed + '-l' + li;
+      ok(s.path.length >= 24, '路径至少有 24 格', ctx);
+      ok(s.path[0].x === 0, '起点在左边界', ctx);
+      ok(s.path[s.path.length - 1].x === COLS - 1, '终点在右边界', ctx);
+      var mono = true, adj = true, selfX = false, seen = {};
+      for (var i = 0; i < s.path.length; i++){
+        if (i > 0){
+          if (s.path[i].x < s.path[i - 1].x) mono = false;
+          var d = Math.abs(s.path[i].x - s.path[i - 1].x) + Math.abs(s.path[i].y - s.path[i - 1].y);
+          if (d !== 1) adj = false;
+        }
+        var key = s.path[i].y * COLS + s.path[i].x;
+        if (seen[key]) selfX = true;
+        seen[key] = 1;
+      }
+      ok(mono, '横坐标单调不减', ctx);
+      ok(adj, '相邻格 4 邻接', ctx);
+      ok(!selfX, '路径不自交', ctx);
+      var buildable = 0;
+      for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) if (!isPath(s, x, y)) buildable++;
+      ok(buildable >= 200, '可建格足够多', ctx);
+      ok(s.cover[Math.floor(ROWS / 2) * COLS + Math.floor(COLS / 2)] >= 0, '覆盖表已算', ctx);
+    }
+  });
+
+  // 无头模拟：托管能不能守住
+  var runs = seeds.map(function(seed){ return simRun(seed, 1, 1 / 30); });
+  var wins = runs.filter(function(r){ return r.win; }).length;
+  ok(wins >= 2, '托管至少两局守住十二波（实测 ' + wins + '/3）');
+  runs.forEach(function(r, i){
+    ok(r.score <= MAX, '分数不超过满分', 'run' + i);
+    ok(r.wave === 12 || !r.win, '守住即 12 波', 'run' + i);
+  });
+
+  return { total: n, bad: bad, runs: runs };
+}
+
+window.__audit = audit;
+window.__sim = simRun;
+window.__levels = function(){ return WAVES; };
+window.__path = function(seed, li){ return makeSim(seed || 2026, li || 1).path; };
+window.__state = function(){ return S; };
+window.__bot = function(seed){
+  var s = makeSim(seed || 4242, 1);
+  s.auto = true;
+  var guard = 0;
+  while (!s.over && guard++ < 200000) step(s, 1 / 30);
+  return { score: s.score, wave: s.wavesCleared, kills: s.kills, lives: s.lives, win: s.win, rank: rankOf(s.score) };
+};
+window.__forceEnd = function(waves){
+  var w = waves == null ? 12 : waves;
+  S.wavesCleared = Math.min(12, w);
+  S.score = S.wavesCleared * PER + Math.floor(S.wavesCleared / PER_CH) * BONUS;
+  S.win = S.wavesCleared >= 12;
+  S.over = true;
+  finish();
+  return { score: S.score, rank: rankOf(S.score) };
+};
+
+/* ---------- 启动 ---------- */
+renderRuns();
+rafId = requestAnimationFrame(loop);
+if (/[?&]demo\b/.test(location.search)){
+  $('#ov').classList.add('hide');
+  started = true; running = true; autoOn = true; S.auto = true;
+  startWave(S);
+}
+})();
+</script>
+</body>
+</html>

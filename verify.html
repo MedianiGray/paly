@@ -92,11 +92,11 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
 .foot{margin-top:22px; font-size:12px; color:#5c6772; line-height:1.8}
 </style>
 
-<meta name="description" content="验收台：四十三条作品，逐页读源码、开 iframe、量画布，命中数当场写进页脚。">
+<meta name="description" content="验收台：四十四条作品，逐页读源码、开 iframe、量画布，命中数当场写进页脚。">
 <link rel="canonical" href="https://medianigray.github.io/paly/verify.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
 <meta property="og:title" content="验收台 · VERIFY">
-<meta property="og:description" content="验收台：四十三条作品，逐页读源码、开 iframe、量画布，命中数当场写进页脚。">
+<meta property="og:description" content="验收台：四十四条作品，逐页读源码、开 iframe、量画布，命中数当场写进页脚。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/verify.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
@@ -104,7 +104,7 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="验收台 · VERIFY">
-<meta name="twitter:description" content="验收台：四十三条作品，逐页读源码、开 iframe、量画布，命中数当场写进页脚。">
+<meta name="twitter:description" content="验收台：四十四条作品，逐页读源码、开 iframe、量画布，命中数当场写进页脚。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 </head>
 <body>
@@ -145,7 +145,7 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
     </div>
   </div>
 
-  <p class="foot" id="foot">正在读取四十三条作品…</p>
+  <p class="foot" id="foot">正在读取四十四条作品…</p>
 </div>
 
 <script>
@@ -239,7 +239,9 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
     { n: '契约', key: 'hooks', f: 'games/hooks.html',
       ritual: ['chapterEnd'], extra: ['rankOf', 'pushRun', 'spawnParts', 'unlock'] },
     { n: '可重复', key: 'jupyter', f: 'games/jupyter.html',
-      ritual: ['chapterEnd'], extra: ['rankOf', 'pushRun', 'spawnParts', 'unlock'] }
+      ritual: ['chapterEnd'], extra: ['rankOf', 'pushRun', 'spawnParts', 'unlock'] },
+    { n: '防线 · 十二波', key: 'tower', f: 'games/tower.html',
+      ritual: ['countdown', '__rite'], extra: ['buildPath', 'pathPoints', 'aiStep', 'rankOf', 'pushRun', 'spawnEnemy', 'shakeStage', '__audit', '__bot', '__forceEnd'] }
   ];
 
   var FX = ['burst(', 'parts', 'shatter(', 'spawn('];
@@ -270,7 +272,7 @@ h2{font-size:16px; margin:28px 0 10px; font-family:var(--mono); letter-spacing:.
         if (a) return null;
         if (!any(t, AUDIO)) return null;
         if (/src\s*=\s*["']http/i.test(t)) return null;
-        if (/\.mp3|\.wav|\.ogg/i.test(t)) return null;
+        if (/\.(mp3|wav|ogg)(?![0-9a-z])/i.test(t)) return null;
         var ls = t.match(/<link[^>]*>/gi) || [];
         for (var i = 0; i < ls.length; i++) {
           if (/href\s*=\s*["']http/i.test(ls[i]) && !/rel\s*=\s*["']canonical/i.test(ls[i])) return null;
