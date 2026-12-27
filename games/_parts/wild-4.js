@@ -244,7 +244,7 @@ function updatePlayer(dt) {
 
   // 掉进营火范围：缓慢回血
   if (dist(p.x, p.y, CAMP.fire.x, CAMP.fire.y) < 180 && p.hp < p.maxHp) {
-    p.hp = Math.min(p.maxHp, p.hp + 6 * dt);
+    p.hp = Math.min(p.maxHp, p.hp + 2.5 * dt);
   }
 }
 
@@ -300,6 +300,7 @@ function releaseAttack() {
 }
 
 function damageFoe(f, dmg, kind, ang) {
+  G.lastDealtT = K.Clock.elapsed;   // 供 bot 判「打了半天没打中」
   if (f.dead) return;
   f.hp -= dmg;
   f.hitT = 0.14;

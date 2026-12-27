@@ -31,7 +31,7 @@ const P = {
   iframe: 0.20,         // 翻滚无敌
   hurtIframe: 0.42,     // 受击后无敌
   knock: 120,
-  lvHp: 14,
+  lvHp: 9,
   lvDmg: 2.2,
   xpBase: 26,
   xpGrow: 1.42
@@ -121,7 +121,7 @@ const CHAPTERS = [
     retire: ['纯贴脸换血'],
     foes: { boar: 0.25, archer: 0.35, shaman: 0.2, slime: 0.2 },
     count: 18, boss: 'marrow',
-    density: 1.15, hpMul: 1.25, dmgMul: 1.15,
+    density: 1.15, hpMul: 1.25, dmgMul: 1.5,
     color: '#8fd6ff'
   },
   {
@@ -133,7 +133,7 @@ const CHAPTERS = [
     retire: ['安全区回血'],
     foes: { archer: 0.25, shaman: 0.25, wraith: 0.35, boar: 0.15 },
     count: 22, boss: 'ash',
-    density: 1.3, hpMul: 1.5, dmgMul: 1.3,
+    density: 1.3, hpMul: 1.5, dmgMul: 2.1,
     color: '#ffb07a'
   }
 ];

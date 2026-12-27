@@ -194,6 +194,13 @@ function botThink() {
   }
   if (bestD > 42) moveToward(target.x, target.y, 1);
   else {
+    // 贴脸砍了 1 秒还没造成伤害，多半隔着一堵树墙：绕到侧面去
+    const stalled = (K.Clock.elapsed - (G.lastDealtT || 0)) > 1.0;
+    if (stalled) {
+      p.detourT = K.Clock.elapsed + 0.6;
+      p.detourSign = (p.detourSign === 1 ? -1 : 1);
+      moveToward(target.x, target.y, 1);
+    }
     p.aimX = target.x; p.aimY = target.y;
     p.face = Math.atan2(target.y - p.y, target.x - p.x);
     if (p.atkCd <= 0 && !p.charging) { startAttack(); }
@@ -247,6 +254,7 @@ window.__state = () => ({
   hp: Math.round(G.player.hp), maxHp: Math.round(G.player.maxHp),
   mp: Math.round(G.player.mp), lv: G.player.lv, xp: G.player.xp,
   kills: G.kills, score: G.score, foes: G.foes.filter(f => !f.dead).length,
+  hits: G.hitsTaken || 0,
   time: +G.runTime.toFixed(1), gates: Object.keys(G.gateDone).length,
   pending: G.pending ? G.pending.length : 0
 });
@@ -519,6 +527,8 @@ function boot() {
   try { window.__build = BUILD; } catch (e) { }
   const qs = new URLSearchParams(location.search);
   const bench = !!qs.get('selftest');
+  // 自检模式确定化随机：同种子必须跑出同一条路，验收才可复现
+  if (bench && typeof K.math.rng === 'function') Math.random = K.math.rng(((SEED >>> 0) ^ 0x9e3779b9) >>> 0);
   // 换种子世界：?seed=12345，用于批量跑局统计通关率（不影响正常进入）
   if (qs.get('seed')) {
     const sd = parseInt(qs.get('seed'), 10);
