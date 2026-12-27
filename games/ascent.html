@@ -1105,7 +1105,9 @@
     chStartHits: 0, chStartDashes: 0, chRun: 0,
     chCrum: 0, chDashes: 0, chFalls: 0, streakLevels: 0,
     riteT: 0,
-    bgOff: 0
+    bgOff: 0,
+    trace: [],              // 最近 120 步轨迹，用于失败归因
+    lastDiag: null          // 上一次坠落的诊断
   };
 
   // ---- 状态机：G.mode 的读写全部落到 K.FSM，页面里那句赋值一个都不用改 ----
@@ -2661,6 +2663,45 @@
     ctx.globalAlpha = 1;
   }
 
+  // 把一次坠落读成一句人话：哪一跳没接住、下次改什么
+  function diagFall() {
+    var tr = G.trace || [];
+    var st = G.st;
+    if (!tr.length || !st) return null;
+    var last = null, i;
+    for (i = tr.length - 1; i >= 0; i--) if (tr[i].g) { last = tr[i]; break; }
+    if (!last) return { cause: 'spawn', detail: '出生点附近没有落脚', fix: '开局先站稳再动' };
+    var idx = tr.indexOf(last);
+    var jumped = false, apex = last.y;
+    for (var k = idx; k < tr.length; k++) {
+      if (tr[k].j && !(k > idx && tr[k - 1].j)) jumped = true;
+      if (tr[k].y < apex) apex = tr[k].y;
+    }
+    var dx = Math.round(st.x - last.x);
+    var dy = Math.round(st.y - last.y);
+    var rise = Math.round(last.y - apex);
+    var air = Math.abs(dx);
+    var cause, detail, fix;
+    if (!jumped) {
+      cause = 'no_jump';
+      detail = '离地后没按跳，往下掉了 ' + Math.abs(dy) + 'px';
+      fix = '看到边缘就先按，别等脚出界';
+    } else if (rise < 26) {
+      cause = 'short';
+      detail = '跳了但只升 ' + rise + 'px，松手太早';
+      fix = '按住到顶再松，短按会截断上升';
+    } else if (air < 36) {
+      cause = 'vertical';
+      detail = '跳起来了，横向只走了 ' + air + 'px';
+      fix = '跳之前先跑起来，空中再补方向';
+    } else {
+      cause = 'gap';
+      detail = '跳过 ' + air + 'px 后落空（升 ' + rise + 'px）';
+      fix = '这段要助跑，或者先去拿二段跳';
+    }
+    return { cause: cause, detail: detail, fix: fix, dx: dx, rise: rise, at: +G.t.toFixed(2) };
+  }
+
   function update(dt) {
     if (G.mode !== 'run') {
       G.t += dt;
@@ -2694,6 +2735,10 @@
     physStep(st, inp, G.lv, dt, G.t);
     if (st.dashT > 0 && _dashBefore <= 0) G.chDashes++;
 
+    // 失败可读：留最近 120 步（1 秒）的轨迹，摔下去时回溯「哪一跳没接住」
+    G.trace.push({ x: st.x, y: st.y, vy: st.vy, g: st.onGround, j: keys.jump, t: +G.t.toFixed(2) });
+    if (G.trace.length > 120) G.trace.shift();
+
     // 起跳音
     if (!prevGround && st.onGround === 0 && st.vy < -400 && prevVy > -100) sfx('jump');
     if (st.onGround && !prevGround) sfx('land');
@@ -2721,6 +2766,9 @@
 
     // 掉出去
     if (st.y > G.lv.H + 60) {
+      var dg = diagFall();
+      G.lastDiag = dg;
+      if (dg) K.Attrib.die('fall', dg.detail, dg.fix);
       G.falls++; SAVE.falls++; G.levelHits++; G.chFalls++;
       saveSave();
       unlockAch('fall100');
@@ -3169,6 +3217,9 @@
   window.__kernel = K;
   window.__fsm = fsm;
   window.__tel = function () { return K.Tel.stats(); };
+  window.__diag = function () { return { last: G.lastDiag || null, sentence: K.Attrib.sentence() }; };
+  // 仅测试用：把角色挪出世界边界，触发一次真实坠落，用来检验失败可读
+  window.__drop = function () { if (G.st && G.lv) G.st.y = G.lv.H + 90; return !!G.st; };
 
   /* ------------------------------------------------------------------
      25. 启动

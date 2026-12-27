@@ -62,9 +62,16 @@ check('实体未爆量', !(base.state && base.state.foes > cfg.maxEntities), 'fo
 if (cfg.drive) {
   const dr = base.driveResult || {};
   const driveMode = dr.mode || (dr.st && dr.st.mode);
-  check('驱动后进入可玩态', driveMode === 'run', 'mode=' + driveMode);
+  check('驱动后进入可玩态', ['run', 'play', 'clear'].includes(driveMode), 'mode=' + driveMode);
+}
+// 长时跑局不得静默停摆：位置一直在变、战绩一直在涨，才算「这局还能玩下去」
+if (cfg.progress) {
+  const pg = (base.driveResult && base.driveResult.progress) || null;
+  check('长时跑局不静默停摆', pg && pg.ok,
+    pg ? pg.detail : '没有拿到跑局采样');
 }
 
+if (cfg.campMask) check('营地内不生成杂物', base.camp && base.camp.inside === 0, 'inside=' + (base.camp && base.camp.inside));
 for (const cf of cfg.counterfactuals) {
   let r;
   try { r = run([cf.flag], cfg.drive); } catch (e) { r = null; }

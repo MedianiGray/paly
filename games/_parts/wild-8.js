@@ -208,7 +208,21 @@ function botThink() {
 }
 function moveToward(tx, ty, k) {
   const p = G.player;
-  const a = Math.atan2(ty - p.y, tx - p.x);
+  let dx = tx - p.x, dy = ty - p.y;
+  // 被挡就侧滑绕行，别一直顶着树走
+  const now = K.Clock.elapsed;
+  if ((p.blocked || 0) >= 3 && (!p.detourT || now > p.detourT)) {
+    p.detourT = now + 0.7;
+    p.detourSign = p.detourSign === 1 ? -1 : 1;
+  }
+  if (p.detourT && now < p.detourT) {
+    const base = Math.atan2(dy, dx);
+    const side = base + p.detourSign * Math.PI / 2;
+    // 斜着蹭过去：四成朝目标、六成侧向，别原地打转
+    dx = Math.cos(side) * 60 + Math.cos(base) * 40;
+    dy = Math.sin(side) * 60 + Math.sin(base) * 40;
+  }
+  const a = Math.atan2(dy, dx);
   if (Math.cos(a) > 0.2) K.Input.press('right'); else if (Math.cos(a) < -0.2) K.Input.press('left');
   if (Math.sin(a) > 0.2) K.Input.press('down'); else if (Math.sin(a) < -0.2) K.Input.press('up');
 }
@@ -238,6 +252,11 @@ window.__state = () => ({
 });
 window.__bot = (sec) => { runBot(sec || 10); return window.__state(); };
 window.__teleport = (x, y) => { G.player.x = x; G.player.y = y; };
+window.__pos = () => G.player ? { x: +G.player.x.toFixed(1), y: +G.player.y.toFixed(1), vx: +(G.player.vx || 0).toFixed(1), vy: +(G.player.vy || 0).toFixed(1) } : null;
+window.__dbg = () => ({ mode: G.mode, paused: !!G.paused, touch: touchVec.active, inD: !!G.inDungeon, pending: G.pending || 0,
+  x: +G.player.x.toFixed(1), y: +G.player.y.toFixed(1), vx: +G.player.vx.toFixed(1), vy: +G.player.vy.toFixed(1),
+  blocked: G.player.blocked || 0, detourT: +(G.player.detourT || 0).toFixed(2), el: +K.Clock.elapsed.toFixed(1),
+  foes: G.foes.length, targets: G.foes.filter(f => !f.dead).length });
 window.__gotoGate = (n) => { const g = GATES[(n || 1) - 1]; G.player.x = g.x; G.player.y = g.y; };
 window.__enterGate = (n) => { enterGate(GATES[(n || 1) - 1]); return window.__state(); };
 window.__spawn = (kind, x, y) => { const f = spawnFoe(kind, G.player.x + (x || 40), G.player.y + (y || 0), G.chapter); f.spawnT = 0; return f; };

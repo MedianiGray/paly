@@ -101,10 +101,13 @@ function cellProps(cx, cy) {
     const bi = biomeIdxAt(wx0 + CELL / 2, wy0 + CELL / 2);
     const seedH = hash2(cx, cy, SEED + 555);
     const r = rngOf(Math.floor(seedH * 4294967295));
-    const dens = [0.16, 0.62, 0.34, 0.24, 0.30, 0.40][bi];
-    const n = r() < dens ? (1 + Math.floor(r() * 2.4)) : 0;
+    const dens = [0.14, 0.48, 0.30, 0.22, 0.28, 0.36][bi];
+    const n = r() < dens ? (1 + Math.floor(r() * 2)) : 0;
     for (let i = 0; i < n; i++) {
-      const px = wx0 + r() * CELL, py = wy0 + r() * CELL;
+      // 分层撒点：把格竖着切开，每个物件落在自己那条里，避免聚成一堆挡出死缝
+      const colW = CELL / Math.max(1, n);
+      const px = wx0 + colW * i + r() * colW;
+      const py = wy0 + r() * CELL;
       // 营地里不长东西：按物件实际坐标判，不按格中心
       if (Math.sqrt(px * px + py * py) < CAMP_R) continue;
       const t = r();
@@ -115,14 +118,24 @@ function cellProps(cx, cy) {
       else if (bi === 3) type = t < 0.62 ? 'rock' : (t < 0.88 ? 'pillar' : 'grass');
       else if (bi === 4) type = t < 0.55 ? 'rock' : (t < 0.86 ? 'pine' : 'grass');
       else type = t < 0.30 ? 'stump' : (t < 0.58 ? 'rock' : (t < 0.84 ? 'pillar' : 'ash'));
-      const radius = type === 'tree' ? 15 + r() * 7
-        : type === 'pine' ? 13 + r() * 6
-          : type === 'rock' ? 10 + r() * 9
-            : type === 'pillar' ? 12 + r() * 5
+      const radius = type === 'tree' ? 12 + r() * 6
+        : type === 'pine' ? 11 + r() * 5
+          : type === 'rock' ? 9 + r() * 7
+            : type === 'pillar' ? 10 + r() * 4
               : type === 'stump' ? 8 + r() * 4
-                : type === 'pool' ? 16 + r() * 12
+                : type === 'pool' ? 14 + r() * 8
                   : 0;
       const solid = radius > 0 && type !== 'grass' && type !== 'reed' && type !== 'ash';
+      // 保证通道：与已放下的实心物件留出至少 26px 净空，够玩家（直径 22）挤过去
+      if (solid) {
+        let tooClose = false;
+        for (let j = 0; j < out.length; j++) {
+          const q = out[j];
+          if (!q.solid) continue;
+          if (Math.hypot(px - q.x, py - q.y) < radius + q.r + 26) { tooClose = true; break; }
+        }
+        if (tooClose) continue;
+      }
       out.push({
         x: px, y: py, type, r: radius, solid,
         v: r(),                       // 造型变体
@@ -150,20 +163,53 @@ function propsNear(x, y, pad) {
 
 // 把圆从实体里推出来（物件是静态圆）
 function resolveProps(e) {
-  const near = propsNear(e.x, e.y, 60);
-  for (let i = 0; i < near.length; i++) {
-    const p = near[i];
-    if (!p.solid) continue;
-    const dx = e.x - p.x, dy = e.y - p.y;
-    const rr = e.r + p.r;
-    const d2 = dx * dx + dy * dy;
-    if (d2 < rr * rr && d2 > 1e-6) {
-      const d = Math.sqrt(d2);
-      const push = (rr - d);
-      e.x += (dx / d) * push;
-      e.y += (dy / d) * push;
+  const ox = e.x, oy = e.y;
+  let touched = false;
+  // 多遍求解：单遍在两物夹角处会互相推回，推完一遍再推一遍
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    const near = propsNear(e.x, e.y, 60);
+    for (let i = 0; i < near.length; i++) {
+      const p = near[i];
+      if (!p.solid) continue;
+      const dx = e.x - p.x, dy = e.y - p.y;
+      const rr = e.r + p.r;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < rr * rr && d2 > 1e-6) {
+        const d = Math.sqrt(d2);
+        const push = (rr - d) + 0.02;
+        e.x += (dx / d) * push;
+        e.y += (dy / d) * push;
+        moved = true; touched = true;
+      }
+    }
+    if (!moved) break;
+  }
+}
+
+/* 脱困：从 (fromX,fromY) 向外找第一个不重叠的落脚点，直接挪过去。
+   用于「想走但一点没走」的夹缝稳态——两棵树之间卡死时玩家连方向键都没反应。 */
+function unstick(e, fromX, fromY) {
+  for (let ring = 4; ring <= 48; ring += 4) {
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6;
+      const nx = fromX + Math.cos(a) * ring, ny = fromY + Math.sin(a) * ring;
+      let free = true;
+      const around = propsNear(nx, ny, 56);
+      for (let j = 0; j < around.length; j++) {
+        const q = around[j];
+        if (!q.solid) continue;
+        const ddx = nx - q.x, ddy = ny - q.y, rq = e.r + q.r;
+        if (ddx * ddx + ddy * ddy < rq * rq) { free = false; break; }
+      }
+      if (free) {
+        e.x = nx; e.y = ny; e.vx = 0; e.vy = 0;
+        if (typeof K !== 'undefined' && K.Attrib) K.Attrib.push({ type: 'unstuck', from: [Math.round(fromX), Math.round(fromY)], to: [Math.round(nx), Math.round(ny)] });
+        return true;
+      }
     }
   }
+  return false;
 }
 
 /* ---------------- 营地 ---------------- */

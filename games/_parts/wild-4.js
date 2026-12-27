@@ -188,6 +188,7 @@ function updatePlayer(dt) {
     if (Math.abs(my) < 0.05) p.vy *= fr;
   }
 
+  const px0 = p.x, py0 = p.y;
   p.x += p.vx * dt;
   p.y += p.vy * dt;
 
@@ -199,6 +200,20 @@ function updatePlayer(dt) {
   if (p.y > lim) { p.y = lim; p.vy = 0; }
 
   resolveProps(p);
+
+  // 夹缝脱困：单步位移可能不为零（挤进去一点又被推回），所以看 0.35 秒净位移
+  if (p._sx === undefined) { p._sx = p.x; p._sy = p.y; p._st = K.Clock.elapsed; }
+  else if (K.Clock.elapsed - p._st >= 0.35) {
+    const netM = Math.hypot(p.x - p._sx, p.y - p._sy);
+    const intent = Math.hypot(p.vx, p.vy) * 0.35;
+    if (intent > 30 && netM < intent * 0.15) {
+      p.blocked = (p.blocked || 0) + 1;
+      if (p.blocked >= 2) unstick(p, p._sx, p._sy);
+    } else {
+      p.blocked = 0;
+    }
+    p._sx = p.x; p._sy = p.y; p._st = K.Clock.elapsed;
+  }
 
   if (mlen > 0.1) p.face = Math.atan2(my, mx);
   // 瞄准点（鼠标优先）

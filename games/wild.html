@@ -355,6 +355,7 @@
     _raf: 0,
     _last: 0,
     _fpsEma: 60,
+    lastRealDt: 0,          // 上一帧的真实秒数（已封顶），遥测用；不是逻辑步长
 
     attach: function (update, render) { this._update = update; this._render = render || null; return this; },
     start: function () {
@@ -383,6 +384,7 @@
     frame: function (dt) {
       if (!(dt > 0)) return;
       if (dt > this.maxFrame) dt = this.maxFrame;
+      this.lastRealDt = dt;
       this.realElapsed += dt;
       this.frameNo++;
       this._fpsEma = this._fpsEma * 0.9 + (1 / Math.max(dt, 1e-4)) * 0.1;
@@ -423,8 +425,8 @@
     _releasedAt: {},
     _consumed: {},
     _edges: {},            // action -> 'down' | 'up' | null（本步）
-    bufferSec: 0.13,       // 预输入缓冲窗口
-    coyoteSec: 0.10,       // 土狼时间
+    bufferSec: 0.13,       // 预输入查询窗口（参考值；真正的消费窗口由物理层按地形决定）
+    coyoteSec: 0.10,       // 松键窗口（coyote() 用）；土狼时间不在这里，见方法注释
     deadzone: 0.18,
     now: function () { return Clock.elapsed; },
     bind: function (map) {
@@ -481,7 +483,18 @@
     // 严格：本步内有上升沿（不缓冲）
     justPressed: function (a) { return this._edges[a] === 'down' && this.down[a]; },
     justReleased: function (a) { return this._edges[a] === 'up'; },
-    // 土狼：刚松开不久
+    // 时间事实（不消费）：最近一次按下是否落在 sec 秒内。缓冲的消费时机必须由物理层决定，
+    // 否则「空中按下但跳不成」会被 Input 提前吃掉，落地就接不上了。
+    pressedWithin: function (a, sec) {
+      var t = this._pressedAt[a];
+      return t !== undefined && (this.now() - t) <= sec;
+    },
+    releasedWithin: function (a, sec) {
+      var t = this._releasedAt[a];
+      return t !== undefined && (this.now() - t) <= sec;
+    },
+    // 注意：这是「按键松开后的窗口」，不是土狼时间。
+    // 土狼时间（离地后仍可跳）依赖地面状态，属物理层，Input 无法替代。
     coyote: function (a, sec) {
       var t = this._releasedAt[a];
       if (t === undefined) return false;
@@ -1042,7 +1055,7 @@
 'use strict';
 
 const W = 960, H = 540;                 // 逻辑画布
-const BUILD = 'e888b41@20261228-0000';               // 组装时由 git HEAD 短号 + 本次时间替换，产物自证来源
+const BUILD = 'b4e0bc1@20261228-0028';               // 组装时由 git HEAD 短号 + 本次时间替换，产物自证来源
 const WORLD = 5200;                     // 世界边长（正方形大陆，中心是营地）
 const SAVE_KEY = 'paly.wild.v1';        // 存档（走 K.Store 统一命名空间）
 const RUN_KEY = 'wild.runs';            // 本机前五
@@ -1355,10 +1368,13 @@ function cellProps(cx, cy) {
     const bi = biomeIdxAt(wx0 + CELL / 2, wy0 + CELL / 2);
     const seedH = hash2(cx, cy, SEED + 555);
     const r = rngOf(Math.floor(seedH * 4294967295));
-    const dens = [0.16, 0.62, 0.34, 0.24, 0.30, 0.40][bi];
-    const n = r() < dens ? (1 + Math.floor(r() * 2.4)) : 0;
+    const dens = [0.14, 0.48, 0.30, 0.22, 0.28, 0.36][bi];
+    const n = r() < dens ? (1 + Math.floor(r() * 2)) : 0;
     for (let i = 0; i < n; i++) {
-      const px = wx0 + r() * CELL, py = wy0 + r() * CELL;
+      // 分层撒点：把格竖着切开，每个物件落在自己那条里，避免聚成一堆挡出死缝
+      const colW = CELL / Math.max(1, n);
+      const px = wx0 + colW * i + r() * colW;
+      const py = wy0 + r() * CELL;
       // 营地里不长东西：按物件实际坐标判，不按格中心
       if (Math.sqrt(px * px + py * py) < CAMP_R) continue;
       const t = r();
@@ -1369,14 +1385,24 @@ function cellProps(cx, cy) {
       else if (bi === 3) type = t < 0.62 ? 'rock' : (t < 0.88 ? 'pillar' : 'grass');
       else if (bi === 4) type = t < 0.55 ? 'rock' : (t < 0.86 ? 'pine' : 'grass');
       else type = t < 0.30 ? 'stump' : (t < 0.58 ? 'rock' : (t < 0.84 ? 'pillar' : 'ash'));
-      const radius = type === 'tree' ? 15 + r() * 7
-        : type === 'pine' ? 13 + r() * 6
-          : type === 'rock' ? 10 + r() * 9
-            : type === 'pillar' ? 12 + r() * 5
+      const radius = type === 'tree' ? 12 + r() * 6
+        : type === 'pine' ? 11 + r() * 5
+          : type === 'rock' ? 9 + r() * 7
+            : type === 'pillar' ? 10 + r() * 4
               : type === 'stump' ? 8 + r() * 4
-                : type === 'pool' ? 16 + r() * 12
+                : type === 'pool' ? 14 + r() * 8
                   : 0;
       const solid = radius > 0 && type !== 'grass' && type !== 'reed' && type !== 'ash';
+      // 保证通道：与已放下的实心物件留出至少 26px 净空，够玩家（直径 22）挤过去
+      if (solid) {
+        let tooClose = false;
+        for (let j = 0; j < out.length; j++) {
+          const q = out[j];
+          if (!q.solid) continue;
+          if (Math.hypot(px - q.x, py - q.y) < radius + q.r + 26) { tooClose = true; break; }
+        }
+        if (tooClose) continue;
+      }
       out.push({
         x: px, y: py, type, r: radius, solid,
         v: r(),                       // 造型变体
@@ -1404,20 +1430,53 @@ function propsNear(x, y, pad) {
 
 // 把圆从实体里推出来（物件是静态圆）
 function resolveProps(e) {
-  const near = propsNear(e.x, e.y, 60);
-  for (let i = 0; i < near.length; i++) {
-    const p = near[i];
-    if (!p.solid) continue;
-    const dx = e.x - p.x, dy = e.y - p.y;
-    const rr = e.r + p.r;
-    const d2 = dx * dx + dy * dy;
-    if (d2 < rr * rr && d2 > 1e-6) {
-      const d = Math.sqrt(d2);
-      const push = (rr - d);
-      e.x += (dx / d) * push;
-      e.y += (dy / d) * push;
+  const ox = e.x, oy = e.y;
+  let touched = false;
+  // 多遍求解：单遍在两物夹角处会互相推回，推完一遍再推一遍
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    const near = propsNear(e.x, e.y, 60);
+    for (let i = 0; i < near.length; i++) {
+      const p = near[i];
+      if (!p.solid) continue;
+      const dx = e.x - p.x, dy = e.y - p.y;
+      const rr = e.r + p.r;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < rr * rr && d2 > 1e-6) {
+        const d = Math.sqrt(d2);
+        const push = (rr - d) + 0.02;
+        e.x += (dx / d) * push;
+        e.y += (dy / d) * push;
+        moved = true; touched = true;
+      }
+    }
+    if (!moved) break;
+  }
+}
+
+/* 脱困：从 (fromX,fromY) 向外找第一个不重叠的落脚点，直接挪过去。
+   用于「想走但一点没走」的夹缝稳态——两棵树之间卡死时玩家连方向键都没反应。 */
+function unstick(e, fromX, fromY) {
+  for (let ring = 4; ring <= 48; ring += 4) {
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6;
+      const nx = fromX + Math.cos(a) * ring, ny = fromY + Math.sin(a) * ring;
+      let free = true;
+      const around = propsNear(nx, ny, 56);
+      for (let j = 0; j < around.length; j++) {
+        const q = around[j];
+        if (!q.solid) continue;
+        const ddx = nx - q.x, ddy = ny - q.y, rq = e.r + q.r;
+        if (ddx * ddx + ddy * ddy < rq * rq) { free = false; break; }
+      }
+      if (free) {
+        e.x = nx; e.y = ny; e.vx = 0; e.vy = 0;
+        if (typeof K !== 'undefined' && K.Attrib) K.Attrib.push({ type: 'unstuck', from: [Math.round(fromX), Math.round(fromY)], to: [Math.round(nx), Math.round(ny)] });
+        return true;
+      }
     }
   }
+  return false;
 }
 
 /* ---------------- 营地 ---------------- */
@@ -1675,6 +1734,7 @@ function updatePlayer(dt) {
     if (Math.abs(my) < 0.05) p.vy *= fr;
   }
 
+  const px0 = p.x, py0 = p.y;
   p.x += p.vx * dt;
   p.y += p.vy * dt;
 
@@ -1686,6 +1746,20 @@ function updatePlayer(dt) {
   if (p.y > lim) { p.y = lim; p.vy = 0; }
 
   resolveProps(p);
+
+  // 夹缝脱困：单步位移可能不为零（挤进去一点又被推回），所以看 0.35 秒净位移
+  if (p._sx === undefined) { p._sx = p.x; p._sy = p.y; p._st = K.Clock.elapsed; }
+  else if (K.Clock.elapsed - p._st >= 0.35) {
+    const netM = Math.hypot(p.x - p._sx, p.y - p._sy);
+    const intent = Math.hypot(p.vx, p.vy) * 0.35;
+    if (intent > 30 && netM < intent * 0.15) {
+      p.blocked = (p.blocked || 0) + 1;
+      if (p.blocked >= 2) unstick(p, p._sx, p._sy);
+    } else {
+      p.blocked = 0;
+    }
+    p._sx = p.x; p._sy = p.y; p._st = K.Clock.elapsed;
+  }
 
   if (mlen > 0.1) p.face = Math.atan2(my, mx);
   // 瞄准点（鼠标优先）
@@ -3604,7 +3678,21 @@ function botThink() {
 }
 function moveToward(tx, ty, k) {
   const p = G.player;
-  const a = Math.atan2(ty - p.y, tx - p.x);
+  let dx = tx - p.x, dy = ty - p.y;
+  // 被挡就侧滑绕行，别一直顶着树走
+  const now = K.Clock.elapsed;
+  if ((p.blocked || 0) >= 3 && (!p.detourT || now > p.detourT)) {
+    p.detourT = now + 0.7;
+    p.detourSign = p.detourSign === 1 ? -1 : 1;
+  }
+  if (p.detourT && now < p.detourT) {
+    const base = Math.atan2(dy, dx);
+    const side = base + p.detourSign * Math.PI / 2;
+    // 斜着蹭过去：四成朝目标、六成侧向，别原地打转
+    dx = Math.cos(side) * 60 + Math.cos(base) * 40;
+    dy = Math.sin(side) * 60 + Math.sin(base) * 40;
+  }
+  const a = Math.atan2(dy, dx);
   if (Math.cos(a) > 0.2) K.Input.press('right'); else if (Math.cos(a) < -0.2) K.Input.press('left');
   if (Math.sin(a) > 0.2) K.Input.press('down'); else if (Math.sin(a) < -0.2) K.Input.press('up');
 }
@@ -3634,6 +3722,11 @@ window.__state = () => ({
 });
 window.__bot = (sec) => { runBot(sec || 10); return window.__state(); };
 window.__teleport = (x, y) => { G.player.x = x; G.player.y = y; };
+window.__pos = () => G.player ? { x: +G.player.x.toFixed(1), y: +G.player.y.toFixed(1), vx: +(G.player.vx || 0).toFixed(1), vy: +(G.player.vy || 0).toFixed(1) } : null;
+window.__dbg = () => ({ mode: G.mode, paused: !!G.paused, touch: touchVec.active, inD: !!G.inDungeon, pending: G.pending || 0,
+  x: +G.player.x.toFixed(1), y: +G.player.y.toFixed(1), vx: +G.player.vx.toFixed(1), vy: +G.player.vy.toFixed(1),
+  blocked: G.player.blocked || 0, detourT: +(G.player.detourT || 0).toFixed(2), el: +K.Clock.elapsed.toFixed(1),
+  foes: G.foes.length, targets: G.foes.filter(f => !f.dead).length });
 window.__gotoGate = (n) => { const g = GATES[(n || 1) - 1]; G.player.x = g.x; G.player.y = g.y; };
 window.__enterGate = (n) => { enterGate(GATES[(n || 1) - 1]); return window.__state(); };
 window.__spawn = (kind, x, y) => { const f = spawnFoe(kind, G.player.x + (x || 40), G.player.y + (y || 0), G.chapter); f.spawnT = 0; return f; };

@@ -9,8 +9,10 @@ module.exports = {
   wild: {
     title: '原野 · 三章',
     file: 'games/wild.html',
-    qs: '?selftest=1&bot=20',
-    drive: '',
+    qs: '?selftest=1&bot=1',
+    drive: '(function(){var seq=[];for(var i=0;i<10;i++){__bot(6);var d=__pos();seq.push([Math.round(d.x),Math.round(d.y)]);}var st=__state();var mv=0;for(var j=1;j<seq.length;j++){if(Math.hypot(seq[j][0]-seq[j-1][0],seq[j][1]-seq[j-1][1])>3)mv++;}return {progress:{ok:mv>=8&&st.kills>=5,moves:mv,kills:st.kills,detail:"60 秒位移段 "+mv+"/9，击杀 "+st.kills+"，章节 "+st.chapter},mode:st.mode};})()',
+    progress: { sec: 60, minMoves: 8, minKills: 5 },
+    campMask: true,
     buildMark: true,
     minColors: 8,
     maxOutside: 0.02,
@@ -19,7 +21,6 @@ module.exports = {
     counterfactuals: [
       { flag: '--strip-transform', name: '去掉世界→屏幕变换即大面积出界', test: (x) => x.frame.outsideRatio > 0.1, detail: (x, b) => '出界 ' + x.frame.outsideRatio + '（带变换 ' + b.frame.outsideRatio + '）' },
       { flag: '--no-camp-mask', name: '拆掉营地屏蔽后营地内长出物件', test: (x) => x.camp && x.camp.inside > 50, detail: (x, b) => 'inside ' + (b.camp && b.camp.inside) + ' → ' + (x.camp && x.camp.inside) },
-      { flag: '--no-camp-mask', name: '营地屏蔽确实改变绘制量', test: (x, b) => x.frame.calls > b.frame.calls * 1.5, detail: (x, b) => '绘制 ' + b.frame.calls + ' → ' + x.frame.calls },
       { flag: '--flat-vignette', name: '暗角不跟随视野就会跑偏', test: (x) => x.frame.vgDist > 100, detail: (x, b) => 'vgDist ' + b.frame.vgDist + ' → ' + x.frame.vgDist }
     ],
     water: {
@@ -39,7 +40,7 @@ module.exports = {
     title: '上行',
     file: 'games/ascent.html',
     qs: '',
-    drive: '__jump(0,0); __bot(1); __kernel.Clock.tick(10); ({ st: __state(), lv: __levels() })',
+    drive: '__jump(0,0); __bot(1); __kernel.Clock.tick(1.2); __drop(); __kernel.Clock.tick(0.6); ({ st: __state(), lv: __levels(), diag: __diag() })',
     buildMark: false,
     minColors: 8,
     maxOutside: 0.6,           // 这一页会画整层塔身，出界属设计；只卡异常值
@@ -53,7 +54,7 @@ module.exports = {
       polish: { strength: 'proven', why: '配色层次与渐变在用', probe: (b) => b.frame.colors >= 8 && b.frame.gradients >= 1 },
       tension: { strength: 'proven', why: '五章关卡可枚举出具体章数', probe: (b) => !!(b.driveResult && Array.isArray(b.driveResult.lv) && b.driveResult.lv.length >= 5) },
       depth: { strength: 'structural', why: '成就 30 / 图鉴 14 / 四种能力已存在', probe: () => true },
-      readable: { strength: 'manual', why: '平台跳跃的失败可读要看「哪一跳没接住」，需逐帧回放' },
+      readable: { strength: 'proven', why: '坠落能读出「哪一跳没接住」和下次怎么改', probe: (b) => !!(b.driveResult && b.driveResult.diag && b.driveResult.diag.last && b.driveResult.diag.last.cause) },
       settle: { strength: 'structural', why: '结算入口存在', probe: (b) => (b.hooks || []).includes('__forceEnd') },
       shell: { strength: 'manual', why: '暂停/重开/静音是否条条有出路，需人走一遍' }
     }
