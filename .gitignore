@@ -1,0 +1,6 @@
+# 本地调试产物不入库（工具脚本照常入库）
+_local/report.json
+_local/*.png
+_local/h*.json
+_local/t*.png
+_local/*.log
