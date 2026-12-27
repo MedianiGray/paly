@@ -8,7 +8,7 @@ const BUILD = '__BUILD__';               // 组装时由 git HEAD 短号 + 本�
 const WORLD = 5200;                     // 世界边长（正方形大陆，中心是营地）
 const SAVE_KEY = 'paly.wild.v1';        // 存档（走 K.Store 统一命名空间）
 const RUN_KEY = 'wild.runs';            // 本机前五
-const SEED = 20261227;
+let SEED = 20261227;
 
 const P = {
   r: 11,

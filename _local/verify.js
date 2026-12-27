@@ -29,10 +29,10 @@ if (process.argv.includes('--accept')) {
   console.log(known === SELF_HASH ? '与基线一致\n' : '[WARN] 闸门脚本已变更 ' + known + ' -> ' + SELF_HASH + '，结果不可与历史结论直接比较；确认收紧后 --accept\n');
 }
 
-function run(flags, drive) {
+function run(flags, drive, qs) {
   const env = Object.assign({}, process.env);
   if (drive) env.HARNESS_DRIVE = drive; else delete env.HARNESS_DRIVE;
-  const args = [H, path.join(ROOT, cfg.file), cfg.qs || ''].concat(flags || []);
+  const args = [H, path.join(ROOT, cfg.file), qs !== undefined ? qs : (cfg.qs || '')].concat(flags || []);
   const out = execFileSync(process.execPath, args, {
     cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
     maxBuffer: 64 * 1024 * 1024, env
@@ -74,7 +74,9 @@ if (cfg.progress) {
 if (cfg.campMask) check('营地内不生成杂物', base.camp && base.camp.inside === 0, 'inside=' + (base.camp && base.camp.inside));
 for (const cf of cfg.counterfactuals) {
   let r;
-  try { r = run([cf.flag], cfg.drive); } catch (e) { r = null; }
+  // 反证只看画面，不跑长局驱动；页级要驱动时自己在 counterfactual 上写 drive
+  const cfd = cf.drive !== undefined ? cf.drive : '';
+  try { r = run([cf.flag], cfd, cf.qs); } catch (e) { r = null; }
   check('反证｜' + cf.name, r && cf.test(r, base), cf.detail(r || { frame: {}, camp: {} }, base));
 }
 
@@ -89,8 +91,10 @@ for (const key of Object.keys(W)) {
   }
   let ok = false, err = '';
   try { ok = !!w.probe(base, cfg); } catch (e) { err = e.message; }
-  if (!ok) wrows.push({ key, strength: 'unproved', why: w.why + (err ? ' (' + err + ')' : '') });
-  else wrows.push({ key, strength: w.strength, why: w.why });
+  let note = '';
+  try { if (typeof w.read === 'function') note = String(w.read(base)); } catch (e) { }
+  if (!ok) wrows.push({ key, strength: 'unproved', why: w.why + (err ? ' (' + err + ')' : ''), note });
+  else wrows.push({ key, strength: w.strength, why: w.why, note });
 }
 const proved = wrows.filter((r) => r.strength === 'proven').length;
 const structural = wrows.filter((r) => r.strength === 'structural').length;
@@ -104,7 +108,7 @@ console.log('\n【水位层】');
 const LABEL = { world: '一屏一个完整的世界', entry: '开场即入戏', feel: '手感', polish: '表现与声音', tension: '张力曲线', depth: '系统深度', readable: '失败可读', settle: '结算完整', shell: '独立外壳' };
 for (const r of wrows) {
   const tag = r.strength === 'proven' ? '[已证]' : (r.strength === 'structural' ? '[结构]' : (r.strength === 'unproved' ? '[不足]' : '[未证]'));
-  console.log('  ' + tag + ' ' + (LABEL[r.key] || r.key) + ' —— ' + r.why);
+  console.log('  ' + tag + ' ' + (LABEL[r.key] || r.key) + ' —— ' + r.why + (r.note ? '  〔' + r.note + '〕' : ''));
 }
 
 console.log('\n契约 ' + (rows.length - bad.length) + '/' + rows.length +

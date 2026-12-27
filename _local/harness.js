@@ -373,6 +373,7 @@ const out = {
   buildMatch: !!(expectBuild && sandbox.__build === expectBuild),
   expectBuild,
   camp: probeCamp(),
+  world: (() => { try { return typeof sandbox.__worldHash === 'function' ? sandbox.__worldHash() : null; } catch (e) { return null; } })(),
   hooks: Object.keys(sandbox).filter((k) => /^__/.test(k)),
   audit: call('__audit'),
   auditResult: sandbox.__auditResult || null,

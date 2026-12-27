@@ -257,6 +257,35 @@ window.__dbg = () => ({ mode: G.mode, paused: !!G.paused, touch: touchVec.active
   x: +G.player.x.toFixed(1), y: +G.player.y.toFixed(1), vx: +G.player.vx.toFixed(1), vy: +G.player.vy.toFixed(1),
   blocked: G.player.blocked || 0, detourT: +(G.player.detourT || 0).toFixed(2), el: +K.Clock.elapsed.toFixed(1),
   foes: G.foes.length, targets: G.foes.filter(f => !f.dead).length });
+/* 世界指纹：在世界各处取格压成一只数，换种子应必变（营地内本来就不长东西，不能只取中心） */
+window.__worldHash = () => {
+  let h = 2166136261 >>> 0, n = 0;
+  const pts = [[1200, 700], [-1400, 900], [900, -1500], [-1800, -1200], [2100, -200], [-900, -2100], [1500, 1800], [-2200, 300], [300, 2200]];
+  for (let s = 0; s < pts.length; s++) {
+    const cx = Math.floor(pts[s][0] / CELL), cy = Math.floor(pts[s][1] / CELL);
+    const arr = cellProps(cx, cy);
+    for (let i = 0; i < arr.length; i++) {
+      const p = arr[i];
+      h ^= ((Math.round(p.x) * 73856093) ^ (Math.round(p.y) * 19349663) ^ Math.round(p.r * 7)) >>> 0;
+      h = (h * 16777619) >>> 0;
+      n++;
+    }
+  }
+  h ^= (n * 2654435761) >>> 0;
+  return (h >>> 0);
+};
+window.__settle = () => {
+  const ov = document.getElementById('ov'), box = document.getElementById('ovIn');
+  const html = (box && box.innerHTML) || '';
+  const runs = (save.data && save.data.runs) || [];
+  return {
+    open: !!(ov && !ov.classList.contains('hide')),
+    hasLevel: /等级/.test(html), hasScore: /总分|分数/.test(html),
+    hasCause: /最后一次|都清了/.test(html), hasCode: /PALY1/.test(html),
+    board: runs.map(r => r.score),
+    ranks: runs.map(r => r.rank)
+  };
+};
 window.__gotoGate = (n) => { const g = GATES[(n || 1) - 1]; G.player.x = g.x; G.player.y = g.y; };
 window.__enterGate = (n) => { enterGate(GATES[(n || 1) - 1]); return window.__state(); };
 window.__spawn = (kind, x, y) => { const f = spawnFoe(kind, G.player.x + (x || 40), G.player.y + (y || 0), G.chapter); f.spawnT = 0; return f; };
@@ -490,6 +519,11 @@ function boot() {
   try { window.__build = BUILD; } catch (e) { }
   const qs = new URLSearchParams(location.search);
   const bench = !!qs.get('selftest');
+  // 换种子世界：?seed=12345，用于批量跑局统计通关率（不影响正常进入）
+  if (qs.get('seed')) {
+    const sd = parseInt(qs.get('seed'), 10);
+    if (isFinite(sd) && sd > 0) { SEED = sd; if (typeof _cellCache !== 'undefined') _cellCache.clear(); }
+  }
   mk('start');
   initCanvas();
   mk('canvas');

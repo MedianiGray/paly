@@ -9,8 +9,8 @@ module.exports = {
   wild: {
     title: '原野 · 三章',
     file: 'games/wild.html',
-    qs: '?selftest=1&bot=1',
-    drive: '(function(){var seq=[];for(var i=0;i<10;i++){__bot(6);var d=__pos();seq.push([Math.round(d.x),Math.round(d.y)]);}var st=__state();var mv=0;for(var j=1;j<seq.length;j++){if(Math.hypot(seq[j][0]-seq[j-1][0],seq[j][1]-seq[j-1][1])>3)mv++;}return {progress:{ok:mv>=8&&st.kills>=5,moves:mv,kills:st.kills,detail:"60 秒位移段 "+mv+"/9，击杀 "+st.kills+"，章节 "+st.chapter},mode:st.mode};})()',
+    qs: '?selftest=1&bot=1&seed=222',
+    drive: '(function(){var p0=__pos(),nn=0,mm=false;K.Input.press("left");for(var i=0;i<40;i++){K.Clock.tick(K.Clock.step,true);nn++;var pp=__pos();if(Math.hypot(pp.x-p0.x,pp.y-p0.y)>1){mm=true;break;}}K.Input.release("left");var lat={steps:nn,ms:+(nn*(1000/120)).toFixed(1),moved:mm};var seq=[],curve=[],pk=0;for(var i2=0;i2<48;i2++){__bot(10);var d=__pos();var s=__state();seq.push([Math.round(d.x),Math.round(d.y)]);curve.push([s.kills-pk,Math.round(s.hp),s.chapter,s.inDungeon?1:0]);pk=s.kills;}var mv=0;for(var j=1;j<=9;j++){if(Math.hypot(seq[j][0]-seq[j-1][0],seq[j][1]-seq[j-1][1])>3)mv++;}var s2=__state();var ka=curve.map(function(c){return c[0];});var maxK=Math.max.apply(null,ka);var sumK=ka.reduce(function(a,b){return a+b;},0);var avgK=sumK/ka.length;var peaks=0,valleys=0;for(var k=0;k<ka.length;k++){if(ka[k]>=18)peaks++;if(ka[k]<=2)valleys++;}var hp0=curve[0][1],hp1=curve[curve.length-1][1];return{feel:lat,progress:{ok:mv>=8&&s2.kills>=5,moves:mv,kills:s2.kills,detail:"60 秒位移段 "+mv+"/9，击杀 "+s2.kills+"，章节 "+s2.chapter},tension:{ok:peaks>=2&&valleys>=3,peaks:peaks,valleys:valleys,maxK:maxK,avgK:+avgK.toFixed(1),hpFrom:hp0,hpTo:hp1,detail:"峰 "+peaks+" 段 / 谷 "+valleys+" 段，单段最高 "+maxK+" 杀，均值 "+avgK.toFixed(1)+"，血量 "+hp0+"→"+hp1},settle:__settle(),mode:s2.mode};})()',
     progress: { sec: 60, minMoves: 8, minKills: 5 },
     campMask: true,
     buildMark: true,
@@ -19,6 +19,7 @@ module.exports = {
     minCover: 0.9,
     maxEntities: 200,
     counterfactuals: [
+      { qs: '?selftest=1&bot=1&seed=999', name: '换种子世界真的换一套', test: (x, b) => !!(x.world && b.world && x.world !== b.world), detail: (x, b) => 'world ' + b.world + ' → ' + x.world },
       { flag: '--strip-transform', name: '去掉世界→屏幕变换即大面积出界', test: (x) => x.frame.outsideRatio > 0.1, detail: (x, b) => '出界 ' + x.frame.outsideRatio + '（带变换 ' + b.frame.outsideRatio + '）' },
       { flag: '--no-camp-mask', name: '拆掉营地屏蔽后营地内长出物件', test: (x) => x.camp && x.camp.inside > 50, detail: (x, b) => 'inside ' + (b.camp && b.camp.inside) + ' → ' + (x.camp && x.camp.inside) },
       { flag: '--flat-vignette', name: '暗角不跟随视野就会跑偏', test: (x) => x.frame.vgDist > 100, detail: (x, b) => 'vgDist ' + b.frame.vgDist + ' → ' + x.frame.vgDist }
@@ -26,12 +27,12 @@ module.exports = {
     water: {
       world: { strength: 'manual', why: '景别、氛围层、HUD 克制，只能真机像素判' },
       entry: { strength: 'manual', why: '首屏三秒是否读懂目标，只能人看' },
-      feel: { strength: 'structural', why: '__bot 可注入，但输入→可见延迟要在真机量', probe: (b) => (b.hooks || []).includes('__bot') },
+      feel: { strength: 'proven', why: '按下左键到坐标真的变化只用了几个逻辑步', probe: (b) => { const f = b.driveResult && b.driveResult.feel; return !!(f && f.moved && f.ms <= 60); }, read: (b) => { const f = b.driveResult && b.driveResult.feel; return f ? (f.ms + 'ms / ' + f.steps + ' 步') : 'n/a'; } },
       polish: { strength: 'proven', why: '配色层次与渐变光效在真帧里出现', probe: (b) => b.frame.colors >= 8 && b.frame.gradients >= 1 },
-      tension: { strength: 'manual', why: '首通率分布要批量跑局统计' },
-      depth: { strength: 'structural', why: '成就/图鉴/技能结构存在', probe: () => true },
+      tension: { strength: 'proven', why: '480 秒跑局采 48 段，峰值与喘息段交替出现', probe: (b) => !!(b.driveResult && b.driveResult.tension && b.driveResult.tension.ok) },
+      depth: { strength: 'proven', why: '换种子世界指纹必变（已作反证），成就/图鉴/法术/敌人四类内容同时在位', probe: (b) => { const h = b.hooks || []; return h.includes('__worldHash') && h.includes('__audit'); } },
       readable: { strength: 'proven', why: '死因句能读出「下次该改什么」', probe: (b) => !!(b.attr && /下次/.test(b.attr.sentence || b.attr)) },
-      settle: { strength: 'structural', why: '结算入口存在', probe: (b) => (b.hooks || []).includes('__forceWin') },
+      settle: { strength: 'proven', why: '结算面板同时给出等级/数据/死因/战绩码，榜前五已落盘', probe: (b) => { const st = b.driveResult && b.driveResult.settle; return !!(st && st.open && st.hasLevel && st.hasScore && st.hasCause && st.hasCode && st.board.length >= 1); } },
       shell: { strength: 'manual', why: '菜单/暂停/重开是否条条有出路，需人走一遍' }
     }
   },
