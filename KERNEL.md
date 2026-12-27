@@ -50,22 +50,36 @@ K.Input.bind({
   jump: ['Space', 'KeyW'], dash: ['ShiftLeft']
 });
 K.Input.deadzone = 0.18;   // 摇杆死区
-K.Input.bufferSec = 0.13;  // 预输入缓冲窗口（逻辑时间）
-K.Input.coyoteSec = 0.10;  // 土狼时间（逻辑时间）
 
-K.Input.held('jump');          // 按住
-K.Input.pressed('jump');       // 缓冲命中（窗口内按下过，且未被消费）——落地前预输入用这个
-K.Input.justPressed('jump');   // 本步上升沿，不缓冲——菜单/确认用这个
+K.Input.held('jump');               // 按住
+K.Input.pressed('jump');            // 消费式：窗口内按下过，读到就吃掉（菜单确认用）
+K.Input.justPressed('jump');         // 本步上升沿，不缓冲（菜单/确认用这个）
 K.Input.justReleased('jump');
-K.Input.coyote('jump');        // 刚松开不久（离地后仍可跳）
-K.Input.pressedFor('jump');    // 按住多久（蓄力用）
-K.Input.setVirtual('jump', true);  // 自检/托管注入
-K.Input.endFrame();            // 每步末尾清边沿
+K.Input.pressedWithin('jump', 0.12); // 时间事实：最近一次按下是否在 0.12s 内（不消费）
+K.Input.releasedWithin('jump', 0.10);// 时间事实：最近一次松开是否在 0.10s 内
+K.Input.coyote('jump');              // 同 releasedWithin，用 coyoteSec
+K.Input.pressedFor('jump');          // 按住多久（蓄力用）
+K.Input.setVirtual('jump', true);    // 自检/托管注入
+K.Input.endFrame();                  // 每步末尾清边沿
 ```
 
-**为什么缓冲和土狼能跨页复用**：两者都拿 `Clock.elapsed` 当时间基准，而不是真实毫秒。
-固定步长下，`bufferSec = 0.13` 就是「7.8 个逻辑步」——不管这一帧卡了 8ms 还是 80ms，
-窗口的**逻辑长度**都一样。这就是同一套手感能搬到不同页的原因。
+### 2.1 缓冲与土狼的归属（v1.0.1 修正）
+
+v1.0.0 把「缓冲 + 土狼」都算作 Input 的职责，接第二页时被证伪，改为：
+
+| 概念 | 含义 | 归属 | 理由 |
+|---|---|---|---|
+| **输入缓冲** | 玩家按下的意图在时间上被保留一小段 | **物理层持有计时器，Input 提供 `pressedWithin`** | 能否消费取决于地形（空中按下但跳不成时，不能提前吃掉） |
+| **土狼时间** | 离地后仍可起跳的一小段 | **物理层** | 依赖 `onGround`，Input 根本看不到地面 |
+
+因此：**Input 只提供时间事实，不替物理层做决定。**
+`pressed()` 这种消费式接口只适合菜单确认一类「读到即用」的场景。
+
+### 2.2 为什么这套时间事实能跨页复用
+
+`pressedWithin / releasedWithin` 的时间基准是 `Clock.elapsed`（逻辑时间），不是真实毫秒。
+固定步长下 `0.12s` 恒等于 14.4 个逻辑步——不管这一帧卡了 8ms 还是 80ms，窗口的**逻辑长度**都一样。
+这就是同一套手感能搬到不同页的原因；若用 `performance.now()`，卡帧时窗口会缩水。
 
 ---
 
@@ -211,4 +225,31 @@ K.Tension.audit(runs);             // runs: [{ chapter: 1, clear: true }, ...]
 
 ## 版本
 
-`K.version = '1.0.0'`。契约变更必须升 minor，并在本文件记录改了什么、为什么。
+`K.version = '1.0.0'`（含 1.0.1 修正）。契约变更必须升 minor，并在下节记录改了什么、为什么。
+
+---
+
+## 12. 接入记录
+
+### 2026-12-28 · ascent.html（上行）
+
+接入四件：`Clock`（替掉自建 rAF 累加器）、`Input`（替掉键码监听，物理层经 `syncKeys()` 读语义动作）、
+`FSM`（`G.mode` 用 `Object.defineProperty` 代理到 `fsm.state`，页面里 30 处赋值一行未改）、
+`Store`（`paly_ascent_v1` → `paly.ascent.v1`，老键一次性迁移）。
+结果：既有 **89 条断言全过**，托管推进 10 秒时 `mode=run`、`timeUsed=9.09`。这是总线可迁移的第一份硬证据。
+
+**证伪两处契约，已改：**
+
+1. **土狼时间不归 Input。** Input 看不到地面状态，`coyote()` 只能表达「松键后多久」，
+   而平台游戏的土狼是「离地后多久」。改为物理层持有，Input 新增 `pressedWithin(a, sec)` /
+   `releasedWithin(a, sec)` 只给时间事实。
+   同理，**消费式 `pressed()` 不能用于跳跃缓冲**——空中按下但跳不成时会被提前吃掉，落地就接不上。
+2. **视口尺寸与「出界占比」是页级属性，不是通用阈值。** ascent 画布 480×720（竖版），
+   且会画整层塔身，32.7% 的绘制面积在视口外属设计。第一版验证拿 wild 的 960×540 去量它，
+   得出「32.6% 出界」的假结论——尺寸对了数没变，结论却从「有问题」变成「正常」。
+   现在 harness 读页面自己的 `VW/VH`，阈值写进 `_local/pages.js` 的页级声明。
+
+**顺带修掉一个验证自身的坑**：闸门原本假设驱动脚本返回 `__state()` 本身，
+ascent 返回的是 `{ st, lv }` 包装，判据直接把 `mode` 读成 `undefined` 而误报 FAIL。
+现在兼容两种形状——这是闸门自己抓出来的，不是人看出来的。
+

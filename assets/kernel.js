@@ -98,6 +98,7 @@
     _raf: 0,
     _last: 0,
     _fpsEma: 60,
+    lastRealDt: 0,          // 上一帧的真实秒数（已封顶），遥测用；不是逻辑步长
 
     attach: function (update, render) { this._update = update; this._render = render || null; return this; },
     start: function () {
@@ -126,6 +127,7 @@
     frame: function (dt) {
       if (!(dt > 0)) return;
       if (dt > this.maxFrame) dt = this.maxFrame;
+      this.lastRealDt = dt;
       this.realElapsed += dt;
       this.frameNo++;
       this._fpsEma = this._fpsEma * 0.9 + (1 / Math.max(dt, 1e-4)) * 0.1;
@@ -166,8 +168,8 @@
     _releasedAt: {},
     _consumed: {},
     _edges: {},            // action -> 'down' | 'up' | null（本步）
-    bufferSec: 0.13,       // 预输入缓冲窗口
-    coyoteSec: 0.10,       // 土狼时间
+    bufferSec: 0.13,       // 预输入查询窗口（参考值；真正的消费窗口由物理层按地形决定）
+    coyoteSec: 0.10,       // 松键窗口（coyote() 用）；土狼时间不在这里，见方法注释
     deadzone: 0.18,
     now: function () { return Clock.elapsed; },
     bind: function (map) {
@@ -224,7 +226,18 @@
     // 严格：本步内有上升沿（不缓冲）
     justPressed: function (a) { return this._edges[a] === 'down' && this.down[a]; },
     justReleased: function (a) { return this._edges[a] === 'up'; },
-    // 土狼：刚松开不久
+    // 时间事实（不消费）：最近一次按下是否落在 sec 秒内。缓冲的消费时机必须由物理层决定，
+    // 否则「空中按下但跳不成」会被 Input 提前吃掉，落地就接不上了。
+    pressedWithin: function (a, sec) {
+      var t = this._pressedAt[a];
+      return t !== undefined && (this.now() - t) <= sec;
+    },
+    releasedWithin: function (a, sec) {
+      var t = this._releasedAt[a];
+      return t !== undefined && (this.now() - t) <= sec;
+    },
+    // 注意：这是「按键松开后的窗口」，不是土狼时间。
+    // 土狼时间（离地后仍可跳）依赖地面状态，属物理层，Input 无法替代。
     coyote: function (a, sec) {
       var t = this._releasedAt[a];
       if (t === undefined) return false;

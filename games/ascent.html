@@ -362,6 +362,7 @@
 <div class="toast" id="toast"></div>
 <canvas id="cvStage" style="display:none"></canvas>
 
+<script src="../assets/kernel.js"></script>
 <script>
 
 /* =====================================================================
@@ -556,12 +557,28 @@
      5. 存档
      一个键，一台机器一份。坏了就重来，不联网。
      ------------------------------------------------------------------ */
-  var SKEY = 'paly_ascent_v1';
-  var RUNS_KEY = 'paly.ascent.runs';   // 专属前五榜，只留五条
-  var RUNS_KEY = 'paly.ascent.runs';   // 专属前五榜，只留五条
+  var SKEY = 'ascent.v1';              // K.Store 自动加 paly. 前缀 → paly.ascent.v1
+  var OLD_SKEY = 'paly_ascent_v1';     // 老键，只用于一次性迁移
+  var RUNS_KEY = 'ascent.runs';        // → paly.ascent.runs（与老数据同一位置）
+  var saveH = K.Store.open(SKEY, { version: 1, default: {} });
   var store = {
-    get: function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
-    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+    get: function (k) {
+      if (k === SKEY) {
+        var d = saveH.data;
+        if (!d || Object.keys(d).length <= 1) {
+          try {
+            var old = JSON.parse(localStorage.getItem(OLD_SKEY) || 'null');
+            if (old && typeof old === 'object') return old;
+          } catch (e) { }
+        }
+        return d;
+      }
+      return K.Store.read(k, null);
+    },
+    set: function (k, v) {
+      if (k === SKEY) { saveH.data = v; saveH.save(); return true; }
+      return K.Store.write(K.Store.prefix + k, v);
+    }
   };
 
   var SAVE = {
@@ -1090,6 +1107,16 @@
     riteT: 0,
     bgOff: 0
   };
+
+  // ---- 状态机：G.mode 的读写全部落到 K.FSM，页面里那句赋值一个都不用改 ----
+  var fsm = K.FSM(G.mode || 'ready');
+  ['ready', 'run', 'pause', 'win', 'lose', 'gameover'].forEach(function (s) { fsm.define(s, {}); });
+  try { delete G.mode; } catch (e) { }
+  Object.defineProperty(G, 'mode', {
+    enumerable: true, configurable: true,
+    get: function () { return fsm.state; },
+    set: function (v) { if (v !== fsm.state) fsm.go(v); }
+  });
 
   function levelId(seed, ch, li) { return seed + ':' + ch + ':' + li; }
 
@@ -2495,35 +2522,32 @@
      21. 输入
      ------------------------------------------------------------------ */
   var keys = { left: 0, right: 0, jump: 0, dash: 0 };
-  var keyMap = {
-    ArrowLeft: 'left', KeyA: 'left',
-    ArrowRight: 'right', KeyD: 'right',
-    Space: 'jump', ArrowUp: 'jump', KeyW: 'jump',
-    KeyJ: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash'
-  };
 
+  // 键盘只由总线接管：键码→语义动作的映射在这里一次给全，页面不再自己监听
   function bindInput() {
-    window.addEventListener('keydown', function (e) {
-      var k = keyMap[e.code];
-      if (k) {
-        if (!keys[k] && (k === 'jump' || k === 'dash')) {
-          // 起跳瞬间：若在 ready/win 界面，先开局
-          if (G.mode === 'ready' || G.mode === 'gameover') { initAudio(); startRun(); return; }
-          if (G.mode === 'win') { return; }
-        }
-        keys[k] = 1;
-        if (k === 'jump' || k === 'left' || k === 'right') e.preventDefault();
-      }
-      if (e.code === 'KeyR' && G.mode === 'run') { beginLevel(G.ch, G.li); }
-      if (e.code === 'KeyP') { togglePause(); }
-      if (e.code === 'KeyM') { toggleMute(); }
-      initAudio();
-    }, { passive: false });
-
-    window.addEventListener('keyup', function (e) {
-      var k = keyMap[e.code];
-      if (k) { keys[k] = 0; if (k === 'jump') e.preventDefault(); }
+    K.Input.bind({
+      left: ['KeyA', 'ArrowLeft'],
+      right: ['KeyD', 'ArrowRight'],
+      jump: ['Space', 'KeyW', 'ArrowUp'],
+      dash: ['KeyJ', 'ShiftLeft', 'ShiftRight']
     });
+
+    // 命令键（一次性）：R 重开本关 / P 暂停 / M 静音
+    window.addEventListener('keydown', function (e) {
+      if (e.code === 'KeyR' && G.mode === 'run') { beginLevel(G.ch, G.li); }
+      else if (e.code === 'KeyP') { togglePause(); }
+      else if (e.code === 'KeyM') { toggleMute(); }
+      else return;
+      initAudio();
+    }, { passive: true });
+
+    // 起跳瞬间若在 ready/gameover 界面，先开局（语义动作用总线读取，仍可先开局）
+    window.addEventListener('keydown', function (e) {
+      if (e.code !== 'Space' && e.code !== 'KeyW' && e.code !== 'ArrowUp' && e.code !== 'KeyJ') return;
+      if (G.mode === 'ready' || G.mode === 'gameover') { initAudio(); startRun(); }
+      else if (G.mode === 'win') { /* 结算界面不吃起跳 */ }
+      e.preventDefault();
+    }, { passive: false });
 
     // 触屏按钮
     var pad = $('pad');
@@ -2535,9 +2559,9 @@
           var on = function (e) {
             e.preventDefault(); initAudio();
             if (G.mode === 'ready' || G.mode === 'gameover') { startRun(); return; }
-            keys[k] = 1;
+            K.Input.setVirtual(k, true);
           };
-          var off = function (e) { e.preventDefault(); keys[k] = 0; };
+          var off = function (e) { e.preventDefault(); K.Input.setVirtual(k, false); };
           btn.addEventListener('touchstart', on, { passive: false });
           btn.addEventListener('touchend', off, { passive: false });
           btn.addEventListener('touchcancel', off, { passive: false });
@@ -2557,9 +2581,18 @@
     }
 
     window.addEventListener('blur', function () {
+      K.Input.releaseAll();
       keys.left = keys.right = keys.jump = keys.dash = 0;
       if (G.mode === 'run') togglePause();
     });
+  }
+
+  // 每步把总线状态同步进 keys（物理层只认 keys，不再碰键码）
+  function syncKeys() {
+    keys.left = K.Input.held('left') ? 1 : 0;
+    keys.right = K.Input.held('right') ? 1 : 0;
+    keys.jump = K.Input.held('jump') ? 1 : 0;
+    keys.dash = K.Input.held('dash') ? 1 : 0;
   }
 
   function togglePause() {
@@ -2587,33 +2620,27 @@
   /* ------------------------------------------------------------------
      22. 主循环：固定步长，掉帧不加速
      ------------------------------------------------------------------ */
-  var lastTs = 0, rafId = 0;
+  // 时间只由总线驱动：固定步长、单帧封顶、掉帧不加速
+  K.Clock.step = FIXED_DT;
+  K.Clock.maxFrame = MAX_FRAME;
 
-  function loop(ts) {
-    rafId = requestAnimationFrame(loop);
-    if (!lastTs) lastTs = ts;
-    var dt = (ts - lastTs) / 1000;
-    lastTs = ts;
-    if (dt > MAX_FRAME) dt = MAX_FRAME;
-
+  function stepAll(dt) {
+    syncKeys();
     if (G.mode === 'run' || G.mode === 'win' || G.mode === 'gameover') {
-      G.acc += dt;
-      var guard = 0;
-      while (G.acc >= FIXED_DT && guard < 12) {
-        update(FIXED_DT);
-        G.acc -= FIXED_DT;
-        guard++;
-      }
-      if (guard >= 12) G.acc = 0;
+      update(dt);
     } else {
       G.t += dt * 0.35;      // 暂停时背景仍缓慢呼吸
+      if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 2.2);
     }
-
     if (toastT > 0) {
       toastT -= dt;
       if (toastT <= 0) { var el = $('toast'); if (el) el.classList.remove('show'); }
     }
+    K.Input.endFrame();
+  }
 
+  function drawAll() {
+    K.Tel.frame(K.Clock.lastRealDt || 0);
     if (G.lv) render(G.t);
     else idleRender();
   }
@@ -3139,6 +3166,9 @@
   window.__track = function () {
     return { camX: +camX.toFixed(1), camY: +camY.toFixed(1), t: +G.t.toFixed(2) };
   };
+  window.__kernel = K;
+  window.__fsm = fsm;
+  window.__tel = function () { return K.Tel.stats(); };
 
   /* ------------------------------------------------------------------
      25. 启动
@@ -3186,7 +3216,7 @@
       '空格 / 点画布开始　·　P 暂停　·　R 重开本关　·　M 静音',
       '');
 
-    requestAnimationFrame(loop);
+    K.Clock.attach(stepAll, drawAll).start();
 
     // 自检结果写进页脚，谁都能看
     try {

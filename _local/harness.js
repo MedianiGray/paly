@@ -9,14 +9,22 @@ const vm = require('vm');
 const file = process.argv[2] || 'games/wild.html';
 const search = process.argv[3] === undefined ? '?selftest=1&bot=20' : process.argv[3];
 const html = fs.readFileSync(file, 'utf8');
-const VW = 960, VH = 540;
+// 视口尺寸默认按荒野页，脚本执行后会被页面自己的 VW/VH 覆盖
+let VW = 960, VH = 540;
 
 const scripts = [];
 const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
 let m;
 while ((m = re.exec(html))) {
   const attrs = m[1] || '';
-  if (/\bsrc\s*=/.test(attrs)) continue;
+  const sm = /src\s*=\s*["']([^"']+)["']/.exec(attrs);
+  if (sm) {
+    // 外链脚本（如 ../assets/kernel.js）按同源路径读进来内联，否则总线不会加载
+    const p = path.resolve(path.dirname(path.resolve(file)), sm[1]);
+    if (fs.existsSync(p)) scripts.push(fs.readFileSync(p, 'utf8'));
+    else scripts.push('/* missing external script: ' + sm[1] + ' */');
+    continue;
+  }
   scripts.push(m[2]);
 }
 
@@ -207,8 +215,7 @@ const documentStub = {
   addEventListener() { }, removeEventListener() { }, dispatchEvent() { return true; }
 };
 
-const store = new Map();
-const localStorageStub = {
+const store = new Map();const localStorageStub = {
   getItem(k) { return store.has(k) ? store.get(k) : null; },
   setItem(k, v) { store.set(k, String(v)); },
   removeItem(k) { store.delete(k); }, clear() { store.clear(); },
@@ -298,12 +305,27 @@ for (let i = 0; i < scripts.length; i++) {
   }
 }
 
+// 用页面自己的画布逻辑尺寸做视口，别拿一个页面的尺寸去判另一个页面
+try {
+  const pv = vm.runInContext('(typeof VW==="number")?VW:((typeof W==="number")?W:null)', context, { timeout: 5000 });
+  const ph = vm.runInContext('(typeof VH==="number")?VH:((typeof H==="number")?H:null)', context, { timeout: 5000 });
+  if (pv > 0 && ph > 0) { VW = pv; VH = ph; }
+} catch (e) { }
+
 function call(name) {
   try {
     const fn = sandbox[name];
     if (typeof fn !== 'function') return null;
     return fn.apply(null);
   } catch (e) { return { err: (e && e.message) || String(e) }; }
+}
+
+// 可选：跑完脚本后执行一段驱动代码（开局、托管、手动推进逻辑时间）
+const drive = process.env.HARNESS_DRIVE;
+let driveResult = null;
+if (drive) {
+  try { driveResult = vm.runInContext(drive, context, { timeout: 120000 }); }
+  catch (e) { driveResult = { err: (e && e.message) || String(e) }; }
 }
 
 const frame = lastFrame || cur;
@@ -319,6 +341,7 @@ function summarize(s) {
     viewCover: +(Math.min(1, s.area / (VW * VH))).toFixed(3),
     outsideRatio: +(s.area > 0 ? (s.offscreenArea / (s.area + s.offscreenArea)) : 0).toFixed(3),
     colors: s.colors.size,
+    gradients: s.gradients,
     sampleColors: Array.from(s.colors).slice(0, 10),
     badRects: s.badRects,
     vignette: vig,
@@ -344,6 +367,8 @@ function probeCamp() {
 const out = {
   file, search, scripts: scripts.length, ran: results.ran, runError,
   flags: process.argv.slice(3),
+  drive: drive || null,
+  driveResult: driveResult,
   build: sandbox.__build || null,
   buildMatch: !!(expectBuild && sandbox.__build === expectBuild),
   expectBuild,
