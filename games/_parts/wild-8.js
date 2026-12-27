@@ -468,6 +468,7 @@ function demoFromUrl() {
 /* ---------------- boot ---------------- */
 function boot() {
   const mk = function (s) { try { (window.__bootMarks = window.__bootMarks || []).push(s + '@' + Date.now()); } catch (e) { } };
+  try { window.__build = BUILD; } catch (e) { }
   const qs = new URLSearchParams(location.search);
   const bench = !!qs.get('selftest');
   mk('start');
@@ -527,7 +528,8 @@ function boot() {
   // 底部信息
   const fn = $('footnote');
   if (fn) {
-    fn.innerHTML = '内核版本 <b>' + K.version + '</b> · 固定步长 1/120 · ' +
+    fn.innerHTML = '<span id="build" style="color:#9ee37d;font-weight:700">' + BUILD + '</span> · ' +
+      '内核版本 <b>' + K.version + '</b> · 固定步长 1/120 · ' +
       '随机种子可复现（' + SEED + '）· 全部素材现算，无外部图片/音频/字体。' +
       '这一页是内核基准页：输入缓冲、命中停顿、震屏分级、音频总线限流、失败归因、帧时间遥测、战绩编码全部走同一层。';
   }

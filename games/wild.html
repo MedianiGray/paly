@@ -1042,6 +1042,7 @@
 'use strict';
 
 const W = 960, H = 540;                 // 逻辑画布
+const BUILD = 'e888b41@20261228-0000';               // 组装时由 git HEAD 短号 + 本次时间替换，产物自证来源
 const WORLD = 5200;                     // 世界边长（正方形大陆，中心是营地）
 const SAVE_KEY = 'paly.wild.v1';        // 存档（走 K.Store 统一命名空间）
 const RUN_KEY = 'wild.runs';            // 本机前五
@@ -3863,6 +3864,7 @@ function demoFromUrl() {
 /* ---------------- boot ---------------- */
 function boot() {
   const mk = function (s) { try { (window.__bootMarks = window.__bootMarks || []).push(s + '@' + Date.now()); } catch (e) { } };
+  try { window.__build = BUILD; } catch (e) { }
   const qs = new URLSearchParams(location.search);
   const bench = !!qs.get('selftest');
   mk('start');
@@ -3922,7 +3924,8 @@ function boot() {
   // 底部信息
   const fn = $('footnote');
   if (fn) {
-    fn.innerHTML = '内核版本 <b>' + K.version + '</b> · 固定步长 1/120 · ' +
+    fn.innerHTML = '<span id="build" style="color:#9ee37d;font-weight:700">' + BUILD + '</span> · ' +
+      '内核版本 <b>' + K.version + '</b> · 固定步长 1/120 · ' +
       '随机种子可复现（' + SEED + '）· 全部素材现算，无外部图片/音频/字体。' +
       '这一页是内核基准页：输入缓冲、命中停顿、震屏分级、音频总线限流、失败归因、帧时间遥测、战绩编码全部走同一层。';
   }

@@ -4,3 +4,4 @@ _local/*.png
 _local/h*.json
 _local/t*.png
 _local/*.log
+_local/build.txt

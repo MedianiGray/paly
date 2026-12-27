@@ -1,5 +1,6 @@
-// 无浏览器运行时探针：用 vm 跑页面全部 <script>，提供假 DOM / 假 canvas / 假 fetch，
-// 直接拿 __audit、state、渲染调用统计。绕开 Edge headless 在本机卡死的问题。
+// 无浏览器运行时探针：用 vm 跑页面全部 <script>，提供假 DOM / 假 canvas / 假 fetch。
+// canvas 桩实现了真实的 2D 变换矩阵，所以统计出的包围盒是「设备像素坐标」——
+// 借此可判「一帧下来画面有没有落在视口里」，而不是只看调用次数。
 // 用法: node _local/harness.js games/wild.html "?selftest=1&bot=20"
 const fs = require('fs');
 const path = require('path');
@@ -8,6 +9,7 @@ const vm = require('vm');
 const file = process.argv[2] || 'games/wild.html';
 const search = process.argv[3] === undefined ? '?selftest=1&bot=20' : process.argv[3];
 const html = fs.readFileSync(file, 'utf8');
+const VW = 960, VH = 540;
 
 const scripts = [];
 const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
@@ -18,72 +20,118 @@ while ((m = re.exec(html))) {
   scripts.push(m[2]);
 }
 
-// ---------- 渲染统计 ----------
-const stats = {
-  calls: 0,
-  fillRect: 0,
-  fillRectArea: 0,
-  fill: 0,
-  stroke: 0,
-  drawImage: 0,
-  drawImageArea: 0,
-  offscreen: 0,
-  texts: 0,
-  paths: 0,
-  gradients: 0,
-  minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity,
-  colors: new Set(),
-  badRects: 0,
-  errors: []
-};
+// 受控实验：删掉世界→屏幕变换，看设备坐标覆盖率是否塌到 0（用来反证该变换是必需项）
+if (process.argv.includes('--strip-transform')) {
+  for (let i = 0; i < scripts.length; i++) {
+    scripts[i] = scripts[i]
+      .replace(/ctx\.scale\(z,\s*z\);/g, '')
+      .replace(/ctx\.translate\(-view\.x[^;]*;/g, '');
+  }
+}
+
+// ---------- 变换矩阵 + 渲染统计 ----------
+const M = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+const STACK = [];
+
+function mul(n) {
+  const a = M.a, b = M.b, c = M.c, d = M.d, e = M.e, f = M.f;
+  M.a = a * n.a + c * n.b;
+  M.b = b * n.a + d * n.b;
+  M.c = a * n.c + c * n.d;
+  M.d = b * n.c + d * n.d;
+  M.e = a * n.e + c * n.f + e;
+  M.f = b * n.e + d * n.f + f;
+}
+function pt(x, y) { return [M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f]; }
+
+function newStat() {
+  return {
+    calls: 0, fillRect: 0, fill: 0, stroke: 0, drawImage: 0, texts: 0, paths: 0, gradients: 0,
+    minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity,
+    area: 0, colors: new Set(), badRects: 0, offscreenArea: 0
+  };
+}
+let cur = newStat();
+let lastFrame = null;
+const totalS = newStat();
+
 function note(x, y, w, h) {
-  if (!isFinite(x) || !isFinite(y) || !isFinite(w) || !isFinite(h)) { stats.badRects++; return; }
-  if (x < stats.minX) stats.minX = x;
-  if (y < stats.minY) stats.minY = y;
-  if (x + w > stats.maxX) stats.maxX = x + w;
-  if (y + h > stats.maxY) stats.maxY = y + h;
+  for (const s of [cur, totalS]) {
+    if (!isFinite(x) || !isFinite(y) || !isFinite(w) || !isFinite(h)) { s.badRects++; continue; }
+    s.calls++;
+    const p1 = pt(x, y), p2 = pt(x + w, y), p3 = pt(x, y + h), p4 = pt(x + w, y + h);
+    const xs = [p1[0], p2[0], p3[0], p4[0]], ys = [p1[1], p2[1], p3[1], p4[1]];
+    const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+    const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    if (x0 < s.minX) s.minX = x0;
+    if (y0 < s.minY) s.minY = y0;
+    if (x1 > s.maxX) s.maxX = x1;
+    if (y1 > s.maxY) s.maxY = y1;
+    const ix = Math.max(0, Math.min(VW, x1) - Math.max(0, x0));
+    const iy = Math.max(0, Math.min(VH, y1) - Math.max(0, y0));
+    const inside = ix * iy;
+    const whole = Math.max(0.0001, (x1 - x0) * (y1 - y0));
+    s.area += inside;
+    s.offscreenArea += whole - inside;
+  }
 }
 
 const gradient = { addColorStop() { } };
 const baseCtx = {
-  save() { }, restore() { }, beginPath() { stats.paths++; }, closePath() { },
+  save() { STACK.push({ a: M.a, b: M.b, c: M.c, d: M.d, e: M.e, f: M.f }); },
+  restore() { const s = STACK.pop(); if (s) { M.a = s.a; M.b = s.b; M.c = s.c; M.d = s.d; M.e = s.e; M.f = s.f; } },
+  setTransform(a, b, c, d, e, f) {
+    if (typeof a === 'object') { M.a = a.a; M.b = a.b; M.c = a.c; M.d = a.d; M.e = a.e; M.f = a.f; }
+    else { M.a = a; M.b = b; M.c = c; M.d = d; M.e = e; M.f = f; }
+  },
+  resetTransform() { M.a = 1; M.b = 0; M.c = 0; M.d = 1; M.e = 0; M.f = 0; },
+  transform(a, b, c, d, e, f) { mul({ a, b, c, d, e, f }); },
+  translate(x, y) { mul({ a: 1, b: 0, c: 0, d: 1, e: x, f: y }); },
+  scale(x, y) { mul({ a: x, b: 0, c: 0, d: y, e: 0, f: 0 }); },
+  rotate(r) { mul({ a: Math.cos(r), b: Math.sin(r), c: -Math.sin(r), d: Math.cos(r), e: 0, f: 0 }); },
+  beginPath() { totalS.paths++; cur.paths++; }, closePath() { },
   moveTo() { }, lineTo() { }, arc() { }, arcTo() { }, ellipse() { }, rect() { }, roundRect() { },
   quadraticCurveTo() { }, bezierCurveTo() { },
-  fill() { stats.calls++; stats.fill++; }, stroke() { stats.calls++; stats.stroke++; },
-  clip() { }, resetTransform() { }, setTransform() { },
-  translate() { }, rotate() { }, scale() { }, transform() { },
-  fillText() { stats.calls++; stats.texts++; }, strokeText() { }, fillRect(x, y, w, h) {
-    stats.calls++; stats.fillRect++; note(x, y, w, h);
-    stats.fillRectArea += Math.abs(w * h);
+  fill() { totalS.fill++; cur.fill++; totalS.calls++; cur.calls++; },
+  stroke() { totalS.stroke++; cur.stroke++; totalS.calls++; cur.calls++; },
+  clip() { },
+  fillText() { totalS.texts++; cur.texts++; }, strokeText() { },
+  fillRect(x, y, w, h) {
+    totalS.fillRect++; cur.fillRect++;
+    // 全屏清屏视为新一帧开始
+    if (Math.abs(x) < 1 && Math.abs(y) < 1 && w >= VW * 0.9 && h >= VH * 0.9) {
+      if (cur.calls > 0) lastFrame = cur;
+      cur = newStat();
+    }
+    note(x, y, w, h);
   },
-  strokeRect(x, y, w, h) { stats.calls++; note(x, y, w, h); },
+  strokeRect(x, y, w, h) { note(x, y, w, h); },
   clearRect() { },
-  drawImage(img, a, b, c, d, e, f, g, h) {
-    stats.calls++; stats.drawImage++;
-    if (arguments.length >= 9) note(e, f, g, h);
+  drawImage(img, a, b, c, d, e, f, g, h2) {
+    totalS.drawImage++; cur.drawImage++;
+    if (arguments.length >= 9) note(e, f, g, h2);
     else if (arguments.length === 5) note(a, b, c, d);
     else note(a, b, img && img.width || 0, img && img.height || 0);
   },
-  putImageData() { }, getImageData(x, y, w, h) {
-    return { data: new Uint8ClampedArray(Math.max(4, (w | 0) * (h | 0) * 4)), width: w, height: h };
-  },
+  putImageData() { },
+  getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(Math.max(4, (w | 0) * (h | 0) * 4)), width: w, height: h }; },
   createImageData(w, h) { return { data: new Uint8ClampedArray(Math.max(4, (w | 0) * (h | 0) * 4)), width: w, height: h }; },
-  createLinearGradient() { stats.gradients++; return gradient; },
-  createRadialGradient() { stats.gradients++; return gradient; },
+  createLinearGradient() { totalS.gradients++; cur.gradients++; return gradient; },
+  createRadialGradient() { totalS.gradients++; cur.gradients++; return gradient; },
   createPattern() { return {}; },
   measureText(t) { return { width: String(t || '').length * 7, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }; }
 };
 const ctx = new Proxy(baseCtx, {
   get(t, k) {
     if (k in t) return t[k];
-    if (k === 'canvas') return { width: 960, height: 540 };
+    if (k === 'canvas') return { width: VW, height: VH };
     const fn = function () { };
     t[k] = fn;
     return fn;
   },
   set(t, k, v) {
     if (k === 'fillStyle' || k === 'strokeStyle' || k === 'shadowColor') {
-      try { stats.colors.add(String(v)); } catch (e) { }
+      try { totalS.colors.add(String(v)); cur.colors.add(String(v)); } catch (e) { }
     }
     t[k] = v;
     return true;
@@ -93,8 +141,7 @@ const ctx = new Proxy(baseCtx, {
 // ---------- DOM 桩 ----------
 function makeEl(tag) {
   const el = {
-    tagName: (tag || 'div').toUpperCase(),
-    nodeType: 1,
+    tagName: (tag || 'div').toUpperCase(), nodeType: 1,
     style: new Proxy({}, { get: (t, k) => (k in t ? t[k] : ''), set: (t, k, v) => { t[k] = v; return true; } }),
     classList: {
       _s: new Set(),
@@ -103,35 +150,18 @@ function makeEl(tag) {
       toggle(c, f) { const on = f === undefined ? !this._s.has(c) : !!f; on ? this._s.add(c) : this._s.delete(c); return on; },
       contains(c) { return this._s.has(c); }
     },
-    dataset: {},
-    children: [],
-    childNodes: [],
-    textContent: '',
-    innerHTML: '',
-    value: '',
-    checked: false,
-    disabled: false,
-    hidden: false,
-    width: 960, height: 540,
-    clientWidth: 960, clientHeight: 540,
-    offsetWidth: 960, offsetHeight: 540,
-    scrollTop: 0, scrollHeight: 540,
+    dataset: {}, children: [], childNodes: [],
+    textContent: '', innerHTML: '', value: '', checked: false, disabled: false, hidden: false,
+    width: VW, height: VH, clientWidth: VW, clientHeight: VH, offsetWidth: VW, offsetHeight: VH,
+    scrollTop: 0, scrollHeight: VH,
     appendChild(c) { this.children.push(c); return c; },
-    removeChild(c) { return c; },
-    insertBefore(c) { this.children.push(c); return c; },
-    setAttribute(k, v) { this[k] = v; },
-    getAttribute(k) { return this[k] === undefined ? null : this[k]; },
-    removeAttribute() { },
-    addEventListener() { }, removeEventListener() { },
-    dispatchEvent() { return true; },
-    getBoundingClientRect() { return { left: 0, top: 0, right: 960, bottom: 540, width: 960, height: 540, x: 0, y: 0 }; },
-    getContext() { return ctx; },
-    toDataURL() { return 'data:image/png;base64,'; },
-    toBlob(cb) { cb && cb(null); },
+    removeChild(c) { return c; }, insertBefore(c) { this.children.push(c); return c; },
+    setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k] === undefined ? null : this[k]; },
+    removeAttribute() { }, addEventListener() { }, removeEventListener() { }, dispatchEvent() { return true; },
+    getBoundingClientRect() { return { left: 0, top: 0, right: VW, bottom: VH, width: VW, height: VH, x: 0, y: 0 }; },
+    getContext() { return ctx; }, toDataURL() { return 'data:image/png;base64,'; }, toBlob(cb) { cb && cb(null); },
     focus() { }, blur() { }, click() { }, remove() { }, cloneNode() { return makeEl(tag); },
-    querySelector() { return null; }, querySelectorAll() { return []; },
-    getElementsByTagName() { return []; },
-    setProperty() { }
+    querySelector() { return null; }, querySelectorAll() { return []; }, getElementsByTagName() { return []; }
   };
   el.style.setProperty = function () { };
   return el;
@@ -140,12 +170,8 @@ function makeEl(tag) {
 const elCache = new Map();
 const root = makeEl('body');
 const documentStub = {
-  readyState: 'complete',
-  hidden: false,
-  visibilityState: 'visible',
-  body: root,
-  documentElement: makeEl('html'),
-  head: makeEl('head'),
+  readyState: 'complete', hidden: false, visibilityState: 'visible',
+  body: root, documentElement: makeEl('html'), head: makeEl('head'),
   createElement: (t) => makeEl(t),
   createTextNode: (t) => ({ nodeType: 3, textContent: t }),
   getElementById(id) {
@@ -153,9 +179,7 @@ const documentStub = {
     return elCache.get(id);
   },
   querySelector(sel) { return this.getElementById('q' + sel); },
-  querySelectorAll() { return []; },
-  getElementsByClassName() { return []; },
-  getElementsByTagName() { return []; },
+  querySelectorAll() { return []; }, getElementsByClassName() { return []; }, getElementsByTagName() { return []; },
   addEventListener() { }, removeEventListener() { }, dispatchEvent() { return true; }
 };
 
@@ -163,8 +187,7 @@ const store = new Map();
 const localStorageStub = {
   getItem(k) { return store.has(k) ? store.get(k) : null; },
   setItem(k, v) { store.set(k, String(v)); },
-  removeItem(k) { store.delete(k); },
-  clear() { store.clear(); },
+  removeItem(k) { store.delete(k); }, clear() { store.clear(); },
   key(i) { return Array.from(store.keys())[i] || null; },
   get length() { return store.size; }
 };
@@ -178,19 +201,16 @@ function fetchStub(url, opt) {
       payloads.push(body);
       return Promise.resolve({ ok: true, status: 204, json: () => Promise.resolve({ ok: true }), text: () => Promise.resolve('') });
     }
-  } catch (e) { stats.errors.push('fetch:' + e.message); }
+  } catch (e) { }
   return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}), text: () => Promise.resolve('') });
 }
 
 function audioNode() {
   const n = {
-    connect() { return n; }, disconnect() { },
-    start() { }, stop() { },
+    connect() { return n; }, disconnect() { }, start() { }, stop() { },
     gain: { value: 1, setValueAtTime() { }, linearRampToValueAtTime() { }, exponentialRampToValueAtTime() { }, setTargetAtTime() { }, cancelScheduledValues() { } },
     frequency: { value: 440, setValueAtTime() { }, linearRampToValueAtTime() { }, exponentialRampToValueAtTime() { }, cancelScheduledValues() { } },
-    Q: { value: 1, setValueAtTime() { } },
-    type: 'sine', buffer: null,
-    onended: null
+    Q: { value: 1, setValueAtTime() { } }, type: 'sine', buffer: null, onended: null
   };
   return n;
 }
@@ -199,7 +219,11 @@ class AudioContextStub {
   createGain() { return audioNode(); }
   createOscillator() { return audioNode(); }
   createBiquadFilter() { return audioNode(); }
-  createDynamicsCompressor() { const n = audioNode(); n.threshold = { value: 0 }; n.knee = { value: 0 }; n.ratio = { value: 1 }; n.attack = { value: 0 }; n.release = { value: 0 }; return n; }
+  createDynamicsCompressor() {
+    const n = audioNode();
+    n.threshold = { value: 0 }; n.knee = { value: 0 }; n.ratio = { value: 1 }; n.attack = { value: 0 }; n.release = { value: 0 };
+    return n;
+  }
   createBuffer(ch, len, rate) { return { length: len, sampleRate: rate, numberOfChannels: ch, getChannelData: () => new Float32Array(len) }; }
   createBufferSource() { return audioNode(); }
   createStereoPanner() { return audioNode(); }
@@ -209,99 +233,87 @@ class AudioContextStub {
 }
 
 const sandbox = {
-  console: { log: () => { }, warn: () => { }, error: (...a) => stats.errors.push(a.map(String).join(' ')), info: () => { } },
-  document: documentStub,
-  localStorage: localStorageStub,
-  sessionStorage: localStorageStub,
+  console: { log: () => { }, warn: () => { }, error: () => { }, info: () => { } },
+  document: documentStub, localStorage: localStorageStub, sessionStorage: localStorageStub,
   navigator: { userAgent: 'harness', maxTouchPoints: 0, hardwareConcurrency: 8, platform: 'Win32', vibrate() { return true; } },
-  location: { search, href: 'http://127.0.0.1:8803/' + file + search, host: '127.0.0.1:8803', protocol: 'http:', pathname: '/' + file, reload() { }, assign() { } },
-  fetch: fetchStub,
-  performance: { now: () => Date.now() },
-  requestAnimationFrame(cb) { return 1; },
-  cancelAnimationFrame() { },
-  setTimeout: (fn, ms) => setTimeout(fn, 0),
-  clearTimeout: (h) => clearTimeout(h),
-  setInterval: () => 0,
-  clearInterval: () => { },
+  location: { search, href: 'http://127.0.0.1/' + file + search, host: '127.0.0.1', protocol: 'http:', pathname: '/' + file, reload() { }, assign() { } },
+  fetch: fetchStub, performance: { now: () => Date.now() },
+  requestAnimationFrame() { return 1; }, cancelAnimationFrame() { },
+  setTimeout: (fn) => setTimeout(fn, 0), clearTimeout: (h) => clearTimeout(h),
+  setInterval: () => 0, clearInterval: () => { },
   matchMedia: () => ({ matches: false, addEventListener() { }, removeEventListener() { }, addListener() { }, removeListener() { } }),
   getComputedStyle: () => ({ getPropertyValue: () => '' }),
-  AudioContext: AudioContextStub,
-  webkitAudioContext: AudioContextStub,
-  devicePixelRatio: 1,
-  innerWidth: 1000,
-  innerHeight: 900,
-  scrollX: 0, scrollY: 0,
+  AudioContext: AudioContextStub, webkitAudioContext: AudioContextStub,
+  devicePixelRatio: 1, innerWidth: 1000, innerHeight: 900, scrollX: 0, scrollY: 0,
   addEventListener() { }, removeEventListener() { }, dispatchEvent() { return true; },
   alert() { }, confirm() { return true; }, prompt() { return null; },
-  navigator_clipboard: null,
   Image: function () { this.width = 0; this.height = 0; this.onload = null; this.src = ''; },
   Path2D: function () { },
   btoa: (s) => Buffer.from(String(s), 'binary').toString('base64'),
   atob: (s) => Buffer.from(String(s), 'base64').toString('binary'),
-  URL: URL,
-  URLSearchParams: URLSearchParams,
-  Blob: function () { },
-  queueMicrotask: (f) => f(),
-  __payloads: payloads
+  URL: URL, URLSearchParams: URLSearchParams, Blob: function () { },
+  queueMicrotask: (f) => f()
 };
-sandbox.window = sandbox;
-sandbox.globalThis = sandbox;
-sandbox.self = sandbox;
-sandbox.top = sandbox;
-sandbox.parent = sandbox;
-sandbox.frameElement = null;
+sandbox.window = sandbox; sandbox.globalThis = sandbox; sandbox.self = sandbox;
+sandbox.top = sandbox; sandbox.parent = sandbox; sandbox.frameElement = null;
 sandbox.document.defaultView = sandbox;
 
 const context = vm.createContext(sandbox);
-const results = { file, search, scripts: scripts.length, ran: [], errors: [] };
-
+const results = { ran: [] };
 let runError = null;
 for (let i = 0; i < scripts.length; i++) {
   try {
     process.stderr.write('<' + (i + 1));
-    const s = new vm.Script(scripts[i], { filename: 'part' + (i + 1) + '.js' });
-    s.runInContext(context, { timeout: 15000 });
+    new vm.Script(scripts[i], { filename: 'part' + (i + 1) + '.js' }).runInContext(context, { timeout: 15000 });
     results.ran.push(i + 1);
     process.stderr.write('>');
   } catch (e) {
-    runError = { part: i + 1, msg: e && e.message, stack: (e && e.stack || '').split('\n').slice(0, 6).join(' | ') };
+    runError = { part: i + 1, msg: e && e.message };
     process.stderr.write('!');
     break;
   }
 }
 
-function call(name, ...args) {
+function call(name) {
   try {
     const fn = sandbox[name];
-    if (typeof fn !== 'function') return { err: 'no hook ' + name };
-    return { value: fn.apply(null, args) };
+    if (typeof fn !== 'function') return null;
+    return fn.apply(null);
   } catch (e) { return { err: (e && e.message) || String(e) }; }
 }
 
+const frame = lastFrame || cur;
+function summarize(s) {
+  return {
+    calls: s.calls, fillRect: s.fillRect, drawImage: s.drawImage, fill: s.fill, stroke: s.stroke, texts: s.texts,
+    devBbox: [Math.round(s.minX), Math.round(s.minY), Math.round(s.maxX), Math.round(s.maxY)],
+    devW: Math.round(Math.max(0, s.maxX - s.minX)),
+    devH: Math.round(Math.max(0, s.maxY - s.minY)),
+    viewCover: +(Math.min(1, s.area / (VW * VH))).toFixed(3),
+    outsideRatio: +(s.area > 0 ? (s.offscreenArea / (s.area + s.offscreenArea)) : 0).toFixed(3),
+    colors: s.colors.size,
+    sampleColors: Array.from(s.colors).slice(0, 10),
+    badRects: s.badRects
+  };
+}
+
+let expectBuild = null;
+try { expectBuild = fs.readFileSync(path.join(__dirname, 'build.txt'), 'utf8').trim(); } catch (e) { }
+
 const out = {
   file, search, scripts: scripts.length, ran: results.ran, runError,
+  build: sandbox.__build || null,
+  buildMatch: !!(expectBuild && sandbox.__build === expectBuild),
+  expectBuild,
   hooks: Object.keys(sandbox).filter((k) => /^__/.test(k)),
-  marks: sandbox.__bootMarks || null,
-  auditMarks: sandbox.__auditMarks || null,
-  audit: call('__audit').value || call('__audit').err,
+  audit: call('__audit'),
   auditResult: sandbox.__auditResult || null,
-  state: call('__state').value || call('__state').err,
+  state: call('__state'),
   trace: sandbox.__trace || null,
-  payload: payloads[0] || null,
-  tel: call('__tel').value || null,
-  attr: call('__attr').value || call('__attr').err || null,
-  render: {
-    calls: stats.calls, fillRect: stats.fillRect, fill: stats.fill,
-    stroke: stats.stroke, drawImage: stats.drawImage, texts: stats.texts,
-    paths: stats.paths, gradients: stats.gradients,
-    bbox: [stats.minX, stats.minY, stats.maxX, stats.maxY],
-    fillRectArea: Math.round(stats.fillRectArea),
-    drawImageArea: Math.round(stats.drawImageArea),
-    colors: stats.colors.size,
-    sampleColors: Array.from(stats.colors).slice(0, 12),
-    badRects: stats.badRects
-  },
-  errors: stats.errors.slice(0, 10),
+  tel: call('__tel'),
+  attr: call('__attr'),
+  frame: summarize(frame),
+  lifetime: summarize(totalS),
   storeKeys: Array.from(store.keys())
 };
 

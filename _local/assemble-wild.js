@@ -1,10 +1,18 @@
 // 组装 games/wild.html：kernel.js 内联 + 8 个分片按占位符填入。
+// 每次组装把 git HEAD 短号与本次时间写进 __BUILD__，产物自证「是哪一次的产物」。
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const PARTS = path.join(ROOT, 'games', '_parts');
 const OUT = path.join(ROOT, 'games', 'wild.html');
+
+let head = 'nogit';
+try { head = execSync('git rev-parse --short HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (e) { }
+const d = new Date();
+const pad = (n) => String(n).padStart(2, '0');
+const BUILD = head + '@' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
 
 let shell = fs.readFileSync(path.join(PARTS, 'wild-1.html'), 'utf8');
 const kernel = fs.readFileSync(path.join(ROOT, 'assets', 'kernel.js'), 'utf8');
@@ -21,6 +29,10 @@ for (let i = 2; i <= 8; i++) {
   shell = shell.replace(tag, () => src);
 }
 
+if (!shell.includes('__BUILD__')) throw new Error('分片里没有 __BUILD__ 占位');
+shell = shell.split('__BUILD__').join(BUILD);
+
 fs.writeFileSync(OUT, shell, 'utf8');
 const st = fs.statSync(OUT);
-console.log(`OUT ${OUT}  ${st.size} B  ${shell.split('\n').length} lines`);
+console.log(`OUT ${OUT}  ${st.size} B  ${shell.split('\n').length} lines  build=${BUILD}`);
+fs.writeFileSync(path.join(__dirname, 'build.txt'), BUILD, 'utf8');
