@@ -1,0 +1,214 @@
+# KERNEL.md — 总线契约（v1.0.0）
+
+`assets/kernel.js` 是 paly 的**内核总线**：一个文件、零依赖、挂在 `window.K`。
+页面可以外链引用，也可以在构建时整段内联，保证单文件离线可玩。
+
+这份文档是**接入契约**，不是 API 手册的复述。凡「红线」一条，都是为了让第二页、第三页
+接入后仍然是同一台系统，而不是又一次「各写各的」。
+
+---
+
+## 0. 红线（违反即不算接入）
+
+| # | 规则 | 理由 |
+|---|---|---|
+| 1 | **时间只由 `K.Clock` 驱动。** 页面不得自建 `requestAnimationFrame` 累加器。`update(dt)` 收到的 `dt` 恒为 `Clock.step`。 | 固定步长是手感可调、可回归的唯一前提；每页各跑一套时间，等于每页各有一套物理。 |
+| 2 | **输入只经 `K.Input`。** 页面不得在别处 `addEventListener('keydown')`。按键到语义动作的映射在 `bind()` 时一次给全。 | 缓冲窗口、土狼时间、死区必须是同一套语义，否则同一动作在两页里手感不同。 |
+| 3 | **状态只经 `K.FSM`。** 过渡动画与输入锁写在 `enter/exit`，不放主循环里 `if (mode === ...)`。 | 状态散落在主循环里，就无法保证「过渡期不吃输入」。 |
+| 4 | **反馈只经 `K.Fx`，声音只经 `K.Audio`。** 不自己 `new AudioContext()`，不自己写震屏衰减。 | 限流、压缩、响度归一在总线上做一次就够；每页各做一次必然爆音、必然不一致。 |
+| 5 | **存档只经 `K.Store.open`。** key 形如 `<page>.v<n>`，前缀 `paly.` 由 Store 负责。 | 版本迁移与损坏回退是总线职责；裸写 `localStorage` 的页在改 schema 时必然读坏。 |
+| 6 | **遥测与归因必填。** 每个关键输入前 `Tel.markInput(tag)`，可见反馈处 `Tel.markFeedback(tag)`，每帧 `Tel.frame(dt)`；失败必须 `Attrib.die(reason, detail, fix)`。 | 「为什么死」是设计资料，不是日志噪音；不埋点就只能靠猜。 |
+| 7 | **结算必须能出 `RunCode`。** | 战绩要能带走、能被别人核对，这是「可比较」的底座。 |
+
+---
+
+## 1. Clock — 时间
+
+```js
+K.Clock.step        // 1/120 秒，固定逻辑步长
+K.Clock.maxFrame    // 0.25 秒；单帧超过部分丢弃（切后台回来不跳帧）
+K.Clock.timeScale   // 全局缩放；hitstop 用它压到 0.001
+K.Clock.elapsed     // 逻辑累计时间（秒），缓冲/土狼都用它
+K.Clock.manual      // true = 不挂 rAF，靠 tick() 推进（自检用）
+
+K.Clock.attach(update, render).start();   // 正常跑
+K.Clock.tick(seconds, noRender);          // 手动推进（无浏览器自检）
+K.Clock.fps();                            // EMA 帧率，仅作显示
+```
+
+`render(alpha)` 的 `alpha` 是 `acc/step`，用于插值；不插值也能跑，但高速物体会抖。
+
+**接入要点**：页面顶层的 `update(dt)` 必须是纯逻辑，不读真实时间、不读 `Date.now()`。
+
+---
+
+## 2. Input — 语义输入
+
+```js
+K.Input.bind({
+  left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
+  jump: ['Space', 'KeyW'], dash: ['ShiftLeft']
+});
+K.Input.deadzone = 0.18;   // 摇杆死区
+K.Input.bufferSec = 0.13;  // 预输入缓冲窗口（逻辑时间）
+K.Input.coyoteSec = 0.10;  // 土狼时间（逻辑时间）
+
+K.Input.held('jump');          // 按住
+K.Input.pressed('jump');       // 缓冲命中（窗口内按下过，且未被消费）——落地前预输入用这个
+K.Input.justPressed('jump');   // 本步上升沿，不缓冲——菜单/确认用这个
+K.Input.justReleased('jump');
+K.Input.coyote('jump');        // 刚松开不久（离地后仍可跳）
+K.Input.pressedFor('jump');    // 按住多久（蓄力用）
+K.Input.setVirtual('jump', true);  // 自检/托管注入
+K.Input.endFrame();            // 每步末尾清边沿
+```
+
+**为什么缓冲和土狼能跨页复用**：两者都拿 `Clock.elapsed` 当时间基准，而不是真实毫秒。
+固定步长下，`bufferSec = 0.13` 就是「7.8 个逻辑步」——不管这一帧卡了 8ms 还是 80ms，
+窗口的**逻辑长度**都一样。这就是同一套手感能搬到不同页的原因。
+
+---
+
+## 3. FSM — 状态
+
+```js
+var fsm = K.FSM('boot')
+  .define('ready', { enter: fn, exit: fn, allow: ['play'], update: fn })
+  .define('play',  { ... })
+  .define('over',  { ... });
+
+fsm.go('play', payload);   // 被 allow 拦下则返回 false
+fsm.update(dt);            // 内部累加 fsm.t
+fsm.is('play');
+fsm.lock = true;           // 过渡期禁吃输入
+```
+
+`K.FSM` 是工厂，**必须** `K.FSM('boot')` 拿实例；`K.FSM.go()` 是错的（v1.0.0 踩过）。
+
+---
+
+## 4. Fx — 反馈
+
+```js
+K.Fx.shake(0.35);              // trauma 累加，平方衰减，maxOffset 14px
+K.Fx.hitstop(0.05);            // 命中停顿，内部把 Clock.timeScale 压到 0.001
+K.Fx.flashScreen(0.4, '255,240,200');
+K.Fx.push(dt);                 // 每帧调用，产出 ox/oy/rot
+K.Fx.setScale(0.6);            // 慢动作基线
+```
+
+分级建议（这套数在 wild 上验证过）：轻击 0.15、重击 0.35、致死 0.6；hitstop 30–60ms。
+
+---
+
+## 5. Audio — 声音
+
+```js
+K.Audio.ok();                                   // 首次交互后调用，解锁 AudioContext
+K.Audio.tone(freq, dur, { type, to, slide, vol, attack, delay, filter, cutoff, q });
+K.Audio.noise(dur, { vol, filter, cutoff, q, seed });
+K.Audio.chord([220, 330], 0.6, 0.06);
+K.Audio.setMute(true);
+```
+
+总线结构：`master(0.62) → DynamicsCompressor(-16dB, ratio 9) → destination`，
+并发上限 `maxVoices = 22`，超了直接丢，不排队。
+**不要在页面里再加压缩器**，会双压。
+
+---
+
+## 6. Store — 存档
+
+```js
+var save = K.Store.open('ascent.v1', {
+  version: 2,
+  default: { best: 0, runs: [] },
+  migrate: { 1: function (old) { old.best = old.score || 0; return old; } }
+});
+save.data.best = 1200;
+save.save();          // 写回
+save.reset();         // 归零并写回
+K.Store.read('ascent.v1', null);   // 只读，不建句柄
+K.Store.keys();                    // 本前缀下所有 key
+```
+
+key 规则：`<page>.v<n>`，最终落盘为 `paly.<page>.v<n>`。
+损坏 JSON 会自动回退到 `default` 并打 `__recovered = 1`；schema 变化靠 `migrate` 表。
+
+---
+
+## 7. Tel — 遥测
+
+```js
+K.Tel.markInput('jump');     // 按下那一刻
+K.Tel.markFeedback('jump');  // 屏幕上可见变化的那一刻（同 tag 才配对）
+K.Tel.frame(dt);             // 每帧一次
+K.Tel.event();               // 屏幕级事件 +1（每 10 秒统计一次密度）
+K.Tel.stats();
+// → { frames, fps, p50, p95, p99, worst, latencyAvg, latencyMax, latencyN, density }
+```
+
+**读法提醒**：`fps/p50/p95` 来自 `frame(dt)` 传入的 dt。若页面用 `Clock.tick()` 手动推进，
+这些数是**步进值**（1/120 秒 → 恒为 8.33ms），**不是渲染耗时**，不能当性能证据。
+真性能只能在真浏览器里量。
+
+---
+
+## 8. Attrib — 失败归因
+
+```js
+K.Attrib.push({ type: 'hit', dmg: 12 });
+K.Attrib.die('hp0', '第 2 章 · 岩脊', '别站桩，等它挥空的硬直');
+K.Attrib.sentence();   // "生命归零：第 2 章 · 岩脊　下次：别站桩..."
+```
+
+死因固定枚举：`hp0 / fall / time / fell_behind / stuck / ammo / env`。
+`die()` 会自动带上最近 10 条事件作为 trail——「最后一屏发生了什么」不必事后复现。
+
+---
+
+## 9. RunCode — 战绩
+
+```js
+K.RunCode.encode({ id: 'WLD', score: 4820, rank: 3 });  // → PALY1-WLD-<分数4位>-<评级>-<月日>-<校验2位>
+K.RunCode.decode(code);                                  // 校验位不符会返回 { error }
+K.RunCode.svg({ title, sub, rank, rankText, score, time, code });  // 纯 SVG data URI
+```
+
+结构：`PALY1-<页面ID 3位>-<分数32进制4位>-<评级1位>-<月日4位>-<crc16 2位>`。
+校验位用 FNV-1a 取低 10 位再编码，改一位数字就会被判伪造。
+
+---
+
+## 10. Tension — 张力曲线
+
+```js
+K.Tension.set(CHAPPTERS);          // 每项: { name, passMin, passMax, intro, retire }
+K.Tension.audit(runs);             // runs: [{ chapter: 1, clear: true }, ...]
+// → [{ chapter, name, runs, pass, target:[lo,hi], verdict:'偏难'|'达标'|'偏易'|'无样本' }]
+```
+
+章节配置与程序化生成共用这一份，避免「随机变难」。
+
+---
+
+## 11. 第二页接入检查单（以 `ascent.html` 为例）
+
+- [ ] `K.Clock.attach(update, render)`，并提供 `manual` 模式给自检
+- [ ] `K.Input.bind({ left, right, jump, dash })`，删掉页面里所有 `keydown`
+- [ ] 起跳用 `pressed('jump')` 吃缓冲；离地后 `coyote('jump')` 兜 0.1s
+- [ ] 落地/受击/死亡都走 `K.Fx`（shake / hitstop / flash），不自写衰减
+- [ ] `K.FSM` 四态：`ready / play / pause / over`，`allow` 表写清
+- [ ] `K.Store.open('ascent.v1', { version, default, migrate })`
+- [ ] 关键输入前 `markInput`，可见反馈处 `markFeedback`；每帧 `Tel.frame(dt)`
+- [ ] 死亡必 `Attrib.die(...)`，结算必出 `RunCode`
+- [ ] `__audit` 断言 ≥ 30 条，含「缓冲窗口在低帧率下仍生效」这类语义断言
+- [ ] `_local/verify-ascent.js` 复用 verify-wild 的判定口径（build 一致 / 无异常 / 自检全过 / 覆盖率 / 反证）
+
+**过不了就是契约要改**，不是页面将就。第二页是总线的试金石。
+
+---
+
+## 版本
+
+`K.version = '1.0.0'`。契约变更必须升 minor，并在本文件记录改了什么、为什么。

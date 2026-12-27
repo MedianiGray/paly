@@ -28,6 +28,23 @@ if (process.argv.includes('--strip-transform')) {
       .replace(/ctx\.translate\(-view\.x[^;]*;/g, '');
   }
 }
+// 受控实验：拆掉营地长草的屏蔽，看营地内物件数与绘制调用差（证明它不是死代码，且确实在改画面）
+if (process.argv.includes('--no-camp-mask')) {
+  for (let i = 0; i < scripts.length; i++) {
+    if (scripts[i].indexOf('function cellProps') < 0) continue;
+    scripts[i] = scripts[i]
+      .replace(/const inCamp = Math\.sqrt\([^;]*CAMP_R;/, 'const inCamp = false;')
+      .replace(/if \(Math\.sqrt\(px \* px \+ py \* py\) < CAMP_R\) continue;/g, '');
+  }
+}
+// 受控实验：暗角中心不跟随视野平移，看渐变中心偏离视口中心多少
+if (process.argv.includes('--flat-vignette')) {
+  for (let i = 0; i < scripts.length; i++) {
+    scripts[i] = scripts[i]
+      .split('view.x + view.w / 2').join('view.w / 2')
+      .split('view.y + view.h / 2').join('view.h / 2');
+  }
+}
 
 // ---------- 变换矩阵 + 渲染统计 ----------
 const M = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
@@ -48,7 +65,7 @@ function newStat() {
   return {
     calls: 0, fillRect: 0, fill: 0, stroke: 0, drawImage: 0, texts: 0, paths: 0, gradients: 0,
     minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity,
-    area: 0, colors: new Set(), badRects: 0, offscreenArea: 0
+    area: 0, colors: new Set(), badRects: 0, offscreenArea: 0, grads: []
   };
 }
 let cur = newStat();
@@ -117,7 +134,14 @@ const baseCtx = {
   getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(Math.max(4, (w | 0) * (h | 0) * 4)), width: w, height: h }; },
   createImageData(w, h) { return { data: new Uint8ClampedArray(Math.max(4, (w | 0) * (h | 0) * 4)), width: w, height: h }; },
   createLinearGradient() { totalS.gradients++; cur.gradients++; return gradient; },
-  createRadialGradient() { totalS.gradients++; cur.gradients++; return gradient; },
+  createRadialGradient(x0, y0, r0, x1, y1, r1) {
+    totalS.gradients++; cur.gradients++;
+    // 记录渐变中心的设备坐标：暗角这类「跟随视野」的绘制是否真居中，靠这个数判
+    const p = pt(x1, y1);
+    const rec = { x: Math.round(p[0]), y: Math.round(p[1]), r: Math.round(r1), dev: true };
+    totalS.grads.push(rec); cur.grads.push(rec);
+    return gradient;
+  },
   createPattern() { return {}; },
   measureText(t) { return { width: String(t || '').length * 7, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }; }
 };
@@ -284,6 +308,9 @@ function call(name) {
 
 const frame = lastFrame || cur;
 function summarize(s) {
+  // 暗角是这一帧最后一个径向渐变（render 里最后画）；取最后一个，不按半径猜
+  let vig = s.grads.length ? s.grads[s.grads.length - 1] : null;
+  const vgDist = vig ? Math.round(Math.hypot(vig.x - VW / 2, vig.y - VH / 2)) : null;
   return {
     calls: s.calls, fillRect: s.fillRect, drawImage: s.drawImage, fill: s.fill, stroke: s.stroke, texts: s.texts,
     devBbox: [Math.round(s.minX), Math.round(s.minY), Math.round(s.maxX), Math.round(s.maxY)],
@@ -293,18 +320,34 @@ function summarize(s) {
     outsideRatio: +(s.area > 0 ? (s.offscreenArea / (s.area + s.offscreenArea)) : 0).toFixed(3),
     colors: s.colors.size,
     sampleColors: Array.from(s.colors).slice(0, 10),
-    badRects: s.badRects
+    badRects: s.badRects,
+    vignette: vig,
+    vgDist
   };
 }
 
 let expectBuild = null;
 try { expectBuild = fs.readFileSync(path.join(__dirname, 'build.txt'), 'utf8').trim(); } catch (e) { }
 
+// 营地内到底有没有物件：直接问页面自己的生成函数，不读源码猜
+function probeCamp() {
+  const code = '(function(){'
+    + 'if (typeof propsNear !== "function" || typeof CAMP_R !== "number") return null;'
+    + 'var a = propsNear(0,0,CAMP_R); var inside = 0;'
+    + 'for (var i=0;i<a.length;i++){var p=a[i];if (Math.sqrt(p.x*p.x+p.y*p.y) < CAMP_R-1) inside++;}'
+    + 'return { around:a.length, inside:inside, campR:CAMP_R };'
+    + '})()';
+  try { return vm.runInContext(code, context, { timeout: 8000 }); }
+  catch (e) { return { err: (e && e.message) || String(e) }; }
+}
+
 const out = {
   file, search, scripts: scripts.length, ran: results.ran, runError,
+  flags: process.argv.slice(3),
   build: sandbox.__build || null,
   buildMatch: !!(expectBuild && sandbox.__build === expectBuild),
   expectBuild,
+  camp: probeCamp(),
   hooks: Object.keys(sandbox).filter((k) => /^__/.test(k)),
   audit: call('__audit'),
   auditResult: sandbox.__auditResult || null,
