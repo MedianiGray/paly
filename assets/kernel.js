@@ -105,8 +105,16 @@
       if (this.running) return this;
       this.running = true;
       if (this.manual) return this;
-      var self = this;
       this._last = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      // 首帧先自己画一次：rAF 在后台标签、省电模式、无头浏览器里会被暂停，
+      // 只等 rAF 起步的话，页面会一直停在黑屏，像坏了一样。
+      this.frame(1 / 60);
+      this._startRAF();
+      this._watchdog();
+      return this;
+    },
+    _startRAF: function () {
+      var self = this;
       (function frame() {
         if (!self.running) return;
         self._raf = global.requestAnimationFrame(frame);
@@ -114,13 +122,34 @@
         var dt = (now - self._last) / 1000;
         self._last = now;
         self.frame(dt);
+        self._rafFrames = (self._rafFrames || 0) + 1;
       })();
-      return this;
+    },
+    // rAF 300ms 内没走满两帧，就认定被节流，降级成定时器继续跑；
+    // 否则画面会冻在首帧，玩家以为卡死。
+    _watchdog: function () {
+      var self = this;
+      if (this._wdTimer) return;
+      this._wdTimer = global.setTimeout(function () {
+        self._wdTimer = 0;
+        if (!self.running || self._fallback) return;
+        if ((self._rafFrames || 0) >= 2) return;
+        self._fallback = global.setInterval(function () {
+          if (!self.running) { global.clearInterval(self._fallback); self._fallback = 0; return; }
+          var now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+          var dt = (now - self._last) / 1000;
+          self._last = now;
+          self.frame(dt);
+        }, 33);
+      }, 300);
     },
     stop: function () {
       this.running = false;
       if (this._raf && global.cancelAnimationFrame) global.cancelAnimationFrame(this._raf);
       this._raf = 0;
+      if (this._wdTimer) { global.clearTimeout(this._wdTimer); this._wdTimer = 0; }
+      if (this._fallback) { global.clearInterval(this._fallback); this._fallback = 0; }
+      if (this._wdTimer === 0) this._rafFrames = 0;
       return this;
     },
     // 单帧推进：dt 为真实秒

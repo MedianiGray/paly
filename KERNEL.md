@@ -332,3 +332,40 @@ ascent 返回的是 `{ st, lv }` 包装，判据直接把 `mode` 读成 `undefin
 - `docs/evidence/wild-build-online.png` —— 页面 footer 的 BUILD 徽标与源码指纹一致，证明线上跑的就是这份源码。
 
 这两张是「一屏一个完整的世界」与「产物即本次」的人判材料；量化那一半在闸门里（10 类实体 / 63 色 / 覆盖 1.0）。
+
+### 2026-12-28 · 契约全绿、真机全黑：rAF 被掐 + 三层误判
+
+**现象**：`games/ascent.html` 在本地 8803 打开是纯黑，只有中央一个玩家箭头；但 harness 跑同一文件 89/89 全过，闸门也报 `契约 8/8`。
+
+**三层误判，一层比一层隐蔽**：
+
+| 层 | 误判 | 真相 |
+|---|---|---|
+| 探针 | `typeof window.__state === 'undefined'` → 判定「IIFE 没执行 / hooks 为空」 | `tab.evaluate` 跑在隔离世界，读不到页面的 `window.*`。页面其实正常执行，`READY`、`断言 89/89` 都是脚本写的 |
+| 测试床 | harness 把外链 `<script src="../assets/kernel.js">` 自动内联，跑得通 | 真机上这条外链没被执行。**测试床替浏览器做了它不做的事**，等于把缺陷抹平 |
+| 判据 | 契约只看绘制调用数与覆盖比例 | canvas 一帧都没画，`fillRect` 一次没发生，契约却全绿——**契约层测的是「代码说要画什么」，不是「画出来了吗」** |
+
+**真因**：该环境 `document.visibilityState === 'visible'`，但 `requestAnimationFrame` 一帧都不回调（连测 1.5 秒得 `frames: 0`）。游戏主循环挂在 rAF 上，首帧又因 `dt ≈ 0` 被 `if (!(dt > 0)) return;` 丢掉，于是一帧都没画。
+
+**修法（改在 `assets/kernel.js` 的 `K.Clock`，一改两页都受益）**：
+
+1. `start()` 里先同步 `this.frame(1 / 60)` 画一帧，不再等 rAF 起步；
+2. 抽 `_startRAF()`，统计 `_rafFrames`；
+3. 加 `_watchdog()`：启动 300ms 后若 `_rafFrames < 2`，判定 rAF 被节流，降级成 `setInterval(33ms)` 继续跑；`stop()` 一并清定时器；
+4. `ascent.html` 的内核改为**就地内联**（与 wild 一致，单文件自足），`_local/inline-kernel.js` 与 `_local/sync-kernel.js` 负责内联和后续同步。
+
+**新增判据 `window.__pix()`**：直接读 canvas 像素，返回 `nonBlackPct / avgL / maxL / colors / blank`（`blank` = 非黑像素 < 5%）。启动 400ms 后自检一次，写 `window.__pix0`，全黑则 `console.warn` 并置 `window.__blank = true`。**这条只能在真浏览器里验，硬 DOM 桩验不了**，所以它属于水位层的真机材料，不进 harness。
+
+**实测（本地 8803，真机像素统计）**：
+
+| 状态 | nonBlackPct | avgL | colors |
+|---|---|---|---|
+| 修前（rAF 被掐，一帧没画） | 0.00% | 0.00 | 1 |
+| 首帧同步生效后 | 89.41% | 16.76 | — |
+| 提亮后（平台配色 + 顶面亮线 + 天空提档 + 顶部环境光） | 92.37% | 29.42 | 160 |
+
+提亮三处：`KIND_STYLE` 六种平台整体提一档（solid `#2b3a52 → #3c5070`，top `#4a6488 → #93b6e2`）；平台顶面加 `rgba(255,255,255,.20)` 亮线，把「能踩的那条边」钉出来；五章 `sky` 各提一档并加顶部环境光渐变。
+
+**证据**：`docs/evidence/ascent-live-firstframe.png`（本地真机首屏：塔身、七块平台、尖刺、敌人、星、玩家、随从、HUD 齐备）。
+
+**沉淀成判据**：以后任何一页，报「画面正常」必须同时给两样——闸门的契约结论，**加一次真机像素统计**（`nonBlackPct` 与 `colors`）。只有前者，等于只证明了代码想画什么。
