@@ -47,6 +47,12 @@ let base;
 try { base = run([], cfg.drive); }
 catch (e) { console.log('[FATAL] ' + e.message); process.exit(1); }
 
+// 营地视角单独跑一次不驱动：base 带 drive 会跑出门，营地里就什么都数不到
+let campBase = null;
+if (cfg.campScene) {
+  try { campBase = run([], null, cfg.campQs || '?selftest=1&seed=222'); } catch (e) { campBase = null; }
+}
+
 // ---------------- 契约层 ----------------
 check('运行无异常', !base.runError, base.runError ? base.runError.msg : 'ok');
 check('结构自检全过',
@@ -59,6 +65,15 @@ check('视口外绘制不超页阈值', base.frame && base.frame.outsideRatio <=
 check('没有 NaN 绘制', base.frame && base.frame.badRects === 0, 'badRects=' + (base.frame && base.frame.badRects));
 check('颜色层次达标', base.frame && base.frame.colors >= cfg.minColors, 'colors=' + (base.frame && base.frame.colors));
 check('实体未爆量', !(base.state && base.state.foes > cfg.maxEntities), 'foes=' + (base.state && base.state.foes));
+// 营地不许退化成空地：读的是上一帧各绘制函数实际自增的次数，不是常量
+if (cfg.campScene) {
+  const cs = (campBase && campBase.campScene) || {};
+  const need = cfg.campScene;
+  const bad = Object.keys(need).filter((k) => !(cs[k] >= need[k]));
+  check('营地布景在位（本帧实际绘制次数）', campBase && bad.length === 0,
+    bad.length ? '缺: ' + bad.map((k) => k + '=' + (cs[k] | 0) + '/' + need[k]).join(' ')
+      : Object.keys(need).map((k) => k + '=' + (cs[k] | 0)).join(' '));
+}
 if (cfg.drive) {
   const dr = base.driveResult || {};
   const driveMode = dr.mode || (dr.st && dr.st.mode);
@@ -98,7 +113,8 @@ for (const key of Object.keys(W)) {
 }
 const proved = wrows.filter((r) => r.strength === 'proven').length;
 const structural = wrows.filter((r) => r.strength === 'structural').length;
-const unproved = wrows.filter((r) => r.strength !== 'proven');
+const measured = wrows.filter((r) => r.strength === 'measured').length;
+const unproved = wrows.filter((r) => r.strength !== 'proven' && r.strength !== 'measured');
 
 // ---------------- 输出 ----------------
 const bad = rows.filter((r) => !r.ok);
@@ -107,12 +123,13 @@ for (const r of rows) console.log((r.ok ? '  [PASS] ' : '  [FAIL] ') + r.name + 
 console.log('\n【水位层】');
 const LABEL = { world: '一屏一个完整的世界', entry: '开场即入戏', feel: '手感', polish: '表现与声音', tension: '张力曲线', depth: '系统深度', readable: '失败可读', settle: '结算完整', shell: '独立外壳' };
 for (const r of wrows) {
-  const tag = r.strength === 'proven' ? '[已证]' : (r.strength === 'structural' ? '[结构]' : (r.strength === 'unproved' ? '[不足]' : '[未证]'));
+  const tag = r.strength === 'proven' ? '[已证]' : (r.strength === 'measured' ? '[量化]' : (r.strength === 'structural' ? '[结构]' : (r.strength === 'unproved' ? '[不足]' : '[未证]')));
   console.log('  ' + tag + ' ' + (LABEL[r.key] || r.key) + ' —— ' + r.why + (r.note ? '  〔' + r.note + '〕' : ''));
 }
 
 console.log('\n契约 ' + (rows.length - bad.length) + '/' + rows.length +
   ' · 水位 已证 ' + proved + '/9' +
+  (measured ? ' + 量化在 ' + measured + '（不计入已证）' : '') +
   (structural ? ' + 结构在 ' + structural + '（不计入已证）' : '') +
   (unproved.length ? ' · 未证: ' + unproved.map((r) => LABEL[r.key] || r.key).join('、') : ''));
 process.exit(bad.length ? 1 : 0);

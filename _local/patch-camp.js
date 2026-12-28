@@ -1,0 +1,10 @@
+const fs = require('fs');
+const p = 'games/_parts/wild-6.js';
+let s = fs.readFileSync(p, 'utf8');
+const a = s.indexOf('function drawCamp(ctx) {');
+const b = s.indexOf('function drawGates(ctx) {');
+if (a < 0 || b < 0 || b <= a) throw new Error('anchor not found');
+const NEW = fs.readFileSync('_local/camp-src.js', 'utf8');
+s = s.slice(0, a) + NEW + '\n' + s.slice(b);
+fs.writeFileSync(p, s);
+console.log('camp replaced, tents=' + (s.indexOf('drawTent(') >= 0) + ' fences=' + (s.indexOf('木栅栏') >= 0));

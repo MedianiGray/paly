@@ -375,6 +375,8 @@ const out = {
   expectBuild,
   camp: probeCamp(),
   world: (() => { try { return typeof sandbox.__worldHash === 'function' ? sandbox.__worldHash() : null; } catch (e) { return null; } })(),
+  campScene: (() => { try { return typeof sandbox.__camp === 'function' ? sandbox.__camp() : null; } catch (e) { return null; } })(),
+  scene: (() => { try { return typeof sandbox.__scene === 'function' ? sandbox.__scene() : null; } catch (e) { return null; } })(),
   hooks: Object.keys(sandbox).filter((k) => /^__/.test(k)),
   audit: call('__audit'),
   auditResult: sandbox.__auditResult || null,

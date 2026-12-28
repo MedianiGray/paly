@@ -1,0 +1,261 @@
+{
+ "file": "games\\wild.html",
+ "search": "?selftest=1&seed=222",
+ "scripts": 8,
+ "ran": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8
+ ],
+ "runError": null,
+ "flags": [
+  "?selftest=1&seed=222"
+ ],
+ "drive": "(function(){ if (typeof __shell !== \"function\") return {err:\"no shell\"}; return __shell(); })()",
+ "driveResult": {
+  "ok": true,
+  "steps": [
+   {
+    "n": "可以开局",
+    "ok": true,
+    "note": "play"
+   },
+   {
+    "n": "Esc 进暂停",
+    "ok": true,
+    "note": "pause"
+   },
+   {
+    "n": "暂停有「继续」",
+    "ok": true,
+    "note": ""
+   },
+   {
+    "n": "暂停有「弃局」",
+    "ok": true,
+    "note": ""
+   },
+   {
+    "n": "继续→回到 play",
+    "ok": true,
+    "note": "play"
+   },
+   {
+    "n": "弃局→结算层",
+    "ok": true,
+    "note": "over"
+   },
+   {
+    "n": "结算层有「再来一局」",
+    "ok": true,
+    "note": ""
+   },
+   {
+    "n": "再来一局→回到 play",
+    "ok": true,
+    "note": "play"
+   },
+   {
+    "n": "重开后归零",
+    "ok": true,
+    "note": "score=0 lv=1"
+   }
+  ],
+  "bad": []
+ },
+ "build": "f39530c0@20261228-1436",
+ "buildMatch": true,
+ "expectBuild": "f39530c0@20261228-1436",
+ "camp": {
+  "around": 59,
+  "inside": 0,
+  "campR": 620
+ },
+ "world": 875496950,
+ "campScene": {
+  "tent": 3,
+  "barrel": 3,
+  "stump": 3,
+  "fence": 10,
+  "stone": 9,
+  "road": 3,
+  "gates": 3,
+  "r": 620
+ },
+ "hooks": [
+  "__rs",
+  "__state",
+  "__bot",
+  "__teleport",
+  "__pos",
+  "__dbg",
+  "__worldHash",
+  "__camp",
+  "__shell",
+  "__settle",
+  "__gotoGate",
+  "__enterGate",
+  "__spawn",
+  "__setHp",
+  "__setMp",
+  "__giveXP",
+  "__cast",
+  "__dodge",
+  "__attack",
+  "__killAll",
+  "__forceWin",
+  "__tel",
+  "__attr",
+  "__fsm",
+  "__kernel",
+  "__audit",
+  "__build",
+  "__bootMarks",
+  "__auditMarks",
+  "__auditResult",
+  "__trace",
+  "__report"
+ ],
+ "audit": {
+  "pass": 45,
+  "total": 45,
+  "fails": []
+ },
+ "auditResult": {
+  "pass": 45,
+  "total": 45,
+  "fails": []
+ },
+ "state": {
+  "mode": "play",
+  "chapter": 1,
+  "inDungeon": false,
+  "room": 0,
+  "rooms": 14,
+  "hp": 62,
+  "maxHp": 100,
+  "mp": 84,
+  "lv": 1,
+  "xp": 33,
+  "kills": 0,
+  "score": 0,
+  "foes": 14,
+  "hits": 1,
+  "time": 0,
+  "gates": 0,
+  "pending": 0
+ },
+ "trace": [
+  "bench"
+ ],
+ "tel": {
+  "frames": 0,
+  "fps": 0,
+  "p50": 0,
+  "p95": 0,
+  "p99": 0,
+  "worst": 0,
+  "latencyAvg": 0,
+  "latencyMax": 0,
+  "latencyN": 4,
+  "density": 0
+ },
+ "attr": {
+  "last": {
+   "reason": "hp0",
+   "detail": "测试",
+   "fix": "别站桩",
+   "at": 0.03,
+   "trail": []
+  },
+  "sentence": "生命归零：测试　下次：别站桩"
+ },
+ "frame": {
+  "calls": 311,
+  "fillRect": 25,
+  "drawImage": 1,
+  "fill": 114,
+  "stroke": 171,
+  "texts": 2,
+  "devBbox": [
+   -35,
+   -92,
+   1043,
+   573
+  ],
+  "devW": 1078,
+  "devH": 665,
+  "viewCover": 1,
+  "outsideRatio": 0.001,
+  "colors": 61,
+  "gradients": 3,
+  "sampleColors": [
+   "rgb(149,107,70)",
+   "rgb(97,146,70)",
+   "rgb(149,197,86)",
+   "rgb(112,137,89)",
+   "[object Object]",
+   "rgba(132,112,76,.26)",
+   "rgba(0,0,0,.22)",
+   "#382e20",
+   "#5b4c33",
+   "#6f5c3d"
+  ],
+  "badRects": 0,
+  "vignette": {
+   "x": 480,
+   "y": 270,
+   "r": 508,
+   "dev": true
+  },
+  "vgDist": 0
+ },
+ "lifetime": {
+  "calls": 746,
+  "fillRect": 50,
+  "drawImage": 2,
+  "fill": 348,
+  "stroke": 346,
+  "texts": 4,
+  "devBbox": [
+   -35,
+   -92,
+   1043,
+   573
+  ],
+  "devW": 1078,
+  "devH": 665,
+  "viewCover": 1,
+  "outsideRatio": 0.001,
+  "colors": 67,
+  "gradients": 6,
+  "sampleColors": [
+   "#050805",
+   "rgb(149,107,70)",
+   "rgb(97,146,70)",
+   "rgb(149,197,86)",
+   "rgb(112,137,89)",
+   "[object Object]",
+   "rgba(132,112,76,.26)",
+   "rgba(0,0,0,.22)",
+   "#382e20",
+   "#5b4c33"
+  ],
+  "badRects": 0,
+  "vignette": {
+   "x": 480,
+   "y": 270,
+   "r": 508,
+   "dev": true
+  },
+  "vgDist": 0
+ },
+ "storeKeys": [
+  "paly.wild.v1"
+ ]
+}

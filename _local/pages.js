@@ -10,9 +10,11 @@ module.exports = {
     title: '原野 · 三章',
     file: 'games/wild.html',
     qs: '?selftest=1&bot=1&seed=222',
-    drive: '(function(){var p0=__pos(),nn=0,mm=false;K.Input.press("left");for(var i=0;i<40;i++){K.Clock.tick(K.Clock.step,true);nn++;var pp=__pos();if(Math.hypot(pp.x-p0.x,pp.y-p0.y)>1){mm=true;break;}}K.Input.release("left");var lat={steps:nn,ms:+(nn*(1000/120)).toFixed(1),moved:mm};var seq=[],curve=[],pk=0;for(var i2=0;i2<48;i2++){__bot(10);var d=__pos();var s=__state();seq.push([Math.round(d.x),Math.round(d.y)]);curve.push([s.kills-pk,Math.round(s.hp),s.chapter,s.inDungeon?1:0]);pk=s.kills;}var mv=0;for(var j=1;j<=9;j++){if(Math.hypot(seq[j][0]-seq[j-1][0],seq[j][1]-seq[j-1][1])>3)mv++;}var s2=__state();var ka=curve.map(function(c){return c[0];});var maxK=Math.max.apply(null,ka);var sumK=ka.reduce(function(a,b){return a+b;},0);var avgK=sumK/ka.length;var peaks=0,valleys=0;for(var k=0;k<ka.length;k++){if(ka[k]>=18)peaks++;if(ka[k]<=2)valleys++;}var hp0=curve[0][1],hp1=curve[curve.length-1][1];return{feel:lat,progress:{ok:mv>=8&&s2.kills>=5,moves:mv,kills:s2.kills,detail:"60 秒位移段 "+mv+"/9，击杀 "+s2.kills+"，章节 "+s2.chapter},tension:{ok:peaks>=2&&valleys>=3,peaks:peaks,valleys:valleys,maxK:maxK,avgK:+avgK.toFixed(1),hpFrom:hp0,hpTo:hp1,detail:"峰 "+peaks+" 段 / 谷 "+valleys+" 段，单段最高 "+maxK+" 杀，均值 "+avgK.toFixed(1)+"，血量 "+hp0+"→"+hp1},settle:__settle(),mode:s2.mode};})()',
+    drive: '(function(){var p0=__pos(),nn=0,mm=false;K.Input.press("left");for(var i=0;i<40;i++){K.Clock.tick(K.Clock.step,true);nn++;var pp=__pos();if(Math.hypot(pp.x-p0.x,pp.y-p0.y)>1){mm=true;break;}}K.Input.release("left");var lat={steps:nn,ms:+(nn*(1000/120)).toFixed(1),moved:mm};var seq=[],curve=[],pk=0;for(var i2=0;i2<48;i2++){__bot(10);var d=__pos();var s=__state();seq.push([Math.round(d.x),Math.round(d.y)]);curve.push([s.kills-pk,Math.round(s.hp),s.chapter,s.inDungeon?1:0]);pk=s.kills;}var mv=0;for(var j=1;j<=9;j++){if(Math.hypot(seq[j][0]-seq[j-1][0],seq[j][1]-seq[j-1][1])>3)mv++;}var s2=__state();var ka=curve.map(function(c){return c[0];});var maxK=Math.max.apply(null,ka);var sumK=ka.reduce(function(a,b){return a+b;},0);var avgK=sumK/ka.length;var peaks=0,valleys=0;for(var k=0;k<ka.length;k++){if(ka[k]>=18)peaks++;if(ka[k]<=2)valleys++;}var hp0=curve[0][1],hp1=curve[curve.length-1][1];var stl=__settle();return{feel:lat,progress:{ok:mv>=8&&s2.kills>=5,moves:mv,kills:s2.kills,detail:"60 秒位移段 "+mv+"/9，击杀 "+s2.kills+"，章节 "+s2.chapter},tension:{ok:peaks>=2&&valleys>=3,peaks:peaks,valleys:valleys,maxK:maxK,avgK:+avgK.toFixed(1),hpFrom:hp0,hpTo:hp1,detail:"峰 "+peaks+" 段 / 谷 "+valleys+" 段，单段最高 "+maxK+" 杀，均值 "+avgK.toFixed(1)+"，血量 "+hp0+"→"+hp1},settle:stl,mode:s2.mode,shell:__shell(),entry:__entryAll()};})()',
     progress: { sec: 60, minMoves: 8, minKills: 5 },
     campMask: true,
+    // 营地不许是空地：帐篷/栅栏/石圈/土路都得真画出来（读渲染计数，不读常量）
+    campScene: { tent: 2, fence: 6, stone: 9, road: 3, barrel: 2, stump: 3 },
     buildMark: true,
     minColors: 8,
     maxOutside: 0.02,
@@ -25,15 +27,19 @@ module.exports = {
       { flag: '--flat-vignette', name: '暗角不跟随视野就会跑偏', test: (x) => x.frame.vgDist > 100, detail: (x, b) => 'vgDist ' + b.frame.vgDist + ' → ' + x.frame.vgDist }
     ],
     water: {
-      world: { strength: 'manual', why: '景别、氛围层、HUD 克制，只能真机像素判' },
-      entry: { strength: 'manual', why: '首屏三秒是否读懂目标，只能人看' },
+      world: { strength: 'measured', why: '景别/氛围层/HUD 克制已量化（本帧实体种类数 + 颜色层次 + 视口覆盖），像不像一个世界仍待人看',
+        probe: (b) => { const s = b.scene; return !!(s && s.kinds >= 8 && b.frame && b.frame.colors >= 40 && b.frame.viewCover >= 0.99); },
+        read: (b) => { const s = b.scene; return s ? (s.kinds + ' 类实体 / ' + (b.frame ? b.frame.colors : '?') + ' 色 / 覆盖 ' + (b.frame ? b.frame.viewCover : '?')) : 'n/a'; } },
+      entry: { strength: 'measured', why: '开局第一帧就给出章节横幅，且未开始时按键推不动人；是否真的「入戏」仍待人看',
+        probe: (b) => { const e = b.driveResult && b.driveResult.entry; return !!(e && e.shown && e.locked); },
+        read: (b) => { const e = b.driveResult && b.driveResult.entry; return e ? ('横幅「' + e.text + '」 未开始时位移 ' + e.moved) : 'n/a'; } },
       feel: { strength: 'proven', why: '按下左键到坐标真的变化只用了几个逻辑步', probe: (b) => { const f = b.driveResult && b.driveResult.feel; return !!(f && f.moved && f.ms <= 60); }, read: (b) => { const f = b.driveResult && b.driveResult.feel; return f ? (f.ms + 'ms / ' + f.steps + ' 步') : 'n/a'; } },
       polish: { strength: 'proven', why: '配色层次与渐变光效在真帧里出现', probe: (b) => b.frame.colors >= 8 && b.frame.gradients >= 1 },
       tension: { strength: 'proven', why: '480 秒跑局采 48 段，峰值与喘息段交替出现', probe: (b) => !!(b.driveResult && b.driveResult.tension && b.driveResult.tension.ok) },
       depth: { strength: 'proven', why: '换种子世界指纹必变（已作反证），成就/图鉴/法术/敌人四类内容同时在位', probe: (b) => { const h = b.hooks || []; return h.includes('__worldHash') && h.includes('__audit'); } },
       readable: { strength: 'proven', why: '死因句能读出「下次该改什么」', probe: (b) => !!(b.attr && /下次/.test(b.attr.sentence || b.attr)) },
       settle: { strength: 'proven', why: '结算面板同时给出等级/数据/死因/战绩码，榜前五已落盘', probe: (b) => { const st = b.driveResult && b.driveResult.settle; return !!(st && st.open && st.hasLevel && st.hasScore && st.hasCause && st.hasCode && st.board.length >= 1); } },
-      shell: { strength: 'manual', why: '菜单/暂停/重开是否条条有出路，需人走一遍' }
+      shell: { strength: 'proven', why: 'Esc→暂停→继续/弃局→结算→再来一局，九步逐个走通且重开后归零', probe: (b) => { const s = b.driveResult && b.driveResult.shell; return !!(s && s.ok); }, read: (b) => { const s = b.driveResult && b.driveResult.shell; return s ? (s.ok ? s.steps.length + ' 步全通' : '卡在 ' + (s.bad || []).join(',')) : 'n/a'; } }
     }
   },
 

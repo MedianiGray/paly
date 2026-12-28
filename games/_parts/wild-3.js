@@ -74,15 +74,26 @@ function buildGround() {
     for (let px = 0; px < GBW; px++) {
       const wx = (px / (GBW - 1) - 0.5) * WORLD;
       const wy = (py / (GBH - 1) - 0.5) * WORLD;
-      const c = biomeMix(wx, wy);
+      let c = biomeMix(wx, wy);
+      // 营地半径内压成踩踏土色：营地不该出现别的生物群系的白雾色块
+      const dc = Math.sqrt(wx * wx + wy * wy);
+      if (dc < CAMP_R * 1.3) {
+        let k = 1 - dc / (CAMP_R * 1.3);
+        k = k * k * 0.62;
+        c = [
+          c[0] * (1 - k) + 116 * k,
+          c[1] * (1 - k) + 99 * k,
+          c[2] * (1 - k) + 70 * k
+        ];
+      }
       // 细节噪声：让色块不至于像渐变图
       const n = fbm(wx * 0.0075, wy * 0.0075, SEED + 91, 2) - 0.5;
       const n2 = (hash2(px, py, SEED + 7) - 0.5) * 0.13;
-      const shade = 1 + n * 0.30 + n2;
+      const shade = (1 + n * 0.30 + n2) * 1.12;
       const i = (py * GBW + px) * 4;
-      d[i] = clamp(c[0] * shade, 0, 255);
-      d[i + 1] = clamp(c[1] * shade, 0, 255);
-      d[i + 2] = clamp(c[2] * shade, 0, 255);
+      d[i] = clamp(c[0] * shade + 6, 0, 255);
+      d[i + 1] = clamp(c[1] * shade + 7, 0, 255);
+      d[i + 2] = clamp(c[2] * shade + 4, 0, 255);
       d[i + 3] = 255;
     }
   }

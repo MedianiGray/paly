@@ -282,9 +282,83 @@ window.__worldHash = () => {
   h ^= (n * 2654435761) >>> 0;
   return (h >>> 0);
 };
+/* 营地布景：读的是上一帧渲染时各绘制函数实际自增的计数，不是写死的常量 */
+window.__camp = () => ({
+  tent: RS.tent, barrel: RS.barrel, stump: RS.stump, fence: RS.fence,
+  stone: RS.stone, road: RS.road, gates: GATES.length, r: CAMP.r
+});
+/* 一屏世界：本帧真画出来的东西有几类 */
+window.__scene = () => {
+  const list = [
+    RS.tent > 0, RS.fence > 0, RS.stone > 0, RS.road > 0, RS.barrel > 0,
+    RS.stump > 0, RS.prop > 0, RS.flag > 0, CAMP.npcs.length > 0,
+    G.foes.filter((f) => !f.dead).length > 0
+  ];
+  return {
+    kinds: list.filter(Boolean).length,
+    tent: RS.tent, fence: RS.fence, stone: RS.stone, road: RS.road,
+    barrel: RS.barrel, stump: RS.stump, prop: RS.prop, flag: RS.flag,
+    npcs: CAMP.npcs.length
+  };
+};
+/* 开场即入戏：开局第一帧就该说清「这是哪一章、要注意什么」；
+   还没开始时按键不能把人推出去 */
+window.__entryAll = () => {
+  resetRun();
+  const b = G.banner;
+  const shown = !!(b && b.text);
+  const p = G.player, x0 = p.x, y0 = p.y;
+  const keep = G.mode;
+  G.mode = 'ready';
+  K.Input.press('left');
+  for (let i = 0; i < 90; i++) K.Clock.tick(K.Clock.step, true);
+  K.Input.release('left');
+  const moved = Math.hypot(p.x - x0, p.y - y0);
+  G.mode = keep;
+  return {
+    shown: shown, text: b ? b.text : '', sub: b ? b.sub : '',
+    moved: +moved.toFixed(2), locked: moved < 0.5
+  };
+};
+/* 独立外壳：从「玩着」一路走到「再来一局」，每一步都得有出路，不许有死路 */
+window.__shell = () => {
+  const S = [];
+  const step = (n, ok, note) => S.push({ n: n, ok: !!ok, note: String(note || '') });
+  const el = (id) => document.getElementById(id);
+  const canClick = (id) => { const e = el(id); return !!(e && typeof e.onclick === 'function'); };
+
+  // 从一局正在玩的局面开始
+  if (G.mode !== 'play') resetRun();
+  step('可以开局', G.mode === 'play', G.mode);
+
+  togglePause();
+  step('Esc 进暂停', G.mode === 'pause' && G.paused === true, G.mode);
+  step('暂停有「继续」', canClick('btn-resume'));
+  step('暂停有「弃局」', canClick('btn-quit'));
+
+  if (canClick('btn-resume')) {
+    el('btn-resume').onclick();
+    step('继续→回到 play', G.mode === 'play' && !G.paused, G.mode);
+  }
+
+  togglePause();
+  if (canClick('btn-quit')) {
+    el('btn-quit').onclick();
+    step('弃局→结算层', G.mode === 'over', G.mode);
+    step('结算层有「再来一局」', canClick('btn-again'));
+  }
+
+  if (canClick('btn-again')) {
+    el('btn-again').onclick();
+    step('再来一局→回到 play', G.mode === 'play', G.mode);
+    step('重开后归零', G.score === 0 && G.player.lv === 1, 'score=' + G.score + ' lv=' + G.player.lv);
+  }
+
+  const bad = S.filter((s) => !s.ok);
+  return { ok: bad.length === 0, steps: S, bad: bad.map((s) => s.n) };
+};
 window.__settle = () => {
-  const ov = document.getElementById('ov'), box = document.getElementById('ovIn');
-  const html = (box && box.innerHTML) || '';
+  const ov = document.getElementById('ov'), box = document.getElementById('ovIn');  const html = (box && box.innerHTML) || '';
   const runs = (save.data && save.data.runs) || [];
   return {
     open: !!(ov && !ov.classList.contains('hide')),
