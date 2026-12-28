@@ -307,7 +307,6 @@ ascent 返回的是 `{ st, lv }` 包装，判据直接把 `mode` 读成 `undefin
 | 暗角 | `rgba(0,0,0,.55)` | `.42`，不再把边缘压成黑 |
 
 **新增契约（第 16 条）**：`营地布景在位（本帧实际绘制次数）`。
-
 不是读常量——`drawTent/drawBarrel/drawStump` 与栅栏、石圈、土路各自 `RS.x++`，`render()` 每帧清零，`__camp()` 读的是**最后一帧真画了几次**。营地视角另跑一次不驱动（`base` 带 drive 会跑出门，营地里什么都数不到）。
 
 实测：`tent=3 fence=10 stone=9 road=3 barrel=3 stump=3`。
@@ -369,3 +368,5 @@ ascent 返回的是 `{ st, lv }` 包装，判据直接把 `mode` 读成 `undefin
 **证据**：`docs/evidence/ascent-live-firstframe.png`（本地真机首屏：塔身、七块平台、尖刺、敌人、星、玩家、随从、HUD 齐备）。
 
 **沉淀成判据**：以后任何一页，报「画面正常」必须同时给两样——闸门的契约结论，**加一次真机像素统计**（`nonBlackPct` 与 `colors`）。只有前者，等于只证明了代码想画什么。
+
+**顺带补的第 17 条契约**：`页面自足（无外链脚本）`。harness 现在把每个 `<script src=...>` 记进 `externalScripts` 并在契约层断言为空——它仍会替页面内联，但不再让「页面靠外链才能跑」这件事无声通过。ascent 因此从 8/8 升到 9/9，wild 从 16/16 升到 17/17；闸门哈希随之变为 `b8f139aaa41d28d5`，已 `--accept` 登记为新基线。
