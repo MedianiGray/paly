@@ -320,6 +320,37 @@ window.__entryAll = () => {
     moved: +moved.toFixed(2), locked: moved < 0.5
   };
 };
+/* 画面自检：canvas 上到底有没有东西。rAF 被节流、尺寸为 0、ctx 拿不到，
+   都会让画面全黑却不报错，所以直接读像素给一条可复算的判据。 */
+window.__pix = (canvasId) => {
+  const c = document.getElementById(canvasId || 'cv');
+  if (!c) return { err: 'no canvas' };
+  const g = c.getContext('2d');
+  if (!g) return { err: 'no ctx' };
+  const w = c.width, h = c.height;
+  if (!w || !h) return { err: 'zero size', w, h };
+  let im;
+  try { im = g.getImageData(0, 0, w, h).data; } catch (e) { return { err: 'tainted' }; }
+  let nonBlack = 0, sum = 0, maxL = 0;
+  const cols = {};
+  for (let i = 0; i < im.length; i += 4) {
+    const r = im[i], g2 = im[i + 1], b = im[i + 2];
+    const L = (r + g2 + b) / 3;
+    sum += L;
+    if (L > maxL) maxL = L;
+    if (L > 8) { nonBlack++; cols[(r >> 4) + ',' + (g2 >> 4) + ',' + (b >> 4)] = 1; }
+  }
+  const tot = im.length / 4;
+  return {
+    w: w, h: h,
+    nonBlackPct: +(nonBlack / tot * 100).toFixed(2),
+    avgL: +(sum / tot).toFixed(2),
+    maxL: maxL,
+    colors: Object.keys(cols).length,
+    blank: nonBlack / tot < 0.05
+  };
+};
+
 /* 独立外壳：从「玩着」一路走到「再来一局」，每一步都得有出路，不许有死路 */
 window.__shell = () => {
   const S = [];
