@@ -176,6 +176,7 @@ const ctx = new Proxy(baseCtx, {
 
 // ---------- DOM 桩 ----------
 function makeEl(tag) {
+  const qCache = new Map();
   const el = {
     tagName: (tag || 'div').toUpperCase(), nodeType: 1,
     style: new Proxy({}, { get: (t, k) => (k in t ? t[k] : ''), set: (t, k, v) => { t[k] = v; return true; } }),
@@ -186,20 +187,56 @@ function makeEl(tag) {
       toggle(c, f) { const on = f === undefined ? !this._s.has(c) : !!f; on ? this._s.add(c) : this._s.delete(c); return on; },
       contains(c) { return this._s.has(c); }
     },
-    dataset: {}, children: [], childNodes: [],
-    textContent: '', innerHTML: '', value: '', checked: false, disabled: false, hidden: false,
+    dataset: {}, children: [], childNodes: [], parentElement: null,
+    textContent: '', value: '', checked: false, disabled: false, hidden: false,
     width: VW, height: VH, clientWidth: VW, clientHeight: VH, offsetWidth: VW, offsetHeight: VH,
     scrollTop: 0, scrollHeight: VH,
-    appendChild(c) { this.children.push(c); return c; },
-    removeChild(c) { return c; }, insertBefore(c) { this.children.push(c); return c; },
+    appendChild(c) { if (c) c.parentElement = this; this.children.push(c); return c; },
+    removeChild(c) { if (c) c.parentElement = null; return c; },
+    insertBefore(c) { if (c) c.parentElement = this; this.children.push(c); return c; },
     setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k] === undefined ? null : this[k]; },
     removeAttribute() { }, addEventListener() { }, removeEventListener() { }, dispatchEvent() { return true; },
     getBoundingClientRect() { return { left: 0, top: 0, right: VW, bottom: VH, width: VW, height: VH, x: 0, y: 0 }; },
     getContext() { return ctx; }, toDataURL() { return 'data:image/png;base64,'; }, toBlob(cb) { cb && cb(null); },
     focus() { }, blur() { }, click() { }, remove() { }, cloneNode() { return makeEl(tag); },
-    querySelector() { return null; }, querySelectorAll() { return []; }, getElementsByTagName() { return []; }
+    querySelector(sel) {
+      // 真页面上这些选择器基本都能命中；恒返回 null 会把「有元素」误判成「没元素」
+      if (!qCache.has(sel)) {
+        const c = makeEl(/canvas|cv/i.test(sel) ? 'canvas' : 'div');
+        c.parentElement = el;
+        qCache.set(sel, c);
+      }
+      return qCache.get(sel);
+    },
+    querySelectorAll(sel) { return [this.querySelector(sel)]; }, getElementsByTagName() { return []; }
   };
   el.style.setProperty = function () { };
+  // innerHTML：极简解析成占位子节点，让 el.children[j] 在假 DOM 里也能取到东西
+  // 只认标签名与带引号的属性，不追求真实 HTML 语义——够页面代码跑通即可
+  el.__html = '';
+  Object.defineProperty(el, 'innerHTML', {
+    get() { return el.__html; },
+    set(v) {
+      el.__html = String(v);
+      el.children.length = 0;
+      const re = /<([a-zA-Z][\w-]*)([^>]*)>/g;
+      let m;
+      while ((m = re.exec(el.__html))) {
+        const tag = m[1].toLowerCase();
+        if (tag === 'br' || tag === 'img' || tag === 'input' || tag === 'hr') continue;
+        const child = makeEl(tag);
+        child.tagName = tag.toUpperCase();
+        const are = /([\w-]+)\s*=\s*["']([^"']*)["']/g;
+        let a;
+        while ((a = are.exec(m[2] || ''))) {
+          const k = a[1] === 'class' ? 'className' : a[1];
+          child[k] = a[2];
+        }
+        child.parentElement = el;
+        el.children.push(child);
+      }
+    }
+  });
   return el;
 }
 
@@ -211,7 +248,12 @@ const documentStub = {
   createElement: (t) => makeEl(t),
   createTextNode: (t) => ({ nodeType: 3, textContent: t }),
   getElementById(id) {
-    if (!elCache.has(id)) elCache.set(id, makeEl(/cv|canvas|stage|field/i.test(id) ? 'canvas' : 'div'));
+    if (!elCache.has(id)) {
+      const e = makeEl(/cv|canvas|stage|field|view|board/i.test(id) ? 'canvas' : 'div');
+      // 真页面上这些元素都挂在 body 里，父链不能断——voice/find 的 parentElement.clientWidth 靠它
+      e.parentElement = root;
+      elCache.set(id, e);
+    }
     return elCache.get(id);
   },
   querySelector(sel) { return this.getElementById('q' + sel); },
@@ -327,7 +369,16 @@ function call(name) {
 // 可选：跑完脚本后执行一段驱动代码（开局、托管、手动推进逻辑时间）
 const drive = process.env.HARNESS_DRIVE;
 let driveResult = null;
+let stoppedClockForDrive = false;
 if (drive) {
+  // 驱动前先掐掉时钟的异步续跑（看门狗降级成 setInterval 后不回调 rAF 的环境里会被启动）
+  // 否则那个 33ms 定时器会和驱动里的同步 update 抢着推进状态，同一份代码两次结论不一致
+  try {
+    if (context.__kernel && context.__kernel.Clock && context.__kernel.Clock.stop) {
+      context.__kernel.Clock.stop();
+      stoppedClockForDrive = true;
+    }
+  } catch (e) { }
   try { driveResult = vm.runInContext(drive, context, { timeout: 120000 }); }
   catch (e) { driveResult = { err: (e && e.message) || String(e) }; }
 }
