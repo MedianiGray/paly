@@ -4,7 +4,7 @@
 'use strict';
 
 const W = 960, H = 540;                 // 逻辑画布
-const BUILD = '__BUILD__';               // 组装时由 git HEAD 短号 + 本次时间替换，产物自证来源
+const BUILD = '__BUILD__';               // 组装时由源码指纹 + 本次时间替换；指纹可复算：node _local\srcid.js
 const WORLD = 5200;                     // 世界边长（正方形大陆，中心是营地）
 const SAVE_KEY = 'paly.wild.v1';        // 存档（走 K.Store 统一命名空间）
 const RUN_KEY = 'wild.runs';            // 本机前五

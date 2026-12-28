@@ -350,7 +350,8 @@ function summarize(s) {
 }
 
 let expectBuild = null;
-try { expectBuild = fs.readFileSync(path.join(__dirname, 'build.txt'), 'utf8').trim(); } catch (e) { }
+// build.txt 第一格是 BUILD 徽标，后面可能跟 git HEAD 备查；比对只认第一格
+try { expectBuild = fs.readFileSync(path.join(__dirname, 'build.txt'), 'utf8').trim().split(/\s+/)[0]; } catch (e) { }
 
 // 营地内到底有没有物件：直接问页面自己的生成函数，不读源码猜
 function probeCamp() {

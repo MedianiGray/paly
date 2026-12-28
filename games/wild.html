@@ -1055,7 +1055,7 @@
 'use strict';
 
 const W = 960, H = 540;                 // 逻辑画布
-const BUILD = '9177f66@20261228-1424';               // 组装时由 git HEAD 短号 + 本次时间替换，产物自证来源
+const BUILD = '8fba8028@20261228-1426';               // 组装时由源码指纹 + 本次时间替换；指纹可复算：node _local\srcid.js
 const WORLD = 5200;                     // 世界边长（正方形大陆，中心是营地）
 const SAVE_KEY = 'paly.wild.v1';        // 存档（走 K.Store 统一命名空间）
 const RUN_KEY = 'wild.runs';            // 本机前五
@@ -1274,7 +1274,7 @@ const HALF = WORLD / 2;
 const CELL = 68;                       // 物件格边长（世界单位）
 const CAMP_R = 620;                    // 营地半径：不刷怪、不长树
 
-const GBW = 128, GBH = 72;
+const GBW = 384, GBH = 216;
 let GB = null;                         // 地面离屏画布
 const _cellCache = new Map();
 
@@ -1344,7 +1344,8 @@ function buildGround() {
       const c = biomeMix(wx, wy);
       // 细节噪声：让色块不至于像渐变图
       const n = fbm(wx * 0.0075, wy * 0.0075, SEED + 91, 2) - 0.5;
-      const shade = 1 + n * 0.30;
+      const n2 = (hash2(px, py, SEED + 7) - 0.5) * 0.13;
+      const shade = 1 + n * 0.30 + n2;
       const i = (py * GBW + px) * 4;
       d[i] = clamp(c[0] * shade, 0, 255);
       d[i + 1] = clamp(c[1] * shade, 0, 255);
@@ -2937,11 +2938,29 @@ function drawDrops(ctx) {
 function drawMinimap(ctx) {
   const R = 62, ox = W - R - 16, oy = 16;
   ctx.save();
-  ctx.globalAlpha = 0.82;
-  ctx.fillStyle = '#070b08';
-  ctx.strokeStyle = '#1b2a1f';
-  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = '#0b120d';
+  ctx.strokeStyle = '#31473a';
+  ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.arc(ox + R, oy + R, R, 0, TAU); ctx.fill(); ctx.stroke();
+
+  // 雷达网格：两圈同心 + 十字 + 外圈刻度。空地时不能只剩一个黑洞
+  ctx.strokeStyle = 'rgba(158,227,125,.12)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(ox + R, oy + R, R * 0.62, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(ox + R, oy + R, R * 0.30, 0, TAU); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(ox + 2, oy + R); ctx.lineTo(ox + R * 2 - 2, oy + R);
+  ctx.moveTo(ox + R, oy + 2); ctx.lineTo(ox + R, oy + R * 2 - 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(158,227,125,.22)';
+  for (let i = 0; i < 12; i++) {
+    const a0 = i * Math.PI / 6;
+    ctx.beginPath();
+    ctx.moveTo(ox + R + Math.cos(a0) * (R - 5), oy + R + Math.sin(a0) * (R - 5));
+    ctx.lineTo(ox + R + Math.cos(a0) * (R - 1), oy + R + Math.sin(a0) * (R - 1));
+    ctx.stroke();
+  }
 
   const k = R / 1400;
   const p = G.player;

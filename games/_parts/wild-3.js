@@ -7,7 +7,7 @@ const HALF = WORLD / 2;
 const CELL = 68;                       // 物件格边长（世界单位）
 const CAMP_R = 620;                    // 营地半径：不刷怪、不长树
 
-const GBW = 128, GBH = 72;
+const GBW = 384, GBH = 216;
 let GB = null;                         // 地面离屏画布
 const _cellCache = new Map();
 
@@ -77,7 +77,8 @@ function buildGround() {
       const c = biomeMix(wx, wy);
       // 细节噪声：让色块不至于像渐变图
       const n = fbm(wx * 0.0075, wy * 0.0075, SEED + 91, 2) - 0.5;
-      const shade = 1 + n * 0.30;
+      const n2 = (hash2(px, py, SEED + 7) - 0.5) * 0.13;
+      const shade = 1 + n * 0.30 + n2;
       const i = (py * GBW + px) * 4;
       d[i] = clamp(c[0] * shade, 0, 255);
       d[i + 1] = clamp(c[1] * shade, 0, 255);

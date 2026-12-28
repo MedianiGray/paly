@@ -536,11 +536,29 @@ function drawDrops(ctx) {
 function drawMinimap(ctx) {
   const R = 62, ox = W - R - 16, oy = 16;
   ctx.save();
-  ctx.globalAlpha = 0.82;
-  ctx.fillStyle = '#070b08';
-  ctx.strokeStyle = '#1b2a1f';
-  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = '#0b120d';
+  ctx.strokeStyle = '#31473a';
+  ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.arc(ox + R, oy + R, R, 0, TAU); ctx.fill(); ctx.stroke();
+
+  // 雷达网格：两圈同心 + 十字 + 外圈刻度。空地时不能只剩一个黑洞
+  ctx.strokeStyle = 'rgba(158,227,125,.12)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(ox + R, oy + R, R * 0.62, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(ox + R, oy + R, R * 0.30, 0, TAU); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(ox + 2, oy + R); ctx.lineTo(ox + R * 2 - 2, oy + R);
+  ctx.moveTo(ox + R, oy + 2); ctx.lineTo(ox + R, oy + R * 2 - 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(158,227,125,.22)';
+  for (let i = 0; i < 12; i++) {
+    const a0 = i * Math.PI / 6;
+    ctx.beginPath();
+    ctx.moveTo(ox + R + Math.cos(a0) * (R - 5), oy + R + Math.sin(a0) * (R - 5));
+    ctx.lineTo(ox + R + Math.cos(a0) * (R - 1), oy + R + Math.sin(a0) * (R - 1));
+    ctx.stroke();
+  }
 
   const k = R / 1400;
   const p = G.player;
