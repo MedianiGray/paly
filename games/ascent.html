@@ -1967,7 +1967,14 @@
      11. 开一局 / 进一关
      ------------------------------------------------------------------ */
   function startRun(seed) {
-    G.seed = (seed || ((Date.now() % 100000) | 1)) >>> 0;
+    // 种子优先级：显式传入 > URL ?seed= > 时间派生。
+    // 有 URL 种子这一档，同一套关卡可复现、可分享、可复查；没有它，两次跑的就是两张不同的图。
+    var qsSeed = 0;
+    try {
+      var mSeed = /[?&]seed=(\d+)/.exec((typeof location !== 'undefined' && location.search) || '');
+      if (mSeed) qsSeed = +mSeed[1] | 0;
+    } catch (e) { }
+    G.seed = (seed || qsSeed || ((Date.now() % 100000) | 1)) >>> 0;
     G.ch = 0; G.li = 0;
     G.hearts = 3; G.score = 0; G.combo = 0; G.maxCombo = 0;
     G.stars = 0; G.gems = 0; G.hits = 0; G.falls = 0;
@@ -4052,6 +4059,10 @@
     // 开场仪式期（G.riteT）内输入是被故意锁住的，先把它走完再测手感
     var rite = +(G.riteT || 0).toFixed(2), riteSteps = 0;
     while (G.riteT > 0 && riteSteps < 240) { update(1 / 120); riteSteps++; }
+    // 进关那一瞬玩家可能还在空中，跳跃要落地才被接受；不先落定，测量起点就是随机的，
+    // 同一份代码两次会给出 2 步与 34 步两种结论——那是测量不稳，不是手感不稳
+    var settle = 0;
+    while (G.st && !G.st.onGround && settle < 120) { update(1 / 120); settle++; }
     var y0 = G.st.y, n = 0, moved = false;
     keys.jump = 1;
     for (var i = 0; i < 40; i++) {
@@ -4060,7 +4071,7 @@
       if (Math.abs(G.st.y - y0) > 1) { moved = true; break; }
     }
     keys.jump = 0;
-    return { steps: n, ms: +(n * 8.33).toFixed(1), moved: moved, dy: +(G.st.y - y0).toFixed(1), rite: rite, riteSteps: riteSteps, onGround: !!(G.st && G.st.onGround) };
+    return { steps: n, ms: +(n * 8.33).toFixed(1), moved: moved, dy: +(G.st.y - y0).toFixed(1), rite: rite, riteSteps: riteSteps, settle: settle, onGround: !!(G.st && G.st.onGround) };
   };
 
   /* 独立外壳：暂停 / 继续 / 重开本关 / 静音 / 通关结算，每条都得有出路 */

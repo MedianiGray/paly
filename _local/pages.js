@@ -46,8 +46,8 @@ module.exports = {
   ascent: {
     title: '上行',
     file: 'games/ascent.html',
-    qs: '',
-    drive: '__jump(0,0); __bot(1); __kernel.Clock.tick(1.2); __drop(); __kernel.Clock.tick(0.6); var st0=__state(), lv0=__levels(), dg0=__diag(), fe=__feel(), sh=__shell(), dp=__deep(); ({ st: st0, lv: lv0, diag: dg0, feel: fe, shell: sh, deep: dp })',
+    qs: '?seed=7',
+    drive: '__jump(0,0); __bot(1); __kernel.Clock.tick(1.2); var fe=__feel(); __drop(); __kernel.Clock.tick(0.6); var st0=__state(), lv0=__levels(), dg0=__diag(), sh=__shell(), dp=__deep(); ({ st: st0, lv: lv0, diag: dg0, feel: fe, shell: sh, deep: dp })',
     buildMark: false,
     minColors: 8,
     maxOutside: 0.6,           // 这一页会画整层塔身，出界属设计；只卡异常值

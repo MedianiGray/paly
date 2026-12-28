@@ -18,7 +18,12 @@ if (!cfg) {
   process.exit(2);
 }
 
-const SELF_HASH = crypto.createHash('sha256').update(fs.readFileSync(__filename)).digest('hex').slice(0, 16);
+// 闸门身份 = 判据代码 + 页级声明表。只哈希 verify.js 会留一个洞：
+// 把 pages.js 的阈值改松，哈希不变、结论照样全绿
+const SELF_HASH = crypto.createHash('sha256')
+  .update(fs.readFileSync(__filename)).update('\0')
+  .update(fs.readFileSync(path.join(__dirname, 'pages.js')))
+  .digest('hex').slice(0, 16);
 const BASE_FILE = path.join(__dirname, 'verify.sha');
 console.log('闸门 ' + SELF_HASH + '  ·  ' + name + ' · ' + cfg.title);
 if (process.argv.includes('--accept')) {
