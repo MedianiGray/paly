@@ -75,9 +75,12 @@
 
   /* ---------- 舞台 ---------- */
   .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;
-    background:#060910;box-shadow:0 18px 46px -22px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.03)}
+    background:#0a0e17;
+    background:radial-gradient(120% 85% at 50% 0%, #141e30 0%, #0a111c 48%, #060910 100%);
+    box-shadow:0 18px 46px -22px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.03)}
   canvas{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 190px);
     margin:0 auto;touch-action:none;user-select:none;
+    box-shadow:0 0 70px -14px rgba(124,196,255,.14);
     -webkit-user-select:none;-webkit-touch-callout:none;image-rendering:auto}
   .stage-foot{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;
     font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--dim-2);
