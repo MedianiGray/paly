@@ -13,6 +13,9 @@ const html = fs.readFileSync(file, 'utf8');
 let VW = 960, VH = 540;
 
 const scripts = [];
+// 外链脚本记下来：探针会替页面把它读进来内联，但浏览器在真机上未必执行它。
+// 这个清单只用来断言「页面自足」，不能当成页面已经加载了它。
+const externalScripts = [];
 const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
 let m;
 while ((m = re.exec(html))) {
@@ -20,6 +23,7 @@ while ((m = re.exec(html))) {
   const sm = /src\s*=\s*["']([^"']+)["']/.exec(attrs);
   if (sm) {
     // 外链脚本（如 ../assets/kernel.js）按同源路径读进来内联，否则总线不会加载
+    externalScripts.push(sm[1]);
     const p = path.resolve(path.dirname(path.resolve(file)), sm[1]);
     if (fs.existsSync(p)) scripts.push(fs.readFileSync(p, 'utf8'));
     else scripts.push('/* missing external script: ' + sm[1] + ' */');
@@ -367,6 +371,7 @@ function probeCamp() {
 
 const out = {
   file, search, scripts: scripts.length, ran: results.ran, runError,
+  externalScripts,
   flags: process.argv.slice(3),
   drive: drive || null,
   driveResult: driveResult,

@@ -60,6 +60,10 @@ check('结构自检全过',
   (base.audit ? base.audit.pass + '/' + base.audit.total : (base.auditResult ? base.auditResult.pass + '/' + base.auditResult.total : 'null')));
 if (cfg.buildMark) check('构建标记与产物一致', base.buildMatch, base.build);
 check('视口被完整覆盖', base.frame && base.frame.viewCover >= cfg.minCover, 'cover=' + (base.frame && base.frame.viewCover));
+// 页面必须自足：外链脚本探针会替它内联，浏览器在真机上未必执行。
+// 这条断言把「单文件自足」变成契约，堵住「探针跑得过、真机是白的」。
+check('页面自足（无外链脚本）', (base.externalScripts || []).length === 0,
+  (base.externalScripts || []).length ? '外链：' + base.externalScripts.join(' ') : 'none');
 check('视口外绘制不超页阈值', base.frame && base.frame.outsideRatio <= cfg.maxOutside,
   'outside=' + (base.frame && base.frame.outsideRatio) + ' ≤ ' + cfg.maxOutside);
 check('没有 NaN 绘制', base.frame && base.frame.badRects === 0, 'badRects=' + (base.frame && base.frame.badRects));
