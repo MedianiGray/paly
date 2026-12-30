@@ -67,10 +67,25 @@ def metrics():
             choices += 1
             if c.get('if') or c.get('cond'):
                 cond += 1
+    # 世界层（去锚后的开放世界判据）
+    wkeys, wrefs, revisits, crosses = set(), 0, 0, 0
+    for k, v in nodes.items():
+        for holder in [v] + list(v.get('choices') or []):
+            ws = holder.get('wset')
+            if isinstance(ws, dict):
+                wkeys.update(ws.keys())
+        if v.get('wreq'):
+            wrefs += 1
+        if v.get('revisit') or v.get('type') == 'revisit':
+            revisits += 1
+        if v.get('cross'):
+            crosses += 1
     return {
         'words': words, 'nodes': len(nodes), 'choices': choices, 'cond_choices': cond,
         'obs': obs, 'endings': len(endings), 'game_types': len(games),
         'mapping_rows': mapping_rows(),
+        'world_keys': len(wkeys), 'world_refs': wrefs,
+        'revisit_nodes': revisits, 'cross_events': crosses,
     }, {'echo_nodes': echo, 'meta': meta}
 
 
@@ -81,18 +96,26 @@ def mapping_rows():
     return len(re.findall(r'^\|\s*\d+\s*\|', txt, flags=re.M))
 
 
+def doc_age(path):
+    """某份活文档最后一次被改动距今多少天（按 git 提交日期，最稳）。"""
+    rel = os.path.relpath(path, ROOT)
+    try:
+        out = subprocess.check_output(['git', '-C', ROOT, 'log', '-1', '--format=%cs', '--', rel],
+                                      stderr=subprocess.DEVNULL).decode().strip()
+        if out:
+            y, m, d = map(int, out.split('-'))
+            last = datetime.date(y, m, d)
+            return last, (datetime.date.today() - last).days
+    except Exception:
+        pass
+    if os.path.exists(path):
+        last = datetime.date.fromtimestamp(os.path.getmtime(path))
+        return last, (datetime.date.today() - last).days
+    return None, None
+
+
 def mapping_age():
-    """技术映射表最后一次回填距今多少天（取『修订记录』里最新的日期）。"""
-    if not os.path.exists(MAP):
-        return None, None
-    txt = open(MAP, encoding='utf-8').read()
-    sec = txt.split('修订记录')[-1]
-    dates = re.findall(r'(20\d\d)-(\d\d)-(\d\d)', sec)
-    if not dates:
-        return None, None
-    y, m, d = dates[-1]
-    last = datetime.date(int(y), int(m), int(d))
-    return last, (datetime.date.today() - last).days
+    return doc_age(MAP)
 
 
 def last_commit():
@@ -173,24 +196,30 @@ def main():
     for label, cur, tgt, rate, state, unit in rows:
         A('| %s | %d%s | %d%s | %d%% | %s |' % (label, cur, unit, tgt, unit, round(rate * 100), state))
     A('')
-    A('## 二、活文档体检')
+    A('## 二、活文档体检（90 天不回填＝死表）')
     A('')
-    A('| 项 | 值 |')
-    A('|---|---|')
-    A('| 技术映射最后回填 | %s |' % (last_map or '—'))
-    A('| 距今天数 | %s |' % (age if age is not None else '—'))
-    A('| 允许的最大年龄 | %d 天（超过即判死表，必须回填） |' % stale)
-    A('| 状态 | %s |' % map_state)
-    A('| 跨周目回响节点 | %d |' % extra['echo_nodes'])
+    A('| 活文档 | 最后改动 | 距今 | 状态 |')
+    A('|---|---|---|---|')
+    for rel in t.get('active_docs', ['docs/技术映射.md']):
+        pth = os.path.join(ROOT, rel)
+        last, dd = doc_age(pth)
+        st = '—' if dd is None else ('✅ 新鲜' if dd <= stale else '⚠️ 该回填了')
+        A('| `%s` | %s | %s | %s |' % (rel, last or '—', ('%d 天' % dd) if dd is not None else '—', st))
+    A('| 跨周目回响节点 | — | %d 个 | 机制在位 |' % extra['echo_nodes'])
     A('')
     A('## 三、下一件该做的事')
     A('')
     if lowest:
         A('达成率最低：**%s**（%d/%d，%d%%）。按蓝图，先补这一项，别去动已经过线的部分。' %
           (lowest[0], lowest[1], lowest[2], round(lowest[3] * 100)))
-    if age is not None and age > stale:
+    expired = []
+    for rel in t.get('active_docs', []):
+        last, dd = doc_age(os.path.join(ROOT, rel))
+        if dd is not None and dd > stale:
+            expired.append('%s（%d 天）' % (rel, dd))
+    if expired:
         A('')
-        A('而且技术映射已经 %d 天没回填，超过 %d 天阈值——这一轮必须先联网核一遍再谈别的。' % (age, stale))
+        A('而且这些活文档已经过期，超过 %d 天阈值，这一轮必须先联网核一遍再谈别的：%s' % (stale, '、'.join(expired)))
     A('')
     A('手写清单（`targets.json` 的 `manual`，脚本量不到、但同样要往上走）：')
     A('')

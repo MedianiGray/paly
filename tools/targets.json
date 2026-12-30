@@ -51,6 +51,30 @@
       "target": 14,
       "step": 4,
       "unit": "条"
+    },
+    "world_keys": {
+      "label": "世界状态键",
+      "target": 40,
+      "step": 12,
+      "unit": "个"
+    },
+    "world_refs": {
+      "label": "读世界状态的节点",
+      "target": 30,
+      "step": 8,
+      "unit": "个"
+    },
+    "revisit_nodes": {
+      "label": "回访节点",
+      "target": 6,
+      "step": 2,
+      "unit": "个"
+    },
+    "cross_events": {
+      "label": "跨角色事件",
+      "target": 8,
+      "step": 3,
+      "unit": "个"
     }
   },
   "manual": {
@@ -77,6 +101,23 @@
       "target": 1,
       "now": 0,
       "note": "M7：四区域可点、可显示进度与回访"
+    },
+    "order_freedom": {
+      "label": "顺序自由（乱序200次全可达）",
+      "target": 1,
+      "now": 0,
+      "note": "去锚后新增：章节不锁死固定前驱"
+    },
+    "region_card": {
+      "label": "区域卡（塔式，只给地形级信息）",
+      "target": 1,
+      "now": 0,
+      "note": "不给任务清单"
     }
-  }
+  },
+  "active_docs": [
+    "docs/技术映射.md",
+    "docs/开放世界-去锚定.md",
+    "docs/外部给养.md"
+  ]
 }
