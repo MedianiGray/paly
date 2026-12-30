@@ -1819,6 +1819,25 @@ window.__path = function(seed, li, map){ return makeSim(seed || 2026, li || 1, '
 window.__state = function(){ return S; };
 // 探针/截图的唯一入口：把当前这一屏真画一次。没这个钩子的页，阀门拍不到任何一帧
 window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } catch (e) { return false; } return true; };
+// 统一的时间推进：探针靠它把「动作发出后第几个逻辑步看见变化」量出来。
+// 本页的 step(s, dt) 需要状态对象，所以直接喂当前真实状态 S，不另造一份。
+window.__tick = function (dt, n){
+  var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
+  var k = (typeof n === "number" && n > 0) ? Math.min(n, 7200) : 1;
+  var done = 0;
+  try {
+    if (!running) return { ok: true, steps: 0, running: false, over: !!(S && S.over) };
+    for (var i = 0; i < k; i++){
+      step(S, d);
+      done++;
+      if (S.over) break;
+    }
+    return { ok: true, steps: done, running: true, over: !!S.over };
+  } catch (e){
+    window.__err = String(e);
+    return { ok: false, steps: done, running: running, err: window.__err };
+  }
+};
 window.__bot = function(seed, diff, map){
   var s = makeSim(seed || 4242, 1, diff || 'norm', map || 'straight');
   s.auto = true;

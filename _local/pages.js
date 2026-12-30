@@ -21,6 +21,8 @@ module.exports = {
     // 这一页的画面靠驱动自然成帧，__pix 能直接拍；统一的 __draw 入口还没接上
     shootable: false,
     shootableWhy: '靠驱动自然成帧，尚未接统一的 __draw 入口',
+    tickHook: false,
+    tickWhy: '驱动用 K.Input.press + K.Clock.tick(step) 直接推，__tick 对它没有意义',
     minColors: 8,
     maxOutside: 0.02,
     minCover: 0.9,
@@ -57,6 +59,8 @@ module.exports = {
     // 同 wild：画面靠驱动成帧，统一绘制入口未接
     shootable: false,
     shootableWhy: '靠驱动自然成帧，尚未接统一的 __draw 入口',
+    tickHook: false,
+    tickWhy: '驱动用 __kernel.Clock.tick 直接推逻辑时间，__tick 对它没有意义',
     minColors: 8,
     maxOutside: 0.6,           // 这一页会画整层塔身，出界属设计；只卡异常值
     minCover: 0.9,

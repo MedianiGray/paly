@@ -96,6 +96,10 @@ if (!ext.length) {
 check('有可拍摄的绘制入口 __draw', cfg.shootable === false ? null : hooks.includes('__draw'),
   cfg.shootable === false ? ('本页未接（' + (cfg.shootableWhy || '靠驱动自然成帧') + '）') : (hooks.includes('__draw') ? '在位' : '缺'));
 
+// 可推进：没有时间推进，动作发出后变化了几个逻辑步就量不到，手感只能靠嘴说
+check('有统一的时间推进 __tick', cfg.tickHook === false ? null : hooks.includes('__tick'),
+  cfg.tickHook === false ? ('本页用自有推进（' + (cfg.tickWhy || '自有 Clock') + '）') : (hooks.includes('__tick') ? '在位' : '缺'));
+
 check('真画出了一帧', !!base.frameSource && num(fr.calls) >= 3,
   base.frameSource ? (fr.calls + ' 次绘制，来源 ' + base.frameSource) : '一帧都没画出来');
 
