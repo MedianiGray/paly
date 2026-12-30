@@ -85,13 +85,13 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
   background:linear-gradient(to top,rgba(3,6,13,.97) 0%,rgba(4,8,16,.94) 46%,rgba(4,8,16,.55) 76%,rgba(4,8,16,0) 100%);
 }
 #box{padding:12px 20px 6px; position:relative; overflow-y:auto; overscroll-behavior:contain;
-  flex:0 1 auto; max-height:46vh;
-  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent 100%);
-  mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent 100%)}
+  flex:0 1 auto; max-height:46vh}
+#box.of{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent 100%)}
 #box::-webkit-scrollbar,#choices::-webkit-scrollbar{width:4px}
 #box::-webkit-scrollbar-thumb,#choices::-webkit-scrollbar-thumb{background:rgba(127,211,255,.22);border-radius:2px}
 #choices{overflow-y:auto; overscroll-behavior:contain; flex:0 1 auto; max-height:42vh;
-  border-top:1px solid rgba(127,211,255,.10)}
+  border-top:1px solid rgba(127,211,255,.10); padding-bottom:10px}
 #name{
   display:inline-block; font-size:13px; letter-spacing:.16em; color:var(--theme);
   padding:2px 0 6px; font-weight:600; text-shadow:0 0 18px var(--theme-soft);
@@ -706,6 +706,7 @@ function fit(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   if (mini.open) miniFit();
 }
+window.addEventListener('resize',syncFade);
 window.addEventListener('resize', ()=>{ fit(); });
 /* 立绘随指针轻微视差，让静止画面有一点活气 */
 document.addEventListener('pointermove', e=>{
@@ -1227,7 +1228,7 @@ function renderRecall(nd){
   const list = (nd && nd.recall) || [];
   const hits = list.filter(r => r && r.t && wtest(keysToReq(r.w)));
   box.classList.toggle('on', hits.length > 0);
-  if (!hits.length){ box.innerHTML = ''; return; }
+  if (!hits.length){ box.innerHTML = ''; syncFade(); return; }
   box.innerHTML = '<b>被观测 · 她记得</b>' + hits.map(r => {
     const who = (CHARS[r.who] && CHARS[r.who].short) || '';
     return `<div class="one">${who ? '<i>' + escapeHTML(who) + '</i>' : ''}${escapeHTML(resolveTokens(r.t))}</div>`;
@@ -1254,6 +1255,11 @@ function renderEcho(nd){
   box.textContent = on ? resolveTokens(nd.echo) : '';
 }
 
+function syncFade(){
+  const b = document.getElementById('box');
+  if (!b) return;
+  b.classList.toggle('of', b.scrollHeight - b.clientHeight > 6);
+}
 function renderObs(nd){
   const box = $('obsNote');
   if (!box) return;
@@ -1334,6 +1340,7 @@ function goto(id){
   if (nd.sp && nd.sp !== '旁白') speakLine(text, nd.c); else stopSpeech();
   renderObs(nd);
   renderRecall(nd);
+  requestAnimationFrame(syncFade);
   el.tap.classList.remove('on');
 
   if (nd.type === 'deduce'){ renderDeduce(nd); return; }
