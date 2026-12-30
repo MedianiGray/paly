@@ -30,7 +30,46 @@ class Game:
         self.story = story
         self.chars = chars or {k: {d: 0 for d in DIMS} for k in story['characters']}
         self.flags = flags or set()
+        self.world = {}
         self.focus = focus
+
+    # ---------- 世界层（与引擎同一套语义） ----------
+    def wget(self, k):
+        v = self.world.get(k, 0)
+        return v if isinstance(v, (int, float)) else (1 if v else 0)
+
+    def wapply(self, ws):
+        if not ws:
+            return
+        for k, v in ws.items():
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                self.world[k] = v
+            elif isinstance(v, str):
+                if v.startswith('+'):
+                    try: self.world[k] = self.wget(k) + float(v[1:] or 1)
+                    except ValueError: self.world[k] = self.wget(k) + 1
+                else:
+                    try: self.world[k] = float(v)
+                    except ValueError: self.world[k] = 1
+            else:
+                self.world[k] = 1 if v else 0
+
+    def wtest(self, req):
+        if not req:
+            return True
+        for k, c in req.items():
+            v = self.wget(k)
+            if c is False:
+                if v: return False
+            elif c is True:
+                if not v: return False
+            elif isinstance(c, (int, float)) and not isinstance(c, bool):
+                if v < c: return False
+            elif isinstance(c, dict):
+                if 'min' in c and v < c.get('min', 1): return False
+            elif isinstance(c, str):
+                if not v: return False
+        return True
 
     # ---------- 与引擎一一对应 ----------
     def apply(self, e):
@@ -88,6 +127,12 @@ class Game:
             if nd is None:
                 raise KeyError('dangling node: ' + str(sid))
             path.append(sid)
+            if nd.get('revisit') and nd.get('place') and self.wget('visit:' + nd['place']) >= nd['revisit'].get('min', 2):
+                sid = nd['revisit']['n']; continue
+            if nd.get('wreq') and not self.wtest(nd['wreq']):
+                sid = nd['wfail']; continue
+            if nd.get('wset'):
+                self.wapply(nd['wset'])
             t = nd.get('type')
             if t == 'ending':
                 return sid, path
@@ -117,6 +162,8 @@ class Game:
                 raise ValueError('dead end, no eligible choice: ' + sid)
             ch = picker.choose(sid, choices, self)
             self.apply(ch.get('e'))
+            if ch.get('wset'):
+                self.wapply(ch['wset'])
             sid = ch['n']
         raise RuntimeError('runaway path (>%d steps): %s' % (max_step, path[-6:]))
 
@@ -151,6 +198,18 @@ class GreedyPicker:
         return max(choices, key=self.score)
     def deduce(self, nd): return self.deduce_right
 
+def world_stats(story):
+    keys, refs, revisits, crosses = set(), 0, 0, 0
+    for nid, nd in story['nodes'].items():
+        for holder in [nd] + list(nd.get('choices') or []):
+            ws = holder.get('wset')
+            if isinstance(ws, dict):
+                keys.update(ws.keys())
+        if nd.get('wreq'): refs += 1
+        if nd.get('revisit'): revisits += 1
+        if nd.get('cross'): crosses += 1
+    return len(keys), refs, revisits, crosses
+
 def structural_checks(story):
     errs, nodes = [], story['nodes']
     ids = set(nodes)
@@ -180,6 +239,37 @@ def structural_checks(story):
         for i, ch in enumerate(nd.get('choices', [])):
             if ch.get('if') and not ch.get('lock'):
                 errs.append(f'{nid}.choices[{i}]: 条件分支缺少 lock 文案')
+    # 世界层：引用完整性 + 不许读空键
+    written = set()
+    for nid, nd in nodes.items():
+        for holder in [nd] + list(nd.get('choices') or []):
+            ws = holder.get('wset')
+            if isinstance(ws, dict):
+                written.update(ws.keys())
+    for nid, nd in nodes.items():
+        if nd.get('wreq'):
+            if not nd.get('wfail'):
+                errs.append(f'{nid}: 有 wreq 却没有 wfail 兜底')
+            else:
+                ref(nid + '.wfail', nd['wfail'])
+            for k in nd['wreq']:
+                if k not in written:
+                    errs.append(f'{nid}: 读了从没被写过的世界键 {k}')
+        if nd.get('revisit'):
+            if not nd.get('place'):
+                errs.append(f'{nid}: 有 revisit 却没有 place（判不了"来过几次"）')
+            if nd['revisit'].get('n'):
+                ref(nid + '.revisit', nd['revisit']['n'])
+        cr = nd.get('cross')
+        if cr:
+            for who in (cr.get('a'), cr.get('b')):
+                if who not in story['characters']:
+                    errs.append(f'{nid}: cross 里的角色 {who} 不存在')
+            if not cr.get('t'):
+                errs.append(f'{nid}: cross 没有正文')
+        if nd.get('place') and nd['place'] not in (story['meta'].get('places') or {}):
+            errs.append(f'{nid}: place={nd["place"]} 不在 places 表里')
+
     # 正向可达
     seen, stack = set(), [story['meta']['start']]
     while stack:
@@ -191,6 +281,10 @@ def structural_checks(story):
         outs = [c['n'] for c in nd.get('choices', [])] + [r['n'] for r in nd.get('rules', [])]
         if nd.get('n'):
             outs.append(nd['n'])
+        if nd.get('wfail'):
+            outs.append(nd['wfail'])
+        if nd.get('revisit', {}).get('n'):
+            outs.append(nd['revisit']['n'])
         stack.extend(outs)
     for nid in ids - seen:
         errs.append(f'不可达节点 {nid}')
@@ -200,6 +294,10 @@ def structural_checks(story):
         outs = [c['n'] for c in nd.get('choices', [])] + [r['n'] for r in nd.get('rules', [])]
         if nd.get('n'):
             outs.append(nd['n'])
+        if nd.get('wfail'):
+            outs.append(nd['wfail'])
+        if nd.get('revisit', {}).get('n'):
+            outs.append(nd['revisit']['n'])
         for o in outs:
             back[o].add(nid)
     ends = {nid for nid, nd in nodes.items() if nd.get('type') == 'ending'}
@@ -219,6 +317,10 @@ def structural_checks(story):
         outs = [c['n'] for c in nd.get('choices', [])] + [r['n'] for r in nd.get('rules', [])]
         if nd.get('n'):
             outs.append(nd['n'])
+        if nd.get('wfail'):
+            outs.append(nd['wfail'])
+        if nd.get('revisit', {}).get('n'):
+            outs.append(nd['revisit']['n'])
         for v in outs:
             if color.get(v) == 1:
                 errs.append(f'存在环: {"→".join(path + [v])}')
@@ -255,6 +357,8 @@ def main():
             if len(fails) > 5:
                 break
     out.append(f"- 随机周目 {args.random} 次：失败 {len(fails)} 次，命中结局 {len(dist)} 种")
+    wk, wr, rv, cx = world_stats(story)
+    out.append(f"- 世界层：状态键 {wk} · 读状态节点 {wr} · 回访节点 {rv} · 交叉事件 {cx}")
     # 定向策略：每个结局至少一条可行路径
     targets = {
         'e_bailing_trust':  (GreedyPicker({('bailing','trust'):3, ('bailing','desire'):1, ('bailing','guard'):1}, True, 'bailing'), True),
@@ -272,7 +376,7 @@ def main():
         'e_chaos':          (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'未净化','b7':'复印','w7':'通讯记录','x7':'扫描'}), True),
         'e_symbiote':       (GreedyPicker({}, True, None, {'b5':'续她的心跳','m5':'挡在她前面','w3':'对准自己','f3':'不再当密钥'}), True),
         'e_observer':       (GreedyPicker({}, True, None, {'f3':'把眼睛'}), True),
-        'e_heir':           (GreedyPicker({}, True, None, {'w2':'这道烙印','w3':'自己算转动','w4':'里面是什么','f3':'口令'}), True),
+        'e_heir':           (GreedyPicker({}, True, None, {'w1':'不该先流血','w2':'这道烙印','w3':'自己算转动','w4':'里面是什么','f3':'口令'}), True),
     }
     rows = []
     for want, (picker, win) in targets.items():

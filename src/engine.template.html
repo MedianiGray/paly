@@ -70,6 +70,15 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 #obsNote.on{display:block}
 #obsNote b{display:block;font-family:inherit;font-weight:400;font-size:10px;letter-spacing:.28em;
   color:#b07cff;opacity:.85;margin-bottom:4px}
+#regionCard{position:absolute;right:14px;top:58px;z-index:6;min-width:168px;max-width:240px;
+  padding:10px 12px;border:1px solid rgba(127,211,255,.16);border-radius:10px;
+  background:rgba(6,12,20,.62);backdrop-filter:blur(6px);
+  font-size:11px;line-height:1.75;color:#9fb4c8;letter-spacing:.04em;transition:opacity .35s}
+#regionCard.hide{display:none}
+#regionCard .rk{font-size:11.5px;color:var(--theme,#7fd3ff);letter-spacing:.14em;margin-bottom:6px}
+#regionCard .rl{border-top:1px solid rgba(120,180,230,.08);padding-top:4px}
+#regionCard .rl b{display:inline-block;min-width:64px}
+#regionCard .rl b{color:#63798d;font-weight:400}
 #dialog{
   position:absolute; left:0; right:0; bottom:0; z-index:5; padding:0 0 6px;
   background:linear-gradient(to top,rgba(3,6,13,.97) 0%,rgba(4,8,16,.94) 46%,rgba(4,8,16,.55) 76%,rgba(4,8,16,0) 100%);
@@ -82,7 +91,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 #text{
   font-family:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif;
   font-size:15.5px; line-height:1.88; min-height:4.6em; color:#e6eefa; text-align:justify;
-  text-shadow:0 1px 12px rgba(0,0,0,.9); word-break:break-word;
+  text-shadow:0 1px 12px rgba(0,0,0,.9); word-break:break-word; white-space:pre-wrap;
 }
 #text .em{color:var(--theme)}
 #tap{position:absolute; right:18px; bottom:10px; width:9px;height:9px;border-right:1.5px solid var(--theme);border-bottom:1.5px solid var(--theme);transform:rotate(45deg);opacity:0;animation:none}
@@ -241,6 +250,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
   </div>
 
   <div id="cast"></div>
+  <div id="regionCard" class="hide"></div>
 
   <div id="dialog" class="hide">
     <div id="box">
@@ -517,7 +527,7 @@ document.addEventListener('pointerdown', function once(){
 function freshState(){
   const chars = {};
   for (const k in CHARS) chars[k] = { trust:0, desire:0, guard:0 };
-  return { id: STORY.meta.start, chars, flags:{}, hist:[], focus:null,
+  return { id: STORY.meta.start, chars, flags:{}, world:{}, hist:[], focus:null,
            rewinds:3, t0:Date.now(), version:1 };
 }
 function loadMeta(){
@@ -555,6 +565,7 @@ function resolveTokens(s){
     const c = S.chars[k] || {trust:0};
     return CALL[k] ? CALL[k](c.trust) : (CHARS[k]?CHARS[k].short:k);
   }).replace(/\{\{meta:(\w+)\}\}/g, (m,k)=> String((loadMeta()[k]) ?? 0))
+    .replace(/\{\{w:([\w:]+)\}\}/g, (m,k)=> String(wget(k)))
     .replace(/\{\{(\w+)\}\}/g, (m,k)=> String(S.flags[k] ?? ''));
 }
 
@@ -611,6 +622,58 @@ function testCond(c){
       if (ch[key] < Math.max(...others.map(o=>ch[o]))) return false; }
   }
   return true;
+}
+
+/* ---------- 世界层：地点 / 人物 / 事件 的记忆 ----------
+   wset 写在节点上（进入即写），wreq 是门槛（不过就跳 wfail），
+   revisit 判"这地方我是不是来过"，cross 让两个人的关系交叉出现在正文里。
+   键的命名：place:* / person:* / event:* / visit:*（visit 是计数器）。 */
+function wget(k){ const v = S.world[k]; return (typeof v === 'number') ? v : (v ? 1 : 0); }
+function wapply(ws){
+  if (!ws) return;
+  for (const k in ws){
+    const v = ws[k];
+    if (typeof v === 'number'){ S.world[k] = v; }
+    else if (typeof v === 'string'){
+      if (v.charAt(0) === '+'){ S.world[k] = wget(k) + (parseFloat(v.slice(1)) || 1); }
+      else { const n = parseFloat(v); S.world[k] = isNaN(n) ? 1 : n; }
+    } else S.world[k] = v ? 1 : 0;
+  }
+}
+function wtest(req){
+  if (!req) return true;
+  for (const k in req){
+    const c = req[k], v = wget(k);
+    if (c === false){ if (v) return false; continue; }
+    if (c === true){ if (!v) return false; continue; }
+    if (typeof c === 'number'){ if (v < c) return false; continue; }
+    if (c && typeof c === 'object'){ if ('min' in c && v < (c.min || 1)) return false; continue; }
+    if (typeof c === 'string'){ if (k === c) continue; if (!v) return false; }
+  }
+  return true;
+}
+function crossText(nd){
+  const cr = nd && nd.cross;
+  if (!cr) return '';
+  const a = S.chars[cr.a], b = S.chars[cr.b];
+  if (!a || !b) return '';
+  const m = cr.min || 6;
+  return (a.trust >= m && b.trust >= m) ? (cr.t || '') : '';
+}
+function renderRegion(nd){
+  const box = $('regionCard'); if (!box) return;
+  const places = (STORY.meta && STORY.meta.places) || {};
+  const p = nd && nd.place ? places[nd.place] : null;
+  if (!p || (nd && nd.type === 'ending')){ box.classList.add('hide'); return; }
+  const evs = p.events || [];
+  const gone = evs.filter(k => S.world[k]).length;
+  const people = (p.people || []).map(k => (CHARS[k] && CHARS[k].short) || k).join(' · ');
+  const visits = wget('visit:' + nd.place);
+  box.innerHTML = `<div class="rk">${escapeHTML(p.name || '')}</div>
+    <div class="rl"><b>谁在这</b>${escapeHTML(people || '没有人')}</div>
+    <div class="rl"><b>几件事没了</b>${evs.length ? (evs.length - gone) : '—'}</div>
+    <div class="rl"><b>你来过</b>${visits} 次</div>`;
+  box.classList.remove('hide');
 }
 
 /* ============================================================
@@ -1196,6 +1259,10 @@ function sceneFor(nd){
 function goto(id){
   const nd = NODES[id];
   if (!nd){ console.warn('missing node', id); return; }
+  /* 世界层：先过门槛，再判回访，最后才写入——顺序反了，计数器会把第一次当成第二次 */
+  if (nd.revisit && nd.place && wget('visit:' + nd.place) >= (nd.revisit.min || 2)){ goto(nd.revisit.n); return; }
+  if (nd.wreq && !wtest(nd.wreq)){ goto(nd.wfail); return; }
+  if (nd.wset) wapply(nd.wset);
   if (typing){ clearInterval(typing); typing=null; }
   S.id = id; node = nd;
   if (nd.bg && nd.bg !== bgKey){ bgKey = nd.bg; }
@@ -1211,6 +1278,7 @@ function goto(id){
   musDuck(false);          /* 换节点即解除配乐让位，避免语音异常时一直压着 */
   saveGame();
 
+  renderRegion(nd);
   if (nd.type === 'chapter'){ showChapter(nd); return; }
   if (nd.type === 'minigame'){ showMini(nd); return; }
   if (nd.type === 'resolve'){ resolveNode(nd); return; }
@@ -1219,7 +1287,8 @@ function goto(id){
   // 普通 / 推理节点
   el.name.textContent = nd.sp || '旁白';
   el.choices.innerHTML = '';
-  const text = resolveTokens(nd.t || '');
+  const cross = crossText(nd);
+  const text = resolveTokens(nd.t || '') + (cross ? '\n' + resolveTokens(cross) : '');
   el.text.dataset.full = text;
   if (nd.sp && nd.sp !== '旁白') speakLine(text, nd.c); else stopSpeech();
   renderObs(nd);
@@ -1265,6 +1334,7 @@ function escapeHTML(s){ return String(s||'').replace(/[&<>"]/g, m=>({'&':'&amp;'
 
 function pick(ch){
   applyEffects(ch.e);
+  if (ch.wset) wapply(ch.wset);
   if (ch.hint) toast(ch.hint, 2100);
   if (ch.e && ch.e.flags && ch.e.flags.length) { /* toast already */ }
   el.choices.innerHTML = '';
@@ -1310,7 +1380,7 @@ function renderDeduce(nd){
 /* ---------- 章节卡 ---------- */
 function showChapter(nd){
   // 每进入新章：更新回响快照
-  chapterSnapshot = { id: nd.n, chars: JSON.parse(JSON.stringify(S.chars)), flags: JSON.parse(JSON.stringify(S.flags)) };
+  chapterSnapshot = { id: nd.n, chars: JSON.parse(JSON.stringify(S.chars)), flags: JSON.parse(JSON.stringify(S.flags)), world: JSON.parse(JSON.stringify(S.world||{})) };
   el.dialog.classList.add('hide');
   el.hud.classList.add('hide');
   bgKey = nd.bg || bgKey;
@@ -1882,6 +1952,7 @@ function openMenu(){
     if (S.rewinds <= 0){ toast('回响次数已用完'); return; }
     S.rewinds--; S.chars = JSON.parse(JSON.stringify(chapterSnapshot.chars));
     S.flags = JSON.parse(JSON.stringify(chapterSnapshot.flags));
+    S.world = JSON.parse(JSON.stringify(chapterSnapshot.world||{}));
     S.focus = null;
     closeOverlay(); toast('回响 · 时间线已回卷');
     goto(chapterSnapshot.id);
