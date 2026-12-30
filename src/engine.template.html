@@ -129,6 +129,23 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 .ov .close{margin-top:auto;border:1px solid rgba(150,200,240,.25);background:rgba(15,24,38,.9);color:#cfe0f0;
   padding:13px;border-radius:11px;font-size:14px;letter-spacing:.1em;cursor:pointer;font-family:inherit}
 
+/* ================= 跨周目回响 ================= */
+#echoNote{display:none;margin:2px 0 10px;padding:8px 12px;border-left:2px solid rgba(201,166,255,.55);
+  background:linear-gradient(90deg,rgba(201,166,255,.10),rgba(201,166,255,0));
+  font-size:13px;line-height:1.7;color:#cdbfe6;letter-spacing:.02em}
+#echoNote.on{display:block}
+
+/* ================= 好感浮字 ================= */
+#deltas{position:fixed;top:62px;right:12px;z-index:60;display:flex;flex-direction:column;gap:6px;
+  align-items:flex-end;pointer-events:none}
+#deltas .d{font-size:12.5px;letter-spacing:.05em;padding:3px 10px;border-radius:99px;
+  background:rgba(8,15,26,.88);border:1px solid rgba(127,211,255,.26);color:#dceaf7;
+  animation:dfly 1.9s ease-out forwards;white-space:nowrap}
+#deltas .d b{font-weight:600}
+@keyframes dfly{0%{opacity:0;transform:translateY(8px) scale(.96)}14%{opacity:1;transform:translateY(0) scale(1)}
+  70%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+@media (prefers-reduced-motion: reduce){#deltas .d{animation-duration:.01s}}
+
 /* ================= 标题页 ================= */
 #title{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;
   background:radial-gradient(ellipse at 50% 42%,#0b1b2c 0%,#050a12 55%,#02040a 100%);text-align:center;padding:0 26px}
@@ -229,6 +246,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
     <div id="box">
       <div id="name">旁白</div>
       <div id="text"></div>
+      <div id="echoNote"></div>
       <div id="obsNote"></div>
       <div id="tap"></div>
     </div>
@@ -239,7 +257,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
     <div class="kv"></div>
     <div class="t1">心渊密钥</div>
     <div class="t2">星 穹 回 响</div>
-    <div class="t3">翻新实现版 2.0 · 纯前端可玩</div>
+    <div class="t3">翻新实现版 3.0 · 纯前端可玩</div>
     <div class="btns">
       <button class="btn" id="btnNew">开始新周目</button>
       <button class="btn ghost" id="btnCont">继续上次</button>
@@ -261,6 +279,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 
   <div id="overlay" class="ov hide"></div>
   <div id="toast"></div>
+  <div id="deltas"></div>
 </div>
 
 <script type="application/json" id="story-data">/*STORY_JSON*/</script>
@@ -281,7 +300,7 @@ let S = null;                 // 当前存档
 let typing = null;            // 打字机句柄
 let node = null;              // 当前节点
 let chapterSnapshot = null;   // 回响快照
-let ui = { obs:false, numbers:false, speed:26, sound:true, voice:true };
+let ui = { obs:false, numbers:false, speed:26, sound:true, voice:true, music:true };
 
 /* ---------- 角色语音：浏览器原生朗读，按角色调音高与语速 ---------- */
 const VOICE = {
@@ -301,13 +320,14 @@ function speakLine(text, who){
     const cfg = VOICE[who] || {rate:1, pitch:1};
     u.rate = cfg.rate; u.pitch = cfg.pitch; u.volume = .9;
     speechSynthesis.speak(u);
+    musDuck(true);
   }catch(e){}
 }
 function ttsWarm(){
   if (!speechOK) return;
   try{ speechSynthesis.getVoices(); }catch(e){}
 }
-function stopSpeech(){ if (speechOK){ try{ speechSynthesis.cancel(); }catch(e){} } }
+function stopSpeech(){ if (speechOK){ try{ speechSynthesis.cancel(); }catch(e){} } musDuck(false); }
 
 /* ---------- 极简音效（WebAudio 现场合成，无音频文件） ---------- */
 const AC = { ctx:null };
@@ -337,6 +357,162 @@ function sfx(kind){
   else if (kind==='end'){ [392,494,587,784].forEach((f,i)=>tone(f,1.1,'sine',.04,i*0.09)); }
   else if (kind==='hit'){ tone(1046,.07,'square',.025); }
 }
+
+/* ---------- 自适应配乐（WebAudio 现场合成，零音频文件） ----------
+   五个声部：pad 铺底 / bass 低音 / mel 旋律 / perc 脉冲 / spark 星点。
+   一个 0~1 的能量值统一驱动五层配比：平静时只剩铺底与低音，对峙/混沌时脉冲与星点上浮。
+   场景切换只改目标值，能量平滑逼近，不硬切。 */
+const MUS = { ctx:null, master:null, gates:{}, wet:null, noise:null,
+              energy:.2, target:.3, scene:'title', shift:0,
+              timer:null, step:0, next:0, bar:0, duck:false, vol:.5 };
+
+const SCENE = {
+  title:  { root:110.00, scale:[0,2,3,5,7,8,10], tempo:64, base:.26, pad:.46, bass:.26, mel:.13, perc:0,   spark:.10 },
+  calm:   { root:130.81, scale:[0,2,3,5,7,8,10], tempo:72, base:.34, pad:.36, bass:.24, mel:.15, perc:0,   spark:.07 },
+  tension:{ root:116.54, scale:[0,1,3,5,6,8,10], tempo:92, base:.58, pad:.26, bass:.32, mel:.17, perc:.18, spark:.10 },
+  abyss:  { root:103.83, scale:[0,2,3,5,7,10],   tempo:56, base:.52, pad:.48, bass:.26, mel:.09, perc:.06, spark:.24 },
+  chaos:  { root:98.00,  scale:[0,1,2,4,6,7,9],  tempo:104,base:.80, pad:.22, bass:.36, mel:.20, perc:.30, spark:.18 },
+  ending: { root:123.47, scale:[0,2,4,6,7,9,11], tempo:60, base:.22, pad:.58, bass:.22, mel:.17, perc:0,   spark:.14 }
+};
+/* 四个角色各自的调性偏移（半音），换人换调，同一句话听感不同 */
+const KEYSHIFT = { bailing:0, mingyan:3, wuzi:-2, xiaoman:5, none:-5 };
+
+function musCtx(){
+  if (!ui.music) return null;
+  if (!MUS.ctx){
+    let c;
+    try{ c = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
+    MUS.ctx = c;
+    MUS.master = c.createGain(); MUS.master.gain.value = 0;
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.ratio.value = 3.2; comp.attack.value = .01; comp.release.value = .3;
+    MUS.master.connect(comp); comp.connect(c.destination);
+    ['pad','bass','mel','perc','spark'].forEach(k=>{
+      const g = c.createGain(); g.gain.value = 0; g.connect(MUS.master); MUS.gates[k] = g;
+    });
+    /* 一点空间感：短反馈延迟当混响用 */
+    const dl = c.createDelay(.8); dl.delayTime.value = .29;
+    const fb = c.createGain(); fb.gain.value = .26;
+    const wet = c.createGain(); wet.gain.value = .18;
+    MUS.master.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(MUS.master);
+    /* 噪声源：脉冲声部用，一次生成反复用 */
+    const len = Math.floor(c.sampleRate * .35);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 2);
+    MUS.noise = buf;
+  }
+  if (MUS.ctx.state === 'suspended'){ MUS.ctx.resume().catch(()=>{}); }
+  return MUS.ctx;
+}
+
+function musNote(freq, t, dur, type, vol, gate, wet){
+  const c = MUS.ctx; if (!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+  const atk = Math.min(.35, dur * .3);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + atk);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(MUS.gates[gate] || MUS.master);
+  if (wet){ const w = c.createGain(); w.gain.value = .45; g.connect(w); w.connect(MUS.wet); }
+  o.start(t); o.stop(t + dur + .05);
+}
+
+function musPerc(t, vol){
+  const c = MUS.ctx; if (!c) return;
+  const s = c.createBufferSource(); s.buffer = MUS.noise;
+  const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2100; bp.Q.value = 1.1;
+  const g = c.createGain();
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .1);
+  s.connect(bp); bp.connect(g); g.connect(MUS.gates.perc);
+  s.start(t); s.stop(t + .14);
+}
+
+function musApplyGates(sc){
+  const E = MUS.energy;
+  const mix = (base, taste) => base * (1 - .45 + .9 * E) * (taste==null?1:taste);
+  MUS.gates.pad.gain.setTargetAtTime(mix(sc.pad), MUS.ctx.currentTime, .8);
+  MUS.gates.bass.gain.setTargetAtTime(mix(sc.bass), MUS.ctx.currentTime, .8);
+  MUS.gates.mel.gain.setTargetAtTime(mix(sc.mel), MUS.ctx.currentTime, .8);
+  MUS.gates.perc.gain.setTargetAtTime(sc.perc * E * E, MUS.ctx.currentTime, .5);
+  MUS.gates.spark.gain.setTargetAtTime(sc.spark * Math.max(0, (E - .45) / .55), MUS.ctx.currentTime, .6);
+  MUS.master.gain.setTargetAtTime(ui.music ? MUS.vol * (MUS.duck ? .32 : 1) : 0, MUS.ctx.currentTime, .5);
+}
+
+function musTick(){
+  const c = MUS.ctx; if (!c || !ui.music) return;
+  const sc = SCENE[MUS.scene] || SCENE.calm;
+  const eighth = 60 / sc.tempo / 2;
+  const look = .18;
+  MUS.energy += (MUS.target - MUS.energy) * (MUS.energy < MUS.target ? .035 : .02);
+  while (MUS.next < c.currentTime + look){
+    const t = MUS.next, st = MUS.step;
+    const E = MUS.energy;
+    if (st % 8 === 0){
+      const deg = [0, 5, 3, 7][MUS.bar % 4] + MUS.shift;
+      const root = sc.root * Math.pow(2, deg / 12);
+      [0, 3, 7].forEach((semi, i)=>{
+        musNote(root * Math.pow(2, semi / 12) * 2, t + i * .04, 3.6, 'triangle', .05 + E * .012, 'pad', true);
+      });
+      musNote(root / 2, t, 2.4, 'sine', .07, 'bass', false);
+      if (MUS.bar % 2 === 1) musNote(root / 2 * Math.pow(2, 7/12), t + eighth * 2, 1.8, 'sine', .045, 'bass', false);
+      musApplyGates(sc);
+      MUS.bar++;
+    }
+    if (st % 2 === 0 && Math.random() < .16 + E * .46){
+      const semi = sc.scale[Math.floor(Math.random() * sc.scale.length)] + MUS.shift;
+      musNote(sc.root * 4 * Math.pow(2, semi / 12), t, .55 + Math.random() * .3, 'sine', .022 + E * .02, 'mel', true);
+    }
+    if (E > .42 && st % 2 === 1){ musPerc(t, .12 + E * .12); }
+    if (E > .62 && Math.random() < .085){
+      const semi = sc.scale[Math.floor(Math.random() * sc.scale.length)] + MUS.shift;
+      musNote(sc.root * 8 * Math.pow(2, semi / 12), t, 1.5, 'sine', .016, 'spark', true);
+    }
+    MUS.next += eighth;
+    MUS.step = (MUS.step + 1) % 8;
+  }
+}
+
+function musScene(scene, who){
+  if (who && KEYSHIFT[who] != null) MUS.shift = KEYSHIFT[who];
+  if (scene === MUS.scene) return;
+  MUS.scene = scene;
+  const sc = SCENE[scene] || SCENE.calm;
+  MUS.target = sc.base;
+  if (!ui.music) return;
+  if (!musCtx()) return;
+  if (!MUS.timer){
+    MUS.next = MUS.ctx.currentTime + .1;
+    MUS.timer = setInterval(musTick, 40);
+    musApplyGates(sc);
+  }
+}
+
+function musDuck(on){
+  MUS.duck = !!on;
+  if (!MUS.ctx || !ui.music) return;
+  MUS.master.gain.setTargetAtTime(ui.music ? MUS.vol * (MUS.duck ? .32 : 1) : 0, MUS.ctx.currentTime, .35);
+}
+
+function musToggle(){
+  if (!ui.music){
+    if (MUS.timer){ clearInterval(MUS.timer); MUS.timer = null; }
+    if (MUS.ctx) MUS.master.gain.setTargetAtTime(0, MUS.ctx.currentTime, .25);
+    return;
+  }
+  if (musCtx() && !MUS.timer){
+    MUS.next = MUS.ctx.currentTime + .1;
+    MUS.timer = setInterval(musTick, 40);
+  }
+  if (MUS.ctx) musApplyGates(SCENE[MUS.scene] || SCENE.calm);
+}
+
+/* 首个用户手势解锁音频（浏览器策略），不用等玩家点菜单 */
+document.addEventListener('pointerdown', function once(){
+  if (ui.music){ musCtx(); musToggle(); }
+  document.removeEventListener('pointerdown', once);
+}, { once:true });
 
 function freshState(){
   const chars = {};
@@ -378,19 +554,40 @@ function resolveTokens(s){
   return s.replace(/\{\{call:(\w+)\}\}/g, (m,k)=>{
     const c = S.chars[k] || {trust:0};
     return CALL[k] ? CALL[k](c.trust) : (CHARS[k]?CHARS[k].short:k);
-  }).replace(/\{\{(\w+)\}\}/g, (m,k)=> String(S.flags[k] ?? ''));
+  }).replace(/\{\{meta:(\w+)\}\}/g, (m,k)=> String((loadMeta()[k]) ?? 0))
+    .replace(/\{\{(\w+)\}\}/g, (m,k)=> String(S.flags[k] ?? ''));
 }
 
 /* ---------- 效果 ---------- */
+const DIMCOLOR = { trust:'#7fd3ff', desire:'#ff9f6e', guard:'#8fe3b0' };
+function showDeltas(msgs){
+  if (!msgs.length) return;
+  const box = $('deltas'); if (!box) return;
+  msgs.forEach((m, i)=>{
+    const d = document.createElement('div');
+    d.className = 'd';
+    d.style.animationDelay = (i * 90) + 'ms';
+    d.style.color = DIMCOLOR[m.dim] || '#dceaf7';
+    d.innerHTML = `${escapeHTML(m.short)} <b>${DIMNAME[m.dim] || m.dim} ${m.v > 0 ? '+' : ''}${m.v}</b>`;
+    box.appendChild(d);
+    setTimeout(()=> d.remove(), 2200 + i * 90);
+  });
+}
 function applyEffects(e){
   if (!e) return;
+  const msgs = [];
   for (const key in e){
     if (key === 'flags'){ (e.flags||[]).forEach(f=> S.flags[f]=true); continue; }
     if (key === 'set'){ Object.assign(S.flags, e.set); if ('focus' in e.set) S.focus = e.set.focus; continue; }
     const c = S.chars[key]; if (!c) continue;
     const d = e[key];
-    for (const dim in d) c[dim] = Math.max(0, Math.min(12, (c[dim]||0) + d[dim]));
+    for (const dim in d){
+      if (!d[dim]) continue;
+      c[dim] = Math.max(0, Math.min(12, (c[dim]||0) + d[dim]));
+      msgs.push({ short: (CHARS[key] && CHARS[key].short) || key, dim, v: d[dim] });
+    }
   }
+  showDeltas(msgs);
 }
 
 /* ---------- 条件 ---------- */
@@ -944,6 +1141,15 @@ function updateHUD(){
   });
 }
 
+function renderEcho(nd){
+  const box = $('echoNote');
+  if (!box) return;
+  const meta = loadMeta();
+  const on = nd && nd.echo && (meta.clears || 0) > 0;
+  box.classList.toggle('on', !!on);
+  box.textContent = on ? resolveTokens(nd.echo) : '';
+}
+
 function renderObs(nd){
   const box = $('obsNote');
   if (!box) return;
@@ -977,6 +1183,16 @@ function finishTyping(){
 }
 let onTyped = null;
 
+function sceneFor(nd){
+  if (!nd) return 'calm';
+  if (nd.type === 'ending') return 'ending';
+  if (nd.type === 'minigame') return 'abyss';
+  if (nd.id === 'c_standoff' || nd.type === 'resolve' || nd.deduce) return 'tension';
+  if (S && ((S.flags.betray_b?1:0)+(S.flags.betray_m?1:0)+(S.flags.betray_w?1:0)+(S.flags.betray_x?1:0)) >= 2) return 'chaos';
+  if (nd.g === 'g' || (typeof nd.id === 'string' && nd.id.indexOf('g') === 0)) return 'abyss';
+  return 'calm';
+}
+
 function goto(id){
   const nd = NODES[id];
   if (!nd){ console.warn('missing node', id); return; }
@@ -984,12 +1200,14 @@ function goto(id){
   S.id = id; node = nd;
   if (nd.bg && nd.bg !== bgKey){ bgKey = nd.bg; }
   setTheme(nd.c);
+  musScene(sceneFor(nd), nd.c || (nd.type === 'ending' ? 'none' : null));
   el.title.classList.add('hide');
   el.hud.classList.remove('hide');
   el.dialog.classList.remove('hide');
   el.chapcard.classList.add('hide');
   el.ending.classList.add('hide');
   updateHUD();
+  renderEcho(nd);
   saveGame();
 
   if (nd.type === 'chapter'){ showChapter(nd); return; }
@@ -1594,6 +1812,7 @@ function toTitle(){
   el.chapcard.classList.add('hide'); el.ending.classList.add('hide');
   el.mini.classList.add('hide'); el.overlay.classList.add('hide');
   el.title.classList.remove('hide');
+  musScene('title', 'none');
   $('btnCont').disabled = !hasSave();
   $('btnCont').style.opacity = hasSave()?1:.4;
   document.documentElement.style.setProperty('--theme','#7fd3ff');
@@ -1601,7 +1820,8 @@ function toTitle(){
 }
 
 function startNew(){
-  S = freshState(); ui.obs = loadMeta().obsUnlocked && ui.obs;
+  const meta = loadMeta();
+  S = freshState(); ui.obs = meta.obsUnlocked && ui.obs;
   el.title.classList.add('hide');
   chapterSnapshot = null;
   goto(STORY.meta.start);
@@ -1632,6 +1852,7 @@ function openMenu(){
     <div class="row"><b>观测点数（可窥视另一条世界线）</b><span style="color:#c9a6ff">◈ ${meta.pts||0}</span></div>
     <div class="row"><b>文字速度</b><span id="spd"></span></div>
     <div class="row"><b>音效</b><div class="sw ${ui.sound?'on':''}" id="swSnd"></div></div>
+    <div class="row"><b>配乐（现场合成）</b><div class="sw ${ui.music?'on':''}" id="swMus"></div></div>
     <div class="row"><b>角色语音${speechOK?'':'（本设备不支持）'}</b><div class="sw ${ui.voice?'on':''}" id="swVoice"></div></div>
     <div class="row"><b>显示数值</b><div class="sw ${ui.numbers?'on':''}" id="swNum"></div></div>
     <div class="row"><b>观测者注释${meta.obsUnlocked?'':'（需先通关一次）'}</b><div class="sw ${ui.obs?'on':''}" id="swObs"></div></div>
@@ -1649,6 +1870,7 @@ function openMenu(){
     if (ui.voice){ ttsWarm(); toast('角色语音已开启'); } else { stopSpeech(); }
   };
   $('swSnd').onclick = e=>{ ui.sound=!ui.sound; e.target.classList.toggle('on'); if(ui.sound) sfx('tap'); };
+  $('swMus').onclick = e=>{ ui.music=!ui.music; e.target.classList.toggle('on'); musToggle(); if(ui.music) toast('配乐已开启'); };
   $('swNum').onclick = e=>{ ui.numbers=!ui.numbers; e.target.classList.toggle('on'); updateHUD(); };
   $('swObs').onclick = e=>{
     if (!meta.obsUnlocked){ toast('通关一次后解锁'); return; }
@@ -1695,6 +1917,10 @@ function openAbout(){
       <b>观测点数</b>：通关一次得 3 点，在关键抉择上花 1 点，能看见这条路尽头的结局名。这是原案「量子存档／平行世界窥视」的可玩版本。</p>
       <p style="color:#8ea3b8;font-size:11.5px;letter-spacing:.14em;margin-top:18px">DARK SIDE / 允许你当坏人</p>
       <p>每章末尾都藏了一个背叛选项。背叛两次以上，终章的赌局会通向《心渊绽放》；一次也没背叛，同样的赌局通向《白夜未净》。三条隐藏身份（粒子共生体／时间观测者／黑月继承者）各有一个终章入口，各自通往一个独立结局——它们不是换皮，是换了终章的处理方式。</p>
+      <p style="color:#8ea3b8;font-size:11.5px;letter-spacing:.14em;margin-top:18px">3.0 往后推的三步</p>
+      <p><b>自适应配乐</b>：没有任何音频文件，五个声部（铺底／低音／旋律／脉冲／星点）由 WebAudio 现场合成，一个能量值统一调度配比。标题、日常、对峙、回廊、混沌、结局六种场景各自一套音阶与速度，四个角色各有调性偏移——换人即换调。念台词时配乐自动让位。<br>
+      <b>三维好感看得见</b>：每一次信任／欲望／守护的增减都当场浮出来，谁的哪一维动了、动了几分，一眼能看见；这是原案「三维好感」从数字变成反馈。<br>
+      <b>跨周目回响</b>：通关过的人再开周目，开场会多一段只有你才看得见的句子——"这已经是第 N 次回到这一天了"。世界记得你来过，这是原案「量子存档／平行世界」在叙事层的落地。</p>
       <p style="color:#8ea3b8;font-size:11.5px;letter-spacing:.14em;margin-top:18px">HOW IT RUNS / 这些东西是怎么真跑起来的</p>
       <p>存档：FNV-1a 校验签名，改坏即判废档。<br>
       神经接口：心跳同频小游戏，波形峰值穿过判定线时按下。<br>
