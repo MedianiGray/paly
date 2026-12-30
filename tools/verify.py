@@ -221,6 +221,28 @@ def recall_stats(story):
             nodes += 1; items += len(rs)
     return items, nodes
 
+NARRATIVE = ('t', 'n', 'c', 'ex', 'lines')
+def chapter_stats(story):
+    """按 ch 字段分章统计：节点数 / 正文（与水位同一把尺子）"""
+    import re
+    def count(x): return len(re.sub(r'\s+', '', x or ''))
+    rows = collections.OrderedDict()
+    for nd in story['nodes'].values():
+        ch = nd.get('ch') or '（未标章）'
+        words = 0
+        for fld in NARRATIVE:
+            v = nd.get(fld)
+            if isinstance(v, str):
+                words += count(v)
+            elif isinstance(v, list):
+                words += sum(count(x) for x in v if isinstance(x, str))
+        base = ch.split(' · ')[0].split('·')[0].strip()     # 章节卡写「第一章」，正文写「第一章 · 雪色救赎」→ 合并
+        r = rows.setdefault(base, {'nodes': 0, 'words': 0, 'label': base})
+        if len(ch) > len(r['label']):
+            r['label'] = ch
+        r['nodes'] += 1; r['words'] += words
+    return rows
+
 def sms_stats(story):
     items = 0
     for nd in story['nodes'].values():
@@ -439,6 +461,14 @@ def main():
     out.append(f"- 世界层：状态键 {wk} · 读状态节点 {wr} · 回访节点 {rv} · 交叉事件 {cx}")
     rc_items, rc_nodes = recall_stats(story)
     out.append(f"- 被观测：recall {rc_items} 条 / {rc_nodes} 个节点")
+    out.append('')
+    out.append('| 章 | 节点 | 正文 |')
+    out.append('|---|---|---|')
+    total_nodes = total_words = 0
+    for ch, r in chapter_stats(story).items():
+        out.append(f"| {r['label']} | {r['nodes']} | {r['words']} |")
+        total_nodes += r['nodes']; total_words += r['words']
+    out.append(f"| **合计** | **{total_nodes}** | **{total_words}** |")
     sms_items, sms_vars = sms_stats(story)
     out.append(f"- 章间短信：{sms_items} 条 · {sms_vars} 档文案（按关系阶段切换）")
     # 定向策略：每个结局至少一条可行路径
