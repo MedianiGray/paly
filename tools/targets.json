@@ -1,129 +1,135 @@
 {
-  "version": "v4.0",
-  "updated": "2026-12-31",
-  "serve_rule": "向上法则：目标不是定稿。任何指标达到目标值，必须当场把目标上调一档（增幅不低于 25%），并在 docs/水位.md 的『上调日志』留一条记录。不允许把目标锁死，也不允许把已达标的指标从表里删掉——达标只意味着门槛该抬高。",
-  "stale_days": 90,
-  "targets": {
-    "words": {
-      "label": "正文字数",
-      "target": 60000,
-      "step": 15000,
-      "unit": "字"
-    },
-    "nodes": {
-      "label": "剧情节点",
-      "target": 200,
-      "step": 50,
-      "unit": "个"
-    },
-    "choices": {
-      "label": "抉择",
-      "target": 260,
-      "step": 60,
-      "unit": "个"
-    },
-    "cond_choices": {
-      "label": "条件分支",
-      "target": 40,
-      "step": 10,
-      "unit": "个"
-    },
-    "obs": {
-      "label": "观测者注释",
-      "target": 60,
-      "step": 20,
-      "unit": "条"
-    },
-    "endings": {
-      "label": "结局",
-      "target": 24,
-      "step": 6,
-      "unit": "条"
-    },
-    "game_types": {
-      "label": "小游戏机制",
-      "target": 6,
-      "step": 2,
-      "unit": "种"
-    },
-    "mapping_rows": {
-      "label": "技术映射条目",
-      "target": 14,
-      "step": 4,
-      "unit": "条"
-    },
-    "world_keys": {
-      "label": "世界状态键",
-      "target": 40,
-      "step": 12,
-      "unit": "个"
-    },
-    "world_refs": {
-      "label": "读世界状态的节点",
-      "target": 30,
-      "step": 8,
-      "unit": "个"
-    },
-    "revisit_nodes": {
-      "label": "回访节点",
-      "target": 6,
-      "step": 2,
-      "unit": "个"
-    },
-    "cross_events": {
-      "label": "跨角色事件",
-      "target": 8,
-      "step": 3,
-      "unit": "个"
-    },
-    "recall_items": {
-      "label": "被观测（recall）条目",
-      "target": 16,
-      "step": 4,
-      "unit": "条"
-    }
+ "version": "v4.0",
+ "updated": "2026-12-31",
+ "serve_rule": "向上法则：目标不是定稿。任何指标达到目标值，必须当场把目标上调一档（增幅不低于 25%），并在 docs/水位.md 的『上调日志』留一条记录。不允许把目标锁死，也不允许把已达标的指标从表里删掉——达标只意味着门槛该抬高。",
+ "stale_days": 90,
+ "targets": {
+  "words": {
+   "label": "正文字数",
+   "target": 60000,
+   "step": 15000,
+   "unit": "字"
   },
-  "manual": {
-    "save_slots": {
-      "label": "存档槽位数",
-      "target": 3,
-      "now": 1,
-      "note": "M2：3 槽 + 存档码"
-    },
-    "echo_mech": {
-      "label": "跨周目回响",
-      "target": 1,
-      "now": 1,
-      "note": "3.0 已有 echo 段与 {{meta:clears}} 令牌"
-    },
-    "observed_back": {
-      "label": "被观测机制",
-      "target": 1,
-      "now": 1,
-      "note": "P1：recall 字段，角色反向引用你的世界键（11 条已上线）"
-    },
-    "region_map": {
-      "label": "区域地图态",
-      "target": 1,
-      "now": 0,
-      "note": "M7：四区域可点、可显示进度与回访"
-    },
-    "order_freedom": {
-      "label": "顺序自由（乱序200次全可达）",
-      "target": 1,
-      "now": 0,
-      "note": "去锚后新增：章节不锁死固定前驱"
-    },
-    "region_card": {
-      "label": "区域卡（塔式，只给地形级信息）",
-      "target": 1,
-      "now": 0,
-      "note": "不给任务清单"
-    }
+  "nodes": {
+   "label": "剧情节点",
+   "target": 200,
+   "step": 50,
+   "unit": "个"
   },
-  "active_docs": [
-    "docs/技术映射.md",
-    "docs/开放世界-去锚定.md",
-    "docs/外部给养.md"
-  ]
+  "choices": {
+   "label": "抉择",
+   "target": 260,
+   "step": 60,
+   "unit": "个"
+  },
+  "cond_choices": {
+   "label": "条件分支",
+   "target": 40,
+   "step": 10,
+   "unit": "个"
+  },
+  "obs": {
+   "label": "观测者注释",
+   "target": 60,
+   "step": 20,
+   "unit": "条"
+  },
+  "endings": {
+   "label": "结局",
+   "target": 24,
+   "step": 6,
+   "unit": "条"
+  },
+  "game_types": {
+   "label": "小游戏机制",
+   "target": 6,
+   "step": 2,
+   "unit": "种"
+  },
+  "mapping_rows": {
+   "label": "技术映射条目",
+   "target": 14,
+   "step": 4,
+   "unit": "条"
+  },
+  "world_keys": {
+   "label": "世界状态键",
+   "target": 40,
+   "step": 12,
+   "unit": "个"
+  },
+  "world_refs": {
+   "label": "读世界状态的节点",
+   "target": 30,
+   "step": 8,
+   "unit": "个"
+  },
+  "revisit_nodes": {
+   "label": "回访节点",
+   "target": 6,
+   "step": 2,
+   "unit": "个"
+  },
+  "cross_events": {
+   "label": "跨角色事件",
+   "target": 8,
+   "step": 3,
+   "unit": "个"
+  },
+  "recall_items": {
+   "label": "被观测（recall）条目",
+   "target": 16,
+   "step": 4,
+   "unit": "条"
+  }
+ },
+ "manual": {
+  "save_slots": {
+   "label": "存档槽位数",
+   "target": 3,
+   "now": 3,
+   "note": "P1：3 槽 + 自动存档 + 文本存档码（导出→清档→导入 进度深相等）"
+  },
+  "echo_mech": {
+   "label": "跨周目回响",
+   "target": 1,
+   "now": 1,
+   "note": "3.0 已有 echo 段与 {{meta:clears}} 令牌"
+  },
+  "observed_back": {
+   "label": "被观测机制",
+   "target": 1,
+   "now": 1,
+   "note": "P1：recall 字段，角色反向引用你的世界键（11 条已上线）"
+  },
+  "region_map": {
+   "label": "区域地图态",
+   "target": 1,
+   "now": 0,
+   "note": "M7：四区域可点、可显示进度与回访"
+  },
+  "order_freedom": {
+   "label": "顺序自由（乱序200次全可达）",
+   "target": 1,
+   "now": 0,
+   "note": "去锚后新增：章节不锁死固定前驱"
+  },
+  "region_card": {
+   "label": "区域卡（塔式，只给地形级信息）",
+   "target": 1,
+   "now": 1,
+   "note": "P0 已实装（顶部一行 chip），P1 收尾同步计数"
+  },
+  "save_code": {
+   "label": "存档码（导出/导入/校验）",
+   "target": 1,
+   "now": 1,
+   "note": "P1：gzip+base64url+FNV 签名，坏码与半截码均被拒"
+  }
+ },
+ "active_docs": [
+  "docs/技术映射.md",
+  "docs/开放世界-去锚定.md",
+  "docs/外部给养.md"
+ ]
 }

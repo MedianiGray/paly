@@ -252,6 +252,33 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 .sw.on::after{left:22px;background:#9be2ff}
 .logline{padding:9px 0;border-bottom:1px solid rgba(120,180,230,.08);font-size:12.5px;line-height:1.8;color:#a9bccf}
 .logline b{color:var(--theme);font-weight:500;margin-right:6px}
+
+/* ---------- 存档面板 ---------- */
+.slots{display:grid;gap:8px;margin:12px 0 14px}
+.slot{border:1px solid rgba(120,180,230,.14);border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.02)}
+.slot.empty{opacity:.55}
+.slot{position:relative;overflow:hidden}
+.slot.act{border-color:rgba(127,211,255,.42)}
+.slot.act::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:#7fd3ff;box-shadow:0 0 12px #7fd3ff}
+.slot .sh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8ea6bb;letter-spacing:.08em}
+.slot .sh b{color:#dbeaf7;font-weight:600;letter-spacing:.12em;font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
+.slot .sh i{font-style:normal;color:#7fd3ff;font-size:10.5px;margin-left:6px}
+.slot .sc{font-size:14.5px;color:#e6eefa;margin:6px 0 4px;font-family:"Songti SC",serif;letter-spacing:.04em}
+.slot .sm{font-size:11px;color:#6a8195;letter-spacing:.04em}
+.slot .sb{display:flex;gap:6px;margin-top:8px}
+.slot .sb button{flex:1}
+.codeblock{border-top:1px solid rgba(120,180,230,.12);padding-top:12px;margin-top:4px}
+.codeblock .cb-h{font-size:12px;color:#8ea6bb;letter-spacing:.14em;margin-bottom:8px}
+#codeArea{width:100%;height:110px;resize:vertical;background:rgba(3,8,14,.7);border:1px solid rgba(120,180,230,.16);
+  border-radius:8px;color:#cfe4f4;font-size:11.5px;line-height:1.6;padding:8px;font-family:ui-monospace,Menlo,monospace;word-break:break-all}
+#codeArea::placeholder{color:#465a6c}
+.cb-b{display:flex;gap:6px;margin-top:8px}
+.cb-b button{flex:1}
+.cb-t{font-size:10.5px;color:#54697c;margin-top:8px;line-height:1.6}
+#overlay button{background:rgba(127,211,255,.10);border:1px solid rgba(127,211,255,.28);color:#cfe8fb;
+  padding:8px 10px;border-radius:8px;font-size:12.5px;letter-spacing:.06em;cursor:pointer;transition:.2s}
+#overlay button:hover{background:rgba(127,211,255,.18)}
+#overlay button:disabled{opacity:.35;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -322,6 +349,8 @@ const NODES = STORY.nodes, CHARS = STORY.characters, ENDS = STORY.endings;
 const DIMS = ['trust','desire','guard'];
 const DIMNAME = {trust:'信任',desire:'欲望',guard:'守护'};
 const SAVE_KEY = 'xinyuan.save.v1', META_KEY = 'xinyuan.meta.v1';
+const ACT_KEY = 'xinyuan.active.slot';
+const SLOT_KEYS = { auto:'xinyuan.save.auto', 1:'xinyuan.save.1', 2:'xinyuan.save.2', 3:'xinyuan.save.3' };
 
 /* ---------- 状态 ---------- */
 let S = null;                 // 当前存档
@@ -558,18 +587,109 @@ function sigOf(obj){
   for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h>>>0).toString(36);
 }
-function saveGame(){
-  try{ const body = JSON.parse(JSON.stringify(S)); localStorage.setItem(SAVE_KEY, JSON.stringify({v:1, sig:sigOf(body), body})); }catch(e){}
+function packSave(body){ return { v:2, at:Date.now(), sig:sigOf(body), body }; }
+function writeSlot(n, body){
+  try{ localStorage.setItem(SLOT_KEYS[n], JSON.stringify(packSave(body))); return true; }catch(e){ return false; }
 }
-function readSave(){
+function readSlot(n){
   try{
-    const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const raw = JSON.parse(localStorage.getItem(SLOT_KEYS[n]) || 'null');
     if (!raw) return null;
-    if (raw && raw.body && raw.sig){ return sigOf(raw.body) === raw.sig ? raw.body : null; }
-    return raw && raw.chars ? raw : null;   // 兼容旧档
+    if (raw.body && raw.sig) return sigOf(raw.body) === raw.sig ? raw : null;
+    if (raw.chars) return { v:1, at:raw.t0 || 0, sig:null, body:raw };  // 更早的单档
+    return null;
   }catch(e){ return null; }
 }
+function saveGame(){ writeSlot('auto', S); }
+function readSave(){
+  const a = readSlot('auto');
+  if (a) return a.body;
+  try{                                    // 旧单档迁移到“自动”槽
+    const old = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (old){
+      const body = (old.body && old.sig && sigOf(old.body) === old.sig) ? old.body : (old.chars ? old : null);
+      if (body){ writeSlot('auto', body); localStorage.removeItem(SAVE_KEY); return body; }
+    }
+  }catch(e){}
+  return null;
+}
 function hasSave(){ return !!readSave(); }
+function slotSummary(raw){
+  const b = raw && raw.body; if (!b) return null;
+  const nd = NODES[b.id] || {};
+  const trust = Object.keys(CHARS).reduce((s,k)=> s + (((b.chars||{})[k]||{}).trust || 0), 0);
+  const wk = b.world ? Object.keys(b.world).filter(k=> b.world[k]).length : 0;
+  return { ch: nd.ch || '序章', id:b.id, at:raw.at || 0, trust, max:Object.keys(CHARS).length*10,
+           wk, rewinds:(b.rewinds == null ? 0 : b.rewinds) };
+}
+function applySave(body){
+  if (!body || !body.chars) return false;
+  S = JSON.parse(JSON.stringify(body));
+  if (!S.world) S.world = {};
+  if (!S.hist) S.hist = [];
+  if (S.rewinds == null) S.rewinds = 3;
+  ttsWarm();
+  el.title.classList.add('hide');
+  const ns = NODES[S.id];
+  chapterSnapshot = (ns && ns.type === 'chapter')
+    ? { id: ns.n, chars: JSON.parse(JSON.stringify(S.chars)), flags: JSON.parse(JSON.stringify(S.flags)), world: JSON.parse(JSON.stringify(S.world)) }
+    : chapterSnapshot;
+  goto(S.id);
+  return true;
+}
+
+/* ---------- 存档码（文本搬运） ---------- */
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function b64enc(u8){
+  let s = '';
+  for (let i=0;i<u8.length;i+=3){
+    const a=u8[i], b=u8[i+1], c=u8[i+2];
+    s += B64[a>>2] + B64[((a&3)<<4) | ((b||0)>>4)]
+       + (i+1<u8.length ? B64[((b&15)<<2) | ((c||0)>>6)] : '')
+       + (i+2<u8.length ? B64[c&63] : '');
+  }
+  return s;
+}
+function b64dec(str){
+  const out=[]; let buf=0, bits=0;
+  for (const ch of str){ const v=B64.indexOf(ch); if (v<0) continue;
+    buf=(buf<<6)|v; bits+=6; if (bits>=8){ bits-=8; out.push((buf>>bits)&255); } }
+  return new Uint8Array(out);
+}
+async function deflate(u8){
+  const cs = new CompressionStream('gzip'), w = cs.writable.getWriter();
+  const pump = (async()=>{ try{ await w.write(u8); await w.close(); }catch(e){} })();
+  try{ return new Uint8Array(await new Response(cs.readable).arrayBuffer()); }
+  finally{ await pump; }
+}
+async function inflate(u8){
+  const ds = new DecompressionStream('gzip'), w = ds.writable.getWriter();
+  const pump = (async()=>{ try{ await w.write(u8); await w.close(); }catch(e){} })();
+  try{ return new Uint8Array(await new Response(ds.readable).arrayBuffer()); }
+  catch(e){ throw new Error('解压失败：码被截断，或不是完整的一份存档码'); }
+  finally{ await pump; }
+}
+async function saveToCode(body){
+  const json = JSON.stringify(packSave(body));
+  const raw = new TextEncoder().encode(json);
+  let tag='J', data=raw;
+  if (window.CompressionStream){ try{ data = await deflate(raw); tag='G'; }catch(e){} }
+  return 'XY1' + tag + b64enc(data) + '.' + sigOf(body);
+}
+async function codeToSave(code){
+  const m = String(code||'').replace(/\s+/g,'').match(/^XY1([GJ])([A-Za-z0-9_-]+)\.([a-z0-9]+)$/);
+  if (!m) throw new Error('存档码格式不对：应以 XY1 开头，末尾带签名');
+  let u8 = b64dec(m[2]);
+  if (m[1] === 'G'){
+    if (!window.DecompressionStream) throw new Error('这台浏览器不支持解压，换新版浏览器再试');
+    u8 = await inflate(u8);
+  }
+  let raw;
+  try{ raw = JSON.parse(new TextDecoder().decode(u8)); }catch(e){ throw new Error('存档码内容损坏，无法解析'); }
+  if (!raw || !raw.body) throw new Error('存档码里没有进度');
+  if (sigOf(raw.body) !== raw.sig || raw.sig !== m[3]) throw new Error('签名不匹配：码被截断或改过');
+  return raw.body;
+}
 
 /* ---------- 文本替换 ---------- */
 const CALL = {
@@ -1966,19 +2086,88 @@ function startNew(){
 function continueGame(){
   try{
     const d = readSave();
-    if (!d){ toast('存档已损坏，已为你另开周目'); return startNew(); }
-    S = d;
-    if (!S.chars) return startNew();
-    ttsWarm();
-    el.title.classList.add('hide');
-    const ns = NODES[S.id];
-    if (ns && ns.type==='chapter'){ chapterSnapshot = { id: ns.n, chars: JSON.parse(JSON.stringify(S.chars)), flags: JSON.parse(JSON.stringify(S.flags)) }; }
-    goto(S.id);
+    if (!d || !applySave(d)){ toast('存档已损坏，已为你另开周目'); return startNew(); }
   }catch(e){ startNew(); }
 }
 
 function openOverlay(html){ el.overlay.innerHTML = html; el.overlay.classList.remove('hide'); }
 function closeOverlay(){ el.overlay.classList.add('hide'); }
+
+function fmtTime(ts){
+  if (!ts) return '—';
+  const d = new Date(ts), p = n=>String(n).padStart(2,'0');
+  return `${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function openSaves(){
+  const act = localStorage.getItem(ACT_KEY) || '';
+  const cards = [1,2,3].map(n=>{
+    const raw = readSlot(n), sm = slotSummary(raw);
+    return `<div class="slot${sm?'':' empty'}${act===String(n)?' act':''}" data-slot="${n}">
+      <div class="sh"><span><b>存档 ${n}</b>${act===String(n)?'<i>上次读的</i>':''}</span><span>${sm?fmtTime(sm.at):'空槽'}</span></div>
+      <div class="sc">${sm?escapeHTML(sm.ch):'—'}</div>
+      <div class="sm">${sm?`信任 ${sm.trust}/${sm.max}　世界键 ${sm.wk}　回响 ${sm.rewinds} 次`:'还没有存过'}</div>
+      <div class="sb"><button data-act="save">存入</button><button data-act="load"${sm?'':' disabled'}>读取</button><button data-act="del"${sm?'':' disabled'}>删除</button></div>
+    </div>`;
+  }).join('');
+  openOverlay(`<h2>存档 &nbsp;SAVE</h2>
+    <div class="slots">${cards}</div>
+    <div class="codeblock">
+      <div class="cb-h">存档码 · 换设备接着玩</div>
+      <textarea id="codeArea" spellcheck="false" placeholder="在这里粘贴别人的/自己备份的存档码，再点「导入」"></textarea>
+      <div class="cb-b"><button id="codeOut">导出本周目</button><button id="codeCopy">复制</button><button id="codeIn">导入</button></div>
+      <div class="cb-t" id="codeTip">码里装的是完整进度：身份、四人信任、世界键、回响次数。导入时校验签名，截断或改过的码会被拒。</div>
+    </div>
+    <button class="close" id="closeSaves">关闭</button>`);
+
+  el.overlay.querySelectorAll('.slot').forEach(card=>{
+    const n = card.dataset.slot;
+    card.querySelectorAll('button').forEach(b=>{
+      b.onclick = async ()=>{
+        const act = b.dataset.act;
+        if (act === 'save'){
+          if (writeSlot(n, S)){ toast(`已存入存档 ${n}`); sfx('tap'); openSaves(); }
+          else toast('存储失败：浏览器不给写（可能是隐私模式）');
+        } else if (act === 'load'){
+          const raw = readSlot(n);
+          if (!raw){ toast('这个槽是空的'); return; }
+          localStorage.setItem(ACT_KEY, n);
+          closeOverlay(); applySave(raw.body); toast(`从存档 ${n} 继续`);
+        } else if (act === 'del'){
+          localStorage.removeItem(SLOT_KEYS[n]);
+          if (localStorage.getItem(ACT_KEY) === n) localStorage.removeItem(ACT_KEY);
+          toast(`已清空存档 ${n}`); openSaves();
+        }
+      };
+    });
+  });
+
+  $('codeOut').onclick = async ()=>{
+    try{
+      const code = await saveToCode(S);
+      $('codeArea').value = code;
+      $('codeArea').select();
+      $('codeTip').textContent = `已生成 ${code.length} 字符 · 这是一份完整进度快照，存到备忘录或发给自己都行`;
+    }catch(e){ $('codeTip').textContent = '导出失败：' + e.message; }
+  };
+  $('codeCopy').onclick = async ()=>{
+    const v = $('codeArea').value.trim();
+    if (!v){ $('codeTip').textContent = '先点「导出本周目」，或把码粘进输入框'; return; }
+    try{ await navigator.clipboard.writeText(v); $('codeTip').textContent = '已复制到剪贴板'; }
+    catch(e){ $('codeArea').select(); $('codeTip').textContent = '这台设备禁了剪贴板，已全选，手动复制一下'; }
+  };
+  $('codeIn').onclick = async ()=>{
+    const v = $('codeArea').value.trim();
+    if (!v){ $('codeTip').textContent = '输入框是空的，先粘贴存档码'; return; }
+    try{
+      const body = await codeToSave(v);
+      localStorage.setItem(ACT_KEY, 'import');
+      closeOverlay();
+      if (!applySave(body)){ toast('这份码的结构不认识'); return; }
+      toast('存档码已导入，接着玩');
+    }catch(e){ $('codeTip').textContent = '导入失败：' + e.message; }
+  };
+  $('closeSaves').onclick = closeOverlay;
+}
 
 function openMenu(){
   const meta = loadMeta();
@@ -1994,6 +2183,7 @@ function openMenu(){
     <div class="row"><b>观测者注释${meta.obsUnlocked?'':'（需先通关一次）'}</b><div class="sw ${ui.obs?'on':''}" id="swObs"></div></div>
     <div class="row"><b>回响（回到本章开头）</b><span id="rw">剩 ${S.rewinds} 次</span></div>
     <div class="row"><b>重读本章</b><span id="rewindBtn" style="color:#7fd3ff;cursor:pointer">使用 1 次回响</span></div>
+    <div class="row"><b>存档 / 读档</b><span id="savBtn" style="color:#7fd3ff;cursor:pointer">打开</span></div>
     <div class="row"><b>结局图鉴</b><span id="galBtn" style="color:#7fd3ff;cursor:pointer">查看</span></div>
     <div class="row"><b>关于本作</b><span id="aboutBtn" style="color:#7fd3ff;cursor:pointer">查看</span></div>
     <div class="row"><b>回到标题</b><span id="homeBtn" style="color:#7fd3ff;cursor:pointer">返回</span></div>
@@ -2022,6 +2212,7 @@ function openMenu(){
     closeOverlay(); toast('回响 · 时间线已回卷');
     goto(chapterSnapshot.id);
   };
+  $('savBtn').onclick = ()=>{ closeOverlay(); openSaves(); };
   $('galBtn').onclick = ()=>{ closeOverlay(); openGallery(); };
   $('aboutBtn').onclick = ()=>{ closeOverlay(); openAbout(); };
   $('homeBtn').onclick = ()=>{ closeOverlay(); toTitle(); };
