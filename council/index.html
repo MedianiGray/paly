@@ -17,7 +17,7 @@ body{
     radial-gradient(90% 70% at 20% -10%,rgba(127,211,255,.10),transparent 60%),
     radial-gradient(70% 60% at 90% 110%,rgba(255,176,131,.07),transparent 60%),var(--ink);
   color:var(--txt);font:14px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
-  -webkit-font-smoothing:antialiased;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
 }
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
@@ -127,12 +127,27 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(-6px)}
 @media (max-width:860px){
   #app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto}
-  aside{border-right:none;border-bottom:1px solid var(--line);max-height:168px;display:flex;gap:8px;overflow-x:auto;padding:10px}
-  aside .sec,.hint,.aside-extra{display:none}
-  .agent{min-width:196px;margin:0}
-  main{min-height:0}
-  header{padding:10px 12px}
-  .brand span{display:none}
+  header{flex-wrap:wrap;gap:7px;padding:9px 11px}
+  .brand{flex:none}
+  .brand b{white-space:nowrap;font-size:16px;letter-spacing:.14em}
+  .hgrow{display:none}
+  .pill{font-size:10px;padding:3px 7px}
+  header .btn{padding:6px 10px;font-size:12px}
+  aside{border-right:none;border-bottom:1px solid var(--line);max-height:150px;display:flex;gap:8px;overflow-x:auto;padding:9px}
+  aside .sec,.hint,.aside-extra,.aside-extra+.hint{display:none}
+  .agent{min-width:188px;max-width:188px;margin:0;padding:8px 9px 8px 11px}
+  .agent .role{-webkit-line-clamp:1}
+  main{min-width:0;min-height:0;overflow:hidden}
+  .bar{gap:6px;padding:8px 10px}
+  .bar select,.bar input{padding:6px 8px;font-size:12px}
+  .bar .topic{flex:1 1 100%;min-width:0;order:2}
+  #modelPicker{flex:1 1 38%;max-width:none;min-width:0;order:3}
+  #btnClear{order:4}
+  .chat{padding:14px 12px 8px}
+  .msg{max-width:100%}
+  .composer{padding:8px 10px 10px;gap:7px}
+  .composer textarea{min-height:40px;font-size:13px}
+  #btnSay{flex:none;padding:8px 12px}
 }
 </style>
 </head>
@@ -464,7 +479,8 @@ const RULE = {
 };
 function ruleSpeak(agent, ctx){
   const pool = RULE[agent.duty] || RULE.none;
-  const q = (S.topic || '这个议题').replace(/[。？!！]+$/,'');
+  const raw0 = (S.topic || '这个议题').replace(/[。？!！]+$/,'');
+  const q = raw0.length > 18 ? raw0.slice(0,18) + '…' : raw0;
   const base = pool[(ctx.turn + (agent.name||'').length) % pool.length].replace(/\{q\}/g, q);
   const last = ctx.last;
   const hook = last ? `接${last.name}的话往下：` : '';
