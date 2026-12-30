@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<link rel="icon" href="data:,">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#05070d">
@@ -81,16 +82,16 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 #regionCard .rl+.rl::before{content:"｜";color:#3f5468;margin:0 3px}
 #dialog{
   position:absolute; left:0; right:0; bottom:0; z-index:5; padding:0 0 6px;
-  max-height:calc(100% - 62px); display:flex; flex-direction:column;
+  max-height:calc(100% - 56px); min-height:0; display:flex; flex-direction:column;
   background:linear-gradient(to top,rgba(3,6,13,.97) 0%,rgba(4,8,16,.94) 46%,rgba(4,8,16,.55) 76%,rgba(4,8,16,0) 100%);
 }
-#box{padding:12px 20px 6px; position:relative; overflow-y:auto; overscroll-behavior:contain;
-  flex:0 1 auto; max-height:46vh}
-#box.of{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent 100%);
-  mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent 100%)}
+#box{padding:12px 20px 28px; position:relative; overflow-y:auto; overscroll-behavior:contain;
+  flex:1 1 auto; min-height:84px}
+#box.of{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 46px),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 46px),transparent 100%)}
 #box::-webkit-scrollbar,#choices::-webkit-scrollbar{width:4px}
 #box::-webkit-scrollbar-thumb,#choices::-webkit-scrollbar-thumb{background:rgba(127,211,255,.22);border-radius:2px}
-#choices{overflow-y:auto; overscroll-behavior:contain; flex:0 1 auto; max-height:42vh;
+#choices{overflow-y:auto; overscroll-behavior:contain; flex:0 0 auto; max-height:66%;
   border-top:1px solid rgba(127,211,255,.10); padding-bottom:10px}
 #name{
   display:inline-block; font-size:13px; letter-spacing:.16em; color:var(--theme);
@@ -391,7 +392,7 @@ function sfx(kind){
    场景切换只改目标值，能量平滑逼近，不硬切。 */
 const MUS = { ctx:null, master:null, gates:{}, wet:null, noise:null,
               energy:.2, target:.3, scene:'title', shift:0,
-              timer:null, step:0, next:0, bar:0, duck:false, vol:.5 };
+              timer:null, step:0, next:0, bar:0, duck:false, vol:.62 };
 
 const SCENE = {
   title:  { root:110.00, scale:[0,2,3,5,7,8,10], tempo:64, base:.26, pad:.46, bass:.26, mel:.13, perc:0,   spark:.10 },
@@ -421,6 +422,7 @@ function musCtx(){
     const dl = c.createDelay(.8); dl.delayTime.value = .29;
     const fb = c.createGain(); fb.gain.value = .26;
     const wet = c.createGain(); wet.gain.value = .18;
+    MUS.wet = wet;
     MUS.master.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(MUS.master);
     /* 噪声源：脉冲声部用，一次生成反复用 */
     const len = Math.floor(c.sampleRate * .35);
@@ -442,7 +444,7 @@ function musNote(freq, t, dur, type, vol, gate, wet){
   g.gain.linearRampToValueAtTime(vol, t + atk);
   g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   o.connect(g); g.connect(MUS.gates[gate] || MUS.master);
-  if (wet){ const w = c.createGain(); w.gain.value = .45; g.connect(w); w.connect(MUS.wet); }
+  if (wet && MUS.wet){ const w = c.createGain(); w.gain.value = .45; g.connect(w); w.connect(MUS.wet); }
   o.start(t); o.stop(t + dur + .05);
 }
 
@@ -1255,10 +1257,21 @@ function renderEcho(nd){
   box.textContent = on ? resolveTokens(nd.echo) : '';
 }
 
+let __fadeRO = null;
+function watchFade(){
+  if (__fadeRO || typeof ResizeObserver === 'undefined') return;
+  const box = document.getElementById('box'); if (!box) return;
+  __fadeRO = new ResizeObserver(()=>syncFade());
+  [...box.children].forEach(c=>__fadeRO.observe(c));
+  __fadeRO.observe(box);
+  box.addEventListener('scroll', syncFade, {passive:true});
+}
 function syncFade(){
   const b = document.getElementById('box');
   if (!b) return;
-  b.classList.toggle('of', b.scrollHeight - b.clientHeight > 6);
+  const over = b.scrollHeight - b.clientHeight > 6;
+  const atEnd = b.scrollTop + b.clientHeight >= b.scrollHeight - 8;
+  b.classList.toggle('of', over && !atEnd);
 }
 function renderObs(nd){
   const box = $('obsNote');
@@ -1337,15 +1350,16 @@ function goto(id){
   const cross = crossText(nd);
   const text = resolveTokens(nd.t || '') + (cross ? '\n' + resolveTokens(cross) : '');
   el.text.dataset.full = text;
+  document.getElementById('box').scrollTop = 0;
   if (nd.sp && nd.sp !== '旁白') speakLine(text, nd.c); else stopSpeech();
   renderObs(nd);
   renderRecall(nd);
-  requestAnimationFrame(syncFade);
+  requestAnimationFrame(()=>{ watchFade(); syncFade(); });
   el.tap.classList.remove('on');
 
   if (nd.type === 'deduce'){ renderDeduce(nd); return; }
 
-  typeText(text, ()=> renderChoices(nd));
+  typeText(text, ()=>{ renderChoices(nd); requestAnimationFrame(syncFade); });
 }
 
 function renderChoices(nd){
@@ -1396,6 +1410,7 @@ function renderDeduce(nd){
   el.choices.innerHTML = '';
   const text = resolveTokens(nd.t||'');
   el.text.dataset.full = text;
+  document.getElementById('box').scrollTop = 0;
   typeText(text, ()=>{
     const box = document.createElement('div');
     box.style.cssText = 'display:flex;flex-direction:column;gap:8px;width:100%';
@@ -1452,6 +1467,7 @@ function resolveNode(nd){
   el.choices.innerHTML = '';
   const text = resolveTokens(nd.t||'');
   el.text.dataset.full = text;
+  document.getElementById('box').scrollTop = 0;
   typeText(text, ()=>{
     let target = 'e_alone';
     for (const r of nd.rules){ if (testCond(r.if)){ target = r.n; break; } }
