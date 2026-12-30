@@ -75,6 +75,12 @@
       "target": 8,
       "step": 3,
       "unit": "个"
+    },
+    "recall_items": {
+      "label": "被观测（recall）条目",
+      "target": 16,
+      "step": 4,
+      "unit": "条"
     }
   },
   "manual": {
@@ -93,8 +99,8 @@
     "observed_back": {
       "label": "被观测机制",
       "target": 1,
-      "now": 0,
-      "note": "M2：角色反向记住你的选择"
+      "now": 1,
+      "note": "P1：recall 字段，角色反向引用你的世界键（11 条已上线）"
     },
     "region_map": {
       "label": "区域地图态",

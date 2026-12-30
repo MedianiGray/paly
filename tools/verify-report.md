@@ -2,8 +2,9 @@
 
 - 节点 86 · 结局 16 · 角色 4
 - 结构检查：通过
-- 随机周目 3000 次：失败 0 次，命中结局 16 种
+- 随机周目 20000 次：失败 0 次，命中结局 16 种
 - 世界层：状态键 28 · 读状态节点 8 · 回访节点 2 · 交叉事件 2
+- 被观测：recall 11 条 / 9 个节点
 
 ## 定向可达性
 
@@ -26,25 +27,25 @@
 | e_observer | e_observer | OK | 61 |
 | e_heir | e_heir | OK | 57 |
 
-## 随机周目结局分布（3000 次）
+## 随机周目结局分布（20000 次）
 
 | 结局 | 次数 | 占比 |
 |---|---|---|
-| e_absorb | 974 | 32.47% |
-| e_gamble | 599 | 19.97% |
-| e_chaos | 354 | 11.80% |
-| e_alone | 297 | 9.90% |
-| e_mingyan_desire | 142 | 4.73% |
-| e_wuzi_trust | 116 | 3.87% |
-| e_xiaoman_desire | 112 | 3.73% |
-| e_bailing_trust | 105 | 3.50% |
-| e_symbiote | 84 | 2.80% |
-| e_bailing_desire | 57 | 1.90% |
-| e_xiaoman_guard | 37 | 1.23% |
-| e_symphony | 33 | 1.10% |
-| e_heir | 31 | 1.03% |
-| e_wuzi_desire | 30 | 1.00% |
-| e_mingyan_guard | 17 | 0.57% |
-| e_observer | 12 | 0.40% |
+| e_absorb | 6394 | 31.97% |
+| e_gamble | 3880 | 19.40% |
+| e_chaos | 2285 | 11.43% |
+| e_alone | 2066 | 10.33% |
+| e_mingyan_desire | 905 | 4.52% |
+| e_xiaoman_desire | 825 | 4.12% |
+| e_wuzi_trust | 821 | 4.11% |
+| e_bailing_trust | 695 | 3.48% |
+| e_symbiote | 638 | 3.19% |
+| e_bailing_desire | 339 | 1.70% |
+| e_heir | 262 | 1.31% |
+| e_wuzi_desire | 228 | 1.14% |
+| e_symphony | 216 | 1.08% |
+| e_xiaoman_guard | 204 | 1.02% |
+| e_mingyan_guard | 162 | 0.81% |
+| e_observer | 80 | 0.40% |
 
 - 随机周目未出现的结局：无

@@ -68,7 +68,7 @@ def metrics():
             if c.get('if') or c.get('cond'):
                 cond += 1
     # 世界层（去锚后的开放世界判据）
-    wkeys, wrefs, revisits, crosses = set(), 0, 0, 0
+    wkeys, wrefs, revisits, crosses, recalls = set(), 0, 0, 0, 0
     for k, v in nodes.items():
         for holder in [v] + list(v.get('choices') or []):
             ws = holder.get('wset')
@@ -80,12 +80,13 @@ def metrics():
             revisits += 1
         if v.get('cross'):
             crosses += 1
+        recalls += len(v.get('recall') or [])
     return {
         'words': words, 'nodes': len(nodes), 'choices': choices, 'cond_choices': cond,
         'obs': obs, 'endings': len(endings), 'game_types': len(games),
         'mapping_rows': mapping_rows(),
         'world_keys': len(wkeys), 'world_refs': wrefs,
-        'revisit_nodes': revisits, 'cross_events': crosses,
+        'revisit_nodes': revisits, 'cross_events': crosses, 'recall_items': recalls,
     }, {'echo_nodes': echo, 'meta': meta}
 
 

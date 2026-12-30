@@ -31,6 +31,7 @@ class Game:
         self.chars = chars or {k: {d: 0 for d in DIMS} for k in story['characters']}
         self.flags = flags or set()
         self.world = {}
+        self.on_node = None      # 探针钩子：(game, node_id, node) -> None
         self.focus = focus
 
     # ---------- 世界层（与引擎同一套语义） ----------
@@ -133,6 +134,8 @@ class Game:
                 sid = nd['wfail']; continue
             if nd.get('wset'):
                 self.wapply(nd['wset'])
+            if self.on_node:
+                self.on_node(self, sid, nd)
             t = nd.get('type')
             if t == 'ending':
                 return sid, path
@@ -210,6 +213,14 @@ def world_stats(story):
         if nd.get('cross'): crosses += 1
     return len(keys), refs, revisits, crosses
 
+def recall_stats(story):
+    items = nodes = 0
+    for nd in story['nodes'].values():
+        rs = nd.get('recall') or []
+        if rs:
+            nodes += 1; items += len(rs)
+    return items, nodes
+
 def structural_checks(story):
     errs, nodes = [], story['nodes']
     ids = set(nodes)
@@ -267,6 +278,17 @@ def structural_checks(story):
                     errs.append(f'{nid}: cross 里的角色 {who} 不存在')
             if not cr.get('t'):
                 errs.append(f'{nid}: cross 没有正文')
+        for i, r in enumerate(nd.get('recall') or []):
+            if not (r.get('t') or '').strip():
+                errs.append(f'{nid}.recall[{i}]: 没有台词')
+            if not r.get('w'):
+                errs.append(f'{nid}.recall[{i}]: 没有绑定世界键（就不算"被观测"）')
+            else:
+                for k in r['w']:
+                    if k not in written:
+                        errs.append(f'{nid}.recall[{i}]: 读了从没被写过的世界键 {k}')
+            if r.get('who') and r['who'] not in story['characters']:
+                errs.append(f'{nid}.recall[{i}]: who={r["who"]} 不存在')
         if nd.get('place') and nd['place'] not in (story['meta'].get('places') or {}):
             errs.append(f'{nid}: place={nd["place"]} 不在 places 表里')
 
@@ -359,6 +381,8 @@ def main():
     out.append(f"- 随机周目 {args.random} 次：失败 {len(fails)} 次，命中结局 {len(dist)} 种")
     wk, wr, rv, cx = world_stats(story)
     out.append(f"- 世界层：状态键 {wk} · 读状态节点 {wr} · 回访节点 {rv} · 交叉事件 {cx}")
+    rc_items, rc_nodes = recall_stats(story)
+    out.append(f"- 被观测：recall {rc_items} 条 / {rc_nodes} 个节点")
     # 定向策略：每个结局至少一条可行路径
     targets = {
         'e_bailing_trust':  (GreedyPicker({('bailing','trust'):3, ('bailing','desire'):1, ('bailing','guard'):1}, True, 'bailing'), True),
