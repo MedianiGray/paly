@@ -1208,6 +1208,7 @@ function goto(id){
   el.ending.classList.add('hide');
   updateHUD();
   renderEcho(nd);
+  musDuck(false);          /* 换节点即解除配乐让位，避免语音异常时一直压着 */
   saveGame();
 
   if (nd.type === 'chapter'){ showChapter(nd); return; }
