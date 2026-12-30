@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""剧情图与可玩性验证器（不依赖浏览器）。
+
+检查项：
+  A. 结构：所有跳转目标存在、无孤立节点、无死路、无环
+  B. 条件：每个分支点至少有一条可选分支；锁选项都有 lock 文案
+  C. 数值：好感不越界，结局判定规则可终止
+  D. 可达性：20000 次随机周目 + 12 条定向策略，验证每个结局都能真正走到
+用法：python3 tools/verify.py [--random 20000]
+"""
+import json, pathlib, random, argparse, sys, collections
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SRC = ROOT / 'src'
+DIMS = ('trust', 'desire', 'guard')
+
+def load():
+    p1 = json.loads((SRC/'story.part1.json').read_text(encoding='utf-8'))
+    p2 = json.loads((SRC/'story.part2.json').read_text(encoding='utf-8'))
+    return {
+        'meta': p1['meta'],
+        'characters': p1['characters'],
+        'nodes': {**p1['nodes'], **p2['nodes']},
+        'endings': {**p1.get('endings', {}), **p2['endings']},
+    }
+
+class Game:
+    def __init__(self, story, chars=None, flags=None, focus=None):
+        self.story = story
+        self.chars = chars or {k: {d: 0 for d in DIMS} for k in story['characters']}
+        self.flags = flags or set()
+        self.focus = focus
+
+    # ---------- 与引擎一一对应 ----------
+    def apply(self, e):
+        if not e:
+            return
+        for k, v in e.items():
+            if k == 'flags':
+                self.flags |= set(v)
+            elif k == 'set':
+                for kk, vv in v.items():
+                    self.flags.add(kk)
+                    if kk == 'focus':
+                        self.focus = vv
+            elif k in self.chars:
+                for d, dv in v.items():
+                    self.chars[k][d] = max(0, min(12, self.chars[k][d] + dv))
+
+    def all_trust_min(self):
+        return min(c['trust'] for c in self.chars.values())
+
+    def cond(self, c):
+        if not c:
+            return True
+        if 'allTrust' in c and self.all_trust_min() < c['allTrust']:
+            return False
+        if 'flag' in c and c['flag'] not in self.flags:
+            return False
+        if 'notFlag' in c and c['notFlag'] in self.flags:
+            return False
+        if 'flagsAll' in c and not all(f in self.flags for f in c['flagsAll']):
+            return False
+        if 'flagsCount' in c:
+            fc = c['flagsCount']
+            n = sum(1 for f in fc.get('flags', []) if f in self.flags)
+            if n < fc.get('min', 1):
+                return False
+        if 'focus' in c:
+            if self.focus != c['focus']:
+                return False
+            if c.get('dim'):
+                ch = self.chars.get(c['focus'])
+                if not ch:
+                    return False
+                key = c['dim']
+                others = [ch[d] for d in DIMS if d != key]
+                if ch[key] < max(others):
+                    return False
+        return True
+
+    def play(self, picker, win_minigame=True, trace=False, max_step=300):
+        sid = self.story['meta']['start']
+        path = []
+        for _ in range(max_step):
+            nd = self.story['nodes'].get(sid)
+            if nd is None:
+                raise KeyError('dangling node: ' + str(sid))
+            path.append(sid)
+            t = nd.get('type')
+            if t == 'ending':
+                return sid, path
+            if t == 'chapter':
+                sid = nd['n']; continue
+            if t == 'minigame':
+                self.apply(nd['win'] if win_minigame else nd['lose'])
+                sid = nd['n']; continue
+            if t == 'deduce':
+                right = picker.deduce(nd)
+                self.apply(nd['e_ok'] if right else nd['e_bad'])
+                self.flags.add(('deduce_ok_' if right else 'deduce_bad_') + sid)
+                sid = nd['n']; continue
+            if t == 'resolve':
+                for r in nd['rules']:
+                    if self.cond(r.get('if')):
+                        sid = r['n']; break
+                else:
+                    raise KeyError('resolve without default: ' + sid)
+                continue
+            if not nd.get('choices'):
+                if nd.get('n'):
+                    sid = nd['n']; continue
+                raise ValueError('dead end, node without exit: ' + sid)
+            choices = [c for c in nd.get('choices', []) if self.cond(c.get('if'))]
+            if not choices:
+                raise ValueError('dead end, no eligible choice: ' + sid)
+            ch = picker.choose(sid, choices, self)
+            self.apply(ch.get('e'))
+            sid = ch['n']
+        raise RuntimeError('runaway path (>%d steps): %s' % (max_step, path[-6:]))
+
+class RandomPicker:
+    def __init__(self, rng): self.rng = rng
+    def choose(self, sid, choices, g): return self.rng.choice(choices)
+    def deduce(self, nd): return self.rng.random() < 0.5
+
+class GreedyPicker:
+    """按权重给每个选项打分，最大化目标角色的指定维度。"""
+    def __init__(self, weights, deduce_right=True, force_focus=None, force=None):
+        self.w = weights; self.deduce_right = deduce_right; self.force_focus = force_focus
+        self.force = force or {}
+    def score(self, ch):
+        s = 0.0
+        e = ch.get('e') or {}
+        for k, v in e.items():
+            if k in ('flags', 'set'):
+                continue
+            for d, dv in v.items():
+                s += dv * self.w.get((k, d), 0)
+        return s
+    def choose(self, sid, choices, g):
+        if sid in self.force:
+            for c in choices:
+                if self.force[sid] in c.get('t',''):
+                    return c
+        if self.force_focus and sid == 'f2':
+            for c in choices:
+                if (c.get('e') or {}).get('set', {}).get('focus') == self.force_focus:
+                    return c
+        return max(choices, key=self.score)
+    def deduce(self, nd): return self.deduce_right
+
+def structural_checks(story):
+    errs, nodes = [], story['nodes']
+    ids = set(nodes)
+    def ref(where, tid):
+        if tid not in ids:
+            errs.append(f'{where} 指向不存在的节点 {tid}')
+    for nid, nd in nodes.items():
+        t = nd.get('type')
+        if 'n' in nd and nd['n']:
+            ref(nid, nd['n'])
+        for i, ch in enumerate(nd.get('choices', [])):
+            ref(f'{nid}.choices[{i}]', ch['n'])
+        for i, r in enumerate(nd.get('rules', [])):
+            ref(f'{nid}.rules[{i}]', r['n'])
+        if t == 'resolve' and not (nd.get('rules') and 'n' in nd['rules'][-1]):
+            errs.append(f'{nid}: resolve 缺少兜底规则')
+        if t == 'ending' and nd.get('n'):
+            errs.append(f'{nid}: 结局节点不应有出口')
+        if t == 'minigame':
+            if nd.get('game') not in ('heartbeat', 'gem', 'star', 'mem'):
+                errs.append(f'{nid}: 未知小游戏 {nd.get("game")}')
+        if t == 'deduce':
+            if not (isinstance(nd.get('answer'), int) and 0 <= nd['answer'] < len(nd.get('lines', []))):
+                errs.append(f'{nid}: deduce answer 越界')
+        if t in (None, 'deduce') and not (nd.get('t') or '').strip():
+            errs.append(f'{nid}: 正文为空')
+        for i, ch in enumerate(nd.get('choices', [])):
+            if ch.get('if') and not ch.get('lock'):
+                errs.append(f'{nid}.choices[{i}]: 条件分支缺少 lock 文案')
+    # 正向可达
+    seen, stack = set(), [story['meta']['start']]
+    while stack:
+        nid = stack.pop()
+        if nid in seen:
+            continue
+        seen.add(nid)
+        nd = nodes[nid]
+        outs = [c['n'] for c in nd.get('choices', [])] + [r['n'] for r in nd.get('rules', [])]
+        if nd.get('n'):
+            outs.append(nd['n'])
+        stack.extend(outs)
+    for nid in ids - seen:
+        errs.append(f'不可达节点 {nid}')
+    # 反向：能到结局的节点
+    back = collections.defaultdict(set)
+    for nid, nd in nodes.items():
+        outs = [c['n'] for c in nd.get('choices', [])] + [r['n'] for r in nd.get('rules', [])]
+        if nd.get('n'):
+            outs.append(nd['n'])
+        for o in outs:
+            back[o].add(nid)
+    ends = {nid for nid, nd in nodes.items() if nd.get('type') == 'ending'}
+    to_end, stack = set(ends), list(ends)
+    while stack:
+        nid = stack.pop()
+        for p in back[nid]:
+            if p not in to_end:
+                to_end.add(p); stack.append(p)
+    for nid in seen - to_end:
+        errs.append(f'死路节点（走不到结局）{nid}')
+    # 环检测
+    color = {}
+    def dfs(u, path):
+        color[u] = 1
+        nd = nodes[u]
+        outs = [c['n'] for c in nd.get('choices', [])] + [r['n'] for r in nd.get('rules', [])]
+        if nd.get('n'):
+            outs.append(nd['n'])
+        for v in outs:
+            if color.get(v) == 1:
+                errs.append(f'存在环: {"→".join(path + [v])}')
+            elif color.get(v) is None:
+                dfs(v, path + [v])
+        color[u] = 2
+    for nid in ids:
+        if color.get(nid) is None:
+            dfs(nid, [nid])
+    return errs, seen, ends
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--random', type=int, default=20000)
+    args = ap.parse_args()
+    story = load()
+    errs, reach, ends = structural_checks(story)
+    out = []
+    out.append('# 心渊密钥 · 验证报告\n')
+    out.append(f"- 节点 {len(story['nodes'])} · 结局 {len(story['endings'])} · 角色 {len(story['characters'])}")
+    out.append(f"- 结构检查：{'通过' if not errs else str(len(errs)) + ' 处问题'}")
+
+    # 随机周目
+    rng = random.Random(20261231)
+    dist = collections.Counter()
+    fails = []
+    for i in range(args.random):
+        g = Game(story)
+        try:
+            e, path = g.play(RandomPicker(rng), win_minigame=(rng.random() < 0.6))
+            dist[e] += 1
+        except Exception as ex:
+            fails.append(str(ex))
+            if len(fails) > 5:
+                break
+    out.append(f"- 随机周目 {args.random} 次：失败 {len(fails)} 次，命中结局 {len(dist)} 种")
+    # 定向策略：每个结局至少一条可行路径
+    targets = {
+        'e_bailing_trust':  (GreedyPicker({('bailing','trust'):3, ('bailing','desire'):1, ('bailing','guard'):1}, True, 'bailing'), True),
+        'e_bailing_desire': (GreedyPicker({('bailing','desire'):3, ('bailing','trust'):-2}, True, 'bailing'), False),
+        'e_mingyan_guard':  (GreedyPicker({('mingyan','guard'):3, ('mingyan','desire'):-2, ('mingyan','trust'):-2}, True, 'mingyan', {'f3':'牺牲'}), True),
+        'e_mingyan_desire': (GreedyPicker({('mingyan','desire'):3, ('mingyan','guard'):-1}, True, 'mingyan'), False),
+        'e_wuzi_trust':     (GreedyPicker({('wuzi','trust'):3, ('wuzi','desire'):1}, True, 'wuzi'), True),
+        'e_wuzi_desire':    (GreedyPicker({('wuzi','desire'):3, ('wuzi','trust'):-2}, True, 'wuzi'), False),
+        'e_xiaoman_guard':  (GreedyPicker({('xiaoman','guard'):3, ('xiaoman','desire'):1}, True, 'xiaoman'), True),
+        'e_xiaoman_desire': (GreedyPicker({('xiaoman','desire'):3, ('xiaoman','guard'):-1}, True, 'xiaoman'), False),
+        'e_symphony':       (GreedyPicker({(k,'trust'):1 for k in story['characters']}, True, 'all', {'f2':'四个人中间','f3':'未净化'}), True),
+        'e_absorb':         (GreedyPicker({}, True, None, {'f3':'吸收'}), True),
+        'e_alone':          (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'牺牲'}), True),
+        'e_gamble':         (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'未净化'}), True),
+        'e_chaos':          (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'未净化','b7':'复印','w7':'通讯记录','x7':'扫描'}), True),
+        'e_symbiote':       (GreedyPicker({}, True, None, {'b5':'续她的心跳','m5':'挡在她前面','w3':'对准自己','f3':'不再当密钥'}), True),
+        'e_observer':       (GreedyPicker({}, True, None, {'f3':'把眼睛'}), True),
+        'e_heir':           (GreedyPicker({}, True, None, {'w2':'这道烙印','w3':'自己算转动','w4':'里面是什么','f3':'口令'}), True),
+    }
+    rows = []
+    for want, (picker, win) in targets.items():
+        g = Game(story)
+        got, path = g.play(picker, win_minigame=win)
+        ok = (got == want)
+        # chaos 需要「非 all」时选赌局；这里用单独策略兜一下
+        if not ok and want == 'e_chaos':
+            pass
+        rows.append((want, got, ok, len(path)))
+    out.append('\n## 定向可达性\n')
+    out.append('| 目标结局 | 实际走到 | 结果 | 步数 |')
+    out.append('|---|---|---|---|')
+    for want, got, ok, steps in rows:
+        out.append(f'| {want} | {got} | {"OK" if ok else "MISS"} | {steps} |')
+    missing = [w for w, g, ok, s in rows if not ok]
+    # 随机分布
+    out.append(f'\n## 随机周目结局分布（{args.random} 次）\n')
+    out.append('| 结局 | 次数 | 占比 |')
+    out.append('|---|---|---|')
+    for k, v in dist.most_common():
+        out.append(f'| {k} | {v} | {v/args.random*100:.2f}% |')
+    unreached = [k for k in story['endings'] if k not in dist]
+    out.append(f"\n- 随机周目未出现的结局：{', '.join(unreached) if unreached else '无'}")
+
+    txt = '\n'.join(out)
+    (ROOT/'tools'/'verify-report.md').write_text(txt, encoding='utf-8')
+    print(txt)
+    if errs or fails or missing:
+        print('\n!!! 未通过：', errs[:5], fails[:2], missing)
+        return 1
+    print('\nALL CHECKS PASSED')
+    return 0
+
+if __name__ == '__main__':
+    sys.exit(main())
