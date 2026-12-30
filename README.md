@@ -124,3 +124,12 @@ MIT © 2026 MedianiGray
 不只一部通关就完的 galgame。原案（DeepSeek 分享，40 条消息 / 10.1 万字，已全文入库 `docs/原案/原始对话.md`）要的是：**用一款能玩的恋爱游戏当接口，把“观测／坍缩／密钥／共振”做成玩家能操作的东西，再把它接回现实技术。**
 
 五层目标与里程碑见 [`docs/制作蓝图.md`](docs/制作蓝图.md)；伪科技与现实路线的对照（十条 + 探针卡）见 [`docs/技术映射.md`](docs/技术映射.md)。
+
+## 活着向上
+
+定稿即死。目标写在 `tools/targets.json`（达标自动抬门槛），进度表 `docs/水位.md` 由 `tools/evolve.py` 自动生成，技术映射表有 90 天保质期。机制说明见 [`docs/演进机制.md`](docs/演进机制.md)。
+
+```bash
+python3 tools/evolve.py        # 先看水位
+python3 tools/evolve.py --bump # 达标就抬门槛
+```
