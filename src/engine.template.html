@@ -205,6 +205,26 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 #chapcard .d{margin-top:22px;font-size:12.5px;line-height:1.9;color:#8ea3b8;max-width:360px}
 #chapcard .hr{width:56px;height:1px;background:linear-gradient(90deg,transparent,#7fd3ff,transparent);margin:20px 0}
 
+/* ================= 短信（章间） ================= */
+#smsCard{position:absolute;inset:0;z-index:14;display:flex;flex-direction:column;justify-content:flex-end;
+  background:linear-gradient(180deg,rgba(3,6,12,.52),rgba(2,4,9,.88));cursor:pointer;padding:0 14px 24px}
+#smsCard .chline{position:absolute;left:22px;top:18px;font-size:10.5px;letter-spacing:.34em;color:#5c7488}
+#smsCard .ph{max-height:70%;display:flex;flex-direction:column;border:1px solid rgba(120,180,230,.14);
+  border-radius:14px;background:rgba(6,11,19,.74);backdrop-filter:blur(8px);overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+#smsCard .sh{padding:13px 16px 12px}
+#smsCard .sh{display:flex;align-items:center;gap:9px;padding:0 22px 14px;border-bottom:1px solid rgba(120,180,230,.10);margin-bottom:18px}
+#smsCard .av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:13px;border:1px solid currentColor;background:rgba(255,255,255,.03)}
+#smsCard .nm{font-size:13.5px;letter-spacing:.10em;color:#dbe9f6}
+#smsCard .tm{margin-left:auto;font-size:10.5px;color:#54697c;letter-spacing:.10em}
+#smsCard .bw{padding:0 16px 14px;display:flex;flex-direction:column;gap:9px;overflow-y:auto}
+#smsCard .bb{max-width:82%;align-self:flex-start;padding:11px 14px;border-radius:3px 13px 13px 13px;
+  background:rgba(127,211,255,.09);border:1px solid rgba(127,211,255,.16);color:#e2eefa;
+  font-size:14px;line-height:1.78;white-space:pre-wrap;animation:bbIn .42s ease both}
+@keyframes bbIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#smsCard .ct{padding:9px 16px 12px;border-top:1px solid rgba(120,180,230,.10);font-size:10px;letter-spacing:.22em;color:#4b6377;text-align:right;opacity:0;transition:opacity .4s}
+#smsCard .ct.on{opacity:1}
+
 /* ================= 结局页 ================= */
 #ending{position:absolute;inset:0;z-index:16;background:linear-gradient(180deg,rgba(3,7,14,.96),rgba(2,4,9,.99));
   padding:52px 26px 26px;display:flex;flex-direction:column;overflow-y:auto}
@@ -323,6 +343,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
   </div>
 
   <div id="chapcard" class="hide"></div>
+  <div id="smsCard" class="hide"></div>
   <div id="ending" class="hide"></div>
   <div id="mini" class="hide">
     <div class="mh"><div class="mt" id="miniTitle"></div><div class="ms" id="miniScore"></div></div>
@@ -589,6 +610,7 @@ function sigOf(obj){
 }
 function packSave(body){ return { v:2, at:Date.now(), sig:sigOf(body), body }; }
 function writeSlot(n, body){
+  if (body === S) recomputeStages(true);   // 存盘前把关系阶段对齐，别把陈旧阶段写进档
   try{ localStorage.setItem(SLOT_KEYS[n], JSON.stringify(packSave(body))); return true; }catch(e){ return false; }
 }
 function readSlot(n){
@@ -628,6 +650,7 @@ function applySave(body){
   if (!S.world) S.world = {};
   if (!S.hist) S.hist = [];
   if (S.rewinds == null) S.rewinds = 3;
+  recomputeStages(true);
   ttsWarm();
   el.title.classList.add('hide');
   const ns = NODES[S.id];
@@ -692,12 +715,37 @@ async function codeToSave(code){
 }
 
 /* ---------- 文本替换 ---------- */
-const CALL = {
-  bailing: t => t>=10 ? '白泠' : t>=7 ? '溯光' : t>=4 ? '白医生' : '白部长',
-  mingyan: t => t>=10 ? '明焰' : t>=7 ? '搭档' : t>=4 ? '喂' : '实验体',
-  wuzi:    t => t>=10 ? '雾子' : t>=7 ? '幽弦' : t>=4 ? '那个女人' : '清洁工',
-  xiaoman: t => t>=10 ? '小满' : t>=7 ? '学妹' : t>=4 ? '小满' : '实习生'
+/* 关系阶段 0..3：称呼随阶段跳，阶段由“信任阈值 + 必须有共同经历”共同决定 */
+const STAGE = {
+  bailing: { names:['白部长','白医生','溯光','白泠'], trust:[4,7,10], key:'event:forbidden' },
+  mingyan: { names:['实验体','喂','搭档','明焰'],   trust:[4,7,10], key:'event:forge_key' },
+  wuzi:    { names:['清洁工','那个女人','幽弦','雾子'], trust:[4,7,10], key:'event:brand' },
+  xiaoman: { names:['实习生','小满','学妹','小满'], trust:[4,7,10], key:'event:photo' }
 };
+const CALL = Object.fromEntries(Object.keys(STAGE).map(k=>[k, ()=> STAGE[k].names[stageOf(k)] ]));
+
+function stageOf(k){
+  const c = S.chars && S.chars[k];
+  return c && c.stage != null ? c.stage : 0;
+}
+function stageName(k){ return (STAGE[k] ? STAGE[k].names[stageOf(k)] : (CHARS[k]?CHARS[k].short:k)); }
+function recomputeStages(silent){
+  if (!S.chars) return;
+  for (const k in STAGE){
+    const c = S.chars[k]; if (!c) continue;
+    const R = STAGE[k], t = c.trust || 0;
+    let st = c.stage || 0;
+    for (let i=0;i<3;i++){
+      if (t < R.trust[i]) break;
+      if (i >= 2 && !wget(R.key)) break;       // 最高一档要先有共同经历
+      st = Math.max(st, i+1);
+    }
+    if (st !== (c.stage || 0)){
+      c.stage = st;
+      if (!silent) toast(`${CHARS[k]?CHARS[k].short:k} · 关系进入「${R.names[st]}」`);
+    }
+  }
+}
 function resolveTokens(s){
   if (!s) return '';
   return s.replace(/\{\{call:(\w+)\}\}/g, (m,k)=>{
@@ -738,6 +786,7 @@ function applyEffects(e){
     }
   }
   showDeltas(msgs);
+  recomputeStages(false);
 }
 
 /* ---------- 条件 ---------- */
@@ -1295,7 +1344,7 @@ function loop(now){
    ============================================================ */
 const $ = id=>document.getElementById(id);
 const el = { hud:$('hud'), chap:$('chap'), pips:$('pips'), dialog:$('dialog'), name:$('name'),
-  text:$('text'), choices:$('choices'), title:$('title'), chapcard:$('chapcard'),
+  text:$('text'), choices:$('choices'), title:$('title'), chapcard:$('chapcard'), smsCard:$('smsCard'),
   ending:$('ending'), mini:$('mini'), overlay:$('overlay'), toast:$('toast'), tap:$('tap') };
 
 function toast(msg, ms=1500){
@@ -1460,6 +1509,7 @@ function goto(id){
 
   renderRegion(nd);
   if (nd.type === 'chapter'){ showChapter(nd); return; }
+  if (nd.type === 'sms'){ showSMS(nd); return; }
   if (nd.type === 'minigame'){ showMini(nd); return; }
   if (nd.type === 'resolve'){ resolveNode(nd); return; }
   if (nd.type === 'ending'){ showEnding(nd); return; }
@@ -1562,6 +1612,41 @@ function renderDeduce(nd){
 }
 
 /* ---------- 章节卡 ---------- */
+function showSMS(nd){
+  const k = nd.from, st = stageOf(k);
+  const list = (nd.say || []).filter(x=> (x.st||0) <= st);
+  const pick = list.length ? list[list.length-1] : { t:'' };
+  const lines = String(pick.t || '').split('\n').filter(Boolean);
+  const ch = CHARS[k] || { short:k, theme:'#7fd3ff' };
+  el.dialog.classList.add('hide'); el.hud.classList.add('hide');
+  el.chapcard.classList.add('hide');
+  const card = el.smsCard;
+  card.innerHTML = `<div class="chline">${escapeHTML(nd.ch || '')}</div>
+    <div class="ph">
+      <div class="sh"><span class="av" style="color:${ch.theme}">${escapeHTML((ch.short||k).slice(0,1))}</span>
+        <span class="nm">${escapeHTML(ch.short||k)}</span><span class="tm">刚刚 · 未读 1</span></div>
+      <div class="bw" id="smsBW"></div>
+      <div class="ct" id="smsGo">轻触继续</div>
+    </div>`;
+  card.classList.remove('hide');
+  const bw = card.querySelector('#smsBW'), go = card.querySelector('#smsGo');
+  let i = 0, done = false;
+  const flush = ()=>{ while (i < lines.length){ const d=document.createElement('div'); d.className='bb'; d.textContent = lines[i++]; bw.appendChild(d); } };
+  const tick = ()=>{
+    if (i >= lines.length){ done = true; go.classList.add('on'); return; }
+    const d=document.createElement('div'); d.className='bb'; d.textContent = lines[i++];
+    bw.appendChild(d); sfx('tap');
+    if (i >= lines.length){ done = true; go.classList.add('on'); return; }
+    setTimeout(tick, 480);
+  };
+  setTimeout(tick, 300);
+  card.onclick = ()=>{
+    if (!done){ flush(); done = true; go.classList.add('on'); return; }
+    card.classList.add('hide'); card.onclick = null;
+    goto(nd.n);
+  };
+}
+
 function showChapter(nd){
   // 每进入新章：更新回响快照
   chapterSnapshot = { id: nd.n, chars: JSON.parse(JSON.stringify(S.chars)), flags: JSON.parse(JSON.stringify(S.flags)), world: JSON.parse(JSON.stringify(S.world||{})) };
@@ -2078,6 +2163,7 @@ function toTitle(){
 function startNew(){
   const meta = loadMeta();
   S = freshState(); ui.obs = meta.obsUnlocked && ui.obs;
+  Object.keys(STAGE).forEach(k=>{ if (S.chars[k]) S.chars[k].stage = 0; });
   el.title.classList.add('hide');
   chapterSnapshot = null;
   goto(STORY.meta.start);

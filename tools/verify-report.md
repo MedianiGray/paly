@@ -1,31 +1,32 @@
 # 心渊密钥 · 验证报告
 
-- 节点 86 · 结局 16 · 角色 4
+- 节点 90 · 结局 16 · 角色 4
 - 结构检查：通过
 - 随机周目 20000 次：失败 0 次，命中结局 16 种
 - 世界层：状态键 28 · 读状态节点 8 · 回访节点 2 · 交叉事件 2
 - 被观测：recall 11 条 / 9 个节点
+- 章间短信：4 条 · 16 档文案（按关系阶段切换）
 
 ## 定向可达性
 
 | 目标结局 | 实际走到 | 结果 | 步数 |
 |---|---|---|---|
-| e_bailing_trust | e_bailing_trust | OK | 66 |
-| e_bailing_desire | e_bailing_desire | OK | 62 |
-| e_mingyan_guard | e_mingyan_guard | OK | 64 |
-| e_mingyan_desire | e_mingyan_desire | OK | 62 |
-| e_wuzi_trust | e_wuzi_trust | OK | 63 |
-| e_wuzi_desire | e_wuzi_desire | OK | 60 |
-| e_xiaoman_guard | e_xiaoman_guard | OK | 62 |
-| e_xiaoman_desire | e_xiaoman_desire | OK | 62 |
-| e_symphony | e_symphony | OK | 64 |
-| e_absorb | e_absorb | OK | 61 |
-| e_alone | e_alone | OK | 62 |
-| e_gamble | e_gamble | OK | 62 |
-| e_chaos | e_chaos | OK | 62 |
-| e_symbiote | e_symbiote | OK | 61 |
-| e_observer | e_observer | OK | 61 |
-| e_heir | e_heir | OK | 57 |
+| e_bailing_trust | e_bailing_trust | OK | 70 |
+| e_bailing_desire | e_bailing_desire | OK | 66 |
+| e_mingyan_guard | e_mingyan_guard | OK | 68 |
+| e_mingyan_desire | e_mingyan_desire | OK | 66 |
+| e_wuzi_trust | e_wuzi_trust | OK | 67 |
+| e_wuzi_desire | e_wuzi_desire | OK | 64 |
+| e_xiaoman_guard | e_xiaoman_guard | OK | 66 |
+| e_xiaoman_desire | e_xiaoman_desire | OK | 66 |
+| e_symphony | e_symphony | OK | 68 |
+| e_absorb | e_absorb | OK | 65 |
+| e_alone | e_alone | OK | 66 |
+| e_gamble | e_gamble | OK | 66 |
+| e_chaos | e_chaos | OK | 66 |
+| e_symbiote | e_symbiote | OK | 65 |
+| e_observer | e_observer | OK | 65 |
+| e_heir | e_heir | OK | 61 |
 
 ## 随机周目结局分布（20000 次）
 

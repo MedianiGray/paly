@@ -125,6 +125,24 @@
    "target": 1,
    "now": 1,
    "note": "P1：gzip+base64url+FNV 签名，坏码与半截码均被拒"
+  },
+  "relation_stages": {
+   "label": "关系阶段机（0–3 档称呼跳变）",
+   "target": 3,
+   "now": 3,
+   "note": "P1：STAGE 表 + 信任阈值 + 最高档绑世界键；称呼令牌 {{call:}} 全走阶段"
+  },
+  "sms_nodes": {
+   "label": "章间短信节点",
+   "target": 4,
+   "now": 4,
+   "note": "P1：第二/三/四章末与终章开场各一条"
+  },
+  "sms_variants": {
+   "label": "短信文案档（按阶段）",
+   "target": 16,
+   "now": 16,
+   "note": "P1：4 条 × 4 档，probe_sms 实测无死档"
   }
  },
  "active_docs": [

@@ -19,7 +19,7 @@ async def run(url):
         await pg.goto(url); await pg.wait_for_timeout(500)
         await pg.click('#btnNew'); await pg.wait_for_timeout(400)
         await pg.evaluate("""(()=>{S.chars.bailing.trust=6;S.chars.wuzi.trust=4;S.chars.mingyan.trust=7;S.chars.xiaoman.trust=3;
-          Object.assign(S.world,{'event:forbidden':1,'event:photo':1,'visit:clinic':2});S.flags.pick='b1';S.rewinds=2;goto('cs');})()""")
+          Object.assign(S.world,{'event:forbidden':1,'event:photo':1,'visit:clinic':2});S.flags.pick='b1';S.rewinds=2;recomputeStages(true);goto('cs');})()""")
         await pg.wait_for_timeout(1000)
         before = json.loads(await pg.evaluate('JSON.stringify(S)'))
 

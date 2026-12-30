@@ -9,7 +9,7 @@
   D. 可达性：20000 次随机周目 + 12 条定向策略，验证每个结局都能真正走到
 用法：python3 tools/verify.py [--random 20000]
 """
-import json, pathlib, random, argparse, sys, collections
+import io, json, pathlib, random, argparse, sys, collections
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
@@ -221,6 +221,41 @@ def recall_stats(story):
             nodes += 1; items += len(rs)
     return items, nodes
 
+def sms_stats(story):
+    items = 0
+    for nd in story['nodes'].values():
+        if nd.get('type') == 'sms':
+            items += 1
+    variants = sum(len(nd.get('say') or []) for nd in story['nodes'].values() if nd.get('type') == 'sms')
+    return items, variants
+
+def stage_rules_check(path='src/engine.template.html'):
+    """关系阶段表：每人 4 档称呼、3 条信任阈值必须递增，且最高档要绑世界键"""
+    import re
+    errs = []
+    try:
+        html = io.open(path, encoding='utf-8').read()
+    except OSError:
+        return errs
+    m = re.search(r'const STAGE = \{(.*?)\n\};', html, re.S)
+    if not m:
+        return ['引擎里找不到 STAGE 关系阶段表']
+    body = m.group(1)
+    for who in ('bailing', 'mingyan', 'wuzi', 'xiaoman'):
+        row = re.search(who + r":\s*\{[^}]*names:\[(.*?)\][^}]*trust:\[(.*?)\][^}]*key:'([^']+)'", body)
+        if not row:
+            errs.append(f'STAGE 缺少 {who} 的完整定义')
+            continue
+        names = [x.strip() for x in row.group(1).split(',') if x.strip()]
+        trust = [int(x) for x in row.group(2).replace(' ', '').split(',') if x]
+        if len(names) != 4:
+            errs.append(f'STAGE.{who}: 称呼档位应为 4，实际 {len(names)}')
+        if len(trust) != 3 or trust != sorted(trust):
+            errs.append(f'STAGE.{who}: 信任阈值应为 3 个递增数，实际 {trust}')
+        if not row.group(3):
+            errs.append(f'STAGE.{who}: 最高档没绑世界键（会变成白送的称呼）')
+    return errs
+
 def structural_checks(story):
     errs, nodes = [], story['nodes']
     ids = set(nodes)
@@ -245,6 +280,26 @@ def structural_checks(story):
         if t == 'deduce':
             if not (isinstance(nd.get('answer'), int) and 0 <= nd['answer'] < len(nd.get('lines', []))):
                 errs.append(f'{nid}: deduce answer 越界')
+        if t == 'sms':
+            who = nd.get('from')
+            if who not in story['characters']:
+                errs.append(f'{nid}: sms 的发信人 {who} 不存在')
+            say = nd.get('say') or []
+            if not say:
+                errs.append(f'{nid}: sms 没有任何文案')
+            else:
+                sts = [x.get('st', 0) for x in say]
+                if sts[0] != 0:
+                    errs.append(f'{nid}: sms 缺少 st=0 的兜底文案（低关系阶段会没话可说）')
+                if sts != sorted(sts) or len(set(sts)) != len(sts):
+                    errs.append(f'{nid}: sms 的 st 必须严格递增且不重复，实际 {sts}')
+                if any(v > 3 for v in sts):
+                    errs.append(f'{nid}: sms 的 st 超出 0..3 关系阶段')
+                for i, x in enumerate(say):
+                    if not (x.get('t') or '').strip():
+                        errs.append(f'{nid}.say[{i}]: 没有正文')
+            if not nd.get('n'):
+                errs.append(f'{nid}: sms 没有后继节点')
         if t in (None, 'deduce') and not (nd.get('t') or '').strip():
             errs.append(f'{nid}: 正文为空')
         for i, ch in enumerate(nd.get('choices', [])):
@@ -360,6 +415,7 @@ def main():
     args = ap.parse_args()
     story = load()
     errs, reach, ends = structural_checks(story)
+    errs += stage_rules_check()
     out = []
     out.append('# 心渊密钥 · 验证报告\n')
     out.append(f"- 节点 {len(story['nodes'])} · 结局 {len(story['endings'])} · 角色 {len(story['characters'])}")
@@ -383,6 +439,8 @@ def main():
     out.append(f"- 世界层：状态键 {wk} · 读状态节点 {wr} · 回访节点 {rv} · 交叉事件 {cx}")
     rc_items, rc_nodes = recall_stats(story)
     out.append(f"- 被观测：recall {rc_items} 条 / {rc_nodes} 个节点")
+    sms_items, sms_vars = sms_stats(story)
+    out.append(f"- 章间短信：{sms_items} 条 · {sms_vars} 档文案（按关系阶段切换）")
     # 定向策略：每个结局至少一条可行路径
     targets = {
         'e_bailing_trust':  (GreedyPicker({('bailing','trust'):3, ('bailing','desire'):1, ('bailing','guard'):1}, True, 'bailing'), True),
