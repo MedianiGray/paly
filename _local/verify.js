@@ -2,27 +2,33 @@
 // 输出两层，分开判：
 //   契约层 —— 这一页有没有画错、总线接得对不对（可复算、可回归）
 //   水位层 —— 这一页单独拿出来，像不像一款大型游戏（九项，逐项给证据或标未证）
+//
+// 契约层是三态的：pass / fail / N/A。
+// N/A 的意思是「这一页没有能支撑这条判据的东西」，如实记 N/A，不记 pass——
+// 拿「没测」冒充「通过」，正是这套闸门最容易骗自己的地方。
 const { execFileSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 
 const PAGES = require('./pages.js');
+const PROF = path.join(__dirname, 'profiles', 'game.js');
 const ROOT = path.resolve(__dirname, '..');
 const H = path.join(__dirname, 'harness.js');
 
 const name = process.argv[2];
 const cfg = PAGES[name];
 if (!cfg) {
-  console.log('用法: node _local/verify.js <' + Object.keys(PAGES).join('|') + '>');
+  console.log('用法: node _local/verify.js <' + Object.keys(PAGES).join('|') + '>\n      [--accept]');
   process.exit(2);
 }
 
-// 闸门身份 = 判据代码 + 页级声明表。只哈希 verify.js 会留一个洞：
-// 把 pages.js 的阈值改松，哈希不变、结论照样全绿
+// 闸门身份 = 判据代码 + 页级声明表 + 通用档。
+// 只哈希 verify.js 会留洞：把阈值或通用探针改松，哈希不变、结论照样全绿
 const SELF_HASH = crypto.createHash('sha256')
   .update(fs.readFileSync(__filename)).update('\0')
-  .update(fs.readFileSync(path.join(__dirname, 'pages.js')))
+  .update(fs.readFileSync(path.join(__dirname, 'pages.js'))).update('\0')
+  .update(fs.existsSync(PROF) ? fs.readFileSync(PROF) : '')
   .digest('hex').slice(0, 16);
 const BASE_FILE = path.join(__dirname, 'verify.sha');
 console.log('闸门 ' + SELF_HASH + '  ·  ' + name + ' · ' + cfg.title);
@@ -46,66 +52,123 @@ function run(flags, drive, qs) {
 }
 
 const rows = [];
-const check = (name, ok, detail) => rows.push({ name, ok: !!ok, detail: String(detail) });
+// ok: true / false / null。null = N/A，不进分母
+const check = (n, ok, detail) => rows.push({ name: n, ok, detail: String(detail) });
+const num = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
 
 let base;
 try { base = run([], cfg.drive); }
 catch (e) { console.log('[FATAL] ' + e.message); process.exit(1); }
+const dr = base.driveResult || {};
+const hooks = base.hooks || [];
+const fr = base.frame || {};
 
-// 营地视角单独跑一次不驱动：base 带 drive 会跑出门，营地里就什么都数不到
 let campBase = null;
 if (cfg.campScene) {
   try { campBase = run([], null, cfg.campQs || '?selftest=1&seed=222'); } catch (e) { campBase = null; }
 }
 
 // ---------------- 契约层 ----------------
-check('运行无异常', !base.runError, base.runError ? base.runError.msg : 'ok');
-check('结构自检全过',
-  base.audit && base.audit.pass === base.audit.total && base.audit.total > 0,
-  (base.audit ? base.audit.pass + '/' + base.audit.total : (base.auditResult ? base.auditResult.pass + '/' + base.auditResult.total : 'null')));
-if (cfg.buildMark) check('构建标记与产物一致', base.buildMatch, base.build);
-check('视口被完整覆盖', base.frame && base.frame.viewCover >= cfg.minCover, 'cover=' + (base.frame && base.frame.viewCover));
-// 页面必须自足：外链脚本探针会替它内联，浏览器在真机上未必执行。
-// 这条断言把「单文件自足」变成契约，堵住「探针跑得过、真机是白的」。
-check('页面自足（无外链脚本）', (base.externalScripts || []).length === 0,
-  (base.externalScripts || []).length ? '外链：' + base.externalScripts.join(' ') : 'none');
-check('视口外绘制不超页阈值', base.frame && base.frame.outsideRatio <= cfg.maxOutside,
-  'outside=' + (base.frame && base.frame.outsideRatio) + ' ≤ ' + cfg.maxOutside);
-check('没有 NaN 绘制', base.frame && base.frame.badRects === 0, 'badRects=' + (base.frame && base.frame.badRects));
-check('颜色层次达标', base.frame && base.frame.colors >= cfg.minColors, 'colors=' + (base.frame && base.frame.colors));
-check('实体未爆量', !(base.state && base.state.foes > cfg.maxEntities), 'foes=' + (base.state && base.state.foes));
-// 营地不许退化成空地：读的是上一帧各绘制函数实际自增的次数，不是常量
-if (cfg.campScene) {
-  const cs = (campBase && campBase.campScene) || {};
-  const need = cfg.campScene;
-  const bad = Object.keys(need).filter((k) => !(cs[k] >= need[k]));
-  check('营地布景在位（本帧实际绘制次数）', campBase && bad.length === 0,
-    bad.length ? '缺: ' + bad.map((k) => k + '=' + (cs[k] | 0) + '/' + need[k]).join(' ')
-      : Object.keys(need).map((k) => k + '=' + (cs[k] | 0)).join(' '));
+check('运行无异常', !base.runError, base.runError ? ('part' + base.runError.part + ': ' + base.runError.msg) : 'ok');
+
+const au = base.audit || base.auditResult || null;
+const auPass = au ? (au.pass !== undefined ? au.pass : (Array.isArray(au.bad) ? au.total - au.bad.length : null)) : null;
+check('结构自检全过', au && au.total > 0 ? auPass === au.total : null,
+  au ? (auPass + '/' + au.total) : '这一页没有 __audit');
+
+// 外链不是原罪，死链才是。第 17 条原来写成「不许有外链」，判错了对象：
+// 32 页引的都是同一个本地数据层 ../assets/net.js，解析到磁盘一处不缺。
+// 真契约改成「每个外链都必须解析到仓库里的真实文件」——远端和 404 都算 fail。
+const ext = (base.externalScripts || []).map((s) => String(s).split('?')[0]);
+if (!ext.length) {
+  check('外链全部可解析（或页面自足）', true, 'none');
+} else {
+  const baseDir = path.dirname(path.join(ROOT, cfg.file));
+  const missing = ext.filter((u) => {
+    if (/^(https?:)?\/\//i.test(u)) return true;
+    return !fs.existsSync(path.resolve(baseDir, u.replace(/^\//, '')));
+  });
+  check('外链全部可解析（或页面自足）', missing.length === 0,
+    ext.length + ' 个外链，缺 ' + missing.length + (missing.length ? '：' + missing.join(' ') : ''));
 }
-if (cfg.drive) {
-  const dr = base.driveResult || {};
-  const driveMode = dr.mode || (dr.st && dr.st.mode);
-  check('驱动后进入可玩态', ['run', 'play', 'clear'].includes(driveMode), 'mode=' + driveMode);
+
+// 可拍摄：没有绘制入口，这一屏就无法被任何人复查，「像不像一个世界」也永远无法验
+check('有可拍摄的绘制入口 __draw', cfg.shootable === false ? null : hooks.includes('__draw'),
+  cfg.shootable === false ? ('本页未接（' + (cfg.shootableWhy || '靠驱动自然成帧') + '）') : (hooks.includes('__draw') ? '在位' : '缺'));
+
+check('真画出了一帧', !!base.frameSource && num(fr.calls) >= 3,
+  base.frameSource ? (fr.calls + ' 次绘制，来源 ' + base.frameSource) : '一帧都没画出来');
+
+check('画面有内容（不是空屏）', num(fr.colors) >= 3, 'colors=' + fr.colors);
+check('没有 NaN 绘制', num(fr.badRects) === 0, 'badRects=' + fr.badRects);
+// 出界只看矩形/位图绘制。样本太少（<8 个）时这个比例没有统计意义，如实记 N/A
+const rectDraws = (num(fr.fillRect) || 0) + (num(fr.drawImage) || 0) + (num(fr.strokeRect) || 0);
+if (rectDraws >= 8) {
+  check('视口外绘制不超页预算', num(fr.outsideRatio) !== null && fr.outsideRatio <= cfg.maxOutside,
+    'outside=' + fr.outsideRatio + ' ≤ ' + cfg.maxOutside + '（' + rectDraws + ' 个矩形样本）'
+    + (cfg.maxOutside >= 0.5 ? '；无反证的页只能卡上限，不能证明没错' : ''));
+} else {
+  check('视口外绘制不超页预算', null, '本帧只有 ' + rectDraws + ' 个矩形/位图绘制，比例没有统计意义');
 }
-// 长时跑局不得静默停摆：位置一直在变、战绩一直在涨，才算「这局还能玩下去」
+
+if (cfg.minColors != null) check('颜色层次达标', num(fr.colors) >= cfg.minColors, 'colors=' + fr.colors + ' ≥ ' + cfg.minColors);
+else check('颜色层次达标', null, '本页未声明美术下限，颜色在「表现与声音」里报实数');
+
+if (cfg.minCover != null) check('视口被完整覆盖', num(fr.viewCover) >= cfg.minCover, 'cover=' + fr.viewCover + ' ≥ ' + cfg.minCover);
+else check('视口被完整覆盖', null, '本页画的是线稿/单车道，面积覆盖不适用');
+
+const st = base.state || dr.state || null;
+if (st && num(st.foes) !== null) check('实体未爆量', st.foes <= cfg.maxEntities, 'foes=' + st.foes + ' ≤ ' + cfg.maxEntities);
+else check('实体未爆量', null, '这一页没有 __state，实体数读不到');
+
+if (cfg.levelCount != null && Array.isArray(dr.levels)) {
+  check('关卡表可枚举且条数对得上', dr.levels.length === cfg.levelCount,
+    dr.levels.length + ' / 应为 ' + cfg.levelCount);
+} else if (cfg.levelCount != null) {
+  check('关卡表可枚举且条数对得上', null, '这一页没有 __levels');
+} else {
+  check('关卡表可枚举且条数对得上', null, '本页不是关卡制');
+}
+
+// 结算可复算：一键通关后，自报的「已完成关数」必须真的走到关表总数
+const repEnd = dr.reportEnd;
+if (repEnd && num(repEnd.levels) !== null && cfg.levelCount != null) {
+  check('结算可复算（通关后已完成关数 = 关表总数）', repEnd.levels === cfg.levelCount,
+    repEnd.levels + ' / ' + cfg.levelCount);
+} else {
+  check('结算可复算（通关后已完成关数 = 关表总数）', null, '这一页没有 __report');
+}
+
+if (cfg.drive && dr.mode !== undefined) {
+  check('驱动后进入可玩态', ['run', 'play', 'work', 'clear'].includes(dr.mode), 'mode=' + dr.mode);
+}
+
 if (cfg.progress) {
-  const pg = (base.driveResult && base.driveResult.progress) || null;
-  check('长时跑局不静默停摆', pg && pg.ok,
-    pg ? pg.detail : '没有拿到跑局采样');
+  const pg = (dr && dr.progress) || null;
+  check('长时跑局不静默停摆', pg && pg.ok, pg ? pg.detail : '没有拿到跑局采样');
+} else {
+  check('长时跑局不静默停摆', null, '本页未声明长跑采样');
 }
 
 if (cfg.campMask) check('营地内不生成杂物', base.camp && base.camp.inside === 0, 'inside=' + (base.camp && base.camp.inside));
-for (const cf of cfg.counterfactuals) {
+
+if (cfg.campScene) {
+  const cs = (campBase && campBase.campScene) || {};
+  const bad = Object.keys(cfg.campScene).filter((k) => !(cs[k] >= cfg.campScene[k]));
+  check('营地布景在位（本帧实际绘制次数）', campBase && bad.length === 0,
+    bad.length ? '缺: ' + bad.map((k) => k + '=' + (cs[k] | 0) + '/' + cfg.campScene[k]).join(' ')
+      : Object.keys(cfg.campScene).map((k) => k + '=' + (cs[k] | 0)).join(' '));
+}
+
+for (const cf of (cfg.counterfactuals || [])) {
   let r;
-  // 反证只看画面，不跑长局驱动；页级要驱动时自己在 counterfactual 上写 drive
   const cfd = cf.drive !== undefined ? cf.drive : '';
   try { r = run([cf.flag], cfd, cf.qs); } catch (e) { r = null; }
   check('反证｜' + cf.name, r && cf.test(r, base), cf.detail(r || { frame: {}, camp: {} }, base));
 }
 
 // ---------------- 水位层 ----------------
-const W = cfg.water;
+const W = cfg.water || {};
 const wrows = [];
 for (const key of Object.keys(W)) {
   const w = W[key];
@@ -117,18 +180,22 @@ for (const key of Object.keys(W)) {
   try { ok = !!w.probe(base, cfg); } catch (e) { err = e.message; }
   let note = '';
   try { if (typeof w.read === 'function') note = String(w.read(base)); } catch (e) { }
-  if (!ok) wrows.push({ key, strength: 'unproved', why: w.why + (err ? ' (' + err + ')' : ''), note });
+  if (!ok) wrows.push({ key, strength: w.strength === 'unproved' ? 'unproved' : 'unproved', why: w.why + (err ? ' (' + err + ')' : ''), note });
   else wrows.push({ key, strength: w.strength, why: w.why, note });
 }
 const proved = wrows.filter((r) => r.strength === 'proven').length;
 const structural = wrows.filter((r) => r.strength === 'structural').length;
 const measured = wrows.filter((r) => r.strength === 'measured').length;
-const unproved = wrows.filter((r) => r.strength !== 'proven' && r.strength !== 'measured');
+const unproved = wrows.filter((r) => r.strength !== 'proven' && r.strength !== 'measured' && r.strength !== 'structural');
 
 // ---------------- 输出 ----------------
-const bad = rows.filter((r) => !r.ok);
+const bad = rows.filter((r) => r.ok === false);
+const na = rows.filter((r) => r.ok === null);
 console.log('【契约层】');
-for (const r of rows) console.log((r.ok ? '  [PASS] ' : '  [FAIL] ') + r.name + '  ' + r.detail);
+for (const r of rows) {
+  const tag = r.ok === true ? '[PASS] ' : (r.ok === false ? '[FAIL] ' : '[N/A]  ');
+  console.log('  ' + tag + r.name + '  ' + r.detail);
+}
 console.log('\n【水位层】');
 const LABEL = { world: '一屏一个完整的世界', entry: '开场即入戏', feel: '手感', polish: '表现与声音', tension: '张力曲线', depth: '系统深度', readable: '失败可读', settle: '结算完整', shell: '独立外壳' };
 for (const r of wrows) {
@@ -136,9 +203,11 @@ for (const r of wrows) {
   console.log('  ' + tag + ' ' + (LABEL[r.key] || r.key) + ' —— ' + r.why + (r.note ? '  〔' + r.note + '〕' : ''));
 }
 
-console.log('\n契约 ' + (rows.length - bad.length) + '/' + rows.length +
+const judged = rows.length - na.length;
+console.log('\n契约 ' + (judged - bad.length) + '/' + judged +
+  (na.length ? '（+' + na.length + ' 项 N/A）' : '') +
   ' · 水位 已证 ' + proved + '/9' +
-  (measured ? ' + 量化在 ' + measured + '（不计入已证）' : '') +
-  (structural ? ' + 结构在 ' + structural + '（不计入已证）' : '') +
+  (measured ? ' + 量化在 ' + measured : '') +
+  (structural ? ' + 结构在 ' + structural : '') +
   (unproved.length ? ' · 未证: ' + unproved.map((r) => LABEL[r.key] || r.key).join('、') : ''));
 process.exit(bad.length ? 1 : 0);

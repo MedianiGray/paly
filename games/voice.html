@@ -1591,6 +1591,12 @@ window.__seed = function(s){ G.seed = s; return G.seed; };
 window.__jump = function(n){ beginLevel(clamp(n-1,0,11)); hideAllOv(); return true; };
 window.__close = function(){ hideAllOv(); return true; };
 window.__ov = function(id){ openOv(id); return true; };
+// 统一的时间推进：一次调用推进 c 个逻辑步。没有这个入口，
+// 「按下动作到可见变化用了几个逻辑步」就永远无法测，手感只能靠嘴说
+window.__tick = function (dt, n) { var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
+  var c = (n | 0) > 0 ? (n | 0) : 1; for (var i = 0; i < c; i++) { stepPhysics(d); stepParts(d); } return c; };
+// 探针/截图的唯一入口：把当前这一屏真画一次。没这个钩子的页，阀门拍不到任何一帧
+window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } catch (e) { return false; } return true; };
 window.__bot = function(on){ G.bot = !!on; G.rate = on ? 4 : 1; return G.bot; };
 window.__tap = function(x,y){ return tapBlock(x,y); };
 window.__blocks = function(){ return G.blocks.map(function(b){ return { x:Math.round(b.x), lane:b.lane, label:b.label, tone:b.tone, mood:b.mood, ok:blockOk(b) }; }); };

@@ -1817,6 +1817,8 @@ window.__sim = simRun;
 window.__levels = function(){ return WAVES; };
 window.__path = function(seed, li, map){ return makeSim(seed || 2026, li || 1, 'norm', map || 'straight').path; };
 window.__state = function(){ return S; };
+// 探针/截图的唯一入口：把当前这一屏真画一次。没这个钩子的页，阀门拍不到任何一帧
+window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } catch (e) { return false; } return true; };
 window.__bot = function(seed, diff, map){
   var s = makeSim(seed || 4242, 1, diff || 'norm', map || 'straight');
   s.auto = true;

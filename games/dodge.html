@@ -1661,6 +1661,12 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
     out.flow = out.total - out.levels - out.walls;
     return out;
   };
+// 统一的时间推进：一次调用推进 c 个逻辑步。没有这个入口，
+// 「按下动作到可见变化用了几个逻辑步」就永远无法测，手感只能靠嘴说
+window.__tick = function (dt, n) { var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
+  var c = (n | 0) > 0 ? (n | 0) : 1; for (var i = 0; i < c; i++) { update(d); } return c; };
+// 探针/截图的唯一入口：把当前这一屏真画一次。没这个钩子的页，阀门拍不到任何一帧
+window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } catch (e) { return false; } return true; };
   window.__bot = function (on) {
     G.bot = !!on;
     if (on && G.mode !== 'work') startRun(2024);

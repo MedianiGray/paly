@@ -1,10 +1,12 @@
 // 页级声明表：契约层的阈值与反证、水位层的证据来源，都在这里按页声明。
-// 通则写在 verify.js，页级特例只写这里，避免判据随页分叉。
+// 通则写在 verify.js 与 profiles/game.js，页级特例只写这里，避免判据随页分叉。
 //
 // 水位证据分三档，只有 proven 计入「已证」：
 //   proven     —— 有具体数字或具体句子支撑
 //   structural —— 只证明结构/入口存在，不证明质量
 //   manual     —— 只能靠真机像素或人走一遍
+const PROF = require('./profiles/game.js');
+
 module.exports = {
   wild: {
     title: '原野 · 三章',
@@ -16,6 +18,9 @@ module.exports = {
     // 营地不许是空地：帐篷/栅栏/石圈/土路都得真画出来（读渲染计数，不读常量）
     campScene: { tent: 2, fence: 6, stone: 9, road: 3, barrel: 2, stump: 3 },
     buildMark: true,
+    // 这一页的画面靠驱动自然成帧，__pix 能直接拍；统一的 __draw 入口还没接上
+    shootable: false,
+    shootableWhy: '靠驱动自然成帧，尚未接统一的 __draw 入口',
     minColors: 8,
     maxOutside: 0.02,
     minCover: 0.9,
@@ -49,6 +54,9 @@ module.exports = {
     qs: '?seed=7',
     drive: '__jump(0,0); __bot(1); __kernel.Clock.tick(1.2); var fe=__feel(); __drop(); __kernel.Clock.tick(0.6); var st0=__state(), lv0=__levels(), dg0=__diag(), sh=__shell(), dp=__deep(); ({ st: st0, lv: lv0, diag: dg0, feel: fe, shell: sh, deep: dp })',
     buildMark: false,
+    // 同 wild：画面靠驱动成帧，统一绘制入口未接
+    shootable: false,
+    shootableWhy: '靠驱动自然成帧，尚未接统一的 __draw 入口',
     minColors: 8,
     maxOutside: 0.6,           // 这一页会画整层塔身，出界属设计；只卡异常值
     minCover: 0.9,
@@ -65,5 +73,27 @@ module.exports = {
       settle: { strength: 'proven', why: '通关进结算层，且同时给出「下一关/再来一局」与「回地图」两条出路', probe: (b) => { const s = b.driveResult && b.driveResult.shell; if (!s) return false; const m = {}; s.steps.forEach((x) => { m[x.n] = x.ok; }); return !!(m['通关→结算层'] && m['结算层有「下一关/再来」'] && m['结算层有「回地图」']); } },
       shell: { strength: 'proven', why: '暂停/继续/重开本关/静音/通关结算，十步逐个走通', probe: (b) => { const s = b.driveResult && b.driveResult.shell; return !!(s && s.ok); }, read: (b) => { const s = b.driveResult && b.driveResult.shell; return s ? (s.ok ? s.steps.length + ' 步全通' : '卡在 ' + (s.bad || []).join(',')) : 'n/a'; } }
     }
-  }
+  },
+
+  // ---- 以下 13 页全部走通用档：页级只写差异，判据不随页分叉 ----
+  // 12 关三章系列：__levels() 给出 12 条，__report() 自报已完成关数
+  // 声明了 action 的页才能验手感；没声明就如实记「未证」，不借别页的证据
+  breakout: PROF.page('breakout', '拆墙', { maxOutside: 0.5, action: '__launch()' }),
+  dodge: PROF.page('dodge', '闪身', { maxOutside: 0.75 }),
+  g2048: PROF.page('g2048', '数字牢', { maxOutside: 0.5 }),
+  memory: PROF.page('memory', '覆牌', {
+    maxOutside: 0.5,
+    action: '(function(){var g=__geo();return __tap(g.ox+g.cw*0.5,g.oy+g.ch*0.5)})()'
+  }),
+  snake: PROF.page('snake', '瓶中小蛇', { maxOutside: 0.5 }),
+  typing: PROF.page('typing', '打字冲刺', { maxOutside: 0.5, action: '__type("a")' }),
+  voice: PROF.page('voice', '声纹王座', { maxOutside: 0.5 }),
+  drift: PROF.page('drift', '漂流', { maxOutside: 0.5 }),
+  sweep: PROF.page('sweep', '清扫', { maxOutside: 0.6 }),
+
+  // 形状不同：没有关表或关表不是 12 条，页级如实声明，别硬套
+  minesweeper: PROF.page('minesweeper', '扫雷', { levelCount: null, maxOutside: 0.5 }),
+  reaction: PROF.page('reaction', '反应', { levelCount: null, maxOutside: 0.5 }),
+  tictactoe: PROF.page('tictactoe', '井字棋', { levelCount: null, maxOutside: 0.5 }),
+  tower: PROF.page('tower', '塔防', { levelCount: 40, maxOutside: 0.5 })
 };

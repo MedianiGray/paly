@@ -84,25 +84,51 @@ let cur = newStat();
 let lastFrame = null;
 const totalS = newStat();
 
+function geoDev(s, x0, y0, x1, y1, isPath) {
+  if (!isFinite(x0) || !isFinite(y0) || !isFinite(x1) || !isFinite(y1)) { s.badRects++; return; }
+  if (x0 < s.minX) s.minX = x0;
+  if (y0 < s.minY) s.minY = y0;
+  if (x1 > s.maxX) s.maxX = x1;
+  if (y1 > s.maxY) s.maxY = y1;
+  const ix = Math.max(0, Math.min(VW, x1) - Math.max(0, x0));
+  const iy = Math.max(0, Math.min(VH, y1) - Math.max(0, y0));
+  s.area += ix * iy;
+  // 出界只按矩形绘制算。路径用包围盒近似，圆形/多边形的盒子会白白把出界算大，
+  // 拿它判「有没有画到屏幕外」会误判；纯路径页这条判据只能记 N/A
+  if (isPath) { s.pathArea = (s.pathArea || 0) + ix * iy; return; }
+  s.offscreenArea += Math.max(0.0001, (x1 - x0) * (y1 - y0)) - ix * iy;
+}
+
 function note(x, y, w, h) {
+  const p1 = pt(x, y), p2 = pt(x + w, y), p3 = pt(x, y + h), p4 = pt(x + w, y + h);
   for (const s of [cur, totalS]) {
     if (!isFinite(x) || !isFinite(y) || !isFinite(w) || !isFinite(h)) { s.badRects++; continue; }
     s.calls++;
-    const p1 = pt(x, y), p2 = pt(x + w, y), p3 = pt(x, y + h), p4 = pt(x + w, y + h);
+    if (!isFinite(p1[0]) || !isFinite(p1[1]) || !isFinite(p4[0]) || !isFinite(p4[1])) { s.badRects++; continue; }
     const xs = [p1[0], p2[0], p3[0], p4[0]], ys = [p1[1], p2[1], p3[1], p4[1]];
-    const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
-    const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
-    if (x0 < s.minX) s.minX = x0;
-    if (y0 < s.minY) s.minY = y0;
-    if (x1 > s.maxX) s.maxX = x1;
-    if (y1 > s.maxY) s.maxY = y1;
-    const ix = Math.max(0, Math.min(VW, x1) - Math.max(0, x0));
-    const iy = Math.max(0, Math.min(VH, y1) - Math.max(0, y0));
-    const inside = ix * iy;
-    const whole = Math.max(0.0001, (x1 - x0) * (y1 - y0));
-    s.area += inside;
-    s.offscreenArea += whole - inside;
+    geoDev(s, Math.min.apply(null, xs), Math.min.apply(null, ys),
+      Math.max.apply(null, xs), Math.max.apply(null, ys));
   }
+}
+
+// 路径包围盒。只统计 fillRect 会漏掉所有「beginPath→roundRect→fill」画法的页：
+// 那些页面积恒为 0，覆盖率 0、出界 0 都是假的。这里把路径点记成设备坐标包围盒，
+// fill()/stroke() 时把它并入面积（形状是近似，但覆盖/出界判断要的就是这个）
+const PATH = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, n: 0 };
+function pmark(x, y) {
+  if (typeof x !== 'number' || typeof y !== 'number' || !isFinite(x) || !isFinite(y)) return;
+  const p = pt(x, y);
+  if (!isFinite(p[0]) || !isFinite(p[1])) return;
+  if (p[0] < PATH.x0) PATH.x0 = p[0];
+  if (p[1] < PATH.y0) PATH.y0 = p[1];
+  if (p[0] > PATH.x1) PATH.x1 = p[0];
+  if (p[1] > PATH.y1) PATH.y1 = p[1];
+  PATH.n++;
+}
+function pbox(x, y, w, h) { pmark(x, y); pmark(x + w, y + h); }
+function pathDone() {
+  if (PATH.n < 2) return;
+  for (const s of [cur, totalS]) geoDev(s, PATH.x0, PATH.y0, PATH.x1, PATH.y1, true);
 }
 
 const gradient = { addColorStop() { } };
@@ -118,11 +144,16 @@ const baseCtx = {
   translate(x, y) { mul({ a: 1, b: 0, c: 0, d: 1, e: x, f: y }); },
   scale(x, y) { mul({ a: x, b: 0, c: 0, d: y, e: 0, f: 0 }); },
   rotate(r) { mul({ a: Math.cos(r), b: Math.sin(r), c: -Math.sin(r), d: Math.cos(r), e: 0, f: 0 }); },
-  beginPath() { totalS.paths++; cur.paths++; }, closePath() { },
-  moveTo() { }, lineTo() { }, arc() { }, arcTo() { }, ellipse() { }, rect() { }, roundRect() { },
-  quadraticCurveTo() { }, bezierCurveTo() { },
-  fill() { totalS.fill++; cur.fill++; totalS.calls++; cur.calls++; },
-  stroke() { totalS.stroke++; cur.stroke++; totalS.calls++; cur.calls++; },
+  beginPath() { totalS.paths++; cur.paths++; PATH.x0 = Infinity; PATH.y0 = Infinity; PATH.x1 = -Infinity; PATH.y1 = -Infinity; PATH.n = 0; }, closePath() { },
+  moveTo(x, y) { pmark(x, y); }, lineTo(x, y) { pmark(x, y); },
+  arc(cx, cy, r) { pmark(cx - r, cy - r); pmark(cx + r, cy + r); },
+  arcTo(x1, y1, x2, y2) { pmark(x1, y1); pmark(x2, y2); },
+  ellipse(cx, cy, rx, ry) { pmark(cx - rx, cy - ry); pmark(cx + rx, cy + ry); },
+  rect(x, y, w, h) { pbox(x, y, w, h); }, roundRect(x, y, w, h) { pbox(x, y, w, h); },
+  quadraticCurveTo(cx, cy, x, y) { pmark(cx, cy); pmark(x, y); },
+  bezierCurveTo(c1x, c1y, c2x, c2y, x, y) { pmark(c1x, c1y); pmark(c2x, c2y); pmark(x, y); },
+  fill() { totalS.fill++; cur.fill++; totalS.calls++; cur.calls++; pathDone(); },
+  stroke() { totalS.stroke++; cur.stroke++; totalS.calls++; cur.calls++; pathDone(); },
   clip() { },
   fillText() { totalS.texts++; cur.texts++; }, strokeText() { },
   fillRect(x, y, w, h) {
@@ -135,7 +166,17 @@ const baseCtx = {
     note(x, y, w, h);
   },
   strokeRect(x, y, w, h) { note(x, y, w, h); },
-  clearRect() { },
+  // 清屏也是新一帧的开始。只认全屏 fillRect 的话，先 clearRect 再画的页会
+  // 把好多帧叠进同一份统计：覆盖率、出界比例、颜色数全部失真
+  clearRect(x, y, w, h) {
+    totalS.clearRect = (totalS.clearRect || 0) + 1;
+    if ((x === undefined || Math.abs(x) < 1) && (y === undefined || Math.abs(y) < 1) &&
+      (w === undefined || w >= VW * 0.9) && (h === undefined || h >= VH * 0.9)) {
+      if (cur.calls > 0) lastFrame = cur;
+      cur = newStat();
+      cur.fromClear = true;
+    }
+  },
   drawImage(img, a, b, c, d, e, f, g, h2) {
     totalS.drawImage++; cur.drawImage++;
     if (arguments.length >= 9) note(e, f, g, h2);
@@ -370,6 +411,21 @@ function call(name) {
 const drive = process.env.HARNESS_DRIVE;
 let driveResult = null;
 let stoppedClockForDrive = false;
+// 驱动前先留一份「启动画出来的帧」。有的页只在启动时画一次，
+// 一旦驱动把它清屏就不再重画，之后什么都数不到——那份帧不能丢
+// 取一帧真画出来的画面。两个候选都不是永远对的：
+//   cur       是当前这一帧；驱动若停在半途（只画了背景），它就是残缺帧
+//   lastFrame 是上一次清屏前那一帧；驱动若刚好画完一帧，它就是「上一帧」（差一帧）
+// 所以取内容更全的那一个：残缺帧只可能更少，取多的不会把完整的换成残缺的
+function richerFrame() {
+  const a = cur, b = lastFrame;
+  if (!b) return a.calls > 0 ? a : null;
+  if (!a || a.calls === 0) return b;
+  return a.calls >= b.calls ? a : b;
+}
+
+const snapBefore = richerFrame();
+const snapBeforeCalls = snapBefore ? snapBefore.calls : 0;
 if (drive) {
   // 驱动前先掐掉时钟的异步续跑（看门狗降级成 setInterval 后不回调 rAF 的环境里会被启动）
   // 否则那个 33ms 定时器会和驱动里的同步 update 抢着推进状态，同一份代码两次结论不一致
@@ -383,7 +439,34 @@ if (drive) {
   catch (e) { driveResult = { err: (e && e.message) || String(e) }; }
 }
 
-const frame = lastFrame || cur;
+// 取任何一次真画出来的完整帧，并标明它从哪来：
+//   after —— 驱动之后画的（最接近「玩起来」的样子）
+//   wake  —— 启动和驱动都没画，主动叫了一次 draw()/render()
+//   boot  —— 只有启动那一帧（驱动反而把它清空了）
+// 三种都不成立才算「这一页在本探针里画不出来」，而不是记成 0 色 0 覆盖当缺陷
+let framePick = null;
+let frameSource = null;
+{
+  const after = richerFrame();
+  if (after && after.calls > 0) { framePick = after; frameSource = 'after'; }
+}
+if (!framePick) {
+  const WAKE = ['__draw', 'draw', 'render', 'paint', 'redraw', 'compose'];
+  for (const fn of WAKE) {
+    if (typeof sandbox[fn] !== 'function') continue;
+    for (const args of [[], [1.0], [0]]) {
+      try {
+        vm.runInContext('(typeof ' + fn + ' === "function") && ' + fn + '.apply(null,' + JSON.stringify(args) + ')',
+          context, { timeout: 15000 });
+      } catch (e) { }
+      const s = richerFrame();
+      if (s && s.calls > 0) { framePick = s; frameSource = 'wake:' + fn; break; }
+    }
+    if (framePick) break;
+  }
+}
+if (!framePick && snapBefore && snapBefore.calls > 0) { framePick = snapBefore; frameSource = 'boot'; }
+const frame = framePick || richerFrame() || cur;
 function summarize(s) {
   // 暗角是这一帧最后一个径向渐变（render 里最后画）；取最后一个，不按半径猜
   let vig = s.grads.length ? s.grads[s.grads.length - 1] : null;
@@ -441,6 +524,8 @@ const out = {
   tel: call('__tel'),
   attr: call('__attr'),
   frame: summarize(frame),
+  frameSource,
+  frameBootCalls: snapBeforeCalls,
   lifetime: summarize(totalS),
   storeKeys: Array.from(store.keys())
 };
