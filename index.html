@@ -628,7 +628,7 @@ function testCond(c){
    wset 写在节点上（进入即写），wreq 是门槛（不过就跳 wfail），
    revisit 判"这地方我是不是来过"，cross 让两个人的关系交叉出现在正文里。
    键的命名：place:* / person:* / event:* / visit:*（visit 是计数器）。 */
-function wget(k){ const v = S.world[k]; return (typeof v === 'number') ? v : (v ? 1 : 0); }
+function wget(k){ if (!S.world) S.world = {}; const v = S.world[k]; return (typeof v === 'number') ? v : (v ? 1 : 0); }
 function wapply(ws){
   if (!ws) return;
   for (const k in ws){
