@@ -1,6 +1,6 @@
 # 心渊密钥 · 验证报告
 
-- 节点 109 · 结局 16 · 角色 4
+- 节点 115 · 结局 16 · 角色 4
 - 结构检查：通过
 - 随机周目 20000 次：失败 0 次，命中结局 16 种
 - 世界层：状态键 41 · 读状态节点 8 · 回访节点 2 · 交叉事件 2
@@ -12,34 +12,34 @@
 | 第一章 · 雪色救赎 | 10 | 811 |
 | 第二章 · 赤金牢笼 | 20 | 3011 |
 | 第三章 · 谎花绽放 | 19 | 2686 |
-| 第四章 · 命运观测者 | 12 | 852 |
+| 第四章 · 命运观测者 | 18 | 2611 |
 | 终章 · 星轨尽头 | 8 | 450 |
 | 结局 | 12 | 1938 |
 | 第五章 · 心渊回廊 | 6 | 492 |
 | （未标章） | 8 | 985 |
-| **合计** | **109** | **16241** |
+| **合计** | **115** | **18000** |
 - 章间短信：4 条 · 16 档文案（按关系阶段切换）
 
 ## 定向可达性
 
 | 目标结局 | 实际走到 | 结果 | 步数 |
 |---|---|---|---|
-| e_bailing_trust | e_bailing_trust | OK | 86 |
-| e_bailing_desire | e_bailing_desire | OK | 82 |
-| e_mingyan_guard | e_mingyan_guard | OK | 83 |
-| e_mingyan_desire | e_mingyan_desire | OK | 82 |
-| e_wuzi_trust | e_wuzi_trust | OK | 82 |
-| e_wuzi_desire | e_wuzi_desire | OK | 82 |
-| e_xiaoman_guard | e_xiaoman_guard | OK | 82 |
-| e_xiaoman_desire | e_xiaoman_desire | OK | 82 |
-| e_symphony | e_symphony | OK | 84 |
-| e_absorb | e_absorb | OK | 81 |
-| e_alone | e_alone | OK | 82 |
-| e_gamble | e_gamble | OK | 82 |
-| e_chaos | e_chaos | OK | 82 |
-| e_symbiote | e_symbiote | OK | 81 |
-| e_observer | e_observer | OK | 81 |
-| e_heir | e_heir | OK | 80 |
+| e_bailing_trust | e_bailing_trust | OK | 92 |
+| e_bailing_desire | e_bailing_desire | OK | 88 |
+| e_mingyan_guard | e_mingyan_guard | OK | 89 |
+| e_mingyan_desire | e_mingyan_desire | OK | 88 |
+| e_wuzi_trust | e_wuzi_trust | OK | 88 |
+| e_wuzi_desire | e_wuzi_desire | OK | 88 |
+| e_xiaoman_guard | e_xiaoman_guard | OK | 88 |
+| e_xiaoman_desire | e_xiaoman_desire | OK | 88 |
+| e_symphony | e_symphony | OK | 90 |
+| e_absorb | e_absorb | OK | 87 |
+| e_alone | e_alone | OK | 88 |
+| e_gamble | e_gamble | OK | 88 |
+| e_chaos | e_chaos | OK | 88 |
+| e_symbiote | e_symbiote | OK | 87 |
+| e_observer | e_observer | OK | 87 |
+| e_heir | e_heir | OK | 86 |
 
 ## 随机周目结局分布（20000 次）
 

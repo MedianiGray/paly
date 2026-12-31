@@ -38,6 +38,7 @@ def main():
         steps.append(('构建单文件', lambda: sh([sys.executable, 'tools/build.py', '--assets', 'local', '--out', 'index.html'], ROOT)))
     steps.append(('同步 index.html 到 Pages 仓', lambda: shutil.copy2(ROOT / 'index.html', PUB / 'xinyuan' / 'index.html')))
     steps.append(('同步会议记录到 council/records（只覆盖同名文件，不删别的）', sync_records))
+    steps.append(('同步工坊看板到 orchestra/（只覆盖同名文件）', sync_orchestra))
     steps.append(('心渊仓提交推送 xinyuan 分支', commit_xinyuan))
     steps.append(('Pages 仓提交推送 main 分支', commit_pub))
     steps.append(('核对线上字节数', verify_online))
@@ -55,6 +56,15 @@ def sync_records():
     for f in list(src.glob('*.json')) + list(src.glob('*.md')):
         shutil.copy2(f, dst / f.name)
 
+def sync_orchestra():
+    src = ROOT / 'orchestra'
+    if not src.exists():
+        print('  （没有 orchestra/，跳过）'); return
+    dst = PUB / 'orchestra'; dst.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src / 'board.html', dst / 'index.html')
+    if (src / 'snapshot.json').exists():
+        shutil.copy2(src / 'snapshot.json', dst / 'snapshot.json')
+
 def commit_xinyuan():
     sh(['git', 'add', '-A'], ROOT)
     if sh(['git', 'status', '--porcelain'], ROOT).stdout.strip():
@@ -65,6 +75,8 @@ def commit_pub():
     sh(['git', 'fetch', '-q', 'origin'], PUB)
     sh(['git', 'rebase', '-q', 'origin/main'], PUB, check=False)
     sh(['git', 'add', 'xinyuan/index.html', 'council'], PUB)
+    if (PUB / 'orchestra').exists():
+        sh(['git', 'add', 'orchestra'], PUB)
     if sh(['git', 'status', '--porcelain'], PUB).stdout.strip():
         sh(['git'] + ID + ['commit', '-q', '-m', 'publish: 心渊 + 接棒会记录'], PUB)
     sh(['git', 'push', '-q', 'origin', 'HEAD:main'], PUB)

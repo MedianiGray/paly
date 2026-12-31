@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>工坊 · 多 agent 协作台</title>
+<style>
+:root{
+  --ink:#05080e;--line:rgba(120,180,230,.14);--txt:#e6eefa;--dim:#8fa6ba;--faint:#54697c;
+  --acc:#7fd3ff;--warm:#ffb083;--ok:#8fe3b0;--bad:#ff8f8f;--violet:#c9a8ff;--gold:#ffd479;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:
+  radial-gradient(90% 70% at 15% -10%,rgba(127,211,255,.10),transparent 60%),
+  radial-gradient(70% 60% at 92% 108%,rgba(255,176,131,.07),transparent 60%),var(--ink);
+  color:var(--txt);font:14px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+.wrap{max-width:1440px;margin:0 auto;padding:14px 16px 40px}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
+h1{font-family:"Songti SC","Noto Serif CJK SC",serif;font-size:19px;letter-spacing:.2em;font-weight:600;margin:0}
+.sub{font-size:10.5px;letter-spacing:.2em;color:var(--faint)}
+.grow{flex:1}
+.pill{font-size:10.5px;letter-spacing:.1em;color:var(--dim);border:1px solid var(--line);padding:4px 9px;border-radius:99px;white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:rgba(143,227,176,.3)}
+.pill.warn{color:var(--warm);border-color:rgba(255,176,131,.3)}
+.pill.bad{color:var(--bad);border-color:rgba(255,143,143,.3)}
+.btn{border:1px solid rgba(127,211,255,.28);background:rgba(127,211,255,.10);color:#d6ecff;padding:6px 12px;border-radius:9px;font-size:12.5px;letter-spacing:.06em}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--dim)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.live{margin:12px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--dim)}
+.cur{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;background:rgba(255,255,255,.015)}
+.cur b{color:var(--acc);font-weight:600}
+.cur .step{font-size:12px;color:var(--dim);margin-top:4px}
+.cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:14px}
+.col{min-width:0}
+.col h2{font-size:10.5px;letter-spacing:.24em;color:var(--faint);font-weight:500;margin:0 0 8px;display:flex;justify-content:space-between}
+.col h2 span{color:var(--dim);letter-spacing:0}
+.card{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;background:rgba(255,255,255,.02);position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--c,#7fd3ff);opacity:.8}
+.card .id{font-size:10px;color:var(--faint);font-variant-numeric:tabular-nums;letter-spacing:.08em}
+.card .ti{font-size:12.5px;color:var(--txt);line-height:1.5;margin-top:2px;word-break:break-word}
+.card .me{font-size:10.5px;color:var(--dim);margin-top:4px}
+.card .ops{display:flex;gap:6px;margin-top:6px}
+.card .ops button{font-size:10.5px;color:var(--acc);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.progress{height:3px;border-radius:2px;background:rgba(255,255,255,.06);margin-top:7px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--ok))}
+.logs{margin-top:20px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.logs h3{margin:0;padding:9px 12px;font-size:10.5px;letter-spacing:.22em;color:var(--faint);font-weight:500;border-bottom:1px solid var(--line)}
+.logs .body{max-height:300px;overflow:auto;padding:8px 12px;font:11.5px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace}
+.row{display:flex;gap:9px;border-bottom:1px dashed rgba(120,180,230,.08);padding:2px 0}
+.row .t{color:var(--faint);flex:none;width:56px;font-variant-numeric:tabular-nums}
+.row .r{flex:none;width:42px;color:var(--acc)}
+.row .x{flex:1;min-width:0;word-break:break-all;color:#cfdcea}
+.row.fail .x{color:var(--bad)}
+.row.receipt .x,.row.done .x{color:var(--ok)}
+.row.human .x,.row.delegate .x{color:var(--warm)}
+.note{font-size:11.5px;color:var(--faint);margin-top:10px;line-height:1.75}
+@media(max-width:1100px){.cols{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){
+  .wrap{padding:10px 10px 30px}
+  .cols{grid-template-columns:1fr;gap:6px}
+  .col h2{margin-top:10px}
+  h1{font-size:16px;letter-spacing:.12em}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>工坊</h1><span class="sub">MULTI-AGENT WORKSHOP</span>
+    <span class="grow"></span>
+    <span class="pill" id="pMode">只读快照</span>
+    <span class="pill" id="pStatus">—</span>
+    <span class="pill" id="pCount">—</span>
+    <button class="btn ghost" id="bPause" disabled>暂停</button>
+    <button class="btn ghost" id="bResume" disabled>继续</button>
+    <button class="btn ghost" id="bGate" disabled>投一件闸门</button>
+  </header>
+
+  <div class="cur" id="cur" style="display:none"></div>
+
+  <div class="cols" id="cols"></div>
+
+  <div class="logs">
+    <h3>流水 · JOURNAL</h3>
+    <div class="body" id="logs"></div>
+  </div>
+
+  <div class="note" id="note"></div>
+</div>
+<script>
+const COLS = [['todo','待办'],['doing','进行中'],['waiting','待产出'],['review','待复核'],['blocked','待人'],['done','已完成']];
+const ROLE = {};   // 席位颜色，从快照里取
+let LIVE = null;   // 能连上本机服务时的地址
+let S = null;
+
+function esc(s){return String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+async function boot(){
+  // 1) 先读静态快照（Pages 上也能看）
+  try{
+    const r = await fetch('snapshot.json', {cache:'no-store'});
+    S = await r.json();
+  }catch(e){ S = null; }
+  // 2) 再试本机服务；通了就切到实时
+  for (const p of ['http://127.0.0.1:8780','http://localhost:8780']){
+    try{
+      const r = await fetch(p+'/state', {cache:'no-store'});
+      if (r.ok){ LIVE = p; S = await r.json(); break; }
+    }catch(e){}
+  }
+  document.getElementById('pMode').textContent = LIVE ? '实时（本机）' : '只读快照（Pages）';
+  document.getElementById('pMode').className = 'pill ' + (LIVE ? 'ok' : '');
+  if (LIVE) { for (const id of ['bPause','bResume','bGate']) document.getElementById(id).disabled = false; }
+  render();
+  if (LIVE) setInterval(refresh, 2000);
+}
+
+async function refresh(){
+  try{ S = await (await fetch(LIVE+'/state',{cache:'no-store'})).json(); render(); }catch(e){ LIVE = null; }
+}
+
+async function act(path, body){
+  if (!LIVE) return;
+  try{
+    await fetch(LIVE+path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body||{})});
+    await refresh();
+  }catch(e){ alert('连不上工坊服务：'+e.message); }
+}
+
+function render(){
+  if (!S){ document.getElementById('note').textContent = '读不到 snapshot.json：页面要和快照放在同一目录，或在本机把 orchestra/daemon.py 起起来。'; return; }
+  const seats = S.seats || {};
+  const b = S.board || {};
+  const cur = S.current;
+  const p = document.getElementById('pStatus');
+  p.textContent = S.status === 'running' ? '在跑' : ('暂停' + (S.paused_reason ? '：'+S.paused_reason : ''));
+  p.className = 'pill ' + (S.status === 'running' ? 'ok' : 'warn');
+  const c = S.counts || {};
+  document.getElementById('pCount').textContent = `待办 ${c.todo||0} · 进行 ${c.doing||0} · 待产出 ${c.waiting||0} · 复核 ${c.review||0} · 待人 ${c.blocked||0}`;
+
+  const curBox = document.getElementById('cur');
+  if (cur){
+    const st = (cur.steps||[])[cur.cursor] || {};
+    curBox.style.display = 'block';
+    curBox.innerHTML = `<b>${esc(cur.id)}</b> ${esc(cur.title)}　<span class="pill">${esc(cur.type)}</span>
+      <div class="step">现在是第 ${cur.cursor+1}/${(cur.steps||[]).length} 步 · 席位「${esc(st.role||'')}」· ${esc(st.kind||'')}${st.cmd?` · <code>${esc(st.cmd)}</code>`:''}</div>`;
+  } else curBox.style.display = 'none';
+
+  const cols = document.getElementById('cols');
+  cols.innerHTML = COLS.map(([k,label])=>{
+    const list = b[k]||[];
+    const cards = list.map(j=>{
+      const role = (j.steps||[])[j.cursor] ? j.steps[j.cursor].role : '';
+      const color = (seats[role]||{}).color || '#7fd3ff';
+      const pct = j.steps && j.steps.length ? Math.round(j.cursor/j.steps.length*100) : 0;
+      const ops = k==='review'||k==='blocked'
+        ? `<div class="ops"><button data-op="retry" data-id="${j.id}">塞回待办</button><button data-op="cancel" data-id="${j.id}">取消</button></div>`
+        : '';
+      return `<div class="card" style="--c:${color}">
+        <div class="id">${esc(j.id)} · ${esc(j.type)}</div>
+        <div class="ti">${esc(j.title)}</div>
+        ${j.note?`<div class="me">${esc(j.note)}</div>`:''}
+        ${k==='doing'?`<div class="progress"><i style="width:${pct}%"></i></div>`:''}
+        ${ops}</div>`;
+    }).join('') || '<div class="card" style="--c:#233"><div class="me">空</div></div>';
+    return `<div class="col"><h2>${label}<span>${list.length}</span></h2>${cards}</div>`;
+  }).join('');
+
+  const logs = (S.journal||[]).slice(-60).reverse();
+  document.getElementById('logs').innerHTML = logs.map(x=>
+    `<div class="row ${x.kind||''}"><span class="t">${esc(x.at)}</span><span class="r">${esc(x.role)}</span><span class="x">${esc(x.text)}</span></div>`
+  ).join('') || '<div class="row"><span class="x">还没有流水</span></div>';
+
+  document.getElementById('note').innerHTML = LIVE
+    ? '这是本机服务（127.0.0.1:8780）的实时状态：机器能干的活它自己走完，写正文那步会开施工单挂在「待产出」，回执一落地就继续。'
+    : `这是 <code>snapshot.json</code> 的快照，由工坊每次状态变化时写出。要动手（暂停 / 塞回待办 / 投活）得在本机起 <code>python3 orchestra/daemon.py</code>。最后更新：${esc(S.updated||'')}`;
+}
+
+document.getElementById('bPause').onclick = ()=>act('/pause',{why:'看板上按的暂停'});
+document.getElementById('bResume').onclick = ()=>act('/resume',{});
+document.getElementById('bGate').onclick = ()=>act('/task',{type:'gate', title:'看板上投的闸门巡检'});
+document.addEventListener('click', e=>{
+  const btn = e.target.closest('[data-op]');
+  if (!btn) return;
+  act('/'+btn.dataset.op, {job: btn.dataset.id});
+});
+boot();
+</script>
+</body>
+</html>

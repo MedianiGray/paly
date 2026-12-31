@@ -1,0 +1,197 @@
+{
+ "note": "工坊的管线表。一种活一条管线，里面是顺序执行的步骤。kind 三种：run=跑命令看输出，delegate=把活交出去等人回执，assert=只判真假的断言。expect 写 \"exit0\" 或需要出现在输出里的字符串；optional 的步骤失败只记账不拦车。",
+ "pipelines": {
+  "ping": {
+   "title": "自检：三步无害命令",
+   "steps": [
+    {
+     "role": "策划",
+     "kind": "run",
+     "cmd": "printf 'step1 %s\\n' ok"
+    },
+    {
+     "role": "闸门",
+     "kind": "run",
+     "cmd": "printf 'step2 %s\\n' ok",
+     "expect": "step2 ok"
+    },
+    {
+     "role": "记账",
+     "kind": "run",
+     "cmd": "printf 'step3 %s\\n' ok",
+     "expect": "step3 ok"
+    }
+   ]
+  },
+  "meet": {
+   "title": "开一场接棒会，把决议写回队列",
+   "steps": [
+    {
+     "role": "策划",
+     "kind": "run",
+     "cmd": "python3 tools/moot.py --apply",
+     "expect": "决议已写回"
+    },
+    {
+     "role": "记账",
+     "kind": "run",
+     "cmd": "python3 tools/handoff.py --md"
+    }
+   ]
+  },
+  "gate": {
+   "title": "闸门：结构 + 两万周目 + 结局可达",
+   "steps": [
+    {
+     "role": "闸门",
+     "kind": "run",
+     "cmd": "python3 tools/verify.py --random 20000",
+     "expect": "ALL CHECKS PASSED",
+     "retry": 1
+    },
+    {
+     "role": "审校",
+     "kind": "run",
+     "cmd": "python3 tools/probe_recall.py",
+     "optional": true
+    },
+    {
+     "role": "审校",
+     "kind": "run",
+     "cmd": "python3 tools/probe_save.py",
+     "optional": true
+    },
+    {
+     "role": "审校",
+     "kind": "run",
+     "cmd": "python3 tools/probe_sms.py",
+     "optional": true
+    },
+    {
+     "role": "审校",
+     "kind": "run",
+     "cmd": "python3 tools/probe_world.py",
+     "optional": true
+    },
+    {
+     "role": "记账",
+     "kind": "run",
+     "cmd": "python3 tools/evolve.py"
+    }
+   ]
+  },
+  "publish": {
+   "title": "构建 + 两仓推送 + 线上字节核对",
+   "steps": [
+    {
+     "role": "发布",
+     "kind": "run",
+     "cmd": "python3 tools/build.py --assets local --out index.html",
+     "expect": "exit0"
+    },
+    {
+     "role": "发布",
+     "kind": "run",
+     "cmd": "python3 tools/publish.py --no-build",
+     "expect": "发布完成"
+    },
+    {
+     "role": "记账",
+     "kind": "run",
+     "cmd": "python3 tools/handoff.py --md"
+    }
+   ]
+  },
+  "audit": {
+   "title": "巡检：探针全跑 + 线上可读",
+   "steps": [
+    {
+     "role": "审校",
+     "kind": "run",
+     "cmd": "python3 tools/probe_council.py",
+     "expect": "探针"
+    },
+    {
+     "role": "审校",
+     "kind": "run",
+     "cmd": "python3 tools/moot.py --selftest",
+     "expect": "自检"
+    },
+    {
+     "role": "闸门",
+     "kind": "run",
+     "cmd": "python3 tools/verify.py --random 2000",
+     "expect": "ALL CHECKS PASSED"
+    }
+   ]
+  },
+  "expand": {
+   "title": "扩写一棒：开会定口径 → 交执笔 → 过闸 → 发布",
+   "steps": [
+    {
+     "role": "策划",
+     "kind": "run",
+     "cmd": "python3 tools/moot.py --apply",
+     "expect": "决议已写回"
+    },
+    {
+     "role": "执笔",
+     "kind": "delegate",
+     "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+    },
+    {
+     "role": "闸门",
+     "kind": "run",
+     "cmd": "python3 tools/verify.py --random 20000",
+     "expect": "ALL CHECKS PASSED",
+     "retry": 1
+    },
+    {
+     "role": "审校",
+     "kind": "run",
+     "cmd": "python3 tools/probe_recall.py",
+     "optional": true
+    },
+    {
+     "role": "发布",
+     "kind": "run",
+     "cmd": "python3 tools/publish.py --no-build",
+     "expect": "发布完成",
+     "optional": true
+    },
+    {
+     "role": "记账",
+     "kind": "run",
+     "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py"
+    }
+   ]
+  },
+  "fault": {
+   "title": "反证：一条必然不过的闸门",
+   "steps": [
+    {
+     "role": "闸门",
+     "kind": "run",
+     "cmd": "printf 'nope\\n'",
+     "expect": "ALL CHECKS PASSED"
+    }
+   ]
+  },
+  "receipt": {
+   "title": "自检：交出去 → 回执 → 自己接回来",
+   "steps": [
+    {
+     "role": "执笔",
+     "kind": "delegate",
+     "brief": "自检用。把一行 JSON 写进 orchestra/inbox/<job>-1.json"
+    },
+    {
+     "role": "记账",
+     "kind": "run",
+     "cmd": "printf 'receipt ok'",
+     "expect": "receipt ok"
+    }
+   ]
+  }
+ }
+}
