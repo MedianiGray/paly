@@ -97,13 +97,14 @@ const BRK_DEMO = {
 // 原来按统一钩子名写破坏，结果一半页的破坏直接落空（记成「不可及」），
 // 另一半盲赋值造出假红。现在按页面真实存在的钩子选名字。
 const HOOKS_OF = {
-  entry: ['__probe', '__state'],
+  // 每页入口名不同，候选按「这一页真的挂了哪个」挑；顺序按判据实际读取的那个钩子排
+  entry: ['__entryAll', '__probe', '__state'],
   depth: ['__deep', '__md', '__diag', '__state', '__report'],
-  tension: ['__levels'],
-  readable: ['__report', '__diag', '__state'],
-  feel: ['__feel'],
-  settle: ['__forceEnd'],
-  shell: ['__close', '__shell', '__ov']
+  tension: ['__levels', '__curve', '__bot'],
+  readable: ['__attr', '__report', '__diag', '__state'],
+  settle: ['__settle', '__forceEnd'],
+  shell: ['__close', '__shell', '__ov'],
+  feel: ['__feel']
 };
 
 function hookNames(file) {
@@ -129,10 +130,19 @@ function brkFor(key, hook) {
   const guard = (code) => '(function(){var N=' + H + ';if(typeof window[N]!=="function")return "no' + key.toUpperCase() + '";' + code + 'return 1})()';
   switch (key) {
     case 'entry':
-      // 把开局相位谎报成「已经在跑」：判据必须拒绝
+      if (hook === '__entryAll') {
+        // 读数式证据：把「有横幅 / 锁输入 / 首个动作几步」三件一起打掉
+        return guard('var P=window[N];window[N]=function(){var o=(P()||{});'
+          + 'o.shown=false;o.locked=false;o.firstAct=null;o.moved=99;return o};');
+      }
+      // 相位式证据：把开局相位谎报成「已经在跑」，判据必须拒绝
       return guard('var P=window[N];window[N]=function(){var o=(P()||{});'
         + 'o.mode="run";o.phase="run";o.state="run";o.started=true;return o};');
     case 'tension':
+      if (hook === '__bot') {
+        // 张力从跑局里采：让托管不推进，峰谷就采不到
+        return guard('window[N]=function(){return 0};');
+      }
       // 把关表复制成同一关：逐关参数就不再在变
       return guard('var L=window[N]();if(!Array.isArray(L)||!L.length)return "noLevels";'
         + 'var one=L[0],out=[];for(var i=0;i<L.length;i++)out.push(Object.assign({},one));'
@@ -160,6 +170,12 @@ function brkFor(key, hook) {
       return guard('var P=window[N];window[N]=function(){var o=(P()||{});'
         + 'if(o&&typeof o==="object"){o.moved=false;o.ms=999;o.steps=99;o.dy=0}return o};');
     case 'settle':
+      if (hook === '__settle') {
+        // 读数式结算面板：等级 / 数据 / 死因 / 战绩码 / 榜单一起清空
+        return guard('var P=window[N];window[N]=function(){var o=(P()||{});'
+          + 'if(o&&typeof o==="object"){var K=["open","hasLevel","hasScore","hasCause","hasCode","board","grade","cause"];'
+          + 'for(var i=0;i<K.length;i++){if(K[i] in o)o[K[i]]=(K[i]==="board"?[]:false)}}return o};');
+      }
       // 把一键通关废掉；若这一页的结算证据是从外壳自检里读的，就把结算那几步扣掉
       return guard('window[N]=function(){return false};'
         + 'var S=window.__shell;if(typeof S==="function"){window.__shell=function(){var o=(S()||{});'
@@ -205,6 +221,7 @@ if (fs.existsSync(outFile)) {
   } catch (e) { }
 }
 store.hash = SELF_HASH;
+store.whys = store.whys || {};
 
 // 破坏前的档位基线：直接取闸门那一份读数，避免再跑一次无破坏的驱动
 const GATE_BASE = (() => {
@@ -239,7 +256,8 @@ for (const name of names) {
     // 这里原来把 proven 跳过，等于把最该打的项放过去了。
     // 演示档的判据不是同一套量法，破坏要用它自己的那套；
     // 游戏页按这一页真实存在的钩子名生成破坏，拿不到钩子就如实记「不可及」
-    const brk = (isDemo && BRK_DEMO[key]) ? BRK_DEMO[key] : brkFor(key, pickHook(key, namesOf(name)));
+    const hook = pickHook(key, namesOf(name));
+    const brk = (isDemo && BRK_DEMO[key]) ? BRK_DEMO[key] : brkFor(key, hook);
     if (!brk) {
       rec[key] = 'na(不可及)';
       rows.push({ page: name, key, verdict: 'na', why: '本页没有这条判据赖以成立的钩子（' + (HOOKS_OF[key] || []).join(' / ') + '），反证做不了' });
@@ -279,7 +297,7 @@ for (const name of names) {
       // 照样绿必须三分，且三分都进台账：只有「判据自欺」是判据的错，
       // 「钩子双份」「破坏打不到」是反证本身没打成——后者既不能算证据，也不能算判据过关。
       const lv = (cfg && cfg.live) || null;
-      const hookName = HOOK_OF[key];
+      const hookName = hook;
       let kind = 'self';
       let why = '绿·判据自欺：破坏已生效，这条判据还是看不见（不能算证据）';
       let split = null;
@@ -294,6 +312,9 @@ for (const name of names) {
       else if (split === 'none') { kind = 'untouched'; why = '绿·打不到：本页没有 ' + hookName + '，破坏落空（反证不可及）'; }
       else if (key === 'polish' && lv && lv.colors >= 10) { kind = 'untouched'; why = '绿·打不到：真机实测 ' + lv.colors + ' 色属独立证据，抹画布抹不掉'; }
       rec[key] = 'green:' + kind;
+      store.whys = store.whys || {};
+      store.whys[name] = store.whys[name] || {};
+      store.whys[name][key] = why;
       rows.push({ page: name, key, verdict: 'green', kind: kind, why: why });
     }
   }

@@ -4003,6 +4003,23 @@ window.__state = () => ({
 });
 window.__bot = (sec) => { runBot(sec || 10); return window.__state(); };
 window.__teleport = (x, y) => { G.player.x = x; G.player.y = y; };
+// 手感读数：用页面自己的输入通道按一下左键，量「几步之内真的动了」。
+// 有了这个口，「按下就要动」这条判据才不是只靠驱动内部自测——外部的破坏也能打到它。
+window.__feel = function () {
+  if (!G.player || G.mode !== 'play') return { moved: false, steps: 999, ms: 9999, why: 'not in play' };
+  const p0 = window.__pos();
+  K.Input.press('left');
+  let steps = 0, moved = false;
+  for (let i = 0; i < 40; i++) {
+    K.Clock.tick(K.Clock.step, true);
+    steps++;
+    const p1 = window.__pos();
+    if (Math.hypot(p1.x - p0.x, p1.y - p0.y) > 1) { moved = true; break; }
+  }
+  K.Input.release('left');
+  return { moved, steps, ms: +(steps * (1000 / 120)).toFixed(1) };
+};
+
 window.__pos = () => G.player ? { x: +G.player.x.toFixed(1), y: +G.player.y.toFixed(1), vx: +(G.player.vx || 0).toFixed(1), vy: +(G.player.vy || 0).toFixed(1) } : null;
 window.__dbg = () => ({ mode: G.mode, paused: !!G.paused, touch: touchVec.active, inD: !!G.inDungeon, pending: G.pending || 0,
   x: +G.player.x.toFixed(1), y: +G.player.y.toFixed(1), vx: +G.player.vx.toFixed(1), vy: +G.player.vy.toFixed(1),
