@@ -1,121 +1,11 @@
 {
  "status": "running",
  "paused_reason": "",
- "current": {
-  "id": "j015",
-  "type": "expand",
-  "title": "P2-7-s2 · 第一章加厚（10 节点 / 3200 字）",
-  "params": {
-   "tick": "P2-7-s2"
-  },
-  "cursor": 4,
-  "attempts": 0,
-  "status": "doing",
-  "created": "00:48:14",
-  "steps": [
-   {
-    "role": "策划",
-    "kind": "run",
-    "cmd": "python3 tools/moot.py --apply",
-    "expect": "决议已写回"
-   },
-   {
-    "role": "执笔",
-    "kind": "delegate",
-    "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
-   },
-   {
-    "role": "闸门",
-    "kind": "run",
-    "cmd": "python3 tools/verify.py --random 20000",
-    "expect": "ALL CHECKS PASSED",
-    "retry": 1
-   },
-   {
-    "role": "审校",
-    "kind": "run",
-    "cmd": "python3 tools/probe_recall.py",
-    "optional": true
-   },
-   {
-    "role": "发布",
-    "kind": "run",
-    "cmd": "python3 tools/publish.py",
-    "expect": "发布完成",
-    "optional": true
-   },
-   {
-    "role": "记账",
-    "kind": "run",
-    "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
-   }
-  ],
-  "artifacts": [
-   "orchestra/outbox/j015-2.md"
-  ],
-  "note": "待产出：orchestra/outbox/j015-2.md",
-  "ask": "council/ask/P2-7-s2.md"
- },
+ "current": null,
  "seq": 16,
  "board": {
   "todo": [],
-  "doing": [
-   {
-    "id": "j015",
-    "type": "expand",
-    "title": "P2-7-s2 · 第一章加厚（10 节点 / 3200 字）",
-    "params": {
-     "tick": "P2-7-s2"
-    },
-    "cursor": 4,
-    "attempts": 0,
-    "status": "doing",
-    "created": "00:48:14",
-    "steps": [
-     {
-      "role": "策划",
-      "kind": "run",
-      "cmd": "python3 tools/moot.py --apply",
-      "expect": "决议已写回"
-     },
-     {
-      "role": "执笔",
-      "kind": "delegate",
-      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
-     },
-     {
-      "role": "闸门",
-      "kind": "run",
-      "cmd": "python3 tools/verify.py --random 20000",
-      "expect": "ALL CHECKS PASSED",
-      "retry": 1
-     },
-     {
-      "role": "审校",
-      "kind": "run",
-      "cmd": "python3 tools/probe_recall.py",
-      "optional": true
-     },
-     {
-      "role": "发布",
-      "kind": "run",
-      "cmd": "python3 tools/publish.py",
-      "expect": "发布完成",
-      "optional": true
-     },
-     {
-      "role": "记账",
-      "kind": "run",
-      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
-     }
-    ],
-    "artifacts": [
-     "orchestra/outbox/j015-2.md"
-    ],
-    "note": "待产出：orchestra/outbox/j015-2.md",
-    "ask": "council/ask/P2-7-s2.md"
-   }
-  ],
+  "doing": [],
   "waiting": [],
   "review": [],
   "done": [
@@ -332,6 +222,61 @@
      "orchestra/outbox/j014-2.md"
     ],
     "note": "已完成：管线全部走完"
+   },
+   {
+    "id": "j015",
+    "type": "expand",
+    "title": "P2-7-s2 · 第一章加厚（10 节点 / 3200 字）",
+    "params": {
+     "tick": "P2-7-s2"
+    },
+    "cursor": 6,
+    "attempts": 0,
+    "status": "done",
+    "created": "00:48:14",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [
+     "orchestra/outbox/j015-2.md"
+    ],
+    "note": "已完成：管线全部走完",
+    "ask": "council/ask/P2-7-s2.md"
    }
   ],
   "blocked": [
@@ -1678,8 +1623,88 @@
    "kind": "out",
    "code": 0,
    "text": "合计：11 条 recall，11 条至少被触发一次"
+  },
+  {
+   "at": "01:36:44",
+   "job": "j015",
+   "role": "发布",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/publish.py"
+  },
+  {
+   "at": "01:36:58",
+   "job": "j015",
+   "role": "发布",
+   "kind": "fail",
+   "code": 1,
+   "text": "hint: See the 'Note about fast-forwards' in 'git push --help' for details."
+  },
+  {
+   "at": "01:36:58",
+   "job": "j015",
+   "role": "发布",
+   "kind": "skip",
+   "code": null,
+   "text": "可选步失败，记账不拦车：python3 tools/publish.py"
+  },
+  {
+   "at": "01:37:00",
+   "job": "j015",
+   "role": "记账",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+  },
+  {
+   "at": "01:37:02",
+   "job": "j015",
+   "role": "记账",
+   "kind": "fail",
+   "code": 3,
+   "text": "不判：P2-7-s3 的判赢里点不到具体章节，报告里也没有合计行"
+  },
+  {
+   "at": "01:38:06",
+   "job": "j015",
+   "role": "—",
+   "kind": "retry",
+   "code": null,
+   "text": "人看过之后塞回待办"
+  },
+  {
+   "at": "01:38:06",
+   "job": "j015",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-7-s2 · 第一章加厚（10 节点 / 3200 字）"
+  },
+  {
+   "at": "01:38:08",
+   "job": "j015",
+   "role": "记账",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+  },
+  {
+   "at": "01:38:09",
+   "job": "j015",
+   "role": "记账",
+   "kind": "out",
+   "code": 0,
+   "text": "下一棒：P2-7-s3 第三章加厚（10 节点 / 3200 字）"
+  },
+  {
+   "at": "01:38:11",
+   "job": "j015",
+   "role": "—",
+   "kind": "done",
+   "code": null,
+   "text": "收工：P2-7-s2 · 第一章加厚（10 节点 / 3200 字）"
   }
  ],
- "updated": "01:36:42",
+ "updated": "01:38:11",
  "started": "2026-12-31T23:58:20"
 }

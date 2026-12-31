@@ -177,6 +177,7 @@ class Workshop:
         if kind == 'run':
             cmd = step['cmd']
             self.log(job['id'], role, 'run', f"$ {cmd}")
+            self._tick, self._job = job.get('tick') or '', job.get('id') or ''
             code, out, err = self._sh(cmd)
             ok = self._judge(step, code, out, err)
             self.log(job['id'], role, 'out' if ok else 'fail',
@@ -230,7 +231,8 @@ class Workshop:
     def _sh(self, cmd, timeout=900):
         t0 = time.time()
         try:
-            r = subprocess.run(cmd, cwd=str(ROOT), shell=True, capture_output=True, text=True, timeout=timeout)
+            env = dict(os.environ, ORC_TICK=str(getattr(self, '_tick', '') or ''), ORC_JOB=str(getattr(self, '_job', '') or ''))
+            r = subprocess.run(cmd, cwd=str(ROOT), shell=True, capture_output=True, text=True, timeout=timeout, env=env)
             return r.returncode, r.stdout, r.stderr
         except subprocess.TimeoutExpired:
             return 124, '', f'超时 {timeout}s'

@@ -81,7 +81,7 @@ def close_event_beat(cur, d, need, dry):
 
 def main():
     dry = '--dry' in sys.argv
-    want = None
+    want = os.environ.get('ORC_TICK') or None   # 工坊跑管线时把这一棒塞进环境：判赢只判这一棒，别顺手判到下一棒
     if '--id' in sys.argv:
         want = sys.argv[sys.argv.index('--id') + 1]
     d = json.load(open(NEXT, encoding='utf-8'))

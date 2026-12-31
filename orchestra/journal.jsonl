@@ -160,3 +160,12 @@
 {"at": "01:36:42", "job": "j015", "role": "审校", "kind": "run", "code": null, "text": "$ python3 tools/probe_recall.py"}
 {"at": "01:36:42", "job": "j015", "role": "审校", "kind": "out", "code": 0, "text": "合计：11 条 recall，11 条至少被触发一次"}
 {"at": "01:36:44", "job": "j015", "role": "发布", "kind": "run", "code": null, "text": "$ python3 tools/publish.py"}
+{"at": "01:36:58", "job": "j015", "role": "发布", "kind": "fail", "code": 1, "text": "hint: See the 'Note about fast-forwards' in 'git push --help' for details."}
+{"at": "01:36:58", "job": "j015", "role": "发布", "kind": "skip", "code": null, "text": "可选步失败，记账不拦车：python3 tools/publish.py"}
+{"at": "01:37:00", "job": "j015", "role": "记账", "kind": "run", "code": null, "text": "$ python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"}
+{"at": "01:37:02", "job": "j015", "role": "记账", "kind": "fail", "code": 3, "text": "不判：P2-7-s3 的判赢里点不到具体章节，报告里也没有合计行"}
+{"at": "01:38:06", "job": "j015", "role": "—", "kind": "retry", "code": null, "text": "人看过之后塞回待办"}
+{"at": "01:38:06", "job": "j015", "role": "—", "kind": "start", "code": null, "text": "开工：P2-7-s2 · 第一章加厚（10 节点 / 3200 字）"}
+{"at": "01:38:08", "job": "j015", "role": "记账", "kind": "run", "code": null, "text": "$ python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"}
+{"at": "01:38:09", "job": "j015", "role": "记账", "kind": "out", "code": 0, "text": "下一棒：P2-7-s3 第三章加厚（10 节点 / 3200 字）"}
+{"at": "01:38:11", "job": "j015", "role": "—", "kind": "done", "code": null, "text": "收工：P2-7-s2 · 第一章加厚（10 节点 / 3200 字）"}
