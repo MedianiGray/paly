@@ -281,6 +281,30 @@ def stage_rules_check(path='src/engine.template.html'):
 def structural_checks(story):
     errs, nodes = [], story['nodes']
     ids = set(nodes)
+    # 从起点走一遍：走不到的节点是死节点。只看"这一章有几个节点"会把接反的边放过——
+    # 节点都在、字都写了，可玩家一步也走不到（第一章那次就是这样：10 个新节点全成孤岛，报告还显示 20 节点）。
+    start = (story.get('meta') or {}).get('start')
+    seen, stack = set(), [n for n in ([start] if isinstance(start, str) else (start or [])) if n in ids]
+    while stack:
+        cur = stack.pop()
+        if cur in seen:
+            continue
+        seen.add(cur)
+        nd = nodes[cur]
+        outs = [nd.get('n')] if nd.get('n') else []
+        outs += [c.get('n') for c in nd.get('choices', [])]
+        outs += [r.get('n') for r in nd.get('rules', [])]
+        if nd.get('wfail'):
+            outs.append(nd['wfail'])        # 世界层不满足时走的分支也是真边：漏了它，失败支及其后续全成孤岛
+        rv = nd.get('revisit')
+        if isinstance(rv, dict) and rv.get('n'):
+            outs.append(rv['n'])            # 回访支（二周目换一段）也是真边
+        for o in outs:
+            if o in ids and o not in seen:
+                stack.append(o)
+    dead = sorted(ids - seen)
+    if dead:
+        errs.append(f'死节点 {len(dead)} 个（从起点走不到）：' + '、'.join(dead[:12]))
     def ref(where, tid):
         if tid not in ids:
             errs.append(f'{where} 指向不存在的节点 {tid}')
