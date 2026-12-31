@@ -1093,7 +1093,21 @@ renderAll();
       b.onclick = ()=>loadOne(id);
       list.appendChild(b);
     });
-    if ((idx.meetings||[]).length) loadOne(cur || idx.meetings[0]);
+    if ((idx.whatifs||[]).length){
+      const sep = document.createElement('div');
+      sep.style.cssText = 'flex:none;align-self:center;font-size:10px;letter-spacing:.2em;color:var(--faint);padding:0 4px';
+      sep.textContent = '反证';
+      list.appendChild(sep);
+      idx.whatifs.forEach(id=>{
+        const b = document.createElement('button');
+        b.className = 'mcard' + (id===cur?' on':''); b.dataset.id = id;
+        b.innerHTML = '<b>'+id.slice(9,11)+':'+id.slice(11,13)+' 故意写坏</b><span>应当被否</span>';
+        b.onclick = ()=>loadOne(id);
+        list.appendChild(b);
+      });
+    }
+    const all = (idx.meetings||[]).concat(idx.whatifs||[]);
+    if (all.length) loadOne(cur && all.includes(cur) ? cur : idx.meetings[0] || all[0]);
     else $m('mootBody').innerHTML = '<div class="tip">还没有会。先在仓库里跑 <code>python3 tools/moot.py --apply</code>。</div>';
   }
 
@@ -1113,6 +1127,7 @@ renderAll();
     const h = [];
     h.push('<div class="tip"><b>议题</b> '+m.topic+' · <b>'+m.tick+'</b> · <b>章</b> '+(m.chapter||'')+'</div>');
     if (m.endpoint_state) h.push('<div class="tip">端点席：'+m.endpoint_state+'</div>');
+    if (m.whatif) h.push('<div class="tip" style="color:var(--warm)">这是反证会：'+m.whatif+'。结论应当是否/搁置，用来证明这套票不是盖章机。</div>');
     let r = 0;
     (m.msgs||[]).forEach(x=>{
       if (x.round !== r){ r = x.round; h.push('<div class="rnd">第 '+r+' 轮 · '+(RND[r]||'')+'</div>'); }
