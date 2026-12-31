@@ -675,4 +675,65 @@ wild / ascent 在页级声明 `tickHook:false` + `tickWhy`（它们的驱动是 
 - 水位 9/9 一页没有；**系统深度**是六页共缺的那一项：需要页面上真有「战绩可带走」（md / json / 导出 / 回放里至少两样能有），现在只有图鉴条数这一样。
 - 结算面板的真实版式一律未人看（见第七节那条假信号）。
 
+---
+
+# 2026-12-31（三续）· 第一、二页水位 9/9，以及一个把整站探针打挂的坑
+
+### 一、结果先摆出来
+
+十五页契约全绿，**已有两页水位 9/9 齐**：
+
+| 页 | 契约 | 水位 |
+|---|---|---|
+| **tower 塔防** | 11/11 | 已证 1 + 量化 3 + 结构 5 = **9/9，无未证项** |
+| **breakout 拆墙** | 10/10 | 已证 1 + 量化 3 + 结构 5 = **9/9，无未证项** |
+
+塔防是这一轮从 6/9 推到 9/9 的：补 `__report`（读 `S.wavesCleared`）、`__ov/__close`（走 `#ov` + `.tw-picks` 的真实约定）、`__act`（沿玩家点击同一条 `build()` 落塔，手感 0 个逻辑步）、`__md/__json/__export`（战绩卡，C 键复制）、`__jump`（关覆盖层 → 收选单 → 起第 1 波）、`__levels`/`__rite` 如实挂出。**一项不掺水，凑齐九项才写 9/9。**
+
+### 二、`__state()` 抛出带反向引用的对象，会把整个探针打挂
+
+这是本轮最贵的一课，记细一点：
+
+- 塔防 `__state()` 原本 `return S`。`S.enemies[i].sim` 反向指回 `S`，**打环**。
+- 它一直没炸，是因为**没人真的序列化过它**：手感探针在「本页未声明动作语义」处提前返回，`JSON.stringify` 根本走不到那一行。
+- 一旦给 `tower` 声明 `action: '__act()'`，探针就会 `snap()` → `JSON.stringify(S)` → `TypeError: Converting circular structure to JSON` → harness 退出码 1 → 闸门只报一行 `[FATAL] Command failed`，**看不出是哪一页哪一项炸的**。
+
+处置：每页对外只给扁平快照。塔防新增 `__probe()`（波数、清波数、分、金、命、漏、塔数、敌数、阶段），`__state()` 改为 `return window.__probe()`。真状态 `S` 仍留给自己用，不往边界外递。
+
+**判据**：带对象引用的运行时状态，出边界前必须降成基本类型；这不是为了过闸门，是因为任何日志、存档、回放、跨页搬运都会被同一个环卡死。
+
+### 三、`__forceEnd` 不是「随便让游戏结束」，是「走真通关那条路」
+
+三页原来都只走了半条路，这轮一起改：
+
+| 页 | 原来 | 现在 | 结果 |
+|---|---|---|---|
+| sweep | `hurtPlayer(99)` 杀玩家 | 逐层 `beginLevel` + `levelClear` 十二遍 | 12/12 PASS |
+| minesweeper | 只 `finishGame()`，不标章 | 三章各喂满分、由本页 `passFn` 判 | 3/3 PASS（进入契约层） |
+| reaction | 只 `chapterEnd()` 一章 | 三章按 `hit/foul/clean/wrong` 条件各喂达标 | 3/3 PASS |
+| tictactoe | 直接写 `chStats[c].right = n` | 三章按 `CH[c].goal` 交给 `chapterEnd()` 判 | 3/3 PASS |
+
+差别是：前者是**我替页面下结论**，后者是**页面自己下结论，我只提供输入**。
+
+### 四、三页的关表条数从 null 改成 3
+
+`levelCount: null` 让「结算可复算」一直是 N/A，等于这条契约对三章制的页永久免检。改成 `levelCount: 3` 后它进分母，三页各拿一个真 PASS。闸门的 N/A 文案同时纠正：原来是「这一页没有 `__report`」，实际是「本页未声明关表条数」——**判据没错，报错话术骗人**，也一并改掉。
+
+### 五、战绩卡（战绩能不能带走）
+
+`sweep`、`tower`、`drift` 各补 `__md()`（真数字写成一段 markdown）、`__json()`、`__export()`，并绑 **C 键复制**。这不是给探针看的钩子，是玩家真能按 C 把这一局的分数、命中率、归因、种子贴出去的东西。
+
+### 六、当前水位全表
+
+wild 7/9 · ascent 8/9 · **breakout 9/9** · dodge 8/9（缺手感）· g2048 7/9 · memory 7/9 · snake 6/9 · typing 6/9 · voice 5/9 · drift 7/9 · sweep 7/9 · minesweeper 6/9 · reaction 6/9 · tictactoe 7/9 · **tower 9/9**。
+
+基线随哈希改为 `eb35724fb473d248`。
+
+### 七、剩下缺口的性质（不是「还没做」，是「缺什么证据」）
+
+- **开场即入戏**（drift / sweep / minesweeper / reaction）：这几页开局的覆盖层是 READY/规则页，不是 3-2-1 倒计时。要么把仪式做成真的，要么这一项就一直不达标——不能靠挂个字符串糊过去。
+- **张力曲线**（sweep / minesweeper / reaction / tictactoe）：关卡不足 8 关，`levelSpread` 的判据（≥8 关且名字各异）对三章制的页天然不成立。要么把章节细分到 8 关以上，要么这条判据本身要按体裁分档——**这是闸门该改，不是页该凑**。
+- **系统深度**（drift / minesweeper / reaction / tictactoe / voice）：缺「回放」。图鉴条数 + 战绩导出只够两项。
+- **手感**（dodge / g2048 / memory / snake / voice）：这几页还没声明动作语义。
+
 
