@@ -63,6 +63,25 @@ def human(d, it):
     return '\n'.join(L)
 
 
+def council_block(it):
+    """把接棒会的决议塞进提示词：开工的口径是会议定的，不是我临时想的。"""
+    c = it.get('council')
+    if not c:
+        return ("【接棒会决议】这一棒还没开会。先跑 `python3 tools/moot.py --apply` 让四席把提案撞一遍，"
+                "拿到决议（尺子、节点计划、约束）再开工；会没开就写，等于没有对撞。\n\n")
+    L = [f"【接棒会决议】会议 {c.get('meeting','')} · 票型均分 {c.get('avg')} → {c.get('verdict')}",
+         f"尺子：{c.get('ruler','')}（这一章的生活感靠它数，别退回上一章那把）",
+         "节点计划（插在既有链上，不改既有分支；预算按 meeting 给的字数来）："]
+    for b in (c.get('beats') or []):
+        L.append(f"  - {b['id']}：插在 {b['after']} 后 · 约 {b['budget']} 字 · {b.get('what','')}")
+    cons = c.get('constraints') or []
+    if cons:
+        L.append("会上的硬约束（逐条照做，做完在总结里回执）：")
+        L += [f"  - {x}" for x in cons]
+    L.append("")
+    return '\n'.join(L) + '\n'
+
+
 def prompt(d, it):
     if not it:
         return ("心渊密钥（paly/xinyuan）的接力队列已空。"
@@ -72,7 +91,7 @@ def prompt(d, it):
 【这一棒】{it['id']} · {it['title']}
 【判赢标准】{it['done']}
 【验收命令】{it.get('cmd','python3 tools/verify.py --random 20000')}
-【当前水位】{snapshot()}
+{council_block(it)}【当前水位】{snapshot()}
 【阶段背景】{d.get('why','')}
 
 执行顺序（不要跳步）：

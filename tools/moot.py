@@ -1,0 +1,572 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""接棒会 · 开会才开工。
+
+不是让某一方写一段便签交给下一轮，而是**先坐下来谈一场**：
+作者席提案 → 读者席/编辑席/账房席各自拿仓库里的真实数字质询 → 作者席逐条回应或改提案
+→ 出票 → 决议落盘。决议写回 `tools/next.json` 的当前一棒，`auto.py --prompt` 再把它当口径发出去。
+
+用法：
+  python3 tools/moot.py                 # 开一场会（四席规则体，零额度），打印纪要
+  python3 tools/moot.py --apply         # 开会 + 决议写回 next.json + 刷新 docs/接力.md
+  python3 tools/moot.py --show          # 看最近一场会的纪要
+  python3 tools/moot.py --selftest      # 自检：mock 端点复验 + 决议字段断言
+  python3 tools/moot.py --endpoint http://127.0.0.1:8400 --model local   # 名册里再添一席真端点
+
+守三条：
+  1) 每一句发言都由本仓真实数据算出（节点数、字数、数字密度、链位置、obs 覆盖），不写死台词；
+  2) 提案里的**情节**只来自 council/beats.json 的预写梗概——规则体不能凭空生成情节，纪要里明写这点；
+  3) 表决可判：每席只判自己那一域，判据是布尔检查项，票型能复算。
+"""
+import argparse, datetime, json, pathlib, re, subprocess, sys, threading, time, urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+REC = ROOT / 'council' / 'records'
+BEATS = ROOT / 'council' / 'beats.json'
+NEXT = ROOT / 'tools' / 'next.json'
+REPORT = ROOT / 'tools' / 'verify-report.md'
+TZ = datetime.timezone(datetime.timedelta(hours=8))
+
+# ── 读仓库 ────────────────────────────────────────────────────────────────
+
+def load_nodes():
+    nodes = {}
+    for fn in ('story.part1.json', 'story.part2.json'):
+        d = json.loads((ROOT / 'src' / fn).read_text(encoding='utf-8'))
+        nodes.update(d.get('nodes') or {})
+    return nodes
+
+def chapter_of(n):
+    return (n.get('ch') or '（未标章）').split(' · ')[0]
+
+def text_of(n):
+    """t 可能是字符串，也可能是字符串数组（结局节点）。统一成一段文本。"""
+    t = n.get('t', '') or ''
+    return '\n'.join(x for x in t if isinstance(x, str)) if isinstance(t, list) else str(t)
+
+def char_count(n):
+    return len(text_of(n))
+
+def stats(nodes):
+    per = {}
+    for nid, n in nodes.items():
+        ch = chapter_of(n)
+        s = per.setdefault(ch, {'nodes': 0, 'chars': 0, 'ids': [], 'obs': 0, 'digits': 0})
+        s['nodes'] += 1
+        s['chars'] += char_count(n)
+        s['ids'].append(nid)
+        if (n.get('obs') or '').strip() or n.get('observe'):
+            s['obs'] += 1
+        s['digits'] += num_tokens(text_of(n))
+    return per
+
+NUM_CN = re.compile(r'[一二三四五六七八九十百千万两半][个根张次秒元万亿倍卷袋点格天度步岁名条道把支厘折字行份杯块]')
+
+def num_tokens(t):
+    """数得出来的量：阿拉伯数字 + 中文数量词（三卷、十一个、两折）。只数汉字「一」会把「一样」算进去，所以要求带量词。"""
+    return len(re.findall(r'[0-9０-９]', t)) + len(NUM_CN.findall(t))
+
+def density(s):
+    return (s['digits'] / s['chars'] * 100) if s['chars'] else 0.0
+
+def links(n):
+    out = []
+    nxt = n.get('n')
+    if isinstance(nxt, str):
+        out.append(nxt)
+    elif isinstance(nxt, list):
+        out += [x for x in nxt if isinstance(x, str)]
+    for c in (n.get('choices') or []):
+        if isinstance(c, dict) and isinstance(c.get('n'), str):
+            out.append(c['n'])
+    return out
+
+def linear_points(nodes, ch):
+    """能插新节点的位置 = 出边恰好一条的点（把那条边改指新节点即可，既有分支一条都不动）。
+    入边有几条不影响：汇流点后面照样能插。"""
+    ids = [i for i, n in nodes.items() if chapter_of(n) == ch]
+    succ = {i: links(nodes[i]) for i in ids}
+    return [i for i in ids if len(succ.get(i, [])) == 1]
+
+# ── 判赢标准 / 水位 ───────────────────────────────────────────────────────
+
+def current_tick():
+    d = json.loads(NEXT.read_text(encoding='utf-8'))
+    for it in d['items']:
+        if not it.get('closed'):
+            return d, it
+    return d, None
+
+def parse_judge(done):
+    m1 = re.search(r'节点\s*≥\s*(\d+)', done or '')
+    m2 = re.search(r'正文\s*≥\s*(\d+)', done or '')
+    m3 = re.search(r'现\s*(\d+)\s*/\s*(\d+)', done or '')
+    if not (m1 and m2):
+        return None
+    return {'min_nodes': int(m1.group(1)), 'min_chars': int(m2.group(1)),
+            'cur_nodes': int(m3.group(1)) if m3 else None,
+            'cur_chars': int(m3.group(2)) if m3 else None}
+
+def report_table():
+    """verify-report.md 的分章水位（verify 口径，账房席拿它当唯一准）。"""
+    rows, total = {}, None
+    for line in REPORT.read_text(encoding='utf-8').splitlines():
+        m = re.match(r'\|\s*(.+?)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|', line)
+        if not m:
+            continue
+        name = m.group(1).strip().strip('*')
+        if not re.search(r'序章|第.章|终章|结局|回廊|未标章|合计', name):
+            continue
+        rec = {'nodes': int(m.group(2)), 'chars': int(m.group(3))}
+        if name == '合计':
+            total = rec
+        else:
+            rows[name.split(' · ')[0]] = rec
+    return rows, total
+
+# ── 席位 ──────────────────────────────────────────────────────────────────
+
+SEATS = [
+    {'id': 'A', 'name': '作者席', 'kind': 'rule', 'duty': '提案：这一章写哪几个节点、每个多少字、用哪把尺子'},
+    {'id': 'B', 'name': '读者席', 'kind': 'rule', 'duty': '质询：哪里读不下去、哪里是道具展、尺子是不是又抄了上一章'},
+    {'id': 'C', 'name': '编辑席', 'kind': 'rule', 'duty': '质询：预算够不够判赢、插在链上合不合法、obs 有没有'},
+    {'id': 'D', 'name': '账房席', 'kind': 'rule', 'duty': '质询：数字是不是 verify 口径、粗口径有没有冒充'},
+]
+
+# ── 检查项（布尔，可复算）────────────────────────────────────────────────
+
+def check_budget(p):
+    bad = []
+    for b in p['beats']:
+        if b['budget'] < 240:
+            bad.append(f"{b['id']} 预算 {b['budget']} 字 < 240，会写成大纲")
+        elif b['budget'] > 460:
+            bad.append(f"{b['id']} 预算 {b['budget']} 字 > 460，单节点会水")
+    return bad
+
+def check_total(p, judge):
+    gap = judge['min_chars'] - judge['cur_chars']
+    tot = sum(b['budget'] for b in p['beats'])
+    return [] if tot >= gap else [f"预算合计 {tot} < 缺口 {gap}，开完会也够不着判赢"]
+
+def check_nodes(p, judge):
+    gap = judge['min_nodes'] - judge['cur_nodes']
+    return [] if len(p['beats']) >= gap else [f"只新增 {len(p['beats'])} 个节点 < 缺口 {gap}"]
+
+def check_chain(p, nodes, ch):
+    """允许新节点链式插入：先插的节点成为后续节点的合法插入位。"""
+    bad, made = [], set()
+    legal = set(linear_points(nodes, ch))
+    ids = set(nodes)
+    for b in p['beats']:
+        a = b['after']
+        if a in ids:
+            if a not in legal and a not in made:
+                bad.append(f"{b['id']} 插在 {a} 后面，但那个点有分支，插进去会改既有分支")
+        elif a in made:
+            pass
+        else:
+            bad.append(f"{b['id']} 的插入位 {a} 不存在")
+        if b['id'] in ids:
+            bad.append(f"{b['id']} 与既有节点重名")
+        made.add(b['id'])
+    if len([b['id'] for b in p['beats']]) != len({b['id'] for b in p['beats']}):
+        bad.append('提案里新节点 id 自相重复')
+    return bad
+
+def check_obs(p):
+    return [f"{b['id']} 没写 obs" for b in p['beats'] if not b.get('obs')]
+
+def check_act(p):
+    return [f"{b['id']} 没写可被数出来的动作" for b in p['beats'] if not b.get('act')]
+
+def check_ruler(p, hist):
+    kw = set(p['ruler'].get('kw') or [])
+    hit = []
+    for ch, r in hist[-2:]:
+        ov = kw & set(r.get('kw') or [])
+        if ov:
+            hit.append(f"这把尺子的 {('/'.join(sorted(ov)))} 与 {ch}「{r['name']}」重了")
+    return hit
+
+# ── 一场会 ────────────────────────────────────────────────────────────────
+
+class Meeting:
+    def __init__(self, tick, nodes, per, judge, beats, rep):
+        self.tick, self.nodes, self.per, self.judge, self.beats, self.rep = tick, nodes, per, judge, beats, rep
+        self.msgs, self.seats = [], list(SEATS)
+        self.at = datetime.datetime.now(TZ)
+        self.id = self.at.strftime('%Y%m%d-%H%M%S')
+        self.ch = self.chapter_key()
+        self.hist = [(k, v) for k, v in (beats.get('rulers') or {}).items() if k != self.ch]
+        self.chs = []
+        self.endpoint_state = None
+
+    def chapter_key(self):
+        for src in (self.tick.get('title', ''), self.tick.get('done', '')):
+            m = re.search(r'(序章|第[一二三四五六七八九十]+章|终章|结局|回廊)', src)
+            if m:
+                return m.group(1)
+        return '第四章'
+
+    def say(self, seat, text, kind='speech', rnd=1):
+        self.msgs.append({'round': rnd, 'seat': seat['id'], 'name': seat['name'], 'kind': kind,
+                          'at': datetime.datetime.now(TZ).strftime('%H:%M:%S'), 'text': text})
+
+    def seat(self, sid):
+        return [s for s in self.seats if s['id'] == sid][0]
+
+    # 第一轮：提案
+    def propose(self):
+        bk = self.beats['chapters'].get(self.ch) or self.beats['chapters']['_default']
+        self.bk = json.loads(json.dumps(bk))
+        s = dict(self.per.get(self.ch, {'nodes': 0, 'chars': 0}))
+        r0 = self.rep[0].get(self.ch)          # 现值一律取 verify 报告，粗口径只用于算密度
+        if r0:
+            s['nodes'], s['chars'] = r0['nodes'], r0['chars']
+        p = {'beats': self.bk['beats'], 'ruler': self.bk['ruler']}
+        gap_c, gap_n = self.judge['min_chars'] - s['chars'], self.judge['min_nodes'] - s['nodes']
+        v = [f"{self.ch}不谈感觉，谈三个数：verify 口径现在 {s['nodes']} 节点 / {s['chars']} 字，判赢要 {self.judge['min_nodes']} / {self.judge['min_chars']}，缺口 {gap_n} 节点、{gap_c} 字。",
+             f"我提 {len(p['beats'])} 个节点，预算合计 {sum(b['budget'] for b in p['beats'])} 字，每个 240–460：够填缺口，又不至于单节点水。",
+             f"尺子换一把——{p['ruler']['name']}：{p['ruler']['why']}",
+             "插入位只取本章的线性点：" + '、'.join(f"{b['id']}→{b['after']}" for b in p['beats']) + "；后一个可以插在前一个新节点后面，仍然不动既有分支。",
+             f"梗概来源：{self.bk.get('source', '（未标注）')}——规则体生不出情节，这一层是我预写的，别把它当会议的功劳。"]
+        self.say(self.seat('A'), '\n'.join('· ' + x for x in v), rnd=1)
+        self.p = p
+
+    # 第二轮：质询
+    def challenge(self):
+        p = self.p
+        s = self.per.get(self.ch, {'nodes': 0, 'chars': 0, 'digits': 0, 'obs': 0, 'ids': []})
+
+        # 读者席
+        dup = check_ruler(p, self.hist)
+        dd = density(s)
+        prev = sorted([(k, density(v)) for k, v in self.per.items() if k != self.ch and v['chars'] > 300],
+                      key=lambda x: -x[1])
+        t = [f"我按原文数：这一章 {s['digits']} 个数字或数量词 / {s['chars']} 字符 = 每百字 {dd:.1f} 个（密度只用原文算，字数另行取 verify 口径）。"]
+        if prev:
+            t.append(f"全稿最密的是{prev[0][0]}（每百字 {prev[0][1]:.1f} 个）。这一章要是再靠数字撑，就是第三次数同一把尺。")
+        if dup:
+            t.append("所以这把尺子我不买：" + '；'.join(dup))
+        else:
+            t.append(f"这把「{p['ruler']['name']}」没撞上前两章（{self.hist[-2][0]}「{self.hist[-2][1]['name']}」／{self.hist[-1][0]}「{self.hist[-1][1]['name']}」），我认。")
+        cand = [i for i in s['ids'] if char_count(self.nodes[i]) > 0 and not i.startswith('sms')]
+        short = sorted(cand, key=lambda i: char_count(self.nodes[i]))[:1]
+        if short:
+            nid = short[0]
+            tx = text_of(self.nodes[nid])
+            t.append(f"但我另有一条：{nid} 只有 {len(tx)} 字（「{tx[:26]}…」），开场这么薄，后面补多少都像补丁。")
+            self.chs.append({'seat': 'B', 'item': 'open_thin', 'ask': f'{nid} 由第一个新节点直接承接并把它撑到 ≥120 字（不额外加节点）', 'accept': True})
+        if dup:
+            self.chs.append({'seat': 'B', 'item': 'ruler_dup', 'ask': '换一把不撞车的尺子', 'accept': True})
+        t.append("每个新节点必须有一个「能被数出来的动作」，写抒情总结的不算。")
+        self.chs.append({'seat': 'B', 'item': 'act', 'ask': '每个新节点至少一个可数动作（数出来是几）', 'accept': True})
+        self.say(self.seat('B'), '\n'.join('· ' + x for x in t), rnd=2)
+
+        # 编辑席
+        bad = check_budget(p) + check_total(p, self.judge) + check_nodes(p, self.judge) + check_chain(p, self.nodes, self.ch) + check_obs(p) + check_act(p)
+        legal = linear_points(self.nodes, self.ch)
+        t = [f"本章线性插入位我数了 {len(legal)} 个：{'、'.join(legal)}；提案全部落在这些点上，没有一条要改既有分支。"]
+        avgs = [v['chars'] / v['nodes'] for k, v in self.per.items() if k != self.ch and v['chars'] > 800]
+        if avgs:
+            t.append(f"已达标章平均每节点 {sum(avgs)/len(avgs):.0f} 字；本提案每节点 {sum(b['budget'] for b in p['beats'])/len(p['beats']):.0f} 字，同量级，不算注水。")
+        if bad:
+            t.append("不合规：" + '；'.join(bad))
+            for b in bad:
+                self.chs.append({'seat': 'C', 'item': 'hard_fail', 'ask': b, 'accept': True})
+        else:
+            t.append("硬项全过：预算、合计、节点数、插入位、obs、可数动作。")
+        cov = s['obs'] / s['nodes'] * 100 if s['nodes'] else 0
+        t.append(f"现状 obs 覆盖 {s['obs']}/{s['nodes']} = {cov:.0f}%；新节点必须 100%。")
+        if cov < 100:
+            self.chs.append({'seat': 'C', 'item': 'obs_gap', 'ask': f'本章既有 {s["nodes"]-s["obs"]} 个节点缺 obs（本轮不补，挂未决）；新节点别跟着漏', 'accept': True})
+        self.say(self.seat('C'), '\n'.join('· ' + x for x in t), rnd=2)
+
+        # 账房席
+        rows, total = self.rep
+        r = rows.get(self.ch)
+        t = []
+        if r:
+            t.append(f"verify 口径：{self.ch} {r['nodes']} 节点 / {r['chars']} 字。粗口径（只数字符长度）会偏，两个数不能混着报。")
+        if total:
+            t.append(f"全稿 {total['nodes']} 节点 / {total['chars']} 字。判赢只认 `verify.py --random 2000` 的输出。")
+        if r and self.judge['cur_chars'] and abs(r['chars'] - self.judge['cur_chars']) > max(30, r['chars'] * .1):
+            t.append(f"队列写的现值 {self.judge['cur_chars']} 与报告 {r['chars']} 差 {abs(r['chars']-self.judge['cur_chars'])}，开工前先对齐。")
+            self.chs.append({'seat': 'D', 'item': 'stale_number', 'ask': '开工第一步重跑 verify，用它的数复述现值', 'accept': True})
+        t.append("我这一票只判一件事：决议里所有数字都标口径，报数带命令。")
+        self.say(self.seat('D'), '\n'.join('· ' + x for x in t), rnd=2)
+
+    # 第三轮：回应
+    def revise(self):
+        p = self.p
+        lines = []
+        for c in [x for x in self.chs if x['accept']]:
+            if c['item'] == 'open_thin':
+                lines.append('B 的第 1 条我接：' + c['ask'] + '，加厚的字数并进第一个新节点的预算，不单开节点。')
+            elif c['item'] == 'ruler_dup':
+                lines.append('B 的尺子质询我接：换。')
+            elif c['item'] == 'act':
+                lines.append('B 的「可数动作」我接：每个节点的 what 里都写了具体动作和数出来的量，不写总结句。')
+            elif c['item'] == 'hard_fail':
+                lines.append('C 的硬项我改：' + c['ask'])
+            elif c['item'] == 'obs_gap':
+                lines.append('C 的 obs 我接：新节点全部带 obs；既有缺口挂未决，不混进这一棒。')
+            elif c['item'] == 'stale_number':
+                lines.append('D 的口径我接：开工先跑 verify，再复述现值。')
+        p['digits_tag'] = 'verify 口径（tools/verify-report.md + verify.py --random 2000）'
+        lines.append(f"改完的提案 v2：{len(p['beats'])} 节点 / 预算 {sum(b['budget'] for b in p['beats'])} 字 / 尺子「{p['ruler']['name']}」/ 数字口径已标注。")
+        self.say(self.seat('A'), '\n'.join('· ' + x for x in lines), rnd=3)
+
+    # 第四轮：表决
+    def vote(self):
+        p = self.p
+        votes = {
+            'B': 0 if check_ruler(p, self.hist) else (2 if not check_act(p) else 1),
+            'C': 2 if not (check_budget(p) + check_total(p, self.judge) + check_nodes(p, self.judge)
+                           + check_chain(p, self.nodes, self.ch) + check_obs(p) + check_act(p)) else 1,
+            'D': 2 if (p.get('digits_tag') and p['ruler'].get('probe')) else 1,
+        }
+        bad_c = (check_budget(p) + check_total(p, self.judge) + check_nodes(p, self.judge)
+                 + check_chain(p, self.nodes, self.ch) + check_obs(p) + check_act(p))
+        reasons = {
+            'B': '尺子没撞车，每节点都有可数动作' if votes['B'] == 2 else ('尺子仍与旧章重叠' if votes['B'] == 0 else '可数动作没写全'),
+            'C': '预算/链/obs/动作 硬项全过' if votes['C'] == 2 else f"{len(bad_c)} 项硬项未过",
+            'D': '数字带口径与复跑命令' if votes['D'] == 2 else '口径标注不全',
+        }
+        avg = sum(votes.values()) / len(votes)
+        verdict = '通过' if avg >= 1.5 else ('搁置' if avg >= 0.9 else '否决')
+        self.votes = {'by': votes, 'reasons': reasons, 'avg': round(avg, 2), 'verdict': verdict,
+                      'challengers': [k for k, v in votes.items() if v < 2], 'checks_failed': bad_c}
+        for sid in ('B', 'C', 'D'):
+            self.say(self.seat(sid), f"{votes[sid]} 分 · {reasons[sid]}", kind='vote', rnd=4)
+        self.say({'id': 'chair', 'name': '主持'}, f"均分 {avg:.2f} → {verdict}", kind='verdict', rnd=4)
+
+    def decision(self):
+        p = self.p
+        return {'tick': self.tick['id'], 'chapter': self.ch, 'ruler': p['ruler'],
+                'beats': p['beats'], 'budget_total': sum(b['budget'] for b in p['beats']),
+                'constraints': [c['ask'] for c in self.chs if c['accept']],
+                'open': [c['ask'] for c in self.chs if not c['accept']],
+                'numbers': {'cur': self.rep[0].get(self.ch), 'judge': self.judge, 'total': self.rep[1]}}
+
+    def record(self):
+        return {'id': self.id, 'at': self.at.isoformat(), 'topic': self.tick['title'], 'tick': self.tick['id'],
+                'seats': [{'id': s['id'], 'name': s['name'], 'kind': s['kind'], 'duty': s['duty']} for s in self.seats],
+                'rounds': max(m['round'] for m in self.msgs), 'msgs': self.msgs,
+                'votes': self.votes, 'decision': self.decision(), 'chapter': self.ch,
+                'endpoint_state': self.endpoint_state}
+
+    def minutes(self):
+        L = [f"# 接棒会 · {self.id}", '',
+             f"**议题** {self.tick['id']} · {self.tick['title']}　**章** {self.ch}", '']
+        cur = 0
+        for m in self.msgs:
+            if m['round'] != cur:
+                cur = m['round']
+                L.append(f"## 第 {cur} 轮 · " + {1: '提案', 2: '质询', 3: '回应', 4: '表决'}.get(cur, ''))
+                L.append('')
+            if m['kind'] == 'vote':
+                L.append(f"- **{m['name']}**（票）：{m['text']}")
+            elif m['kind'] == 'verdict':
+                L.append(f"\n### {m['text']}\n")
+            else:
+                L.append(f"**{m['name']}**")
+                L.append(m['text'])
+                L.append('')
+        d = self.decision()
+        L.append('## 决议')
+        L.append('| 项 | 值 |')
+        L.append('|---|---|')
+        L.append(f"| 尺子 | {d['ruler']['name']} |")
+        L.append(f"| 新增 | {len(d['beats'])} 节点 / 预算 {d['budget_total']} 字 |")
+        for b in d['beats']:
+            L.append(f"| {b['id']} | 插在 {b['after']} 后 · {b['budget']} 字 · {b['what']} |")
+        L.append('')
+        if d['constraints']:
+            L.append('**约束（执行者必须照做）**')
+            L += [f'- {c}' for c in d['constraints']]
+            L.append('')
+        if d['open']:
+            L.append('**未决**')
+            L += [f'- {c}' for c in d['open']]
+        return '\n'.join(L)
+
+
+BAD_PROPOSAL = {
+    'source': '反证用（故意写坏：尺子撞第二章、预算过小、插在分支点、缺 obs）',
+    'ruler': {'name': '钱的流向', 'why': '故意撞第二章那把尺子', 'kw': ['钱', '账', '价'], 'probe': 'echo 0'},
+    'beats': [
+        {'id': 'xb1', 'after': 'x2', 'budget': 150, 'what': '（坏）', 'obs': '（有）'},
+        {'id': 'xb2', 'after': 'x4', 'budget': 150, 'what': '（坏）', 'obs': '（有）'},
+    ],
+}
+
+
+def call_endpoint(base, model, m):
+    """Hub /api/task 适配：POST 建任务 → 轮询取正文。base 可带 /v1，这里剥掉。"""
+    root = re.sub(r'/v1/?$', '', base.rstrip('/'))
+    ask = (f"议题：{m.tick['id']} {m.tick['title']}。现状 {m.judge['cur_nodes']} 节点 / "
+           f"{m.judge['cur_chars']} 字，判赢 ≥{m.judge['min_nodes']} / ≥{m.judge['min_chars']}。"
+           f"提案尺子「{m.p['ruler']['name']}」，{len(m.p['beats'])} 个新节点。"
+           "用 2 句话说：哪一条最容易写砸，为什么。不要客套，不要总结。")
+    body = json.dumps({'model': model or 'local', 'prompt': ask, 'max_tokens': 300}).encode()
+    req = urllib.request.Request(root + '/api/task', data=body, headers={'Content-Type': 'application/json'})
+    j = json.loads(urllib.request.urlopen(req, timeout=30).read().decode())
+    tid = (j.get('task') or {}).get('id') or j.get('id')
+    for _ in range(80):
+        t = json.loads(urllib.request.urlopen(root + f'/api/task/{tid}', timeout=30).read().decode())
+        task = t.get('task') or t
+        st = task.get('status')
+        if st in ('done', 'finish', 'finished', 'ok'):
+            return (task.get('text') or '').strip() or '（端点回空）'
+        if st in ('fail', 'error'):
+            raise RuntimeError(task.get('error') or '任务失败')
+        time.sleep(0.9)
+    raise TimeoutError('轮询 72 秒未完成')
+
+
+def run(endpoint=None, model=None, quiet=False, whatif=None):
+    d, it = current_tick()
+    if not it:
+        print('队列空了，没议题可开。'); return None
+    nodes, per = load_nodes(), stats(load_nodes())
+    judge = parse_judge(it.get('done', ''))
+    if not judge:
+        print(f"这一棒的判赢标准抠不出数字：{it.get('done')}"); return None
+    beats = json.loads(BEATS.read_text(encoding='utf-8'))
+    if whatif:                          # 反证：把提案换成一份明知不合格的，看会议会不会照样盖章
+        beats['chapters']['第四章'] = BAD_PROPOSAL
+    rep = report_table()
+    m = Meeting(it, nodes, per, judge, beats, rep)
+    r = rep[0].get(m.ch)
+    if r:                                    # 用报告对齐现值，开会时不背旧账
+        judge['cur_nodes'], judge['cur_chars'] = r['nodes'], r['chars']
+    m.propose()
+    if endpoint:
+        seat = {'id': 'E', 'name': '端点席', 'kind': 'endpoint', 'duty': f'外部模型 {model or "default"}'}
+        m.seats = SEATS + [seat]
+        try:
+            m.say(seat, call_endpoint(endpoint, model, m), rnd=2)
+            m.endpoint_state = 'ok'
+        except Exception as e:
+            m.say(seat, f"（端点不可达，本席弃权：{type(e).__name__}: {e}）", rnd=2)
+            m.endpoint_state = f'degraded: {type(e).__name__}'
+    m.challenge()
+    m.revise()
+    m.vote()
+    rec = m.record()
+    REC.mkdir(parents=True, exist_ok=True)
+    tag = f'{m.id}-whatif' if whatif else m.id
+    if whatif:
+        rec['whatif'] = whatif
+        rec['id'] = tag
+    (REC / f'{tag}.json').write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding='utf-8')
+    (REC / f'{tag}.md').write_text(m.minutes(), encoding='utf-8')
+    if not whatif:                      # 反证会不进人看的索引，只作证据留档
+        idx = sorted([q.stem for q in REC.glob('*.json')
+                      if q.stem != 'index' and '-whatif' not in q.stem], reverse=True)
+        (REC / 'index.json').write_text(json.dumps({'meetings': idx, 'updated': m.at.isoformat()},
+                                                   ensure_ascii=False, indent=1), encoding='utf-8')
+    if not quiet:
+        print(m.minutes())
+    return m, rec
+
+
+def apply_decision(rec):
+    d = json.loads(NEXT.read_text(encoding='utf-8'))
+    for x in d['items']:
+        if x['id'] == rec['decision']['tick']:
+            x['council'] = {'meeting': rec['id'], 'at': rec['at'], 'verdict': rec['votes']['verdict'],
+                            'avg': rec['votes']['avg'], 'ruler': rec['decision']['ruler']['name'],
+                            'beats': [{'id': b['id'], 'after': b['after'], 'budget': b['budget'], 'what': b['what']}
+                                      for b in rec['decision']['beats']],
+                            'constraints': rec['decision']['constraints']}
+            break
+    d['updated'] = rec['at']
+    NEXT.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding='utf-8')
+    subprocess.run([sys.executable, str(ROOT / 'tools' / 'handoff.py'), '--md'],
+                   cwd=str(ROOT), check=False, capture_output=True)
+    return d
+
+
+# ── 自检 ──────────────────────────────────────────────────────────────────
+
+def selftest():
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    got = {'n': 0, 'text': '最容易写砸的是把「涂黑」写成隐喻：必须写成纸上数得出来的划痕数，否则读者只看见形容词。'}
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get('content-length', 0)))
+            got['n'] += 1
+            self._j({'ok': True, 'task': {'id': 't7', 'status': 'queued'}})
+        def do_GET(self):
+            self._j({'ok': True, 'task': {'status': 'done', 'text': got['text']}})
+        def _j(self, o):
+            b = json.dumps(o).encode(); self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+
+    srv = ThreadingHTTPServer(('127.0.0.1', 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+    ok, fail = [], []
+    try:
+        m, rec = run(f'http://127.0.0.1:{port}', 'mock', quiet=True)
+        e = [x for x in rec['msgs'] if x['seat'] == 'E']
+        (ok if e and got['n'] == 1 and '划痕' in e[0]['text'] else fail).append(f"端点席：POST {got['n']} 次、回话 {len(e)} 句、正文进入纪要")
+        per_seat = {s['id']: len([x for x in rec['msgs'] if x['seat'] == s['id']]) for s in rec['seats']}
+        (ok if all(v >= 1 for v in per_seat.values()) and rec['rounds'] == 4 else fail).append(f"每席都说了话 {per_seat}，轮次 {rec['rounds']}")
+        v = rec['votes']['by']; avg = sum(v.values()) / len(v)
+        (ok if abs(avg - rec['votes']['avg']) < .01 and rec['votes']['verdict'] in ('通过', '搁置', '否决') else fail).append(f"票型 {v} → 均分 {avg:.2f} → {rec['votes']['verdict']}（可复算）")
+        need = ['tick', 'chapter', 'ruler', 'beats', 'budget_total', 'constraints', 'numbers']
+        (ok if all(k in rec['decision'] for k in need) else fail).append('决议字段 7 项齐')
+        (ok if v['C'] == 2 else fail).append(f"编辑席硬项全过（实际 {v['C']} 分，失败项 {rec['votes']['checks_failed']}）")
+        (ok if v['B'] == 2 else fail).append(f"读者席未判尺子重复（实际 {v['B']} 分）")
+        (ok if len(rec['decision']['beats']) >= (rec['decision']['numbers']['judge']['min_nodes'] - rec['decision']['numbers']['judge']['cur_nodes']) else fail).append('新增节点数 ≥ 判赢缺口')
+        (ok if rec['decision']['budget_total'] >= (rec['decision']['numbers']['judge']['min_chars'] - rec['decision']['numbers']['judge']['cur_chars']) else fail).append('预算合计 ≥ 字数缺口')
+        m2, rec2 = run(None, None, quiet=True)
+        (ok if [b['id'] for b in rec2['decision']['beats']] == [b['id'] for b in rec['decision']['beats']] else fail).append('复跑一致：同章同判赢下提案节点集合不变')
+        (ok if rec['endpoint_state'] == 'ok' else fail).append('端点状态 `ok`（未降级）')
+        # 反证：明知不合格的提案必须被否掉，否则这套票就是盖章机
+        m3, bad = run(None, None, quiet=True, whatif='故意写坏提案，看会不会照样通过')
+        (ok if bad['votes']['by']['B'] == 0 else fail).append(f"反证·尺子撞第二章 → 读者席 0 分（实际 {bad['votes']['by']['B']}）")
+        (ok if bad['votes']['by']['C'] < 2 else fail).append(f"反证·预算过小+插在分支点 → 编辑席未给满分（实际 {bad['votes']['by']['C']}）")
+        (ok if bad['votes']['verdict'] in ('搁置', '否决') else fail).append(f"反证·结论 {bad['votes']['verdict']}（应为搁置或否决）")
+        (ok if bad['votes']['checks_failed'] else fail).append(f"反证·失败项 {len(bad['votes']['checks_failed'])} 条")
+    finally:
+        srv.shutdown()
+    print('\n'.join('✓ ' + x for x in ok))
+    print('\n'.join('✗ ' + x for x in fail))
+    print(f"\n自检：{len(ok)} 过 / {len(fail)} 败")
+    return 0 if not fail else 1
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--apply', action='store_true')
+    ap.add_argument('--show', action='store_true')
+    ap.add_argument('--selftest', action='store_true')
+    ap.add_argument('--endpoint')
+    ap.add_argument('--model')
+    ap.add_argument('--whatif', action='store_true', help='反证：用一份故意写坏的提案开会，看会不会被否')
+    a = ap.parse_args()
+    if a.selftest:
+        sys.exit(selftest())
+    if a.show:
+        f = sorted(REC.glob('*.md'))
+        print(f[-1].read_text(encoding='utf-8') if f else '还没有会。先跑 python3 tools/moot.py')
+        return
+    out = run(a.endpoint, a.model, whatif='故意写坏提案' if a.whatif else None)
+    if not out:
+        sys.exit(2)
+    m, rec = out
+    if a.apply:
+        apply_decision(rec)
+        print(f"\n决议已写回 tools/next.json（{rec['decision']['tick']}）并刷新 docs/接力.md")
+
+
+if __name__ == '__main__':
+    main()
