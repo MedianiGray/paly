@@ -1,11 +1,66 @@
 {
- "updated": "02:50:41",
+ "updated": "02:54:02",
  "status": "running",
  "current": null,
  "board": {
   "todo": [],
   "doing": [],
-  "waiting": [],
+  "waiting": [
+   {
+    "id": "j020",
+    "type": "expand",
+    "title": "P2-8-1 · 第一章回补（认领技术谱 nanofiber）",
+    "params": {
+     "tick": "P2-8-1"
+    },
+    "cursor": 1,
+    "attempts": 0,
+    "status": "waiting",
+    "created": "02:53:55",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [
+     "orchestra/outbox/j020-2.md"
+    ],
+    "note": "待产出：orchestra/outbox/j020-2.md"
+   }
+  ],
   "review": [],
   "done": [
    {
@@ -440,154 +495,116 @@
     "artifacts": [],
     "note": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s5.md",
     "ask": "council/ask/P2-7-s5.md"
+   },
+   {
+    "id": "j019",
+    "type": "expand",
+    "title": "P2-7-s6 · 第四章加厚（10 节点 / 3200 字）",
+    "params": {
+     "tick": "P2-7-s6"
+    },
+    "cursor": 0,
+    "attempts": 0,
+    "status": "blocked",
+    "created": "02:52:55",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [],
+    "note": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s6.md",
+    "ask": "council/ask/P2-7-s6.md"
+   },
+   {
+    "id": "j021",
+    "type": "expand",
+    "title": "P2-8-1-s1 · 第二章加厚（4 节点 / 3200 字）",
+    "params": {
+     "tick": "P2-8-1-s1"
+    },
+    "cursor": 0,
+    "attempts": 0,
+    "status": "blocked",
+    "created": "02:54:00",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [],
+    "note": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-8-1-s1.md",
+    "ask": "council/ask/P2-8-1-s1.md"
    }
   ]
  },
  "journal": [
-  {
-   "at": "01:39:31",
-   "job": "j016",
-   "role": "策划",
-   "kind": "fail",
-   "code": 3,
-   "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-013931.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s3.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"
-  },
-  {
-   "at": "01:39:31",
-   "job": "j016",
-   "role": "策划",
-   "kind": "human",
-   "code": null,
-   "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s3.md"
-  },
-  {
-   "at": "01:41:14",
-   "job": "j016",
-   "role": "—",
-   "kind": "retry",
-   "code": null,
-   "text": "人看过之后塞回待办"
-  },
-  {
-   "at": "01:41:15",
-   "job": "j016",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-7-s3 · （未标章）加厚（10 节点 / 3200 字）"
-  },
-  {
-   "at": "01:41:16",
-   "job": "j016",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "01:41:16",
-   "job": "j016",
-   "role": "策划",
-   "kind": "fail",
-   "code": 3,
-   "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-014116.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s3.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"
-  },
-  {
-   "at": "01:41:16",
-   "job": "j016",
-   "role": "策划",
-   "kind": "human",
-   "code": null,
-   "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s3.md"
-  },
-  {
-   "at": "01:41:48",
-   "job": "j016",
-   "role": "—",
-   "kind": "retry",
-   "code": null,
-   "text": "人看过之后塞回待办"
-  },
-  {
-   "at": "01:41:49",
-   "job": "j016",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-7-s3 · 第三章加厚（10 节点 / 3200 字）"
-  },
-  {
-   "at": "01:41:50",
-   "job": "j016",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "01:41:51",
-   "job": "j016",
-   "role": "策划",
-   "kind": "fail",
-   "code": 3,
-   "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-014151.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s3.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"
-  },
-  {
-   "at": "01:41:51",
-   "job": "j016",
-   "role": "策划",
-   "kind": "human",
-   "code": null,
-   "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s3.md"
-  },
-  {
-   "at": "02:06:29",
-   "job": "j016",
-   "role": "—",
-   "kind": "retry",
-   "code": null,
-   "text": "人看过之后塞回待办"
-  },
-  {
-   "at": "02:06:29",
-   "job": "j016",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-7-s3 · 第三章加厚（10 节点 / 3200 字）"
-  },
-  {
-   "at": "02:06:31",
-   "job": "j016",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "02:06:31",
-   "job": "j016",
-   "role": "策划",
-   "kind": "out",
-   "code": 0,
-   "text": "决议已写回 tools/next.json（P2-7-s3）并刷新 docs/接力.md"
-  },
-  {
-   "at": "02:06:32",
-   "job": "j016",
-   "role": "执笔",
-   "kind": "delegate",
-   "code": null,
-   "text": "交出去了：orchestra/outbox/j016-2.md"
-  },
-  {
-   "at": "02:07:39",
-   "job": "—",
-   "role": "策划",
-   "kind": "auto",
-   "code": null,
-   "text": "板空了，自己立活：P2-7-s4 结局加厚（10 节点 / 3200 字）（管线 expand）"
-  },
   {
    "at": "02:07:39",
    "job": "j017",
@@ -763,6 +780,150 @@
    "kind": "human",
    "code": null,
    "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s5.md"
+  },
+  {
+   "at": "02:52:55",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P2-7-s6 第四章加厚（10 节点 / 3200 字）（管线 expand）"
+  },
+  {
+   "at": "02:52:55",
+   "job": "j019",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P2-7-s6 · 第四章加厚（10 节点 / 3200 字）（管线 expand，6 步）"
+  },
+  {
+   "at": "02:52:55",
+   "job": "j019",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-7-s6 · 第四章加厚（10 节点 / 3200 字）"
+  },
+  {
+   "at": "02:52:56",
+   "job": "j019",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "02:52:57",
+   "job": "j019",
+   "role": "策划",
+   "kind": "fail",
+   "code": 3,
+   "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-025256.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s6.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"
+  },
+  {
+   "at": "02:52:57",
+   "job": "j019",
+   "role": "策划",
+   "kind": "human",
+   "code": null,
+   "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s6.md"
+  },
+  {
+   "at": "02:53:55",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P2-8-1 第一章回补（认领技术谱 nanofiber）（管线 expand）"
+  },
+  {
+   "at": "02:53:55",
+   "job": "j020",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P2-8-1 · 第一章回补（认领技术谱 nanofiber）（管线 expand，6 步）"
+  },
+  {
+   "at": "02:53:55",
+   "job": "j020",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-8-1 · 第一章回补（认领技术谱 nanofiber）"
+  },
+  {
+   "at": "02:53:57",
+   "job": "j020",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "02:53:57",
+   "job": "j020",
+   "role": "策划",
+   "kind": "out",
+   "code": 0,
+   "text": "决议已写回 tools/next.json（P2-8-1）并刷新 docs/接力.md"
+  },
+  {
+   "at": "02:53:58",
+   "job": "j020",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j020-2.md"
+  },
+  {
+   "at": "02:54:00",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P2-8-1-s1 第二章加厚（4 节点 / 3200 字）（管线 expand）"
+  },
+  {
+   "at": "02:54:00",
+   "job": "j021",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P2-8-1-s1 · 第二章加厚（4 节点 / 3200 字）（管线 expand，6 步）"
+  },
+  {
+   "at": "02:54:00",
+   "job": "j021",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-8-1-s1 · 第二章加厚（4 节点 / 3200 字）"
+  },
+  {
+   "at": "02:54:01",
+   "job": "j021",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "02:54:02",
+   "job": "j021",
+   "role": "策划",
+   "kind": "fail",
+   "code": 3,
+   "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-025402.md，队列这一棒不动；填空表已算好：council/ask/P2-8-1-s1.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"
+  },
+  {
+   "at": "02:54:02",
+   "job": "j021",
+   "role": "策划",
+   "kind": "human",
+   "code": null,
+   "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-8-1-s1.md"
   }
  ],
  "seats": {
@@ -800,9 +961,9 @@
  "counts": {
   "todo": 0,
   "doing": 0,
-  "waiting": 0,
+  "waiting": 1,
   "review": 0,
   "done": 6,
-  "blocked": 2
+  "blocked": 4
  }
 }
