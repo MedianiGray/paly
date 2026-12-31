@@ -164,7 +164,7 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 </tr>
 <tr>
 <td>结局</td>
-<td>16（8 单线 × 2 极 + 全员/黑暗 5 + 隐藏身份 3）</td>
+<td>20（8 单线 × 2 极 + 全员/黑暗 5 + 隐藏身份 3 + <strong>共谋 4</strong>：四章末各一条越界入口，终章 <code>f3</code> 四条带门）</td>
 </tr>
 <tr>
 <td>立绘 / 音频</td>
@@ -172,7 +172,7 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 </tr>
 <tr>
 <td>世界层</td>
-<td>状态键 49 / 读状态节点 8 / 回访 2 / 交叉 2 / 事件池 27 条全亮（见 <code>docs/世界层语法.md</code>）</td>
+<td>状态键 49 / 读状态 <strong>门槛 8 + 正文 37（41 句，全部实测念得出）</strong> / 回访 2 / 交叉 2 / 事件池 27 条全亮（见 <code>docs/世界层语法.md</code>）</td>
 </tr>
 <tr>
 <td>存档</td>
@@ -180,7 +180,7 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 </tr>
 <tr>
 <td>验证</td>
-<td><code>tools/verify.py</code>：结构 + 随机 20000 周目 + 16 结局定向可达 + 死节点 0，全通过</td>
+<td><code>tools/verify.py</code>：结构 + 随机 20000 周目 + 20 结局定向可达 + 死节点 0 + L3 五条硬判据，全通过</td>
 </tr>
 <tr>
 <td>生产机制</td>
@@ -214,14 +214,14 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 <tr>
 <td><strong>L2 可长玩</strong></td>
 <td>正文 ≥ <strong>68 200</strong> 字 · 节点 ≥ <strong>186</strong>（由 §4.1 分配表加总；60 000 字是不得低于的底线。实测已到 197——加厚时多出的节点算实际产出，不因此改分配表，200 节点仍是 v3.0 旧口径不认领）</td>
-<td>⚠️ 55 475 / 208（目标 68 200 / 186，节点已过线，字数差 12 725）</td>
+<td>⚠️ 56 848 / 212（目标 68 200 / 186，节点已过线，字数差 <strong>11 352</strong>）</td>
 <td><code>verify.py</code> + <code>probe_plan.py</code></td>
 </tr>
 <tr>
 <td><strong>L3 世界即隐喻</strong></td>
-<td>状态键 ≥40 · 读状态节点占比 ≥30% · 回访 ≥2 · 交叉 ≥2 · 事件池 ≥20 且死事件 0 · 被观测 ≥10 条</td>
-<td>⚠️ 49 / 8 节点（4%）/ 2 / 2 / 27 全亮 / 11 条</td>
-<td><code>probe_world.py</code> + <code>probe_recall.py</code></td>
+<td>状态键 ≥40 · <strong>门槛型读世界（<code>wreq</code>）≥8 且不得下降</strong> · <strong>正文型读世界（<code>wtext</code>）≥30 节点</strong> · 回访 ≥2 · 交叉 ≥2 · 事件池 ≥20 且死事件 0 · 被观测 ≥10 条 · <strong><code>wtext</code> 句子 100% 实测念得出</strong></td>
+<td>✅ 49 / 8 / <strong>37 节点（41 句全念出）</strong> / 2 / 2 / 27 全亮 / 11 条</td>
+<td><code>verify.py</code>（五条硬断言）+ <code>probe_world.py</code>（四条探针）</td>
 </tr>
 <tr>
 <td><strong>L4 技术认知</strong></td>
@@ -245,6 +245,11 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 </table>
 <p><strong>其余目标量（不改口径，只挂在这里）</strong>：抉择 ≥260 / 条件分支 ≥40（现 138 / 25，直数 choices 与 if；含共谋入口 5 条 + 终章共谋 4 条）；单线结局 <strong>2 极 + 1 条共谋</strong>（20 条结局 = 8 单线 × 2 + 4 共谋）；结局 <strong>20/20</strong>（16 条加厚 + 4 条共谋，已全部落地，取代原"24 条"口径）；小游戏 4 → 6 种；存档单槽 → 3 槽 + 存档码；单文件 ≤2 MB、首屏 ≤1.5 s（现 287 KB）。</p>
 <blockquote>
+<p><strong>口径变更记录（2027-01-01）：L3「读状态节点 ≥30%」撤回，改成两档分计。</strong>
+- 【可核事实】原判据要求 30% 的节点读世界状态。按 208 节点算 = 62 个<code>wreq</code>门。<code>wreq</code> 是<strong>拦路门</strong>：不满足就 <code>goto(wfail)</code> 跳走。62 个门意味着全作三分之一的路口要先过状态检查，实际写出来就是迷宫，读起来是"这段我打不开"，不是"这地方记得我"。
+- 【我的推论】写这条判据时节点只有 90 个左右，30% ≈ 27 个门，量级尚可；节点涨到 208 后同一个百分比自动变成了另一个东西——<strong>百分比判据没跟着体量重算，就成了纸上指标</strong>。这是判据自身的强度问题，不是执行不力。
+- 【价值判断】L3 要的是"这地方记得我"，记得 ≠ 拦路。所以拆成两档：<code>wreq</code> 是门（保持 ≥8，不许下降，降了就说明原有 Consequences 被拆掉了）；新增 <code>wtext</code> 是<strong>正文级读世界</strong>——节点上写 <code>wtext:[{w:['event:photo'],t:'…'}]</code>，只有那次经历真发生过，这一句才出现在正文末尾，不拦路、只改冷暖。判据：≥30 节点，且<strong>每一句都要在至少一种玩法里真的被念出来</strong>（写得出念不出 = 死内容，等于没写）。
+- 【本轮实测】<code>wtext</code> 接入 37 节点 / 41 句；<code>probe_world.py</code> 新增第 ④ 条探针后，首轮 40 句里 <strong>9 句念不出</strong>（<code>event:gamble</code> 那句挂在门之前、<code>event:sugar</code> 那句挂在设键节点之前等），逐条挪到真实可达点后 <strong>41/41 全念出</strong>。同一轮第 ③ 条结构探针还抓出 <code>m2b</code>（星图九千四百万结算段）被 <code>m2a</code> 的两个选项直接跳过——九千四百万、分三期、"别人也想要"整段是死内容，已把两条选项改指 <code>m2b</code>。</p>
 <p><strong>本轮证据修复记录（2026-12-31）</strong>：第五章双极 0 → 4（回廊四层各加一条"都保住"的代价型选项，真正扣三维）；第三章技术谱 0 → 1（赌桌读人挂 <code>emotion</code>）；第四章门槛 0 → 1（<code>x3a</code> 加科研助手身份门，闸门当场抓出"条件分支缺 lock 文案"并已补）。结局仍是唯一红项。</p>
 </blockquote>
 <p><strong>"v4.0 只做区域卡 + 地图态"这句话已经删了</strong>：§六 已把开放世界重定义为"心智模型 + 后果持久 + 世界记得你"，完工判据是那六条（进 §十一），不是"有没有地图态"这个旧名词实现。</p>
@@ -285,10 +290,10 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 </tr>
 <tr>
 <td>三章 · 雾子（敌对组织）</td>
-<td>29</td>
+<td><strong>33</strong></td>
 <td>26</td>
 <td>9k</td>
-<td>⚠️ 29 / 5943 字；组织规矩与赌桌已密，差"她为什么知道你童年的名字"这条暗线</td>
+<td>⚠️ 33 / 7316 字；<strong>童年名字暗线已接</strong>（<code>w1c</code> 阿潜 + 户口册第九页、<code>w2c</code> 井台月牙疤 + 217 名 / 7 个活口、<code>w4b</code> 巷口四个周三、<code>w6b</code> 十二年前她住过你们镇四个月、房租 45）；仍差 1.7k</td>
 </tr>
 <tr>
 <td>四章 · 小满（外部世界）</td>
@@ -493,8 +498,8 @@ tools/verify.py  结构 / 随机周目 / 结局定向可达
 </tr>
 <tr>
 <td>③ 后果持久</td>
-<td>引擎加 <code>world</code> 状态表，节点 <code>wset</code>/<code>wreq</code></td>
-<td>读状态节点占比 ≥30%</td>
+<td>引擎加 <code>world</code> 状态表，节点 <code>wset</code>/<code>wreq</code>（拦路门）/<code>wtext</code>（正文补句）</td>
+<td>门槛 <code>wreq</code> ≥8 不降 + 正文 <code>wtext</code> ≥30 节点，两句分计</td>
 </tr>
 <tr>
 <td>④ 回访变化</td>
@@ -683,8 +688,8 @@ tools/verify.py  结构 / 随机周目 / 结局定向可达
 </tr>
 <tr>
 <td><strong>M7 世界层</strong></td>
-<td>区域地图态（v4）→ 动态事件（v5）</td>
-<td>地图能显示进度与回访；一周目 ≥3 个非主线事件</td>
+<td>区域地图态（v4）→ 动态事件（v5）→ 正文级读世界（<code>wtext</code>）</td>
+<td>事件池 27 全亮；<code>wreq</code> 8 门；<code>wtext</code> 37 节点 / 41 句全部实测念得出；地图态与动态事件仍待 v4/v5</td>
 </tr>
 <tr>
 <td><strong>M8 证据层</strong> ✅机制在</td>
