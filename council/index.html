@@ -473,7 +473,7 @@ async function callOpenAI(agent, messages, onDelta, opts){
   const r = await fetch(base + '/chat/completions', {
     method:'POST', signal:ctrl.signal,
     headers:Object.assign({'Content-Type':'application/json'}, S.cfg.key?{'Authorization':'Bearer '+S.cfg.key}:{}),
-    body: JSON.stringify({model, messages, stream, temperature: (agent.temp==null?0.7:agent.temp), max_tokens:700})
+    body: JSON.stringify({model, messages, stream, temperature: (agent.temp==null?0.7:agent.temp), max_tokens: ((opts && opts.maxTokens) || 700)})
   });
   if (!r.ok){ const t = await r.text().catch(()=> ''); throw new Error('接口 '+r.status+'：'+t.slice(0,140)); }
   // 有些代理/网关会无视 stream:true 直接回整段 JSON，这里认内容类型，别把 JSON 当 SSE 读空
@@ -481,8 +481,19 @@ async function callOpenAI(agent, messages, onDelta, opts){
   if (stream && !ctype.includes('event-stream')) stream = false;
   if (!stream){
     const j = await r.json();
-    const txt = j && j.choices && j.choices[0] && (j.choices[0].message||{}).content;
-    if (!txt) throw new Error('接口返回里没有内容');
+    const ch = (j && j.choices && j.choices[0]) || {};
+    const msg = ch.message || {};
+    let txt = msg.content || '';
+    if (!txt && msg.reasoning_content){
+      // 推理模型（DeepSeek-v4-pro / R 系）会把额度先花在 reasoning_content 上，
+      // max_tokens 给少了就只剩思考、content 为空。这里从思考里捞结构化结果，捞不到就报清原因。
+      const m = String(msg.reasoning_content).match(/\{[\s\S]*?\}/);
+      if (m) txt = m[0];
+    }
+    if (!txt){
+      const why = ch.finish_reason === 'length' ? '：max_tokens 被 reasoning_content 吃掉了，调大上限' : '';
+      throw new Error('接口返回空内容（finish=' + (ch.finish_reason || '?') + '）' + why);
+    }
     return String(txt).trim();
   }
   const reader = r.body.getReader();
@@ -511,7 +522,7 @@ async function callOpenAI(agent, messages, onDelta, opts){
 }
 
 async function callHub(agent, messages){
-  const base = (S.cfg.base||'http://127.0.0.1:8400').replace(/\/+$/,'');
+  const base = (S.cfg.base||'http://127.0.0.1:8400').replace(/\/+$/,'').replace(/\/v1$/,'');
   const sys = messages.filter(m=>m.role==='system').map(m=>m.content).join('\n');
   const prompt = messages.filter(m=>m.role!=='system').map(m=>m.content).join('\n\n');
   const model = agent.model || S.cfg.model || 'local';
@@ -521,7 +532,7 @@ async function callHub(agent, messages){
   });
   if (!sub.ok) throw new Error('投递失败 '+sub.status);
   const sj = await sub.json();
-  const id = sj.id || sj.task || sj.task_id;
+  const id = sj.id || (sj.task && sj.task.id) || (typeof sj.task === 'string' ? sj.task : null) || sj.task_id;
   if (!id) throw new Error('投递没有返回任务号：'+JSON.stringify(sj).slice(0,120));
   const t0 = Date.now();
   while (Date.now()-t0 < 120000){
@@ -529,8 +540,11 @@ async function callHub(agent, messages){
     const r = await fetch(base + '/api/task/' + encodeURIComponent(id));
     if (!r.ok) continue;
     const j = await r.json();
-    if (j.status === 'done' || j.TEXT || j.text) return String(j.TEXT || j.text || j.result || '').trim();
-    if (j.status === 'error' || j.status === 'failed') throw new Error('任务失败：'+(j.error||''));
+    const t = j.task || j;                       // 网关回 {ok, task:{status,text}}
+    const st = t.status || j.status;
+    const txt = t.text || t.TEXT || j.text || j.TEXT || '';
+    if (st === 'done' || txt) return String(txt).trim();
+    if (st === 'error' || st === 'failed') throw new Error('任务失败：'+(t.error || j.error || ''));
   }
   throw new Error('等了两分钟还没出字（任务 '+id+' 还在跑，可去 /console#tasks 取）');
 }
@@ -720,7 +734,7 @@ async function askVote(agent){
   ];
   let txt = '';
   if (S.cfg.proto === 'hub') txt = await callHub(agent, prompt);
-  else txt = await callOpenAI(agent, prompt, null, {noStream:true});
+  else txt = await callOpenAI(agent, prompt, null, {noStream:true, maxTokens:900});
   const m = txt.match(/\{[\s\S]*\}/);
   let j = null;
   if (m){ try{ j = JSON.parse(m[0]); }catch(e){} }
@@ -787,7 +801,7 @@ function resolutionMD(r){
 
 async function pushResolution(){
   if (!S.resolution){ toast('还没有决议'); return; }
-  const base = (S.cfg.base || 'http://127.0.0.1:8400').replace(/\/+$/,'');
+  const base = (S.cfg.base || 'http://127.0.0.1:8400').replace(/\/+$/,'').replace(/\/v1$/,'');
   try{
     const r = await fetch(base + '/api/task', {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -798,7 +812,7 @@ async function pushResolution(){
     });
     if (!r.ok) throw new Error('HTTP '+r.status);
     const j = await r.json();
-    toast('已投递，任务号 ' + (j.id||j.task||j.task_id||'（未返回）'));
+    toast('已投递，任务号 ' + (j.id || (j.task && j.task.id) || j.task_id || '（未返回）'));
   }catch(e){
     toast('投递失败：'+e.message+'（网关没开或跨域，见设置里的代理脚本）');
   }
