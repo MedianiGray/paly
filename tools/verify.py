@@ -317,6 +317,18 @@ def tech_checks(story, reach):
                     errs.append(f'技术谱 {tid} 说挂在 {n}，但 {n} 的 tech 里没有它（单向挂载）')
     if mounted < 8:
         errs.append(f'技术谱只有 {mounted} 条挂进正文（要求 ≥8，目标 10）')
+    # 探针实跑：§三 L4 写着「≥3 条探针实跑」，此前一直是 0 条。这里要求条目里真有 probe_run，
+    # 且记录文件存在、里面能找到该条目的 id —— 不许只在 tech.json 里写个 status: run 就算跑过。
+    rec = ROOT / 'docs' / '探针记录.md'
+    rec_txt = rec.read_text(encoding='utf-8') if rec.exists() else ''
+    ran = [tid for tid, t in items.items() if (t.get('probe_run') or {}).get('status') == 'run']
+    for tid in ran:
+        if not rec_txt:
+            errs.append(f'技术谱 {tid} 标了探针已跑，但没有 docs/探针记录.md')
+        elif f'## {tid}' not in rec_txt:
+            errs.append(f'技术谱 {tid} 标了探针已跑，但记录里找不到那一节')
+    if len(ran) < 3:
+        errs.append(f'探针实跑只有 {len(ran)} 条（要求 ≥3）')
     tpl = (SRC / 'engine.template.html').read_text(encoding='utf-8')
     for needle in ('function renderTech', 'function openTechSheet', 'function openTechIndex', 'STORY.tech'):
         if needle not in tpl:
@@ -532,6 +544,7 @@ def main():
     _tech = story.get('tech') or {}
     _m = sum(1 for t in _tech.values() if t.get('status') == 'mounted')
     _pend = [f"{k}({t.get('owner_beat','?')})" for k, t in _tech.items() if t.get('status') != 'mounted']
+    out.append(f"- 探针实跑：{sum(1 for t in _tech.values() if (t.get('probe_run') or {}).get('status')=='run')} 条（docs/探针记录.md）")
     out.append(f"- 技术谱：{len(_tech)} 条 · 已挂正文 {_m} 条 · 待执笔 {len(_pend)} 条（分母不扣：{', '.join(_pend) if _pend else '无'}）· 覆盖节点 {len({n for t in _tech.values() for n in (t.get('nodes') or [])})}")
     rc_items, rc_nodes = recall_stats(story)
     out.append(f"- 被观测：recall {rc_items} 条 / {rc_nodes} 个节点")

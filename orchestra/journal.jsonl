@@ -230,3 +230,9 @@
 {"at": "02:54:01", "job": "j021", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
 {"at": "02:54:02", "job": "j021", "role": "策划", "kind": "fail", "code": 3, "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-025402.md，队列这一棒不动；填空表已算好：council/ask/P2-8-1-s1.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"}
 {"at": "02:54:02", "job": "j021", "role": "策划", "kind": "human", "code": null, "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-8-1-s1.md"}
+{"at": "03:05:45", "job": "—", "role": "策划", "kind": "auto", "code": null, "text": "板空了，自己立活：P2-8-1-s2 第五章加厚（4 节点 / 1740 字）（管线 expand）"}
+{"at": "03:05:45", "job": "j022", "role": "—", "kind": "task", "code": null, "text": "投活：P2-8-1-s2 · 第五章加厚（4 节点 / 1740 字）（管线 expand，6 步）"}
+{"at": "03:05:45", "job": "j022", "role": "—", "kind": "start", "code": null, "text": "开工：P2-8-1-s2 · 第五章加厚（4 节点 / 1740 字）"}
+{"at": "03:05:46", "job": "j022", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
+{"at": "03:05:47", "job": "j022", "role": "策划", "kind": "fail", "code": 3, "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-030547.md，队列这一棒不动；填空表已算好：council/ask/P2-8-1-s2.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"}
+{"at": "03:05:47", "job": "j022", "role": "策划", "kind": "human", "code": null, "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-8-1-s2.md"}
