@@ -56,7 +56,7 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 <td><strong>L2 可长玩</strong></td>
 <td>有体量、有生活感、有代价</td>
 <td>5 章 × 4 线、≥60k 字，每线救赎/沉沦/共谋三极</td>
-<td>⚠️ 29.3k / 76.2k 字（38%），节点 153 / 190</td>
+<td>⚠️ 29.3k / 68.2k 字（43%），节点 153 / 186</td>
 </tr>
 <tr>
 <td><strong>L3 世界即隐喻</strong></td>
@@ -213,7 +213,7 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 </tr>
 <tr>
 <td><strong>L2 可长玩</strong></td>
-<td>正文 ≥ <strong>76 200</strong> 字 · 节点 ≥ <strong>190</strong>（由 §4.1 分配表加总；60 000 字是不得低于的底线，200 节点是旧口径，差出的 10 个节点去向待定，见 §4.1 注）</td>
+<td>正文 ≥ <strong>68 200</strong> 字 · 节点 ≥ <strong>186</strong>（由 §4.1 分配表加总；60 000 字是不得低于的底线，200 节点是 v3.0 旧口径，差出的 14 个节点不再认领，见 §4.1 注）</td>
 <td>⚠️ 29 285 / 153</td>
 <td><code>verify.py</code> + <code>probe_plan.py</code></td>
 </tr>
@@ -243,7 +243,7 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 </tr>
 </tbody>
 </table>
-<p><strong>其余目标量（不改口径，只挂在这里）</strong>：抉择 ≥260 / 条件分支 ≥40（现 124 / 9）；单线结局 2 → 3（+ 共谋）；结局 16 → 24；小游戏 4 → 6 种；存档单槽 → 3 槽 + 存档码；单文件 ≤2 MB、首屏 ≤1.5 s（现 287 KB）。</p>
+<p><strong>其余目标量（不改口径，只挂在这里）</strong>：抉择 ≥260 / 条件分支 ≥40（现 124 / 9）；单线结局 <strong>2 极 + 1 条共谋</strong>（20 条结局 = 8 单线 × 2 + 4 共谋）；结局 16 → <strong>20</strong>（16 条加厚 + 4 条共谋，取代原"24 条"口径）；小游戏 4 → 6 种；存档单槽 → 3 槽 + 存档码；单文件 ≤2 MB、首屏 ≤1.5 s（现 287 KB）。</p>
 <p><strong>"v4.0 只做区域卡 + 地图态"这句话已经删了</strong>：§六 已把开放世界重定义为"心智模型 + 后果持久 + 世界记得你"，完工判据是那六条（进 §十一），不是"有没有地图态"这个旧名词实现。</p>
 <hr />
 <h2 id="l2">四、内容蓝图（L2：要写什么）</h2>
@@ -311,9 +311,9 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 <tr>
 <td>结局</td>
 <td>16 段</td>
-<td>24 段</td>
-<td>每段 ≥800</td>
-<td>⚠️ 16 / 2766 字，平均 173 字；改造口径待定（加新结局 vs 加厚既有）</td>
+<td><strong>20 段</strong></td>
+<td>11.2k</td>
+<td>⚠️ 16 / 2766 字，平均 173 字；口径已定 = 既有 16 条各抬到 ≥500 字 + 新增 4 条共谋各 ≥800 字（见 §4.3）</td>
 </tr>
 <tr>
 <td>医疗部对峙（独立章）</td>
@@ -325,8 +325,9 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 </tbody>
 </table>
 <blockquote>
-<p><strong>注（自洽口径）</strong>：本表"目标"列加总 = 14+26+26+26+26+22+18+24+8 = <strong>190 节点</strong>，"目标字数"列加总 = 6+9+9+9+9+5+6+19.2+4 = <strong>76 200 字</strong>（结局 24 × 800）。§三 L2 行就是这两个数，不会各说各的。
-旧口径"≥200 节点"是 v3.0 拍的整数，本表没有哪一章认领那多出的 10 个节点——所以按 190 执行，200 记账：<strong>这 10 个节点去哪，是本表唯一一处悬空</strong>，补法是给结局加共谋线（24 已含）或给医疗部对峙拆回独立章，二选一后再改这张表。</p>
+<p><strong>注（自洽口径，<code>tools/probe_plan.py</code> 强制）</strong>：本表"目标"列加总 = 14+26+26+26+26+22+18+20+8 = <strong>186 节点</strong>，"目标字数"列加总 = 6+9+9+9+9+5+6+11.2+4 = <strong>68 200 字</strong>（结局 = 16 × 500 + 4 × 800 = 11 200）。§三 L2 行就是这两个数。
+<strong>口径变更记录</strong>：结局从"24 段 / 19.2k"退回"20 段 / 11.2k"，连带总账从 190/76 200 收敛到 186/68 200。理由：24 段会把 f2 四选一结构撑出孤岛，且新增 8 条要重做图鉴与定向策略；20 段是"既有 16 条加厚 + 每线 1 条共谋"，改动面最小、证据最快转绿。
+<strong>200 节点是 v3.0 拍的整数</strong>，本表没有任何一章认领，现按 186 执行、200 只记账。要回到 200，得真加 14 个节点并同步改本表与 §三 —— 不许只改一边。</p>
 </blockquote>
 <h3 id="42">4.2 每线的五桥段模板（照这个写，别平铺）</h3>
 <ol>
@@ -337,14 +338,14 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 <li><strong>章末背叛/托付</strong>——走 <code>b7/m7/w7/x7</code> 分岔，背叛次数进混沌统计</li>
 </ol>
 <p>每桥段 4–6 节点，其中至少 1 个条件分支。</p>
-<h3 id="43-24">4.3 结局矩阵（24）</h3>
+<h3 id="43-20">4.3 结局矩阵（20）</h3>
 <table>
 <thead>
 <tr>
 <th>线</th>
-<th>救赎</th>
-<th>沉沦</th>
-<th>共谋（新增）</th>
+<th>救赎（既有，加厚到 ≥500 字）</th>
+<th>沉沦（既有，加厚到 ≥500 字）</th>
+<th>共谋（新增 1 条 ≥800 字）</th>
 </tr>
 </thead>
 <tbody>
@@ -352,41 +353,41 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 <td>白泠</td>
 <td>雪融之时</td>
 <td>冰封永眠</td>
-<td>待命名（把她的病当实验课题，两人一起越界）</td>
+<td>待命名：把她的病当实验课题，两人一起越界</td>
 </tr>
 <tr>
 <td>明焰</td>
 <td>赤凰涅槃</td>
 <td>金丝雀的终舞</td>
-<td>待命名（一起接管财阀）</td>
+<td>待命名：一起接管财阀</td>
 </tr>
 <tr>
 <td>雾子</td>
 <td>谎花谢幕</td>
 <td>黑月之囚</td>
-<td>待命名（一起叛出组织）</td>
+<td>待命名：一起叛出组织</td>
 </tr>
 <tr>
 <td>小满</td>
 <td>星海同舟</td>
 <td>破碎的棒棒糖</td>
-<td>待命名（一起当普通人）</td>
+<td>待命名：一起当普通人</td>
 </tr>
 <tr>
-<td>全员 / 黑暗</td>
+<td>全员 / 黑暗（既有 5 条，不改）</td>
 <td>星穹交响 · 心渊绽放 · 神之庭院 · 独行者 · 白夜未净</td>
 <td></td>
-<td>+2（全员背叛终局、全员救赎终局）</td>
+<td>—</td>
 </tr>
 <tr>
-<td>隐藏身份</td>
+<td>隐藏身份（既有 3 条，不改）</td>
 <td>共生 · 第四种可能 · 关掉筛子</td>
 <td></td>
-<td>+2（两段隐藏身份的失败收束）</td>
+<td>—</td>
 </tr>
 </tbody>
 </table>
-<hr />
+<p><strong>8 × 2 + 4 = 20</strong>，与 §4.1 结局行的"20 段 / 11.2k"一致。原案要"每条线三极"，这里的第三极就是"共谋"——不是再加第五、第六极，而是每条线各补一条"两个人一起变坏/一起越界"的收束。</p>
 <h2 id="l3">五、系统蓝图（L3：世界即隐喻，要能"操作"）</h2>
 <table>
 <thead>
@@ -563,13 +564,43 @@ tools/verify.py  结构 / 随机周目 / 结局定向可达
 <li><strong>零成本最小探针</strong>——本人十分钟到一小时内能动手做完的一次实验／一次查证／一次仿真。</li>
 </ol>
 <p>分档要求沿用 §〇.1：可核事实／我的推论／价值判断三者不混写。</p>
-<h3 id="73">7.3 还没做到的（诚实清单）</h3>
+<h3 id="73">7.3 还没做到的（诚实清单，分母不扣）</h3>
+<p><strong>10 条算满分母，不以"挂了 8 条"折成 80% 完事。</strong> 未挂的两条按"未证不扣分母"记账，各自有认领棒，闸门会查：</p>
+<table>
+<thead>
+<tr>
+<th>条目</th>
+<th>状态</th>
+<th>认领棒</th>
+<th>为什么现在不能挂</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nanofiber</code>（自修复纳米织物）</td>
+<td>待执笔 · 算分母</td>
+<td><strong>P2-8-1 第一章回补</strong></td>
+<td>正文里还没有"白大褂 / 敷料 / 来不及缝的裂口"这类可挂场景，硬挂等于造假</td>
+</tr>
+<tr>
+<td><code>neuromorphic</code>（神经拟态芯片）</td>
+<td>待执笔 · 算分母</td>
+<td><strong>P2-7-s6 第四章加厚</strong></td>
+<td>它要写在"被观测"机制旁边才有意义，第四章是这条线的主场</td>
+</tr>
+</tbody>
+</table>
+<p><code>verify.py</code> 对这两条有四道硬检查：<code>denominator</code> 必须是 <code>counted</code>、必须写 <code>owner_beat</code>、认领棒必须在队列里、状态不能冒充 mounted。少一道就红。</p>
 <ul>
-<li><strong>10 条里 8 条挂进正文</strong>：<code>nanofiber</code>（自修复纳米织物）、<code>neuromorphic</code>（神经拟态芯片）仍是 <code>pending</code>——正文里还没有它们该出现的场景，没场景就硬挂等于造假。</li>
-<li><strong>探针 0 条实跑</strong>：四问里"探针"目前是写出来的方案，不是做过的记录。§三 L4 行要求 ≥3 条实跑，<strong>这一条现在不成立</strong>，跑完把结果写进 <code>docs/技术映射.md</code>。</li>
-<li><strong>技术谱与结局图鉴还没合成一页</strong>：现在是图鉴底部的入口，不是独立页签。</li>
+<li><strong>探针 0 条实跑</strong>：四问里"探针"仍是写出来的方案，不是做过的记录。§三 L4 行要求 ≥3 条实跑，<strong>这一条现在不成立</strong>；跑完把结果写进 <code>docs/技术映射.md</code>。</li>
+<li><strong>技术谱与结局图鉴还没合成一页</strong>：现在是图鉴底部入口，不是独立页签。</li>
 </ul>
-<hr />
+<h3 id="74">7.4 这一步现在可核（不是自述）</h3>
+<p>"浏览器里能用"这件事，已经写成一条命令：<code>python3 tools/probe_techui.py</code>。它把结论钉在<strong>当次 build 的指纹</strong>上（字节数 + sha256 前 12 位），指纹一变，旧记录自动作废：</p>
+<ul>
+<li>卡片 10/10、待执笔标记 2/2、四问面板三个档位标签齐、来源链接可点、正文对照签可见、图鉴入口在、JS 错误 0；</li>
+<li>报告落在 <code>docs/tech-ui-report.md</code>，截图落在 <code>docs/screens/tech-ui-*-&lt;指纹&gt;.png</code>（同名指纹，便于对照）。</li>
+</ul>
 <h2 id="l5">八、工程与传播蓝图（L5）</h2>
 <ul>
 <li>分支：<code>main</code> 永远可发布；功能走 <code>feat/*</code>；里程碑打 tag（<code>v3.0.0</code> 起）。</li>
@@ -608,8 +639,8 @@ tools/verify.py  结构 / 随机周目 / 结局定向可达
 </tr>
 <tr>
 <td><strong>M4 深度</strong></td>
-<td>24 结局、每线五桥段、回廊四条失败支线</td>
-<td>图鉴 24/24；随机 5 万周目 0 死路；每结局 ≥800 字</td>
+<td><strong>20 结局</strong>（8 单线 × 2 极 + 4 条共谋）、每线五桥段、回廊四条失败支线</td>
+<td>图鉴 20/20；随机 5 万周目 0 死路；既有 16 条各 ≥500 字、共谋 4 条各 ≥800 字</td>
 </tr>
 <tr>
 <td><strong>M5 表现</strong></td>
@@ -682,7 +713,7 @@ tools/verify.py  结构 / 随机周目 / 结局定向可达
 <tr>
 <td>计划自洽</td>
 <td><code>python3 tools/probe_plan.py</code></td>
-<td>§4.1 分配表加总 = §三 L2 行（76 200 字 / 190 节点）</td>
+<td>§4.1 分配表加总 = §三 L2 行（68 200 字 / 186 节点）</td>
 </tr>
 <tr>
 <td><strong>证据闸门</strong></td>
@@ -692,7 +723,12 @@ tools/verify.py  结构 / 随机周目 / 结局定向可达
 <tr>
 <td>技术谱覆盖</td>
 <td><code>python3 tools/verify.py</code> 的"技术谱"行</td>
-<td>10 条四问齐 · ≥8 条挂进可达节点 · 引擎点得到</td>
+<td>10 条四问齐 · ≥8 条挂进可达节点 · 未挂的必须 counted + 有认领棒</td>
+</tr>
+<tr>
+<td>技术谱能用</td>
+<td><code>python3 tools/probe_techui.py</code></td>
+<td>卡片 10/10 · 四问三档齐 · 正文对照签可见 · JS 错误 0 · 报告指纹 = 当次 build</td>
 </tr>
 <tr>
 <td>关棒双签</td>
