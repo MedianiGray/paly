@@ -3947,7 +3947,8 @@
 
     // ---------- D. 流程 ----------
     var keep = {
-      mode: G.mode, ch: G.ch, li: G.li, seed: G.seed, lv: G.lv, st: G.st,
+      mode: G.mode,
+      ch: G.ch, li: G.li, seed: G.seed, lv: G.lv, st: G.st,
       hearts: G.hearts, score: G.score, t: G.t, acc: G.acc,
       timeLeft: G.timeLeft, timeUsed: G.timeUsed,
       levelStars: G.levelStars, levelGems: G.levelGems, levelHits: G.levelHits, levelCrum: G.levelCrum,
@@ -4014,9 +4015,26 @@
   };
 
   /* 给外部调试与验收台用的口子 */
+  /* 世界与相机：竖塔的世界高度远大于视口，相机横竖都贴着人 */
+  window.__world = function () {
+    if (!G.st || !G.lv) return null;
+    // 相机位置按渲染里同一套公式现算：camX/camY 只在 draw 时刷新，
+    // 没画过就读到旧值，会把「相机没动」误判成事实
+    var cx = clamp(G.st.x + PW / 2 - VW / 2, 0, Math.max(0, WORLD_W - VW));
+    var cy = clamp(G.st.y + PH / 2 - VH * 0.58, -80, Math.max(-80, G.lv.H - VH + 120));
+    return {
+      w: WORLD_W, h: G.lv.H,
+      cam: { x: cx, y: cy },
+      view: { w: VW, h: VH },
+      player: { x: G.st.x, y: G.st.y }
+    };
+  };
   window.__state = function () {
     return {
-      mode: G.mode, ch: G.ch, li: G.li, seed: G.seed,
+      // 仪式期是一个真相位：画面在走、人在原地、键不认、计时不走（update 里走独立分支）。
+      // 它由计时器实现，原先在这里被报成 'run'，读起来像「一进来就在跑」，所以单列成 'rite'。
+      mode: (G.mode === 'run' && G.riteT > 0) ? 'rite' : G.mode,
+      ch: G.ch, li: G.li, seed: G.seed,
       hearts: G.hearts, score: G.score, combo: G.combo,
       stars: G.stars, gems: G.gems, falls: G.falls, hits: G.hits,
       timeLeft: +G.timeLeft.toFixed(2), timeUsed: +G.timeUsed.toFixed(2),

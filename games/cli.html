@@ -786,7 +786,9 @@
   window.__jump = function (n) {
     var want = Math.max(1, (n | 0) || 1);
     startGame();
-    for (var i = 1; i < want; i++) { try { window.__answer(); } catch (e) {} }
+    // 跳 N 步是测试入口，不是玩家手速：防连点的 lock 必须在这里清掉，
+    // 否则「连跳两步」会被吞成一步，自检偶发读成「跳步没真推进」
+    for (var i = 1; i < want; i++) { lock = false; try { window.__answer(); } catch (e) {} }
     return state;
   };  // 演示档没有关表，如实返回空——不编一层假的关数
   window.__levels = function () { return null; };

@@ -48,10 +48,10 @@ const water = () => ({
   },
   entry: {
     strength: 'structural',
-    why: '进来先有开场（brief/intro/title/ready 都算），不是一进来就已经在跑',
+    why: '进来先有开场相位（brief/intro/title/ready/start/menu/idle），不是一进来就已经在跑；run 就是「已经在跑」，不算开场',
     probe: (b) => {
       const d = b.driveResult || {}; const m = (d.probe0 || {}).mode || (d.probe0 || {}).state || (d.probe0 || {}).phase;
-      return ['brief', 'intro', 'title', 'ready', 'start', 'menu', 'idle', 'run', 'paused'].includes(m);
+      return ['brief', 'intro', 'title', 'ready', 'start', 'menu', 'idle', 'paused'].includes(m);
     },
     read: (b) => { const d = b.driveResult || {}; const p = d.probe0 || {}; return '开局阶段 ' + (p.mode || p.state || p.phase || 'null'); }
   },

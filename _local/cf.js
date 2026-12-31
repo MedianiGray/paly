@@ -37,13 +37,15 @@ const SELF_HASH = crypto.createHash('sha256')
 // 必须经 document.querySelector('canvas') 拿到桩元素，再取它那份 ctx。
 const BLANK_CANVAS =
   '(function(){var c=document.querySelector("canvas");'
-  + 'var x=c&&c.getContext&&c.getContext("2d");if(!x)return -1;var n=0;'
+  + 'var x=c&&c.getContext&&c.getContext("2d");if(!x)return "noCanvas";var n=0;'
   + 'var ks=["fillRect","strokeRect","fill","stroke","drawImage","fillText","strokeText","beginPath","arc",'
   + '"moveTo","lineTo","closePath","rect","save","restore","setTransform","clearRect","createLinearGradient",'
   + '"createRadialGradient","createPattern","translate","rotate","scale","ellipse","quadraticCurveTo",'
   + '"bezierCurveTo","clip","roundRect","putImageData"];'
   + 'for(var k=0;k<ks.length;k++){try{if(typeof x[ks[k]]==="function"){x[ks[k]]=function(){};n++}}catch(e){}}'
   + 'return n})()';
+
+const CF_KEYS = ['world', 'polish', 'entry', 'feel', 'tension', 'depth', 'readable', 'settle', 'shell'];
 
 const BRK = {
   // 一屏世界：把画布绘制全抹掉，这一屏就不该再被算作「画出了一个世界」
@@ -91,6 +93,86 @@ const BRK_DEMO = {
   shell: '(function(){window.__jump=function(){return false};return 1})()'
 };
 
+// 各页的钩子名并不统一（`ascent` 没有 `__probe`，只有 `__state`；`__close` 在多数页叫 `__shell`）。
+// 原来按统一钩子名写破坏，结果一半页的破坏直接落空（记成「不可及」），
+// 另一半盲赋值造出假红。现在按页面真实存在的钩子选名字。
+const HOOKS_OF = {
+  entry: ['__probe', '__state'],
+  depth: ['__deep', '__md', '__diag', '__state', '__report'],
+  tension: ['__levels'],
+  readable: ['__report', '__diag', '__state'],
+  feel: ['__feel'],
+  settle: ['__forceEnd'],
+  shell: ['__close', '__shell', '__ov']
+};
+
+function hookNames(file) {
+  const set = new Set();
+  try {
+    const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const re = /window\.(__[A-Za-z0-9_]+)\s*=/g;
+    let m; while ((m = re.exec(text))) set.add(m[1]);
+  } catch (e) { }
+  return set;
+}
+
+function pickHook(key, set) {
+  for (const c of (HOOKS_OF[key] || [])) if (set.has(c)) return c;
+  return null;
+}
+
+// 破坏脚本按「这一页真实存在的钩子名」生成；拿不到钩子就返回 null，由调用方记「不可及」
+function brkFor(key, hook) {
+  if (key === 'world' || key === 'polish') return BLANK_CANVAS;
+  if (!hook) return null;
+  const H = JSON.stringify(hook);
+  const guard = (code) => '(function(){var N=' + H + ';if(typeof window[N]!=="function")return "no' + key.toUpperCase() + '";' + code + 'return 1})()';
+  switch (key) {
+    case 'entry':
+      // 把开局相位谎报成「已经在跑」：判据必须拒绝
+      return guard('var P=window[N];window[N]=function(){var o=(P()||{});'
+        + 'o.mode="run";o.phase="run";o.state="run";o.started=true;return o};');
+    case 'tension':
+      // 把关表复制成同一关：逐关参数就不再在变
+      return guard('var L=window[N]();if(!Array.isArray(L)||!L.length)return "noLevels";'
+        + 'var one=L[0],out=[];for(var i=0;i<L.length;i++)out.push(Object.assign({},one));'
+        + 'window[N]=function(){return out};');
+    case 'depth':
+      // 把内容目录、说明、导出、回放一并抽空；钩子返回的计数对象里，数值字段一律清零
+      return guard('var P=window[N];window[N]=function(){var o=(P()||{});'
+        + 'if(o&&typeof o==="object"){for(var k in o){if(typeof o[k]==="number")o[k]=0;'
+        + 'if(typeof o[k]==="boolean")o[k]=false}}'
+        + 'var K=["ach","achTotal","codex","codexTotal","lvCount","tiers","deep","tips"];'
+        + 'for(var i=0;i<K.length;i++){if(K[i] in o)o[K[i]]=0}return o};'
+        + 'window.__md=function(){return ""};window.__json=function(){return {}};'
+        + 'window.__export=function(){return ""};window.__replay=function(){return false};'
+        + 'if(typeof window.__levels==="function")window.__levels=function(){return []};');
+    case 'readable':
+      // 把自报里的归因字段删掉，再判「读不读得出为什么没成」
+      return guard('var P=window[N];window[N]=function(){var o=(P()||{});'
+        + 'if(o&&typeof o==="object"){var K=["rec","miss","deaths","topErr","heat","cause","why","bad","wrong",'
+        + '"boom","errs","lives","left","sentence","attr","last","diag"];'
+        + 'for(var i=0;i<K.length;i++)delete o[K[i]]}return o};'
+        + 'var R=window.__report;if(typeof R==="function"){window.__report=function(){var q=R()||{};'
+        + 'for(var j=0;j<["cause","why","sentence","attr","deaths"].length;j++)delete q[["cause","why","sentence","attr","deaths"][j]];return q}};');
+    case 'feel':
+      // 把「按下之后几步内真的动了」这条自报废掉：手感判据必须拒绝
+      return guard('var P=window[N];window[N]=function(){var o=(P()||{});'
+        + 'if(o&&typeof o==="object"){o.moved=false;o.ms=999;o.steps=99;o.dy=0}return o};');
+    case 'settle':
+      // 把一键通关废掉；若这一页的结算证据是从外壳自检里读的，就把结算那几步扣掉
+      return guard('window[N]=function(){return false};'
+        + 'var S=window.__shell;if(typeof S==="function"){window.__shell=function(){var o=(S()||{});'
+        + 'if(o&&o.steps)o.steps=o.steps.filter(function(x){return !/结算|通关|下一关|再来|回地图/.test(String(x.n))});'
+        + 'if(o)o.ok=false;return o}};');
+    case 'shell':
+      // 把外壳自检/关闭弄坏，判据必须拒绝
+      return guard('window[N]=function(){return false};');
+    default:
+      return null;
+  }
+}
+
 const HOOK_OF = {
   entry: '__probe', depth: '__md', tension: '__levels',
   readable: '__report', settle: '__forceEnd', shell: '__close'
@@ -124,26 +206,57 @@ if (fs.existsSync(outFile)) {
 }
 store.hash = SELF_HASH;
 
+// 破坏前的档位基线：直接取闸门那一份读数，避免再跑一次无破坏的驱动
+const GATE_BASE = (() => {
+  try {
+    const g = JSON.parse(fs.readFileSync(path.join(__dirname, 'gate-all.json'), 'utf8'));
+    const m = {};
+    for (const r of g) {
+      m[r.page] = {};
+      for (const it of ((r.detail && r.detail.water) || [])) m[r.page][it.key] = it.strength;
+    }
+    return m;
+  } catch (e) { return {}; }
+})();
 const rows = [];
+const HOOK_CACHE = {};
+function namesOf(name) {
+  if (!HOOK_CACHE[name]) HOOK_CACHE[name] = hookNames((PAGES[name] || {}).file || '');
+  return HOOK_CACHE[name];
+}
 for (const name of names) {
   const cfg = PAGES[name];
   if (!cfg) { rows.push({ page: name, key: '-', verdict: 'err', why: '未登记' }); continue; }
   const W = cfg.water || {};
   const isDemo = cfg.genre === 'demo';
   const rec = store.pages[name] = store.pages[name] || {};
-  for (const key of Object.keys(BRK)) {
+  // 九项一项不漏地进反证：原来遍历的是破坏表 BRK 的键，手感（feel）没在里面，
+  // 结果「手感已证」这一项从来没被打过——而它恰恰是最容易被做假的一项。
+  for (const key of CF_KEYS) {
     const w = W[key];
     if (!w || typeof w.probe !== 'function' || w.strength === 'manual') continue;
-    if (w.strength === 'proven') { rec[key] = rec[key] || 'n/a(已证)'; continue; }
-    // 演示档的判据不是同一套量法，破坏要用它自己的那套
-    const brk = (isDemo && BRK_DEMO[key]) ? BRK_DEMO[key] : BRK[key];
-    if (!brk) continue;
+    // 已证项必须反证：一条判据自称「已证」却没被打破过，就只是自证。
+    // 这里原来把 proven 跳过，等于把最该打的项放过去了。
+    // 演示档的判据不是同一套量法，破坏要用它自己的那套；
+    // 游戏页按这一页真实存在的钩子名生成破坏，拿不到钩子就如实记「不可及」
+    const brk = (isDemo && BRK_DEMO[key]) ? BRK_DEMO[key] : brkFor(key, pickHook(key, namesOf(name)));
+    if (!brk) {
+      rec[key] = 'na(不可及)';
+      rows.push({ page: name, key, verdict: 'na', why: '本页没有这条判据赖以成立的钩子（' + (HOOKS_OF[key] || []).join(' / ') + '），反证做不了' });
+      continue;
+    }
     let base = null;
     try { base = run([], 'window.__cfv=(' + brk + ');' + cfg.drive, cfg.qs, cfg); }
     catch (e) { rec[key] = 'err'; rows.push({ page: name, key, verdict: 'err', why: e.message.slice(0, 60) }); continue; }
-    let ok = null, na = false;
-    try { const r = w.probe(base, cfg); if (r === null) na = true; else ok = !!r; }
-    catch (e) { ok = null; }
+    let ok = null, na = false, grade = null;
+    // 判据在破坏后抛错，等于「这条判据经不起这一次破坏」——记红，不记绿（以前 ok=null 会落进绿）
+    try {
+      const r = w.probe(base, cfg);
+      if (r === null) na = true;
+      else if (r === false) { ok = false; }
+      else if (r && typeof r === 'object') { ok = !!r.ok; grade = r.grade || 'proven'; }
+      else { ok = true; grade = 'proven'; }
+    } catch (e) { ok = false; }
     if (na) { rec[key] = 'na'; rows.push({ page: name, key, verdict: 'na', why: '破坏后判据记体裁不适，无法反证' }); continue; }
     // 破坏脚本自己没打成（页面上根本没有那个钩子）：这不是「判据自欺」，
     // 是「这一条反证对这类页做不了」，必须单列，不能混进绿里
@@ -153,28 +266,35 @@ for (const name of names) {
       rows.push({ page: name, key, verdict: 'na', why: '破坏不可及：本页没有该钩子（' + dr + '），这条反证对它做不了' });
       continue;
     }
-    if (ok === false) { rec[key] = 'red'; rows.push({ page: name, key, verdict: 'red', why: '破坏后转红，判据看得见坏掉' }); }
+    // 「档位掉下来」本身就是判据看见了破坏：proven 掉到 measured / structural 记红（降级），不算绿。
+    // 原来只看布尔，等于要求「破坏必须把它打到不成证据」，把真实降级读成了判据自欺。
+    const RANK = { structural: 1, measured: 2, proven: 3 };
+    const baseG = ((GATE_BASE[name] || {})[key]) || w.strength;
+    if (ok === false) { rec[key] = 'red'; rows.push({ page: name, key, verdict: 'red', why: '破坏后判据不成立，看得见坏掉' }); }
+    else if (grade && (RANK[grade] || 0) < (RANK[baseG] || 3)) {
+      rec[key] = 'red';
+      rows.push({ page: name, key, verdict: 'red', why: '破坏后档位从 ' + baseG + ' 掉到 ' + grade + '，判据看得见降级' });
+    }
     else {
-      // 照样绿要分三种：破坏打不中（真机实测这类独立证据抹不掉）、
-      // 钩子被写成两份（页面既 const 声明又挂 window，破坏只能改 window 那份）、判据自欺
+      // 照样绿必须三分，且三分都进台账：只有「判据自欺」是判据的错，
+      // 「钩子双份」「破坏打不到」是反证本身没打成——后者既不能算证据，也不能算判据过关。
       const lv = (cfg && cfg.live) || null;
-      let why = '破坏后照样绿，这条判据在自欺';
-      if (key === 'polish' && lv && lv.colors >= 10) why = '绿：真机实测 ' + lv.colors + ' 色为独立证据，破坏抹不掉（非判据自欺）';
-      else {
-        const hookName = HOOK_OF[key];
-        if (hookName) {
-          let split = null;
-          try {
-            const probe = run([], 'window.__cfv=(function(){if(typeof ' + hookName + '!=="function")return "none";'
-              + 'return window.' + hookName + '===' + hookName + '?"same":"split"})()', cfg.qs, cfg);
-            split = probe.cfv;
-          } catch (e) { }
-          if (split === 'split') why = '绿：页面把 ' + hookName + ' 同时写成 const 与 window，破坏只改得到 window 那份（钩子双份，反证不可及）';
-          else if (split === 'none') why = '绿：本页没有 ' + hookName + '（破坏不可及）';
-        }
+      const hookName = HOOK_OF[key];
+      let kind = 'self';
+      let why = '绿·判据自欺：破坏已生效，这条判据还是看不见（不能算证据）';
+      let split = null;
+      if (hookName) {
+        try {
+          const pr = run([], 'window.__cfv=(function(){if(typeof ' + hookName + '!=="function")return "none";'
+            + 'return window.' + hookName + '===' + hookName + '?"same":"split"})()', cfg.qs, cfg);
+          split = pr.cfv;
+        } catch (e) { }
       }
-      rec[key] = 'green';
-      rows.push({ page: name, key, verdict: 'green', why });
+      if (split === 'split') { kind = 'split'; why = '绿·钩子双份：' + hookName + ' 同时写成 const 与 window，破坏只改得到 window 那份（反证不可及）'; }
+      else if (split === 'none') { kind = 'untouched'; why = '绿·打不到：本页没有 ' + hookName + '，破坏落空（反证不可及）'; }
+      else if (key === 'polish' && lv && lv.colors >= 10) { kind = 'untouched'; why = '绿·打不到：真机实测 ' + lv.colors + ' 色属独立证据，抹画布抹不掉'; }
+      rec[key] = 'green:' + kind;
+      rows.push({ page: name, key, verdict: 'green', kind: kind, why: why });
     }
   }
   process.stderr.write('.');
@@ -183,8 +303,12 @@ fs.writeFileSync(outFile, JSON.stringify(store, null, 1));
 
 const by = { red: [], green: [], err: [], na: [] };
 for (const r of rows) by[r.verdict].push(r);
+const selfN = rows.filter((r) => r.verdict === 'green' && r.kind === 'self').length;
+const splitN = rows.filter((r) => r.verdict === 'green' && r.kind === 'split').length;
+const unN = rows.filter((r) => r.verdict === 'green' && r.kind === 'untouched').length;
 console.log('\n反证 ' + rows.length + ' 条：转红 ' + by.red.length + ' · 照样绿 ' + by.green.length
-  + ' · 记不适 ' + by.na.length + ' · 出错 ' + by.err.length + '  → ' + path.relative(ROOT, outFile));
+  + '（判据自欺 ' + selfN + ' / 钩子双份 ' + splitN + ' / 打不到 ' + unN + '）· 记不适 ' + by.na.length
+  + ' · 出错 ' + by.err.length + '  → ' + path.relative(ROOT, outFile));
 if (by.green.length) {
   console.log('\n[WARN] 破坏之后判据照样绿（这些项不能升格为已证，或者判据本身要看一眼）：');
   for (const r of by.green) console.log('  ' + r.page + ' · ' + r.key);

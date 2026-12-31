@@ -334,10 +334,13 @@ function audioNode() {
   };
   return n;
 }
+// 现场合成的证据：页面若真的用 WebAudio 出声，就一定走 createOscillator/createBufferSource。
+// 只数「有没有 AudioContext 对象」不够——真的出声，振荡器才会被创建
+let oscCount = 0, bufSrcCount = 0;
 class AudioContextStub {
   constructor() { this.state = 'running'; this.currentTime = 0; this.destination = audioNode(); this.sampleRate = 48000; }
   createGain() { return audioNode(); }
-  createOscillator() { return audioNode(); }
+  createOscillator() { oscCount++; return audioNode(); }
   createBiquadFilter() { return audioNode(); }
   createDynamicsCompressor() {
     const n = audioNode();
@@ -345,7 +348,7 @@ class AudioContextStub {
     return n;
   }
   createBuffer(ch, len, rate) { return { length: len, sampleRate: rate, numberOfChannels: ch, getChannelData: () => new Float32Array(len) }; }
-  createBufferSource() { return audioNode(); }
+  createBufferSource() { bufSrcCount++; return audioNode(); }
   createStereoPanner() { return audioNode(); }
   createWaveShaper() { return audioNode(); }
   resume() { return Promise.resolve(); }
@@ -393,11 +396,18 @@ const results = { ran: [] };
 // rAF 回调队列：脚本执行完后统一泵，模拟真机的「页面自己在画」
 var rafQueue = [];
 var rafSeq = 1;
+// 泵帧要喂「递增的模拟时间戳」，不能喂真实的 Date.now()：
+// 真机 rAF 每帧隔约 16ms，而连续两次 Date.now() 常常落在同一毫秒里，
+// 于是像 gc 那种「dt < 4ms 就不重画」的页会一帧都不画，被读成「画不出来」——
+// 是探针的时间不走，不是页面坏了
+var RAF_STEP = 1000 / 60;
+var rafNow = Date.now();
 function pumpRaf(times) {
   for (var k = 0; k < times && rafQueue.length; k++) {
     var batch = rafQueue; rafQueue = [];
     for (var j = 0; j < batch.length; j++) {
-      try { batch[j](Date.now()); } catch (e) { }
+      rafNow += RAF_STEP;
+      try { batch[j](rafNow); } catch (e) { }
     }
   }
   return rafQueue.length;
@@ -552,6 +562,8 @@ const out = {
   flags: process.argv.slice(3),
   drive: drive || null,
   driveResult: driveResult,
+  // 驱动里量的「世界/相机」证据提升到顶层：判据读一处，不用在 judge 里翻两层
+  worldCam: (driveResult && driveResult.worldCam) || null,
   build: sandbox.__build || null,
   buildMatch: !!(expectBuild && sandbox.__build === expectBuild),
   expectBuild,
@@ -566,12 +578,22 @@ const out = {
   trace: sandbox.__trace || null,
   tel: call('__tel'),
   attr: call('__attr'),
-  frame: summarize(frame),
+  md: call('__md'),
+  // 启动帧（boot）不给判据用：它是页面初始化时画的那一屏，不是「驱动之后的样子」。
+  // 以前只在 read 里标来源、判据不查，结果是「把画布抹掉之后，判据改读到启动帧，照样绿」——
+  // 抓到的正是这一条。现在在出口处就把 boot 帧摘掉，任何判据都拿不到它。
+  frame: (/^(after|wake)/.test(String(frameSource || '')) ? summarize(frame) : null),
+  // 契约层（有没有画 NaN、有没有出界）看的是「这一页到底画了什么」，与「这一帧能不能当水位证据」是两件事：
+  // 前者看 frameStats，后者只看 frame。分开之后，没有受信帧的页既不会被误判 FAIL，也不会拿启动帧冒充证据。
+  frameStats: summarize(frame),
+  bootFrame: (frameSource === 'boot' ? summarize(frame) : null),
   frameSource,
   frameBootCalls: snapBeforeCalls,
   // 受控反证用：驱动脚本可把「破坏到底打中了没有」写进 window.__cfv，
   // 探针要把它原样带出来，否则「破坏不可及」会被读成「判据照样绿」
   cfv: sandbox.__cfv === undefined ? null : sandbox.__cfv,
+  // 现场合成的证据（BASIS §一.4）：真的出声才有振荡器/缓冲源被创建
+  audio: { osc: oscCount, bufSrc: bufSrcCount },
   lifetime: summarize(totalS),
   storeKeys: Array.from(store.keys())
 };

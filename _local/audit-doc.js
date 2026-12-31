@@ -34,8 +34,8 @@ for (const r of gate) {
     perKey[it.key][it.strength] = (perKey[it.key][it.strength] || 0) + 1;
     if (it.strength === 'proven') proved++;
   }
-  // 「九项全覆盖」= 九项都有读数（含体裁不适），与闸门自己的口径一致
-  covered = w.length === KEYS.length ? KEYS.length : 0;
+  // 「九项全覆盖」= 九项都被判过且没有未证项（有未证的页计入缺口，与 gate-summary 同口径）
+  covered = (w.length === KEYS.length && !w.some((x) => x.strength === 'unproved')) ? KEYS.length : 0;
   provedDist[proved] = (provedDist[proved] || 0) + 1;
   if (proved === 9) provedPages++;
   if (covered === 9) coveredPages++;
@@ -48,15 +48,32 @@ const cfRed = cfRows.filter((r) => r.v === 'red').length;
 const cfGreen = cfRows.filter((r) => r.v === 'green').length;
 const cfNa = cfRows.filter((r) => r.v === 'na' || /^na/.test(r.v)).length;
 const cfOther = cfRows.filter((r) => !['red', 'green', 'na'].includes(r.v) && !/^na/.test(r.v)).length;
+// 未证项总数与「只有一项已证」的页数：这两句以前是手写的，会跟实测脱节
+let unprovedTotal = 0;
+for (const r of gate) {
+  const w = (r.detail && r.detail.water) || [];
+  unprovedTotal += w.filter((x) => x.strength === 'unproved').length;
+}
+const oneProvedPages = provedDist['1'] || 0;
+const maxProved = Object.keys(provedDist).map(Number).sort((a, b) => b - a)[0] || 0;
 const HOOK_OF = { entry: '__probe', depth: '__md', tension: '__levels', readable: '__report', settle: '__forceEnd', shell: '__close' };
-const greenByself = [], greenUnreach = [], greenEvidence = [];
-for (const r of cfRows.filter((x) => x.v === 'green')) {
-  const cfg = PAGES[r.page] || {};
-  const lv = cfg.live || null;
-  const hasLive = !!(lv && ((lv.colors >= 10) || (lv.els >= 80)));
-  if ((r.key === 'world' || r.key === 'polish') && hasLive) greenEvidence.push(r);
-  else if (HOOK_OF[r.key]) greenUnreach.push(r);
-  else greenByself.push(r);
+// 反正结果分三类，全部来自 cf.js 写回的 rec 值（green:self / green:split / green:untouched），
+// 不再由本脚本「猜」哪条绿算哪一种——猜过的版本把打不到的破坏算成了判据自欺，读数偏保守也失真。
+const greenByself = cfRows.filter((x) => x.v === 'green:self');
+const greenSplit = cfRows.filter((x) => x.v === 'green:split');
+const greenEvidence = cfRows.filter((x) => x.v === 'green:untouched');
+const greenUnreach = [];
+const cfRedOnly = cfRows.filter((x) => x.v === 'red');
+const selfN = greenByself.length, splitN = greenSplit.length, unN = greenEvidence.length;
+// 「包括已证在内，所有项里反证没打红的」——这是比「9/9」更狠的一条：已证项必须也在其中为零才算真样板
+const provedNotRed = [];
+for (const r of gate) {
+  const w = (r.detail && r.detail.water) || [];
+  for (const it of w) {
+    if (it.strength !== 'proven') continue;
+    const v = (cf.pages[r.page] || {})[it.key];
+    if (v !== 'red') provedNotRed.push({ page: r.page, key: it.key, v: v || '未测' });
+  }
 }
 
 const L = [];
@@ -66,16 +83,17 @@ push('> 本文由 `_local/audit-doc.js` 从三份实测文件生成，不手写�
 push('> `node _local/gate-all.js` · `node _local/cf.js --all` · `node _local/gate-summary.js`', '');
 push('## 一句话', '');
 push('**' + gate.length + ' 页全部进闸门：契约 ' + pass + ' PASS / ' + failN + ' FAIL / ' + naC + ' 项 N/A；'
-  + '水位九项 ' + coveredPages + '/' + gate.length + ' 页全覆盖、0 项未证；'
+  + '水位九项 ' + coveredPages + '/' + gate.length + ' 页全覆盖、' + unprovedTotal + ' 项未证；'
   + '受控反证 ' + cfRows.length + ' 条里 ' + cfRed + ' 条转红。**'
   + '但「九项全部拿到硬证据（已证）」的页数是 **' + provedPages + '**——'
-  + '其余 ' + (gate.length - provedPages) + ' 页的九项是「有读数」而不是「已证死」。这两句话必须分开说。', '');
+  + '其余 ' + (gate.length - provedPages) + ' 页里，多数项只是「有读数」而不是「已证死」。'
+  + '这两句话必须分开说。', '');
 push('## 三层怎么读', '');
 push('| 层 | 回答的问题 | 判据来源 | 当前结论 |');
 push('|---|---|---|---|');
 push('| 契约层 | 这一页有没有画错、总线接得对不对 | 统一钩子（`__draw/__tick/__probe/__jump/__forceEnd/__report/__audit/__md/__json/__export/__replay`）+ 帧证据 + 页级反证 | ' + pass + ' PASS / ' + failN + ' FAIL |');
 push('| 水位层 | 这一页单独拿出来，像不像一款大型游戏 | 九项，每项分四档：已证 / 量化 / 结构 / 不适 | ' + coveredPages + '/' + gate.length + ' 页九项全覆盖；' + provedPages + ' 页九项全已证 |');
-push('| 反证层 | 上面那些判据「坏掉时会不会红」 | 每项一句破坏脚本，只动一件事，看同一判据还绿不绿 | ' + cfRows.length + ' 条：红 ' + cfRed + ' · 不可及/证据 ' + (greenEvidence.length + greenUnreach.length) + ' · 自欺 ' + greenByself.length + ' |');
+push('| 反证层 | 上面那些判据「坏掉时会不会红」 | 每项一句破坏脚本，只动一件事，看同一判据还绿不绿 | ' + cfRows.length + ' 条：红 ' + cfRed + ' · 判据自欺 ' + selfN + ' · 钩子双份 ' + splitN + ' · 打不到 ' + unN + ' |');
 push('');
 push('契约全绿只有一个含义：**这一页没画错**。水位「九项全覆盖」也只是「九项都被判过」；'
   + '「和大型游戏一样好」的门槛是 **9/9 全部已证**，目前 ' + provedPages + ' 页。', '');
@@ -99,35 +117,67 @@ for (const r of gate) {
     + proved + ' | ' + red + ' |');
 }
 push('');
-push('合计：**' + coveredPages + ' 页九项全部有读数**（0 项未证），**' + provedPages + ' 页九项全部已证**；契约 0 条 FAIL。', '');
+push('合计：**' + coveredPages + ' 页九项全部有读数**（另有 ' + unprovedTotal + ' 项未证），**' + provedPages + ' 页九项全部已证**；契约 0 条 FAIL。', '');
 push('硬证据条数分布（已证 N → 页数）：`' + JSON.stringify(provedDist) + '`。'
-  + '也就是说：45 页目前只有「手感」一项拿到了硬证据，`wild` 7 项、`ascent` 8 项。', '');
+  + '也就是说：' + oneProvedPages + ' 页目前只有一项拿到硬证据；单页已证最多的是 ' + maxProved + ' 项。', '');
 
 push('## 二、反证：哪些项「坏掉会红」', '');
 push('做法：在页面主世界里只破坏这一条判据赖以成立的那一件事（抹掉画布绘制、把关表复制成同一关、'
   + '抽空归因字段、废掉一键通关……），其余全不动，再用同一条判据判一次。'
   + '**转红 = 判据看得见坏掉；照样绿 = 它不能当证据。**', '');
-push('| 水位项 | 转红 | 无该钩子/钩子双份（反证不可及） | 独立证据抹不掉 | 判据自欺 | 体裁不适 |');
+push('| 水位项 | 转红（算证据） | 判据自欺（打到了还绿） | 钩子双份（打不到） | 打不到（无该钩子/独立证据） | 体裁不适 |');
 push('|---|---|---|---|---|---|');
 for (const k of KEYS) {
   const red = cfRows.filter((r) => r.key === k && r.v === 'red').length;
-  const un = greenUnreach.filter((r) => r.key === k).length;
-  const ev = greenEvidence.filter((r) => r.key === k).length;
   const sc = greenByself.filter((r) => r.key === k).length;
+  const sp = greenSplit.filter((r) => r.key === k).length;
+  const un = greenEvidence.filter((r) => r.key === k).length;
   const na = perKey[k].na;
-  if (!(red + un + ev + sc + na)) continue;
-  push('| ' + CLAIM[k] + ' | ' + red + ' | ' + un + ' | ' + ev + ' | ' + (sc ? '**' + sc + '**' : '0') + ' | ' + na + ' |');
+  if (!(red + sc + sp + un + na)) continue;
+  push('| ' + CLAIM[k] + ' | ' + red + ' | ' + (sc ? '**' + sc + '**' : '0') + ' | ' + sp + ' | ' + un + ' | ' + na + ' |');
 }
 push('');
-push('读法：');
+push('读法（三条都必须分开看，合起来才是「这条判据站不站得住」）：');
 push('');
-push('- **自欺 0** 是这一轮最重要的结果：`world` / `polish` 原来在「画布被抹掉」之后照样绿，'
-  + '根因是探针把**驱动前那一帧**当成本次结果交出来（`frameSource: boot`，74 次绘制、8 色，全是启动时的旧屏）。'
-  + '现在两条判据都要求「帧来自驱动之后」，破坏后立刻转红。');
-push('- **反证不可及** 不是判据的错：`entry` 这类项在页面上常被写成「既 `const __probe` 又 `window.__probe`」两份，'
-  + '破坏只能改得到 `window` 那份，闸门读的是 `const` 那份——这是页面的钩子双份问题，记在页上，不记在判据上。');
-push('- **独立证据抹不掉**：纯 DOM 页的世界/表现两项用的是真机（`cdp-live`）量到的元素数与色数，'
-  + '抹画布本来就不该影响它。这不是判据弱，是这项证据的来源不同。', '');
+push('- **转红**才算证据：破坏生效、判据立刻说不成立。');
+push('- **判据自欺**：破坏确实生效了，判据还是绿——这条不能算证据，无论它写着「已证」还是「量化」。');
+push('- **钩子双份 / 打不到**：反证根本没落在判据上（页面把钩子写成 `const` 与 `window` 两份，或这一页压根没那个钩子）。'
+  + '既不能算判据过关，也不能算判据自欺，只能记成「这项反证对它做不了」。', '');
+
+push('## 二·五、已证项里，有多少没被反证打红', '');
+push('口径比「9/9」更狠：**一页的九项就算全写着「已证」，只要其中任何一项的反证没转红，它就不算样板。**'
+  + '依据是你定的「凡现状必须能反证」——只能被自己复述、不能被打破的判据，是装饰。', '');
+const provedAll = provedDist ? Object.keys(provedDist).reduce((a, k) => a + Number(k) * provedDist[k], 0) : 0;
+const notRedByPage = {};
+for (const x of provedNotRed) (notRedByPage[x.page] = notRedByPage[x.page] || []).push(x.key + '(' + x.v + ')');
+// 真正挂牌的样板：九项全已证，且九项反证全红 —— 一条都不许例外
+const cleanPages = [];
+for (const r of gate) {
+  const w = (r.detail && r.detail.water) || [];
+  if (w.length !== KEYS.length || w.some((x) => x.strength !== 'proven')) continue;
+  if (!notRedByPage[r.page]) cleanPages.push(r.page);
+}
+push('**全站 ' + provedAll + ' 项已证，其中 ' + provedNotRed.length + ' 项的反证没转红；'
+  + '「九项已证 + 九项反证全红」的页是 ' + cleanPages.length + ' 页' + (cleanPages.length ? '（' + cleanPages.join('、') + '）' : '') + '。**', '');
+push('');
+const ninePages = gate.filter((r) => ((r.detail && r.detail.water) || []).every((x) => x.strength === 'proven'));
+if (ninePages.length) {
+  push('九项全已证的页（' + ninePages.length + ' 页）逐页看：', '');
+  for (const r of ninePages) {
+    const miss = notRedByPage[r.page];
+    push('- `' + r.page + '`：' + (miss ? '**' + miss.length + ' 项没打红** → ' + miss.join('、') : '九项反证全部转红，**挂牌**'));
+  }
+  push('');
+}
+if (provedNotRed.length) {
+  const others = Object.keys(notRedByPage).filter((k) => !ninePages.some((r) => r.page === k));
+  if (others.length) {
+    push('其余页里「已证但反证没打红」的项（多为 `feel`：这些页没有 `__feel` 钩子，反证无处下手）：', '');
+    for (const p of others.slice(0, 12)) push('- `' + p + '`：' + notRedByPage[p].join('、'));
+    push('');
+  }
+  push('这些项从「已证」降记为「待补反证」，页面不挂合格。**打不到 ≠ 过关**：找不到可以破坏的入口，本身就是要补的活。', '');
+}
 
 push('## 三、缺口：按项看还有多少页没升格', '');
 push('| 水位项 | 已证 | 量化 | 结构 | 不适 | 未过 |');

@@ -4044,6 +4044,13 @@ window.__scene = () => {
     npcs: CAMP.npcs.length
   };
 };
+/* 世界与相机：一屏是不是一个世界，要看相机真的贴着人走、世界远大于视口 */
+window.__world = () => ({
+  w: WORLD, h: WORLD,
+  cam: { x: +G.cam.x.toFixed(1), y: +G.cam.y.toFixed(1), z: +G.cam.zoom.toFixed(3) },
+  view: { x: +view.x.toFixed(1), y: +view.y.toFixed(1), w: +view.w.toFixed(1), h: +view.h.toFixed(1) },
+  player: G.player ? { x: +G.player.x.toFixed(1), y: +G.player.y.toFixed(1) } : null
+});
 /* 开场即入戏：开局第一帧就该说清「这是哪一章、要注意什么」；
    还没开始时按键不能把人推出去 */
 window.__entryAll = () => {
@@ -4057,10 +4064,19 @@ window.__entryAll = () => {
   for (let i = 0; i < 90; i++) K.Clock.tick(K.Clock.step, true);
   K.Input.release('left');
   const moved = Math.hypot(p.x - x0, p.y - y0);
+  // 解锁后第一步：从 ready 放出来，数几步之内人真的能动（BASIS §一.2 的「首个合法动作」）
+  G.mode = 'play'; G.paused = false;
+  let firstAct = null;
+  K.Input.press('left');
+  for (let i = 0; i < 30; i++) {
+    K.Clock.tick(K.Clock.step, true);
+    if (Math.hypot(p.x - x0, p.y - y0) > 1) { firstAct = i + 1; break; }
+  }
+  K.Input.release('left');
   G.mode = keep;
   return {
     shown: shown, text: b ? b.text : '', sub: b ? b.sub : '',
-    moved: +moved.toFixed(2), locked: moved < 0.5
+    moved: +moved.toFixed(2), locked: moved < 0.5, firstAct: firstAct
   };
 };
 /* 画面自检：canvas 上到底有没有东西。rAF 被节流、尺寸为 0、ctx 拿不到，
@@ -4159,6 +4175,21 @@ window.__fsm = () => ({ state: FSM.state, prev: FSM.prev, history: FSM.history }
 window.__kernel = () => ({ version: K.version, step: K.Clock.step, voices: K.Audio.voices });
 
 /* ---------------- 自检 ---------------- */
+// 内容目录：页面自己说清这一款里到底有多少可玩内容（成就/图鉴/法术/敌人四类）。
+// 深度的「已证」不只靠钩子名在不在，还要这份目录真能读出来——被抽空就必须转红。
+window.__md = function () {
+  const spellNames = Object.keys(SPELLS || {});
+  const foeNames = Object.keys(FOES || {});
+  const lines = [];
+  lines.push('# 原野 · 内容目录');
+  lines.push('- 成就 ' + ACMS.length + ' 条：' + ACMS.map((a) => a.name).join('、'));
+  lines.push('- 图鉴 ' + CODEX.length + ' 条：' + CODEX.map((c) => c.name).join('、'));
+  lines.push('- 法术 ' + spellNames.length + ' 种：' + spellNames.join('、'));
+  lines.push('- 敌人 ' + foeNames.length + ' 类：' + foeNames.join('、'));
+  lines.push('- 地貌 6 域、三章递进；换种子世界指纹必变');
+  return lines.join('\n');
+};
+
 window.__audit = function () {
   const fails = [];
   const total = [];

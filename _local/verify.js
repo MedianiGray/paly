@@ -111,7 +111,13 @@ check('真画出了一帧', cfg.noCanvas ? null : (!!base.frameSource && num(fr.
 
 check('画面有内容（不是空屏）', cfg.noCanvas ? null : num(fr.colors) >= 3,
   cfg.noCanvas ? '本页没有画布' : ('colors=' + fr.colors));
-check('没有 NaN 绘制', num(fr.badRects) === 0, 'badRects=' + fr.badRects);
+{
+  // 契约层看 frameStats（这一页画过什么），没有受信帧就记 N/A，不记 FAIL——
+  // 受信帧只影响水位层能不能拿它当证据，不该把契约层拖红
+  const fs2 = base.frameStats || fr || {};
+  check('没有 NaN 绘制', cfg.noCanvas ? null : (num(fs2.badRects) === null ? null : num(fs2.badRects) === 0),
+    cfg.noCanvas ? '本页没有画布' : ('badRects=' + fs2.badRects));
+}
 // 出界只看矩形/位图绘制。样本太少（<8 个）时这个比例没有统计意义，如实记 N/A
 const rectDraws = (num(fr.fillRect) || 0) + (num(fr.drawImage) || 0) + (num(fr.strokeRect) || 0);
 if (rectDraws >= 8) {
@@ -188,13 +194,20 @@ for (const key of Object.keys(W)) {
     wrows.push({ key, strength: 'manual', why: w.why });
     continue;
   }
-  let ok = false, err = '', na = false;
-  try { const r = w.probe(base, cfg); if (r === null) na = true; else ok = !!r; } catch (e) { err = e.message; }
+  let ok = false, err = '', na = false, grade = null;
+  try {
+    const r = w.probe(base, cfg);
+    if (r === null) na = true;
+    // 一条判据可以按证据强度给不同档位（BASIS §二）：返回 {ok:true, grade:'measured'}
+    // 表示「过了，但只到量化档」。不定 grade 就用声明里的 strength
+    else if (r && typeof r === 'object') { ok = !!r.ok; grade = r.grade || null; }
+    else ok = !!r;
+  } catch (e) { err = e.message; }
   let note = '';
   try { if (typeof w.read === 'function') note = String(w.read(base, cfg)); } catch (e) { }
   if (na) wrows.push({ key, strength: 'na', why: w.why, note });
   else if (!ok) wrows.push({ key, strength: w.strength === 'unproved' ? 'unproved' : 'unproved', why: w.why + (err ? ' (' + err + ')' : ''), note });
-  else wrows.push({ key, strength: w.strength, why: w.why, note });
+  else wrows.push({ key, strength: grade || w.strength, why: w.why, note });
 }
 const proved = wrows.filter((r) => r.strength === 'proven').length;
 const structural = wrows.filter((r) => r.strength === 'structural').length;
