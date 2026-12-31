@@ -153,6 +153,24 @@
      "event:father_ledger",
      "event:ledger_copy"
     ]
+   },
+   "noodle": {
+    "name": "旧城区 · 面馆",
+    "people": [
+     "wuzi"
+    ],
+    "events": [
+     "event:noodle"
+    ]
+   },
+   "armory": {
+    "name": "旧城区 · 军械间",
+    "people": [
+     "wuzi"
+    ],
+    "events": [
+     "event:dressing"
+    ]
    }
   }
  },

@@ -902,6 +902,8 @@ const BG = {
   penthouse:{a:'#141b1b',b:'#040606',c:'#e8dcc0'},
   wood:{a:'#0b1511',b:'#020505',c:'#8fe0b0'},
   vault:{a:'#151009',b:'#050302',c:'#d6b46a'},
+  noodle:{a:'#1a1410',b:'#070403',c:'#ffbe6a'},
+  armory:{a:'#0c1114',b:'#020506',c:'#9fd8c8'},
   rift:{a:'#0a0a1e',b:'#02020a',c:'#c9a6ff'},
   core:{a:'#0a1a28',b:'#02060c',c:'#9ff3ff'},
   epilogue:{a:'#08121d',b:'#02050a',c:'#cfd8e6'}
@@ -1001,6 +1003,26 @@ function drawBG(kind, t){
     }
     ctx.fillStyle='rgba(214,180,106,.05)';
     for(let i=0;i<10;i++) ctx.fillRect(W*.06+i*W*.09, H*.70, 2, H*.24);
+  }
+  if (kind==='noodle'){
+    // 半拉的卷帘门：横条 + 门缝里透出的暖光 + 蒸汽
+    ctx.fillStyle='rgba(10,7,5,.9)'; ctx.fillRect(0,0,W,H*.55);
+    ctx.strokeStyle='rgba(255,190,106,.10)'; ctx.lineWidth=2;
+    for(let i=0;i<14;i++){ const y=H*.10+i*9; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    const glow=ctx.createLinearGradient(0,H*.55,0,H);
+    glow.addColorStop(0,'rgba(255,190,106,.20)'); glow.addColorStop(1,'rgba(255,150,70,.02)');
+    ctx.fillStyle=glow; ctx.fillRect(0,H*.55,W,H*.45);
+    ctx.fillStyle='rgba(255,220,180,.06)';
+    for(let i=0;i<5;i++){ const x=W*(.18+i*.16), y=H*(.62+((i*29)%9)/100);
+      ctx.beginPath(); ctx.ellipse(x,y,26+i*4,54+i*6,0,0,6.28); ctx.fill(); }
+  }
+  if (kind==='armory'){
+    // 铁架 + 弹箱：横线分层，箱子按格排
+    ctx.fillStyle='rgba(4,8,10,.85)'; ctx.fillRect(0,0,W,H*.62);
+    ctx.strokeStyle='rgba(159,216,200,.10)'; ctx.lineWidth=1;
+    for(let i=1;i<=4;i++){ const y=H*.10+i*H*.11; ctx.beginPath(); ctx.moveTo(W*.05,y); ctx.lineTo(W*.95,y); ctx.stroke(); }
+    ctx.fillStyle='rgba(120,170,160,.06)';
+    for(let r=0;r<3;r++) for(let c2=0;c2<6;c2++) ctx.fillRect(W*(.08+c2*.15), H*(.12+r*.11), W*.11, H*.07);
   }
   if (kind==='rain'||kind==='rift'||kind==='memory'){
     ctx.strokeStyle = kind==='rift'?'rgba(201,166,255,.22)':'rgba(180,220,240,.16)';
