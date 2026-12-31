@@ -101,7 +101,7 @@ def render_md(d):
     if d.get('history'):
         L.append('## 最近发生过什么（怕你忘了）\n')
         for h in d['history'][-4:]:
-            L.append(f"- {h['at'][:16].replace('T',' ')} · {h['id']}：{h['note']}")
+            L.append(f"- {h['at'][:16].replace('T',' ')} · {h.get('id') or h.get('beat') or '?'}：{h.get('note') or h.get('result') or ''}")
         L.append('')
     return '\n'.join(L)
 

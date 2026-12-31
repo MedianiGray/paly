@@ -70,9 +70,16 @@ def main():
         print('没有要判的棒（全部已关）')
         return 0
 
-    table = rows()
-    name, (n, w) = pick(table, cur.get('done', '') + cur.get('title', ''))
     done = cur.get('done', '')
+    if not re.search(r'节点\s*≥\s*\d+|正文\s*≥\s*\d+|≥\s*\d+\s*个\s*place', done):
+        print(f"不判：{cur['id']} {cur['title']} 的判赢不是「节点 / 字数」口径 —— {done}"
+              f"\n（这种棒要别的管线来验，本工具不替它签字）")
+        return 3
+    table = rows()
+    name, (n, w) = pick(table, done + cur.get('title', ''))
+    if name is None:
+        print(f"不判：{cur['id']} 的判赢里点不到具体章节，报告里也没有合计行")
+        return 3
     need_n = [int(x) for x in re.findall(r'节点\s*≥\s*(\d+)', done)]
     need_w = [int(x) for x in re.findall(r'正文\s*≥\s*(\d+)', done)]
     need_p = [int(x) for x in re.findall(r'≥\s*(\d+)\s*个\s*place', done)]
@@ -104,7 +111,7 @@ def main():
         cur['closed'] = True
         d.setdefault('history', []).append({
             'at': datetime.datetime.now().astimezone().isoformat(timespec='seconds'),
-            'beat': cur['id'], 'title': cur['title'], 'result': f'判赢达标并关棒（{n} / {w}）',
+            'id': cur['id'], 'beat': cur['id'], 'title': cur['title'], 'result': f'判赢达标并关棒（{n} / {w}）',
         })
     d['updated'] = datetime.datetime.now().astimezone().isoformat(timespec='seconds')
     json.dump(d, open(NEXT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

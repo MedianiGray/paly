@@ -449,15 +449,19 @@ def call_endpoint(base, model, m):
     raise TimeoutError('轮询 72 秒未完成')
 
 
-def run(endpoint=None, model=None, quiet=False, whatif=None):
-    d, it = current_tick()
+def run(endpoint=None, model=None, quiet=False, whatif=None, beat=None, beats_path=None):
+    if beat:      # 指定议题（自检用）：别让自检跟着队列当前一棒漂，当前棒的口径一换它就崩
+        d = json.loads(NEXT.read_text(encoding='utf-8'))
+        it = next((x for x in d['items'] if x['id'] == beat), None)
+    else:
+        d, it = current_tick()
     if not it:
         print('队列空了，没议题可开。'); return None
     nodes, per = load_nodes(), stats(load_nodes())
     judge = parse_judge(it.get('done', ''))
     if not judge:
         print(f"这一棒的判赢标准抠不出数字：{it.get('done')}"); return None
-    beats = json.loads(BEATS.read_text(encoding='utf-8'))
+    beats = json.loads((pathlib.Path(beats_path) if beats_path else BEATS).read_text(encoding='utf-8'))
     if whatif:                          # 反证：把提案换成一份明知不合格的，看会议会不会照样盖章
         beats['chapters']['第四章'] = BAD_PROPOSAL
     rep = report_table()
@@ -540,8 +544,22 @@ def selftest():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     port = srv.server_address[1]
     ok, fail = [], []
+    # 自检不能拿"已经落笔的那一棒"的原 id 去开：id 会跟正文重名，那是真冲突不是 bug。
+    # 这里合成一份 z 前缀的提案写进临时文件，其余数字（缺口/预算/插位）照旧。
+    import copy, tempfile
+    base = json.loads(BEATS.read_text(encoding='utf-8'))
+    syn = copy.deepcopy(base)
+    for ch in list(syn['chapters']):
+        pr = syn['chapters'][ch]
+        ids = [b['id'] for b in pr.get('beats') or []]
+        for b in pr.get('beats') or []:
+            b['id'] = 'z' + b['id']
+            if b['after'] in ids:
+                b['after'] = 'z' + b['after']
+    tmp = pathlib.Path(tempfile.mkdtemp()) / 'beats.selftest.json'
+    tmp.write_text(json.dumps(syn, ensure_ascii=False), encoding='utf-8')
     try:
-        m, rec = run(f'http://127.0.0.1:{port}', 'mock', quiet=True)
+        m, rec = run(f'http://127.0.0.1:{port}', 'mock', quiet=True, beat='P2-4', beats_path=tmp)
         e = [x for x in rec['msgs'] if x['seat'] == 'E']
         (ok if e and got['n'] == 1 and '划痕' in e[0]['text'] else fail).append(f"端点席：POST {got['n']} 次、回话 {len(e)} 句、正文进入纪要")
         per_seat = {s['id']: len([x for x in rec['msgs'] if x['seat'] == s['id']]) for s in rec['seats']}
@@ -554,11 +572,11 @@ def selftest():
         (ok if v['B'] == 2 else fail).append(f"读者席未判尺子重复（实际 {v['B']} 分）")
         (ok if len(rec['decision']['beats']) >= (rec['decision']['numbers']['judge']['min_nodes'] - rec['decision']['numbers']['judge']['cur_nodes']) else fail).append('新增节点数 ≥ 判赢缺口')
         (ok if rec['decision']['budget_total'] >= (rec['decision']['numbers']['judge']['min_chars'] - rec['decision']['numbers']['judge']['cur_chars']) else fail).append('预算合计 ≥ 字数缺口')
-        m2, rec2 = run(None, None, quiet=True)
+        m2, rec2 = run(None, None, quiet=True, beat='P2-4', beats_path=tmp)
         (ok if [b['id'] for b in rec2['decision']['beats']] == [b['id'] for b in rec['decision']['beats']] else fail).append('复跑一致：同章同判赢下提案节点集合不变')
         (ok if rec['endpoint_state'] == 'ok' else fail).append('端点状态 `ok`（未降级）')
         # 反证：明知不合格的提案必须被否掉，否则这套票就是盖章机
-        m3, bad = run(None, None, quiet=True, whatif='故意写坏提案，看会不会照样通过')
+        m3, bad = run(None, None, quiet=True, beat='P2-4', beats_path=tmp, whatif='故意写坏提案，看会不会照样通过')
         (ok if bad['votes']['by']['B'] == 0 else fail).append(f"反证·尺子撞第二章 → 读者席 0 分（实际 {bad['votes']['by']['B']}）")
         (ok if bad['votes']['by']['C'] < 2 else fail).append(f"反证·预算过小+插在分支点 → 编辑席未给满分（实际 {bad['votes']['by']['C']}）")
         (ok if bad['votes']['verdict'] in ('搁置', '否决') else fail).append(f"反证·结论 {bad['votes']['verdict']}（应为搁置或否决）")

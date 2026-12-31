@@ -207,7 +207,8 @@ class Workshop:
                 self.log(job['id'], role, 'retry', f"重试第 {job['attempts']} 次：{step.get('cmd','')[:60]}")
                 self.save()
                 return 'retry'
-            job['note'] = f"第 {i+1} 步「{role}」没过：{step.get('expect','exit0')}"
+            first = ([x for x in ((out or '') + (err or '')).splitlines() if x.strip()] or [''])[-1][:120]
+            job['note'] = f"第 {i+1} 步「{role}」没过：{step.get('expect','exit0')}｜原话：{first}"
             with self.lock:
                 self.state['current'] = None
             self._move(job, 'review')
@@ -347,6 +348,13 @@ class Workshop:
         active = {j.get('params', {}).get('tick') for j in
                   sum([v for v in self.state['board'].values()], [])}
         if cur['id'] in active:
+            return
+        # 口径不是「节点 / 字数」的棒，expand 管线接不住：不开空头活，也不装作看不见——记一条原因就停。
+        if not re.search(r'节点\s*≥\s*\d+|正文\s*≥\s*\d+', cur.get('done', '')):
+            if not any(x.get('text', '').startswith(f"立不了：{cur['id']}") for x in self.state.get('journal', [])[-30:]):
+                self.log('—', '策划', 'skip',
+                         f"立不了：{cur['id']} 的判赢不是节点/字数口径（{cur.get('done')}），要另一条管线")
+                self.save()
             return
         self.log('—', '策划', 'auto', f"板空了，自己立活：{cur['id']} {cur['title']}")
         self.new_job('expand', f"{cur['id']} · {cur['title']}", {'tick': cur['id']})
