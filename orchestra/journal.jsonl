@@ -202,3 +202,7 @@
 {"at": "02:07:49", "job": "j016", "role": "审校", "kind": "run", "code": null, "text": "$ python3 tools/probe_recall.py"}
 {"at": "02:07:49", "job": "j016", "role": "审校", "kind": "out", "code": 0, "text": "合计：11 条 recall，11 条至少被触发一次"}
 {"at": "02:07:51", "job": "j016", "role": "发布", "kind": "run", "code": null, "text": "$ python3 tools/publish.py"}
+{"at": "02:09:02", "job": "j016", "role": "发布", "kind": "out", "code": 0, "text": "✓ 发布完成"}
+{"at": "02:09:04", "job": "j016", "role": "记账", "kind": "run", "code": null, "text": "$ python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"}
+{"at": "02:09:06", "job": "j016", "role": "记账", "kind": "out", "code": 0, "text": "下一棒：P2-7-s4 结局加厚（10 节点 / 3200 字）"}
+{"at": "02:09:07", "job": "j016", "role": "—", "kind": "done", "code": null, "text": "收工：P2-7-s3 · 第三章加厚（10 节点 / 3200 字）"}
