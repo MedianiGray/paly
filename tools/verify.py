@@ -563,6 +563,11 @@ def main():
         'e_symbiote':       (GreedyPicker({}, True, None, {'b5':'续她的心跳','m5':'挡在她前面','w3':'对准自己','f3':'不再当密钥'}), True),
         'e_observer':       (GreedyPicker({}, True, None, {'f3':'把眼睛'}), True),
         'e_heir':           (GreedyPicker({}, True, None, {'w1':'不该先流血','w2':'这道烙印','w3':'自己算转动','w4':'里面是什么','f3':'口令'}), True),
+        # 共谋四线：章末答应越界（pact_*）→ 终章 focus+dim=desire → 直落共谋结局
+        'e_cb_bailing':     (GreedyPicker({('bailing','desire'):3, ('bailing','trust'):-2}, True, 'bailing', {'b7':'越界','f3':'越界'}), False),
+        'e_cb_mingyan':     (GreedyPicker({('mingyan','desire'):3, ('mingyan','guard'):-2}, True, 'mingyan', {'m7':'越界','f3':'越界'}), False),
+        'e_cb_wuzi':        (GreedyPicker({('wuzi','desire'):3, ('wuzi','trust'):-2}, True, 'wuzi', {'w7':'越界','f3':'越界'}), False),
+        'e_cb_xiaoman':     (GreedyPicker({('xiaoman','desire'):3, ('xiaoman','guard'):-2}, True, 'xiaoman', {'x7':'越界','f3':'越界'}), False),
     }
     rows = []
     for want, (picker, win) in targets.items():

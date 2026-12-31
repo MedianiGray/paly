@@ -1,5 +1,5 @@
 {
- "updated": "02:09:07",
+ "updated": "02:50:41",
  "status": "running",
  "current": null,
  "board": {
@@ -387,58 +387,63 @@
     "artifacts": [],
     "note": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s4.md",
     "ask": "council/ask/P2-7-s4.md"
+   },
+   {
+    "id": "j018",
+    "type": "expand",
+    "title": "P2-7-s5 · 终章加厚（10 节点 / 3200 字）",
+    "params": {
+     "tick": "P2-7-s5"
+    },
+    "cursor": 0,
+    "attempts": 0,
+    "status": "blocked",
+    "created": "02:50:39",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [],
+    "note": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s5.md",
+    "ask": "council/ask/P2-7-s5.md"
    }
   ]
  },
  "journal": [
-  {
-   "at": "01:38:08",
-   "job": "j015",
-   "role": "记账",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
-  },
-  {
-   "at": "01:38:09",
-   "job": "j015",
-   "role": "记账",
-   "kind": "out",
-   "code": 0,
-   "text": "下一棒：P2-7-s3 第三章加厚（10 节点 / 3200 字）"
-  },
-  {
-   "at": "01:38:11",
-   "job": "j015",
-   "role": "—",
-   "kind": "done",
-   "code": null,
-   "text": "收工：P2-7-s2 · 第一章加厚（10 节点 / 3200 字）"
-  },
-  {
-   "at": "01:39:29",
-   "job": "j016",
-   "role": "—",
-   "kind": "retry",
-   "code": null,
-   "text": "人看过之后塞回待办"
-  },
-  {
-   "at": "01:39:29",
-   "job": "j016",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-7-s3 · （未标章）加厚（10 节点 / 3200 字）"
-  },
-  {
-   "at": "01:39:30",
-   "job": "j016",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
   {
    "at": "01:39:31",
    "job": "j016",
@@ -710,6 +715,54 @@
    "kind": "done",
    "code": null,
    "text": "收工：P2-7-s3 · 第三章加厚（10 节点 / 3200 字）"
+  },
+  {
+   "at": "02:50:39",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P2-7-s5 终章加厚（10 节点 / 3200 字）（管线 expand）"
+  },
+  {
+   "at": "02:50:39",
+   "job": "j018",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P2-7-s5 · 终章加厚（10 节点 / 3200 字）（管线 expand，6 步）"
+  },
+  {
+   "at": "02:50:39",
+   "job": "j018",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-7-s5 · 终章加厚（10 节点 / 3200 字）"
+  },
+  {
+   "at": "02:50:41",
+   "job": "j018",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "02:50:41",
+   "job": "j018",
+   "role": "策划",
+   "kind": "fail",
+   "code": 3,
+   "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-025041.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s5.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"
+  },
+  {
+   "at": "02:50:41",
+   "job": "j018",
+   "role": "策划",
+   "kind": "human",
+   "code": null,
+   "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s5.md"
   }
  ],
  "seats": {
@@ -750,6 +803,6 @@
   "waiting": 0,
   "review": 0,
   "done": 6,
-  "blocked": 1
+  "blocked": 2
  }
 }
