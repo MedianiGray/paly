@@ -466,7 +466,9 @@ def run(endpoint=None, model=None, quiet=False, whatif=None):
     if not whatif:                      # 反证会不进人看的索引，只作证据留档
         idx = sorted([q.stem for q in REC.glob('*.json')
                       if q.stem != 'index' and '-whatif' not in q.stem], reverse=True)
-        (REC / 'index.json').write_text(json.dumps({'meetings': idx, 'updated': m.at.isoformat()},
+        wf = sorted([q.stem for q in REC.glob('*-whatif.json')], reverse=True)
+        (REC / 'index.json').write_text(json.dumps({'meetings': idx, 'whatifs': wf,
+                                                    'updated': m.at.isoformat()},
                                                    ensure_ascii=False, indent=1), encoding='utf-8')
     if not quiet:
         print(m.minutes())

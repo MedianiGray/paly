@@ -73,6 +73,14 @@ tools/
   build.py                 # 分卷 JSON + 模板 → 单文件 HTML
   verify.py                # 无浏览器验证：结构 / 随机周目 / 16 结局可达性
   verify-report.md         # 最近一次验证报告
+  auto.py                  # 取棒器：把当前一棒变成可执行指令（--prompt / --check）
+  moot.py                  # 接棒会：四席用真实数字质询→出票→决议写回队列
+  handoff.py               # 收工/推下一棒/生成 docs/接力.md
+  publish.py               # 一键发布：构建→同步→两仓推送→核对线上字节数
+  probe_council.py         # 探针：议事厅接棒会面板在真浏览器里能不能读
+council/
+  beats.json               # 提案库：各章用过的尺子 + 预写梗概
+  records/                 # 每场会的逐句发言、票型、决议（页面只读这个目录）
 docs/
   翻新方案.md               # 2.0 翻新对照与依据分档
   screens/                 # 关键界面截图

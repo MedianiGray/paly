@@ -30,6 +30,18 @@ async def check(port):
                         'overflow': await pg.evaluate('document.documentElement.scrollWidth-document.documentElement.clientWidth')}
             SHOTS.mkdir(parents=True, exist_ok=True)
             await pg.screenshot(path=str(SHOTS / f'moot-0{1 if tag=="桌面" else 2}-{tag}.png'))
+            if tag == '桌面':
+                cards = await pg.eval_on_selector_all('.mcard', 'e=>e.map(x=>x.dataset.id)')
+                wf = [c for c in cards if c.endswith('-whatif')]
+                if wf:
+                    await pg.click(f'.mcard[data-id="{wf[0]}"]')
+                    await pg.wait_for_timeout(400)
+                    out['反证'] = {'pill': await pg.text_content('#mootPill'),
+                                   'note': await pg.eval_on_selector_all('.tip', 'e=>e.map(x=>x.textContent).find(t=>t.indexOf("反证会")===0)||""'),
+                                   'fail': await pg.eval_on_selector_all('.mfail', 'e=>e.length')}
+                    await pg.screenshot(path=str(SHOTS / 'moot-04-反证.png'))
+                else:
+                    out['反证'] = {'pill': '（没有反证会记录）', 'note': '', 'fail': 0}
             await pg.close()
         await b.close()
     return out, errs
@@ -46,9 +58,13 @@ def main():
         srv.shutdown()
     ok, bad = [], []
     (ok if not errs else bad).append(f'pageerror {len(errs)} 条{("：" + " / ".join(errs)) if errs else ""}')
-    for tag, v in out.items():
+    for tag, v in [(k, x) for k, x in out.items() if k != '反证']:
         (ok if v['rows'] >= 4 and v['tab'] >= 3 else bad).append(f"{tag}：发言 {v['rows']} 行 / 决议表 {v['tab']} 行 / 票型 {v['pill']}")
         (ok if v['overflow'] == 0 else bad).append(f"{tag}：横向溢出 {v['overflow']} px")
+    w = out.get('反证', {})
+    (ok if '搁置' in (w.get('pill') or '') or '否决' in (w.get('pill') or '') else bad).append(
+        f"反证会回放：票型 {w.get('pill')}（应为搁置或否决）")
+    (ok if w.get('fail', 0) >= 1 else bad).append(f"反证会被拒项 {w.get('fail')} 块（应 ≥1）")
     print('\n'.join('✓ ' + x for x in ok))
     print('\n'.join('✗ ' + x for x in bad))
     print(f"\n探针：{len(ok)} 过 / {len(bad)} 败")
