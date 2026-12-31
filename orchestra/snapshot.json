@@ -1,22 +1,70 @@
 {
- "updated": "00:02:15",
+ "updated": "00:07:14",
  "status": "running",
- "current": null,
+ "current": {
+  "id": "j006",
+  "type": "expand",
+  "title": "P2-5 · 终章加厚",
+  "params": {},
+  "cursor": 4,
+  "attempts": 0,
+  "status": "doing",
+  "created": "00:06:31",
+  "steps": [
+   {
+    "role": "策划",
+    "kind": "run",
+    "cmd": "python3 tools/moot.py --apply",
+    "expect": "决议已写回"
+   },
+   {
+    "role": "执笔",
+    "kind": "delegate",
+    "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+   },
+   {
+    "role": "闸门",
+    "kind": "run",
+    "cmd": "python3 tools/verify.py --random 20000",
+    "expect": "ALL CHECKS PASSED",
+    "retry": 1
+   },
+   {
+    "role": "审校",
+    "kind": "run",
+    "cmd": "python3 tools/probe_recall.py",
+    "optional": true
+   },
+   {
+    "role": "发布",
+    "kind": "run",
+    "cmd": "python3 tools/publish.py --no-build",
+    "expect": "发布完成",
+    "optional": true
+   },
+   {
+    "role": "记账",
+    "kind": "run",
+    "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py"
+   }
+  ],
+  "artifacts": [
+   "orchestra/outbox/j006-2.md"
+  ],
+  "note": "待产出：orchestra/outbox/j006-2.md"
+ },
  "board": {
   "todo": [],
-  "doing": [],
-  "waiting": [
+  "doing": [
    {
-    "id": "j005",
+    "id": "j006",
     "type": "expand",
     "title": "P2-5 · 终章加厚",
-    "params": {
-     "tick": "P2-5"
-    },
-    "cursor": 1,
+    "params": {},
+    "cursor": 4,
     "attempts": 0,
-    "status": "waiting",
-    "created": "00:02:12",
+    "status": "doing",
+    "created": "00:06:31",
     "steps": [
      {
       "role": "策划",
@@ -56,12 +104,121 @@
      }
     ],
     "artifacts": [
-     "orchestra/outbox/j005-2.md"
+     "orchestra/outbox/j006-2.md"
     ],
-    "note": "待产出：orchestra/outbox/j005-2.md"
+    "note": "待产出：orchestra/outbox/j006-2.md"
    }
   ],
-  "review": [],
+  "waiting": [
+   {
+    "id": "j007",
+    "type": "expand",
+    "title": "P2-5 · 终章加厚",
+    "params": {
+     "tick": "P2-5"
+    },
+    "cursor": 1,
+    "attempts": 0,
+    "status": "waiting",
+    "created": "00:06:37",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py --no-build",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py"
+     }
+    ],
+    "artifacts": [
+     "orchestra/outbox/j007-2.md"
+    ],
+    "note": "待产出：orchestra/outbox/j007-2.md"
+   }
+  ],
+  "review": [
+   {
+    "id": "j008",
+    "type": "expand",
+    "title": "P2-6 · 日常事件池 20 条（world 驱动）",
+    "params": {
+     "tick": "P2-6"
+    },
+    "cursor": 0,
+    "attempts": 0,
+    "status": "review",
+    "created": "00:07:06",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py --no-build",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py"
+     }
+    ],
+    "artifacts": [],
+    "note": "第 1 步「策划」没过：决议已写回"
+   }
+  ],
   "done": [
    {
     "id": "j001",
@@ -121,54 +278,6 @@
   "blocked": []
  },
  "journal": [
-  {
-   "at": "23:58:20",
-   "job": "—",
-   "role": "策划",
-   "kind": "auto",
-   "code": null,
-   "text": "板空了，自己立活：P2-4 第四章（小满）扩写"
-  },
-  {
-   "at": "23:58:20",
-   "job": "j001",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P2-4 · 第四章（小满）扩写（管线 expand，6 步）"
-  },
-  {
-   "at": "23:58:20",
-   "job": "j001",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-4 · 第四章（小满）扩写"
-  },
-  {
-   "at": "23:58:22",
-   "job": "j001",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "23:58:22",
-   "job": "j001",
-   "role": "策划",
-   "kind": "out",
-   "code": 0,
-   "text": "决议已写回 tools/next.json（P2-4）并刷新 docs/接力.md"
-  },
-  {
-   "at": "23:58:24",
-   "job": "j001",
-   "role": "执笔",
-   "kind": "delegate",
-   "code": null,
-   "text": "交出去了：orchestra/outbox/j001-2.md"
-  },
   {
    "at": "00:01:26",
    "job": "j001",
@@ -304,6 +413,190 @@
    "kind": "delegate",
    "code": null,
    "text": "交出去了：orchestra/outbox/j005-2.md"
+  },
+  {
+   "at": "00:06:31",
+   "job": "j005",
+   "role": "—",
+   "kind": "cancel",
+   "code": null,
+   "text": "人取消了这件活"
+  },
+  {
+   "at": "00:06:31",
+   "job": "j006",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P2-5 · 终章加厚（管线 expand，6 步）"
+  },
+  {
+   "at": "00:06:32",
+   "job": "j006",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-5 · 终章加厚"
+  },
+  {
+   "at": "00:06:33",
+   "job": "j006",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "00:06:34",
+   "job": "j006",
+   "role": "策划",
+   "kind": "out",
+   "code": 0,
+   "text": "决议已写回 tools/next.json（P2-5）并刷新 docs/接力.md"
+  },
+  {
+   "at": "00:06:35",
+   "job": "j006",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j006-2.md"
+  },
+  {
+   "at": "00:06:37",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P2-5 终章加厚"
+  },
+  {
+   "at": "00:06:37",
+   "job": "j007",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P2-5 · 终章加厚（管线 expand，6 步）"
+  },
+  {
+   "at": "00:06:37",
+   "job": "j007",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-5 · 终章加厚"
+  },
+  {
+   "at": "00:06:38",
+   "job": "j007",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "00:06:38",
+   "job": "j007",
+   "role": "策划",
+   "kind": "out",
+   "code": 0,
+   "text": "决议已写回 tools/next.json（P2-5）并刷新 docs/接力.md"
+  },
+  {
+   "at": "00:06:40",
+   "job": "j007",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j007-2.md"
+  },
+  {
+   "at": "00:07:06",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P2-6 日常事件池 20 条（world 驱动）"
+  },
+  {
+   "at": "00:07:06",
+   "job": "j008",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P2-6 · 日常事件池 20 条（world 驱动）（管线 expand，6 步）"
+  },
+  {
+   "at": "00:07:06",
+   "job": "j008",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-6 · 日常事件池 20 条（world 驱动）"
+  },
+  {
+   "at": "00:07:07",
+   "job": "j008",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "00:07:07",
+   "job": "j008",
+   "role": "策划",
+   "kind": "fail",
+   "code": 2,
+   "text": "这一棒的判赢标准抠不出数字：≥20 条日常事件；probe_world 显示每条至少被走过一次"
+  },
+  {
+   "at": "00:07:09",
+   "job": "j006",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "接回：P2-5 · 终章加厚（回执到了）"
+  },
+  {
+   "at": "00:07:09",
+   "job": "j006",
+   "role": "执笔",
+   "kind": "receipt",
+   "code": null,
+   "text": "回执到了：按决议 20270101-000633（尺子「秒与心跳」）落八节点 t1–t8：t1 数七串关东煮、t2 数广播重复三遍、t3 钥匙绕两圈半、t4 数四条未读、t5 数脚步一百一轮两轮、t6 数灭九盏灯、t7 数四种心跳、t8 数口袋里三样。字数 223/193/185/197/192/182/181/197，合计 1550；终章 16 节点 / 2020 字（判赢 ≥16 / ≥2000）；16 结局全可达；每节点带 obs 与可数动作；既有文本与分支未动；t1 由 ch5 直接承接（ch5 原句未改）。"
+  },
+  {
+   "at": "00:07:10",
+   "job": "j006",
+   "role": "闸门",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/verify.py --random 20000"
+  },
+  {
+   "at": "00:07:13",
+   "job": "j006",
+   "role": "闸门",
+   "kind": "out",
+   "code": 0,
+   "text": "ALL CHECKS PASSED"
+  },
+  {
+   "at": "00:07:14",
+   "job": "j006",
+   "role": "审校",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/probe_recall.py"
+  },
+  {
+   "at": "00:07:14",
+   "job": "j006",
+   "role": "审校",
+   "kind": "out",
+   "code": 0,
+   "text": "合计：11 条 recall，11 条至少被触发一次"
   }
  ],
  "seats": {
@@ -340,9 +633,9 @@
  },
  "counts": {
   "todo": 0,
-  "doing": 0,
+  "doing": 1,
   "waiting": 1,
-  "review": 0,
+  "review": 1,
   "done": 1,
   "blocked": 0
  }

@@ -174,6 +174,22 @@ def check_chain(p, nodes, ch):
         bad.append('提案里新节点 id 自相重复')
     return bad
 
+def check_placeholder(p):
+    """占位符一律算硬项：插位空着、梗概/obs/动作写着"待填"、尺子写着"待定"——
+    这种提案上一版会拿到均分 1.67 被判"通过"（预算 1020 < 缺口 1550 也照过），
+    开完会照样够不着判赢。现在这些是硬项，硬项席直接 0 分一票否决。"""
+    bad = []
+    if '待定' in (p.get('ruler') or {}).get('name', ''):
+        bad.append('尺子还是「待定」：会不替作者编尺子')
+    for b in p['beats']:
+        if not str(b.get('after', '')).strip():
+            bad.append(f"{b['id']} 没写插在哪（插位是空的）")
+        for k, lab in (('what', '梗概'), ('obs', 'obs'), ('act', '可数动作')):
+            v = str(b.get(k, '') or '').strip()
+            if not v or '待填' in v:
+                bad.append(f"{b['id']} 的{lab}是空的或写着待填")
+    return bad
+
 def check_obs(p):
     return [f"{b['id']} 没写 obs" for b in p['beats'] if not b.get('obs')]
 
@@ -181,9 +197,10 @@ def check_act(p):
     return [f"{b['id']} 没写可被数出来的动作" for b in p['beats'] if not b.get('act')]
 
 def check_ruler(p, hist):
+    """尺子不许跟任何已登记的尺子撞（不只是最近两场会）：调用方传进来的是全量登记表。"""
     kw = set(p['ruler'].get('kw') or [])
     hit = []
-    for ch, r in hist[-2:]:
+    for ch, r in hist:
         ov = kw & set(r.get('kw') or [])
         if ov:
             hit.append(f"这把尺子的 {('/'.join(sorted(ov)))} 与 {ch}「{r['name']}」重了")
@@ -250,7 +267,7 @@ class Meeting:
         if dup:
             t.append("所以这把尺子我不买：" + '；'.join(dup))
         else:
-            t.append(f"这把「{p['ruler']['name']}」没撞上前两章（{self.hist[-2][0]}「{self.hist[-2][1]['name']}」／{self.hist[-1][0]}「{self.hist[-1][1]['name']}」），我认。")
+            t.append(f"这把「{p['ruler']['name']}」没撞上已登记的任何一把（共 {len(self.hist)} 把：{('/'.join(x[0] for x in self.hist))}），我认。")
         cand = [i for i in s['ids'] if char_count(self.nodes[i]) > 0 and not i.startswith('sms')]
         short = sorted(cand, key=lambda i: char_count(self.nodes[i]))[:1]
         if short:
@@ -321,21 +338,27 @@ class Meeting:
     # 第四轮：表决
     def vote(self):
         p = self.p
+        severe = check_placeholder(p)
         votes = {
             'B': 0 if check_ruler(p, self.hist) else (2 if not check_act(p) else 1),
-            'C': 2 if not (check_budget(p) + check_total(p, self.judge) + check_nodes(p, self.judge)
-                           + check_chain(p, self.nodes, self.ch) + check_obs(p) + check_act(p)) else 1,
+            'C': 0 if severe else (2 if not (check_budget(p) + check_total(p, self.judge) + check_nodes(p, self.judge)
+                                 + check_chain(p, self.nodes, self.ch) + check_obs(p) + check_act(p)) else 1),
             'D': 2 if (p.get('digits_tag') and p['ruler'].get('probe')) else 1,
         }
-        bad_c = (check_budget(p) + check_total(p, self.judge) + check_nodes(p, self.judge)
-                 + check_chain(p, self.nodes, self.ch) + check_obs(p) + check_act(p))
+        bad_c = severe + (check_budget(p) + check_total(p, self.judge) + check_nodes(p, self.judge)
+                          + check_chain(p, self.nodes, self.ch) + check_obs(p) + check_act(p))
         reasons = {
             'B': '尺子没撞车，每节点都有可数动作' if votes['B'] == 2 else ('尺子仍与旧章重叠' if votes['B'] == 0 else '可数动作没写全'),
-            'C': '预算/链/obs/动作 硬项全过' if votes['C'] == 2 else f"{len(bad_c)} 项硬项未过",
+            'C': '预算/链/obs/动作 硬项全过' if votes['C'] == 2 else
+                 ('占位符／尺子没定，硬项席行使否决' if votes['C'] == 0 else f"{len(bad_c)} 项硬项未过"),
             'D': '数字带口径与复跑命令' if votes['D'] == 2 else '口径标注不全',
         }
         avg = sum(votes.values()) / len(votes)
-        verdict = '通过' if avg >= 1.5 else ('搁置' if avg >= 0.9 else '否决')
+        # 硬项席有一票否决权：占位符、尺子没定这类，无论均分多高都不许"通过"
+        if votes['C'] == 0:
+            verdict = '搁置'
+        else:
+            verdict = '通过' if avg >= 1.5 else ('搁置' if avg >= 0.9 else '否决')
         self.votes = {'by': votes, 'reasons': reasons, 'avg': round(avg, 2), 'verdict': verdict,
                       'challengers': [k for k, v in votes.items() if v < 2], 'checks_failed': bad_c}
         for sid in ('B', 'C', 'D'):
@@ -439,6 +462,8 @@ def run(endpoint=None, model=None, quiet=False, whatif=None):
         beats['chapters']['第四章'] = BAD_PROPOSAL
     rep = report_table()
     m = Meeting(it, nodes, per, judge, beats, rep)
+    if whatif:      # 反证要坏在当前这一章上：只塞第四章的话，换成终章议题就塞空了
+        m.beats['chapters'][m.ch] = BAD_PROPOSAL
     r = rep[0].get(m.ch)
     if r:                                    # 用报告对齐现值，开会时不背旧账
         judge['cur_nodes'], judge['cur_chars'] = r['nodes'], r['chars']
