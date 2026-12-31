@@ -140,7 +140,8 @@ if (repEnd && num(repEnd.levels) !== null && cfg.levelCount != null) {
   check('结算可复算（通关后已完成关数 = 关表总数）', repEnd.levels === cfg.levelCount,
     repEnd.levels + ' / ' + cfg.levelCount);
 } else {
-  check('结算可复算（通关后已完成关数 = 关表总数）', null, '这一页没有 __report');
+  check('结算可复算（通关后已完成关数 = 关表总数）', null,
+    (cfg.levelCount == null ? '本页未声明关表条数' : '这一页没有 __report'));
 }
 
 if (cfg.drive && dr.mode !== undefined) {

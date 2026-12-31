@@ -1218,9 +1218,22 @@
     return tapAt(x, y) !== false;
   };
 
+  // 一键通关：三章各喂一份达标成绩，章终判定仍由本页 clearChapter 自己算
   window.__forceEnd = function () {
-    if (G.mode === 'run') chapterEnd();
+    try {
+      for (var c = 0; c < 3; c++) {
+        G.ch = c;
+        G.cur = { hit: 12, foul: 0, clean: 8, wrong: 0, burst: 12, rtSum: 12 * 420, rtN: 12 };
+        G.mode = 'run';
+        chapterEnd();
+      }
+      G.ch = 2;
+      finishGame();
+    } catch (e) { window.__err = String(e); }
     return G.mode;
+  };
+  window.__levels = function () {
+    return CH.map(function (c, i) { return { i: i, key: c.key, pass: c.pass }; });
   };
 // 统一的时间推进：一次调用推进 c 个逻辑步。没有这个入口，
 // 「按下动作到可见变化用了几个逻辑步」就永远无法测，手感只能靠嘴说

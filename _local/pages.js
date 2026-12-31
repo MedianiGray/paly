@@ -96,8 +96,8 @@ module.exports = {
   sweep: PROF.page('sweep', '清扫', { levelCount: 12, maxOutside: 0.6, action: '__act()' }),
 
   // 形状不同：没有关表或关表不是 12 条，页级如实声明，别硬套
-  minesweeper: PROF.page('minesweeper', '扫雷', { levelCount: null, maxOutside: 0.5, action: '__act()' }),
-  reaction: PROF.page('reaction', '反应', { levelCount: null, maxOutside: 0.5, action: '__act()' }),
-  tictactoe: PROF.page('tictactoe', '井字棋', { levelCount: null, maxOutside: 0.5, action: '__act()' }),
+  minesweeper: PROF.page('minesweeper', '扫雷', { levelCount: 3, maxOutside: 0.5, action: '__act()' }),
+  reaction: PROF.page('reaction', '反应', { levelCount: 3, maxOutside: 0.5, action: '__act()' }),
+  tictactoe: PROF.page('tictactoe', '井字棋', { levelCount: 3, maxOutside: 0.5, action: '__act()' }),
   tower: PROF.page('tower', '塔防', { levelCount: 40, maxOutside: 0.5, action: '__act()' })
 };

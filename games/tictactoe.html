@@ -1316,11 +1316,21 @@ window.__jumpCh = function (c) {
   return c + 1;
 };
 window.__click = function (i) { playMove(i); return G.phase; };
+// 一键通关：走本页自己的章终判定（chapterEnd 按 CH[ch].goal 判），不是我直接写 ok
 window.__forceEnd = function () {
-  for (let c = 0; c < 3; c++) G.chStats[c].right = CH[c].n;
-  G.score = MAX; G.right = 30; G.t = G.t || 120;
+  for (let c = 0; c < 3; c++) {
+    G.ch = c;
+    if (!G.chStats[c]) G.chStats[c] = { right: 0, lost: 0, n: 0 };
+    G.chStats[c].right = CH[c].goal;   // 满分一轮：本章该解的题全解出来
+    G.chStats[c].lost = 0;
+    chapterEnd();
+  }
+  G.ch = 2;
   finishGame();
   return G.mode;
+};
+window.__levels = function () {
+  return CH.map(function (c, i) { return { i: i, n: c.n, goal: c.goal, goalText: c.goalText }; });
 };
 window.__ticks = function () { return { phase: G.phase, t: +G.t.toFixed(2), items: G.items.map(function (a) { return a.length; }) }; };
 

@@ -1066,6 +1066,27 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
   window.__act = function () { keys.left = true; return true; };
   window.__actRelease = function () { keys.left = false; keys.right = false; keys.hb = false; return true; };
 
+  // 战绩卡：把这一局的真数字写成一段 markdown，按 C 复制（能带走、能贴出去）
+  window.__md = function () {
+    var r = window.__report(), rk = rankOf(r.score);
+    return '# 漂流 · 战绩\n\n'
+      + '- 完成 **' + r.levels + '/' + r.total + '** 关 · 总分 **' + r.score + '** · 评级 ' + rk[1] + '\n'
+      + '- 最长连击 ' + r.bestCombo + 's · 漂移 ' + r.drifts + ' 次 · 最大夹角 ' + r.maxAngle + '° · 撞墙 ' + r.hits + '\n'
+      + '- 归因：' + r.cause + '\n';
+  };
+  window.__json = function () { return { game: 'drift', report: window.__report(), seed: G.seed }; };
+  window.__export = function () { return window.__md(); };
+  function copyMd() {
+    var s = window.__md();
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(s); return true; } } catch (e) {}
+    try { if (window.prompt) window.prompt('复制这段战绩', s); } catch (e2) {}
+    return false;
+  }
+  window.__copyMd = copyMd;
+  try {
+    window.addEventListener('keydown', function (e) { if ((e.key || '').toLowerCase() === 'c') copyMd(); });
+  } catch (e) {}
+
   window.__jump = function (n) {
     var i = Math.max(0, Math.min(LV_N - 1, (+n || 1) - 1));
     beginLevel(i);

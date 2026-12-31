@@ -1168,10 +1168,22 @@
     return false;
   };
 
+  // 一键通关：走本页自己的章终判定（chapterEnd 里的 passFn），不是我直接写 ok=true。
+  // 每章都喂一份「满分一轮」：n 盘全开、0 踩雷、0 错旗。
   window.__forceEnd = function () {
-    G.chStats = G.chStats || {};
-    for (var c = 0; c < 3; c++) if (!G.chStats[c]) G.chStats[c] = { clear: 0, boom: 0, wrong: 0, ok: false };
-    finishGame();
+    try {
+      for (var c = 0; c < CH.length; c++) {
+        G.ch = c;
+        G.cur = { clear: CH[c].n, boom: 0, wrong: 0 };
+        chapterEnd();
+      }
+      G.ch = CH.length - 1;
+      finishGame();
+    } catch (e) { window.__err = String(e); }
+    return { score: G.score, rank: rankOf(G.score)[1] };
+  };
+  window.__levels = function () {
+    return CH.map(function (c, i) { return { i: i, key: c.key, n: c.n, pass: c.pass }; });
   };
   window.__jump = function (k) {
     hideOv(ovTitle); hideOv(ovEnd);
