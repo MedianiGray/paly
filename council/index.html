@@ -168,6 +168,39 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0}
   #btnSay{flex:none;padding:8px 12px}
   .res{max-width:100%}
 }
+
+/* ===== 接棒会（只读回放：会由 tools/moot.py 开，页面负责把话原样放出来）===== */
+#moot{position:fixed;inset:0;z-index:30;display:none}
+#moot.on{display:block}
+#moot .mask{position:absolute;inset:0;background:rgba(2,4,8,.72);backdrop-filter:blur(4px)}
+#moot .panel{position:relative;margin:4vh auto;width:min(900px,94vw);max-height:90vh;overflow:auto;
+  background:#070c14;border:1px solid var(--line);border-radius:14px;padding:16px 18px 22px}
+#moot .mh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#moot h3{margin:0;font-size:13px;letter-spacing:.2em;color:#cfe4f4;font-weight:600}
+#moot .mh .hgrow{flex:1}
+.mlist{display:flex;gap:8px;overflow-x:auto;padding:8px 0 12px}
+.mcard{flex:none;border:1px solid var(--line);border-radius:10px;padding:7px 11px;background:rgba(255,255,255,.015);
+  text-align:left;transition:.18s}
+.mcard:hover{border-color:rgba(127,211,255,.4)}
+.mcard.on{border-color:rgba(127,211,255,.55);background:rgba(127,211,255,.08)}
+.mcard b{display:block;font-size:11.5px;color:var(--txt);font-variant-numeric:tabular-nums}
+.mcard span{font-size:10px;color:var(--faint)}
+.rnd{font-size:10.5px;letter-spacing:.26em;color:var(--faint);margin:16px 0 9px;
+  border-top:1px solid var(--line);padding-top:11px}
+.mrow{display:flex;gap:10px;margin-bottom:11px}
+.mrow .who{flex:none;width:58px;font-size:11.5px;color:var(--acc);text-align:right;letter-spacing:.04em}
+.mrow .who.v{color:var(--warm)}
+.mrow .tx{font-size:13px;line-height:1.82;color:#dceaf7;white-space:pre-wrap;word-break:break-word;flex:1;min-width:0}
+.mtab{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px}
+.mtab th,.mtab td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.mtab th{color:var(--faint);font-weight:500;letter-spacing:.1em;font-size:10.5px}
+.mtab td:first-child{color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mfail{color:var(--warm)}
+@media (max-width:640px){
+  #moot .panel{margin:0;width:100vw;max-height:100dvh;height:100dvh;border-radius:0;padding:12px 12px 24px}
+  .mrow{flex-direction:column;gap:2px}
+  .mrow .who{width:auto;text-align:left}
+}
 </style>
 </head>
 <body>
@@ -254,6 +287,22 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0}
       · 若浏览器报跨域，用「复制兜底代理脚本」拿到一段 Node 代理，<code>node proxy.mjs</code> 起在 8788，再把 BASE 指到 <code>http://127.0.0.1:8788/v1</code>。<br>
       · 演示模式不需要任何网络与密钥，可以先用它验证会议流程和名册编排。
     </div>
+  </div>
+</div>
+
+
+<div id="moot">
+  <div class="mask" id="mootMask"></div>
+  <div class="panel">
+    <div class="mh">
+      <h3>接棒会 · 会开完才开工</h3>
+      <span class="hgrow"></span>
+      <span class="pill" id="mootPill">读取中</span>
+      <button class="btn ghost" id="mootClose">关闭</button>
+    </div>
+    <div class="tip">这里放的不是演示发言：每一句都由 <code>tools/moot.py</code> 拿仓库的真实数字算出来（节点数、字数、数字密度、链位置、obs 覆盖），开完会把决议写回接力队列——接棒的人只能按决议写，不能改口径。</div>
+    <div class="mlist" id="mootList"></div>
+    <div id="mootBody"></div>
   </div>
 </div>
 
@@ -1006,6 +1055,102 @@ resetSpeakCount();
 fillModelPicker();
 bind();
 renderAll();
+
+/* ---------- 接棒会（只读）---------- */
+(function(){
+  const $m = id=>document.getElementById(id);
+  let idx = null, cur = null;
+  const RND = {1:'提案',2:'质询',3:'回应',4:'表决'};
+
+  function open(on){ $m('moot').classList.toggle('on', on); if (on) loadIdx(); }
+  $m('mootClose').onclick = ()=>open(false);
+  $m('mootMask').onclick = ()=>open(false);
+
+  async function loadIdx(){
+    if (idx) return renderIdx();
+    try{
+      const r = await fetch('records/index.json', {cache:'no-store'});
+      if (!r.ok) throw new Error('HTTP '+r.status);
+      idx = await r.json();
+      $m('mootPill').textContent = (idx.meetings||[]).length + ' 场';
+    }catch(e){
+      $m('mootPill').textContent = '读不到';
+      $m('mootBody').innerHTML = '<div class="tip">读不到 <code>records/index.json</code>：'
+        + (location.protocol==='file:' ? '这个页面得用 http(s) 打开（GitHub Pages 或本地 <code>python3 -m http.server</code>）。'
+        : '还没开过会，先在仓库里跑 <code>python3 tools/moot.py --apply</code>。')
+        + '</div>';
+      return;
+    }
+    renderIdx();
+  }
+
+  function renderIdx(){
+    const list = $m('mootList'); list.innerHTML = '';
+    (idx.meetings||[]).forEach(id=>{
+      const b = document.createElement('button');
+      b.className = 'mcard' + (id===cur?' on':''); b.dataset.id = id;
+      b.innerHTML = '<b>'+id.slice(4,6)+'/'+id.slice(6,8)+' '+id.slice(9,11)+':'+id.slice(11,13)+'</b><span>点开看纪要</span>';
+      b.onclick = ()=>loadOne(id);
+      list.appendChild(b);
+    });
+    if ((idx.meetings||[]).length) loadOne(cur || idx.meetings[0]);
+    else $m('mootBody').innerHTML = '<div class="tip">还没有会。先在仓库里跑 <code>python3 tools/moot.py --apply</code>。</div>';
+  }
+
+  async function loadOne(id){
+    cur = id;
+    [...document.querySelectorAll('.mcard')].forEach(el=>el.classList.toggle('on', el.dataset.id===id));
+    try{
+      const r = await fetch('records/'+id+'.json', {cache:'no-store'});
+      render(await r.json());
+    }catch(e){
+      $m('mootBody').innerHTML = '<div class="tip">这场会的纪要先跑了：'+e.message+'</div>';
+    }
+  }
+
+  function render(m){
+    const d = m.decision || {}, v = m.votes || {};
+    const h = [];
+    h.push('<div class="tip"><b>议题</b> '+m.topic+' · <b>'+m.tick+'</b> · <b>章</b> '+(m.chapter||'')+'</div>');
+    if (m.endpoint_state) h.push('<div class="tip">端点席：'+m.endpoint_state+'</div>');
+    let r = 0;
+    (m.msgs||[]).forEach(x=>{
+      if (x.round !== r){ r = x.round; h.push('<div class="rnd">第 '+r+' 轮 · '+(RND[r]||'')+'</div>'); }
+      const isVote = x.kind==='vote' || x.kind==='verdict';
+      h.push('<div class="mrow"><div class="who'+(isVote?' v':'')+'">'+x.name+'</div><div class="tx">'+esc(x.text)+'</div></div>');
+    });
+    h.push('<div class="rnd">决议</div>');
+    h.push('<table class="mtab"><tr><th>项</th><th>值</th></tr>');
+    h.push('<tr><td>尺子</td><td>'+esc((d.ruler||{}).name||'')+'</td></tr>');
+    h.push('<tr><td>票型</td><td>'+JSON.stringify(v.by||{})+' → 均分 '+v.avg+' → <b>'+v.verdict+'</b></td></tr>');
+    h.push('<tr><td>新增</td><td>'+((d.beats||[]).length)+' 节点 / 预算 '+(d.budget_total||0)+' 字</td></tr>');
+    (d.beats||[]).forEach(b=>{
+      h.push('<tr><td>'+b.id+'</td><td>插在 <code>'+b.after+'</code> 后 · '+b.budget+' 字<br>'+esc(b.what||'')+'</td></tr>');
+    });
+    h.push('</table>');
+    if ((d.constraints||[]).length){
+      h.push('<div class="rnd">约束（执行者照做）</div><div class="tx">'+d.constraints.map(c=>'· '+esc(c)).join('<br>')+'</div>');
+    }
+    if ((d.open||[]).length){
+      h.push('<div class="rnd">未决</div><div class="tx mfail">'+d.open.map(c=>'· '+esc(c)).join('<br>')+'</div>');
+    }
+    if ((v.checks_failed||[]).length){
+      h.push('<div class="rnd">被拒的硬项</div><div class="tx mfail">'+v.checks_failed.map(c=>'· '+esc(c)).join('<br>')+'</div>');
+    }
+    $m('mootBody').innerHTML = h.join('');
+    $m('mootPill').textContent = v.verdict + ' · ' + v.avg;
+  }
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+  const btn = document.createElement('button');
+  btn.className = 'btn ghost'; btn.id = 'btnMoot'; btn.textContent = '接棒会';
+  btn.onclick = ()=>open(true);
+  const stop = document.getElementById('btnStop');
+  stop.parentNode.insertBefore(btn, stop);
+
+  document.addEventListener('keydown', e=>{ if (e.key==='Escape') open(false); });
+})();
 </script>
 </body>
 </html>
