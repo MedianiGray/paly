@@ -3,7 +3,7 @@
 """世界层探针：不问"图能不能走到"，只问"哪种玩法能碰到"。
 
 两件事：
-  ① 变体节点探针：带 wset/wreq/revisit/cross 的节点，四种确定性策略（首选项/末选项/随机/全员信任）
+  ① 变体节点探针：带 wset/wreq/revisit/cross/wtext 的节点，四种确定性策略（首选项/末选项/随机/全员信任）
      里有没有被真的走进去过；都碰不到就是死内容。
   ② 事件池探针：全库声明过的 `event:*`（节点 wset 点的、wreq 要的、place.events 列的），
      在四种玩法里有没有真的亮过。声明了却一辈子不亮的叫"死事件"——它不是背景，是没接线的灯。
@@ -27,13 +27,23 @@ class Rand(v.RandomPicker):
     def deduce(self, nd): return self.rng.random() < .5
 
 def run(story, picker, n=1):
-    hit, worlds = set(), []
+    hit, worlds, spoken = set(), [], set()
     for _ in range(n):
         g = v.Game(story)
+        def on_node(game, nid, nd):
+            # 正文级读世界：这一句到底会不会真的被念出来
+            for i, r in enumerate(nd.get('wtext') or []):
+                if game.wtest(game_req(r.get('w') or [])):
+                    spoken.add(f'{nid}#{i}')
+        g.on_node = on_node
         try: e, path = g.play(picker, True)
         except Exception: continue
         hit.update(path); worlds.append(dict(g.world))
-    return hit, worlds
+    return hit, worlds, spoken
+
+
+def game_req(keys):
+    return {k: True for k in keys}
 
 MIN_EVENTS = 20     # 判赢口径：事件池至少 20 条
 
@@ -59,17 +69,18 @@ def main():
     story = v.load()
     variants = set()
     for nid, nd in story['nodes'].items():
-        if nd.get('wreq') or nd.get('revisit') or nd.get('cross'):
+        if nd.get('wreq') or nd.get('revisit') or nd.get('cross') or nd.get('wtext'):
             variants.add(nid)
             if nd.get('wfail'): variants.add(nd['wfail'])
             if nd.get('revisit', {}).get('n'): variants.add(nd['revisit']['n'])
         if nid in ('r_med', 'r_store'): variants.add(nid)
     rng = random.Random(7)
-    hits, fired_all = {}, set()
+    hits, fired_all, spoken_all = {}, set(), set()
     for name, picker, n in (('首选项', First({}), 1), ('末选项', Last({}), 1),
                             ('随机', Rand(rng), 300),
                             ('全员信任', First({(k, 'trust'): 3 for k in story['characters']}), 1)):
-        hit, worlds = run(story, picker, n)
+        hit, worlds, spoken = run(story, picker, n)
+        spoken_all |= spoken
         hits[name] = hit
         wk = set().union(*[set(w) for w in worlds]) if worlds else set()
         fired_all |= wk
@@ -80,6 +91,30 @@ def main():
         marks = ''.join('✓' if nid in h else '·' for h in hits.values())
         if '✓' not in marks: dead.append(nid)
         print(f'  {nid:<10} {marks}')
+    # ③ 结构探针：带 choices 又带 n，却没有一个选项回到 n —— 引擎只渲染选项，n 就是死路
+    orph = [(nid, nd['n']) for nid, nd in story['nodes'].items()
+            if (nd.get('choices') or []) and nd.get('n')
+            and nd['n'] not in [c.get('n') for c in nd['choices']]]
+    print('\n结构探针（带选项又带 n，却没有任何选项回到 n）')
+    if orph:
+        for nid, tgt in orph:
+            print(f'  {nid:<10} n={tgt} 被选项架空')
+        dead.append('n-orphan')
+    else:
+        print('  无 —— 每个带选项的节点，n 都至少有一条选项真的走过去')
+
+    # ④ 正文读世界探针：wtext 的每一句，四种玩法里有没有真的被念出来
+    all_w = [(nid, i, r) for nid, nd in story['nodes'].items()
+             for i, r in enumerate(nd.get('wtext') or [])]
+    silent = [(nid, i, r) for nid, i, r in all_w if f'{nid}#{i}' not in spoken_all]
+    print(f"\n正文读世界探针：声明 {len(all_w)} 句，真的念出来 {len(all_w)-len(silent)} 句")
+    if silent:
+        for nid, i, r in silent:
+            print(f'  {nid}#{i} 未念出（要 {r.get("w")}）：' + (r.get('t') or '')[:26])
+        dead.append('wtext-silent')
+    else:
+        print('  每一句都在至少一种玩法里出现过 —— 没有写了却永远不亮的话')
+
     print('\n死内容：' + ('无' if not dead else ', '.join(dead)))
 
     # ② 事件池

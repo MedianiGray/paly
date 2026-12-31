@@ -204,6 +204,7 @@ class GreedyPicker:
 
 def world_stats(story):
     keys, refs, revisits, crosses = set(), 0, 0, 0
+    texts = 0      # 正文级读世界（wtext）：不拦路，只在正文里补一句
     for nid, nd in story['nodes'].items():
         for holder in [nd] + list(nd.get('choices') or []):
             ws = holder.get('wset')
@@ -212,7 +213,8 @@ def world_stats(story):
         if nd.get('wreq'): refs += 1
         if nd.get('revisit'): revisits += 1
         if nd.get('cross'): crosses += 1
-    return len(keys), refs, revisits, crosses
+        if nd.get('wtext'): texts += 1
+    return len(keys), refs, revisits, crosses, texts
 
 def recall_stats(story):
     items = nodes = 0
@@ -539,8 +541,16 @@ def main():
             if len(fails) > 5:
                 break
     out.append(f"- 随机周目 {args.random} 次：失败 {len(fails)} 次，命中结局 {len(dist)} 种")
-    wk, wr, rv, cx = world_stats(story)
-    out.append(f"- 世界层：状态键 {wk} · 读状态节点 {wr} · 回访节点 {rv} · 交叉事件 {cx}")
+    wk, wr, rv, cx, wt = world_stats(story)
+    # L3 判据（2027-01-01 改口径）：门槛型读世界会拦路，正文型读世界只改冷暖。
+    # 原判据「读状态节点 ≥30%」= 62 个门禁，等同于把一本小说改成迷宫，已撤回；
+    # 改成两档分别计，谁也不许顶替谁：门槛 wreq ≥8（不得下降）、正文 wtext ≥30。
+    L3 = [('状态键', wk, 40), ('门槛型读世界 wreq', wr, 8), ('正文型读世界 wtext', wt, 30),
+          ('回访节点', rv, 2), ('交叉事件', cx, 2)]
+    for nm, val, floor in L3:
+        if val < floor:
+            fails.append(f'L3 {nm} 只有 {val}（判据 ≥{floor}）')
+    out.append(f"- 世界层：状态键 {wk} · 读状态（门槛 wreq）{wr} · 读状态（正文 wtext）{wt} · 回访 {rv} · 交叉 {cx}")
     _tech = story.get('tech') or {}
     _m = sum(1 for t in _tech.values() if t.get('status') == 'mounted')
     _pend = [f"{k}({t.get('owner_beat','?')})" for k, t in _tech.items() if t.get('status') != 'mounted']

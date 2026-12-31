@@ -87,6 +87,34 @@ def close_event_beat(cur, d, need, dry):
 
 
 
+def close_cmd_beat(cur, d, dry):
+    """命令口径的棒：done 里不写字数，就在 cmd 里写一条能跑的命令，退出码 0 才签字。
+    这是"凡完成必须有命令"那条元规矩落到关棒环节——不许拿"我实测过"当签字。"""
+    import subprocess
+    cmd = (cur.get('cmd') or '').strip()
+    if not cmd:
+        print(f"不判：{cur['id']} {cur['title']} 既不是节点/字数口径，也没有 cmd 可跑")
+        return 3
+    r = subprocess.run(cmd, shell=True, cwd=ROOT, capture_output=True, text=True)
+    tail = (r.stdout or '').strip().splitlines()[-1:] or (r.stderr or '').strip().splitlines()[-1:]
+    ok = r.returncode == 0
+    print(('关棒：' if ok else '未达标：') + f"{cur['id']} {cur['title']} —— `{cmd}` 退出码 {r.returncode}：{tail[0] if tail else ''}")
+    if dry:
+        return 0
+    if ok and not cur.get('closed'):
+        cur['closed'] = True
+        d.setdefault('history', []).append({
+            'at': datetime.datetime.now().astimezone().isoformat(timespec='seconds'),
+            'id': cur['id'], 'beat': cur['id'], 'title': cur['title'],
+            'result': f'判赢达标并关棒（`{cmd}` 退出码 0）',
+        })
+        d['updated'] = datetime.datetime.now().astimezone().isoformat(timespec='seconds')
+        json.dump(d, open(NEXT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        nxt = next((x for x in d['items'] if not x.get('closed')), None)
+        print('下一棒：' + (f"{nxt['id']} {nxt['title']}" if nxt else '无（本阶段全部关完，该抬阶段了）'))
+    return 0 if ok else 3
+
+
 def evidence_gate(name):
     """证据闸门：字数/节点够了也不签字——那一章还得有理念与世界层的硬证据。
     返回 (ok, 说明)。性质上这是「量变加速 ≠ 升维」的防呆：工坊越勤快，越容易只看结构数。"""
@@ -128,9 +156,9 @@ def main():
     if need_ev and not re.search(r'节点\s*≥\s*\d+|正文\s*≥\s*\d+', done):
         return close_event_beat(cur, d, need_ev[0], dry)
     if not re.search(r'节点\s*≥\s*\d+|正文\s*≥\s*\d+|≥\s*\d+\s*个\s*place', done):
-        print(f"不判：{cur['id']} {cur['title']} 的判赢不是「节点 / 字数」口径 —— {done}"
-              f"\n（这种棒要别的管线来验，本工具不替它签字）")
-        return 3
+        # 机制棒（世界层 / 闸门 / 探针）的判赢不是字数：以前这里只会说"不判"，
+        # 等于机制类工作永远签不了字。现在改成"跑它自己写的命令"，退出码 0 才算达标。
+        return close_cmd_beat(cur, d, dry)
     table = rows()
     name, (n, w) = pick(table, done + cur.get('title', ''))
     if name is None:

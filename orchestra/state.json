@@ -2,7 +2,7 @@
  "status": "running",
  "paused_reason": "",
  "current": null,
- "seq": 22,
+ "seq": 23,
  "board": {
   "todo": [],
   "doing": [],
@@ -655,6 +655,58 @@
     "artifacts": [],
     "note": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-8-1-s2.md",
     "ask": "council/ask/P2-8-1-s2.md"
+   },
+   {
+    "id": "j023",
+    "type": "expand",
+    "title": "P3-4 · 医疗部对峙独立章（8 节点 / 4k）",
+    "params": {
+     "tick": "P3-4"
+    },
+    "cursor": 0,
+    "attempts": 0,
+    "status": "blocked",
+    "created": "03:15:04",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [],
+    "note": "卡在只有本人能过的门：需要另一条管线"
    }
   ]
  },
@@ -2562,8 +2614,72 @@
    "kind": "human",
    "code": null,
    "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-8-1-s2.md"
+  },
+  {
+   "at": "03:14:51",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P3-2 的判赢口径两种管线都接不住（w1c/w2c/w4b/w6b 上线，三章 33 / 7316）"
+  },
+  {
+   "at": "03:14:54",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P3-1 的判赢口径两种管线都接不住（wtext ≥30 节点、41 句、probe_world 第④条探针 0 条哑）"
+  },
+  {
+   "at": "03:15:04",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P3-4 医疗部对峙独立章（8 节点 / 4k）（管线 expand）"
+  },
+  {
+   "at": "03:15:04",
+   "job": "j023",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P3-4 · 医疗部对峙独立章（8 节点 / 4k）（管线 expand，6 步）"
+  },
+  {
+   "at": "03:15:04",
+   "job": "j023",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P3-4 · 医疗部对峙独立章（8 节点 / 4k）"
+  },
+  {
+   "at": "03:15:06",
+   "job": "j023",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "03:15:06",
+   "job": "j023",
+   "role": "策划",
+   "kind": "fail",
+   "code": 2,
+   "text": "这一棒的口径不是节点/字数：独立章 8 节点 ≥4000 字，接在第一章后，verify 全绿——需要另一条管线，本会不开这一棒"
+  },
+  {
+   "at": "03:15:06",
+   "job": "j023",
+   "role": "策划",
+   "kind": "human",
+   "code": null,
+   "text": "卡在只有本人能过的门：需要另一条管线"
   }
  ],
- "updated": "03:05:47",
+ "updated": "03:15:06",
  "started": "2026-12-31T23:58:20"
 }

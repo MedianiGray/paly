@@ -1500,6 +1500,14 @@ function renderRecall(nd){
     saveMeta(m);
   }catch(e){}
 }
+function wtextLines(nd){
+  /* 正文级读世界：节点上写 wtext:[{w:['event:photo'],t:'...'}]，
+     只有那次经历真的发生过，这一句才出现。跟 wreq 不同：wreq 是门（过不去就跳走），
+     wtext 是「世界在你耳边补一句」——不拦路，只改这一段的冷暖。 */
+  return (nd.wtext || []).filter(r => r && r.t && wtest(keysToReq(r.w || [])))
+                               .map(r => resolveTokens(r.t));
+}
+
 function keysToReq(keys){
   const req = {};
   (keys || []).forEach(k => { req[k] = true; });
@@ -1665,7 +1673,9 @@ function goto(id){
   el.name.textContent = nd.sp || '旁白';
   el.choices.innerHTML = '';
   const cross = crossText(nd);
-  const text = resolveTokens(nd.t || '') + (cross ? '\n' + resolveTokens(cross) : '');
+  const wlines = wtextLines(nd);
+  const text = resolveTokens(nd.t || '') + (cross ? '\n' + resolveTokens(cross) : '')
+             + (wlines.length ? '\n' + wlines.join('\n') : '');
   el.text.dataset.full = text;
   document.getElementById('box').scrollTop = 0;
   if (nd.sp && nd.sp !== '旁白') speakLine(text, nd.c); else stopSpeech();
@@ -1735,7 +1745,11 @@ function pick(ch){
 function renderDeduce(nd){
   el.name.textContent = nd.sp || '旁白';
   el.choices.innerHTML = '';
-  const text = resolveTokens(nd.t||'');
+  /* 推理节点自己拼正文，之前漏了 cross 与 wtext —— 世界在这类节点上等于哑的。
+     同一个函数只该有一个拼法，这里跟 goto() 保持一致。 */
+  const wl = wtextLines(nd), cx = crossText(nd);
+  const text = resolveTokens(nd.t||'') + (cx ? '\n' + resolveTokens(cx) : '')
+             + (wl.length ? '\n' + wl.join('\n') : '');
   el.text.dataset.full = text;
   document.getElementById('box').scrollTop = 0;
   typeText(text, ()=>{

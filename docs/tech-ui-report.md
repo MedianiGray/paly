@@ -1,6 +1,6 @@
 # 技术谱 · 浏览器实测（probe_techui.py 生成，勿手改）
 
-- 构建指纹：**389481 字节 / sha256: 705bd35568ec**（指纹变了这条记录就作废，重跑）
+- 构建指纹：**399268 字节 / sha256: bb08654b89c5**（指纹变了这条记录就作废，重跑）
 - 技术谱卡片：**10 / 10** 张
 - 待执笔标记：0 / 0 条（）
 - 四问面板：标签 tag_fact, tag_infer, tag_probe；来源链接 https://doi.org/10.1126/science.aan3211
@@ -9,6 +9,6 @@
 - JS 错误：0
 - 判定：PASS
 
-截图（文件名带同一指纹）：`tech-ui-index-705bd35568ec.png`、`tech-ui-sheet-705bd35568ec.png`、`tech-ui-chip-705bd35568ec.png`
+截图（文件名带同一指纹）：`tech-ui-index-bb08654b89c5.png`、`tech-ui-sheet-bb08654b89c5.png`、`tech-ui-chip-bb08654b89c5.png`
 
 复跑：`python3 tools/build.py --assets local --out index.html && python3 tools/probe_techui.py`
