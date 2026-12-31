@@ -1,118 +1,10 @@
 {
- "updated": "00:31:23",
+ "updated": "00:34:26",
  "status": "running",
- "current": {
-  "id": "j011",
-  "type": "world",
-  "title": "P2-6 · 日常事件池 20 条（world 驱动）",
-  "params": {
-   "tick": "P2-6"
-  },
-  "cursor": 4,
-  "attempts": 0,
-  "status": "doing",
-  "created": "00:31:09",
-  "steps": [
-   {
-    "role": "策划",
-    "kind": "run",
-    "cmd": "python3 tools/probe_world.py",
-    "expect": "事件池"
-   },
-   {
-    "role": "执笔",
-    "kind": "delegate",
-    "brief": "按 tools/next.json 这一棒的判赢口径把世界层补齐：声明过的 event:* 每条都要有节点在 wset 里点亮，且四种确定性玩法里至少一种真的走到；死内容（四种玩法都进不去的变体节点）也要么给路、要么去掉。不动既有正文。"
-   },
-   {
-    "role": "闸门",
-    "kind": "run",
-    "cmd": "python3 tools/verify.py --random 20000",
-    "expect": "ALL CHECKS PASSED",
-    "retry": 1
-   },
-   {
-    "role": "审校",
-    "kind": "run",
-    "cmd": "python3 tools/probe_world.py --assert",
-    "expect": "事件池结论"
-   },
-   {
-    "role": "发布",
-    "kind": "run",
-    "cmd": "python3 tools/publish.py",
-    "expect": "发布完成",
-    "optional": true
-   },
-   {
-    "role": "记账",
-    "kind": "run",
-    "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
-   }
-  ],
-  "artifacts": [
-   "orchestra/outbox/j011-2.md"
-  ],
-  "note": "待产出：orchestra/outbox/j011-2.md"
- },
+ "current": null,
  "board": {
   "todo": [],
-  "doing": [
-   {
-    "id": "j011",
-    "type": "world",
-    "title": "P2-6 · 日常事件池 20 条（world 驱动）",
-    "params": {
-     "tick": "P2-6"
-    },
-    "cursor": 4,
-    "attempts": 0,
-    "status": "doing",
-    "created": "00:31:09",
-    "steps": [
-     {
-      "role": "策划",
-      "kind": "run",
-      "cmd": "python3 tools/probe_world.py",
-      "expect": "事件池"
-     },
-     {
-      "role": "执笔",
-      "kind": "delegate",
-      "brief": "按 tools/next.json 这一棒的判赢口径把世界层补齐：声明过的 event:* 每条都要有节点在 wset 里点亮，且四种确定性玩法里至少一种真的走到；死内容（四种玩法都进不去的变体节点）也要么给路、要么去掉。不动既有正文。"
-     },
-     {
-      "role": "闸门",
-      "kind": "run",
-      "cmd": "python3 tools/verify.py --random 20000",
-      "expect": "ALL CHECKS PASSED",
-      "retry": 1
-     },
-     {
-      "role": "审校",
-      "kind": "run",
-      "cmd": "python3 tools/probe_world.py --assert",
-      "expect": "事件池结论"
-     },
-     {
-      "role": "发布",
-      "kind": "run",
-      "cmd": "python3 tools/publish.py",
-      "expect": "发布完成",
-      "optional": true
-     },
-     {
-      "role": "记账",
-      "kind": "run",
-      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
-     }
-    ],
-    "artifacts": [
-     "orchestra/outbox/j011-2.md"
-    ],
-    "note": "待产出：orchestra/outbox/j011-2.md"
-   }
-  ],
+  "doing": [],
   "waiting": [],
   "review": [],
   "done": [
@@ -221,235 +113,118 @@
      "orchestra/outbox/j006-2.md"
     ],
     "note": "已完成：管线全部走完"
+   },
+   {
+    "id": "j011",
+    "type": "world",
+    "title": "P2-6 · 日常事件池 20 条（world 驱动）",
+    "params": {
+     "tick": "P2-6"
+    },
+    "cursor": 6,
+    "attempts": 0,
+    "status": "done",
+    "created": "00:31:09",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/probe_world.py",
+      "expect": "事件池"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 这一棒的判赢口径把世界层补齐：声明过的 event:* 每条都要有节点在 wset 里点亮，且四种确定性玩法里至少一种真的走到；死内容（四种玩法都进不去的变体节点）也要么给路、要么去掉。不动既有正文。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_world.py --assert",
+      "expect": "事件池结论"
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [
+     "orchestra/outbox/j011-2.md"
+    ],
+    "note": "已完成：管线全部走完"
    }
   ],
-  "blocked": []
+  "blocked": [
+   {
+    "id": "j014",
+    "type": "expand",
+    "title": "P2-7-s1 · 第五章加厚（10 节点 / 3200 字）",
+    "params": {
+     "tick": "P2-7-s1"
+    },
+    "cursor": 0,
+    "attempts": 0,
+    "status": "blocked",
+    "created": "00:33:42",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [],
+    "note": "卡在只有本人能过的门：需要作者席"
+   }
+  ]
  },
  "journal": [
-  {
-   "at": "00:08:19",
-   "job": "j006",
-   "role": "发布",
-   "kind": "out",
-   "code": 0,
-   "text": "✓ 发布完成"
-  },
-  {
-   "at": "00:08:21",
-   "job": "j006",
-   "role": "记账",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/handoff.py --md && python3 tools/evolve.py"
-  },
-  {
-   "at": "00:08:21",
-   "job": "j006",
-   "role": "记账",
-   "kind": "fail",
-   "code": 1,
-   "text": "KeyError: 'id'"
-  },
-  {
-   "at": "00:08:28",
-   "job": "—",
-   "role": "策划",
-   "kind": "auto",
-   "code": null,
-   "text": "板空了，自己立活：P2-7 体量复核与水位抬档"
-  },
-  {
-   "at": "00:08:28",
-   "job": "j009",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P2-7 · 体量复核与水位抬档（管线 expand，6 步）"
-  },
-  {
-   "at": "00:08:28",
-   "job": "j009",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-7 · 体量复核与水位抬档"
-  },
-  {
-   "at": "00:08:30",
-   "job": "j009",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "00:08:30",
-   "job": "j009",
-   "role": "策划",
-   "kind": "out",
-   "code": 0,
-   "text": "决议已写回 tools/next.json（P2-7）并刷新 docs/接力.md"
-  },
-  {
-   "at": "00:08:31",
-   "job": "j009",
-   "role": "执笔",
-   "kind": "delegate",
-   "code": null,
-   "text": "交出去了：orchestra/outbox/j009-2.md"
-  },
-  {
-   "at": "00:08:42",
-   "job": "j006",
-   "role": "—",
-   "kind": "retry",
-   "code": null,
-   "text": "人看过之后塞回待办"
-  },
-  {
-   "at": "00:08:42",
-   "job": "j009",
-   "role": "—",
-   "kind": "cancel",
-   "code": null,
-   "text": "人取消了这件活"
-  },
-  {
-   "at": "00:08:42",
-   "job": "j008",
-   "role": "—",
-   "kind": "cancel",
-   "code": null,
-   "text": "人取消了这件活"
-  },
-  {
-   "at": "00:08:42",
-   "job": "j006",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-5 · 终章加厚"
-  },
-  {
-   "at": "00:08:44",
-   "job": "j006",
-   "role": "记账",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/handoff.py --md && python3 tools/evolve.py"
-  },
-  {
-   "at": "00:08:45",
-   "job": "j006",
-   "role": "记账",
-   "kind": "out",
-   "code": 0,
-   "text": "... written to /home/user/Doubao/chats/38462949388107522/心渊密钥/docs/水位.md"
-  },
-  {
-   "at": "00:08:46",
-   "job": "j006",
-   "role": "—",
-   "kind": "done",
-   "code": null,
-   "text": "收工：P2-5 · 终章加厚"
-  },
-  {
-   "at": "00:08:48",
-   "job": "—",
-   "role": "策划",
-   "kind": "auto",
-   "code": null,
-   "text": "板空了，自己立活：P2-6 日常事件池 20 条（world 驱动）"
-  },
-  {
-   "at": "00:08:48",
-   "job": "j010",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P2-6 · 日常事件池 20 条（world 驱动）（管线 expand，6 步）"
-  },
-  {
-   "at": "00:08:48",
-   "job": "j010",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-6 · 日常事件池 20 条（world 驱动）"
-  },
-  {
-   "at": "00:08:49",
-   "job": "j010",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "00:08:49",
-   "job": "j010",
-   "role": "策划",
-   "kind": "fail",
-   "code": 2,
-   "text": "这一棒的判赢标准抠不出数字：≥20 条日常事件；probe_world 显示每条至少被走过一次"
-  },
-  {
-   "at": "00:12:36",
-   "job": "—",
-   "role": "—",
-   "kind": "pause",
-   "code": null,
-   "text": "本人按下暂停"
-  },
-  {
-   "at": "00:12:37",
-   "job": "—",
-   "role": "—",
-   "kind": "resume",
-   "code": null,
-   "text": "继续"
-  },
-  {
-   "at": "00:13:23",
-   "job": "j010",
-   "role": "—",
-   "kind": "retry",
-   "code": null,
-   "text": "人看过之后塞回待办"
-  },
-  {
-   "at": "00:13:23",
-   "job": "j010",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-6 · 日常事件池 20 条（world 驱动）"
-  },
-  {
-   "at": "00:13:25",
-   "job": "j010",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "00:13:25",
-   "job": "j010",
-   "role": "策划",
-   "kind": "fail",
-   "code": 2,
-   "text": "这一棒的判赢标准抠不出数字：≥20 条日常事件；probe_world 显示每条至少被走过一次"
-  },
-  {
-   "at": "00:31:09",
-   "job": "j010",
-   "role": "—",
-   "kind": "cancel",
-   "code": null,
-   "text": "人取消了这件活"
-  },
   {
    "at": "00:31:09",
    "job": "—",
@@ -545,6 +320,230 @@
    "kind": "out",
    "code": 0,
    "text": "事件池结论：每条都亮过，池子够大"
+  },
+  {
+   "at": "00:31:24",
+   "job": "j011",
+   "role": "发布",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/publish.py"
+  },
+  {
+   "at": "00:32:13",
+   "job": "j011",
+   "role": "发布",
+   "kind": "out",
+   "code": 0,
+   "text": "✓ 发布完成"
+  },
+  {
+   "at": "00:32:14",
+   "job": "j011",
+   "role": "记账",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+  },
+  {
+   "at": "00:32:16",
+   "job": "j011",
+   "role": "记账",
+   "kind": "out",
+   "code": 0,
+   "text": "下一棒：P2-7 体量复核与水位抬档"
+  },
+  {
+   "at": "00:32:18",
+   "job": "j011",
+   "role": "—",
+   "kind": "done",
+   "code": null,
+   "text": "收工：P2-6 · 日常事件池 20 条（world 驱动）"
+  },
+  {
+   "at": "00:32:19",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P2-7 体量复核与水位抬档（管线 expand）"
+  },
+  {
+   "at": "00:32:19",
+   "job": "j012",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P2-7 · 体量复核与水位抬档（管线 expand，6 步）"
+  },
+  {
+   "at": "00:32:19",
+   "job": "j012",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-7 · 体量复核与水位抬档"
+  },
+  {
+   "at": "00:32:21",
+   "job": "j012",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "00:32:21",
+   "job": "j012",
+   "role": "策划",
+   "kind": "out",
+   "code": 0,
+   "text": "决议已写回 tools/next.json（P2-7）并刷新 docs/接力.md"
+  },
+  {
+   "at": "00:32:22",
+   "job": "j012",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j012-2.md"
+  },
+  {
+   "at": "00:33:24",
+   "job": "j012",
+   "role": "—",
+   "kind": "cancel",
+   "code": null,
+   "text": "人取消了这件活"
+  },
+  {
+   "at": "00:33:24",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P2-7 体量复核与水位抬档（管线 expand）"
+  },
+  {
+   "at": "00:33:24",
+   "job": "j013",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P2-7 · 体量复核与水位抬档（管线 expand，6 步）"
+  },
+  {
+   "at": "00:33:24",
+   "job": "j013",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-7 · 体量复核与水位抬档"
+  },
+  {
+   "at": "00:33:26",
+   "job": "j013",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "00:33:26",
+   "job": "j013",
+   "role": "策划",
+   "kind": "fail",
+   "code": 1,
+   "text": "ZeroDivisionError: division by zero"
+  },
+  {
+   "at": "00:33:42",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P2-7-s1 第五章加厚（10 节点 / 3200 字）（管线 expand）"
+  },
+  {
+   "at": "00:33:42",
+   "job": "j014",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P2-7-s1 · 第五章加厚（10 节点 / 3200 字）（管线 expand，6 步）"
+  },
+  {
+   "at": "00:33:42",
+   "job": "j014",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-7-s1 · 第五章加厚（10 节点 / 3200 字）"
+  },
+  {
+   "at": "00:33:44",
+   "job": "j014",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "00:33:44",
+   "job": "j014",
+   "role": "策划",
+   "kind": "fail",
+   "code": 3,
+   "text": "搁置：搁置。需要作者席先给本章尺子与梗概（council/beats.json）——这场会记在 council/records/20270101-003344.md，队列这一棒不动。"
+  },
+  {
+   "at": "00:34:23",
+   "job": "j013",
+   "role": "—",
+   "kind": "cancel",
+   "code": null,
+   "text": "人取消了这件活"
+  },
+  {
+   "at": "00:34:23",
+   "job": "j014",
+   "role": "—",
+   "kind": "retry",
+   "code": null,
+   "text": "人看过之后塞回待办"
+  },
+  {
+   "at": "00:34:24",
+   "job": "j014",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-7-s1 · 第五章加厚（10 节点 / 3200 字）"
+  },
+  {
+   "at": "00:34:25",
+   "job": "j014",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "00:34:26",
+   "job": "j014",
+   "role": "策划",
+   "kind": "fail",
+   "code": 3,
+   "text": "搁置：搁置。需要作者席先给本章尺子与梗概（council/beats.json）——这场会记在 council/records/20270101-003426.md，队列这一棒不动。"
+  },
+  {
+   "at": "00:34:26",
+   "job": "j014",
+   "role": "策划",
+   "kind": "human",
+   "code": null,
+   "text": "卡在只有本人能过的门：需要作者席"
   }
  ],
  "seats": {
@@ -581,10 +580,10 @@
  },
  "counts": {
   "todo": 0,
-  "doing": 1,
+  "doing": 0,
   "waiting": 0,
   "review": 0,
-  "done": 2,
-  "blocked": 0
+  "done": 3,
+  "blocked": 1
  }
 }

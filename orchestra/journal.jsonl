@@ -88,3 +88,30 @@
 {"at": "00:31:23", "job": "j011", "role": "审校", "kind": "run", "code": null, "text": "$ python3 tools/probe_world.py --assert"}
 {"at": "00:31:23", "job": "j011", "role": "审校", "kind": "out", "code": 0, "text": "事件池结论：每条都亮过，池子够大"}
 {"at": "00:31:24", "job": "j011", "role": "发布", "kind": "run", "code": null, "text": "$ python3 tools/publish.py"}
+{"at": "00:32:13", "job": "j011", "role": "发布", "kind": "out", "code": 0, "text": "✓ 发布完成"}
+{"at": "00:32:14", "job": "j011", "role": "记账", "kind": "run", "code": null, "text": "$ python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"}
+{"at": "00:32:16", "job": "j011", "role": "记账", "kind": "out", "code": 0, "text": "下一棒：P2-7 体量复核与水位抬档"}
+{"at": "00:32:18", "job": "j011", "role": "—", "kind": "done", "code": null, "text": "收工：P2-6 · 日常事件池 20 条（world 驱动）"}
+{"at": "00:32:19", "job": "—", "role": "策划", "kind": "auto", "code": null, "text": "板空了，自己立活：P2-7 体量复核与水位抬档（管线 expand）"}
+{"at": "00:32:19", "job": "j012", "role": "—", "kind": "task", "code": null, "text": "投活：P2-7 · 体量复核与水位抬档（管线 expand，6 步）"}
+{"at": "00:32:19", "job": "j012", "role": "—", "kind": "start", "code": null, "text": "开工：P2-7 · 体量复核与水位抬档"}
+{"at": "00:32:21", "job": "j012", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
+{"at": "00:32:21", "job": "j012", "role": "策划", "kind": "out", "code": 0, "text": "决议已写回 tools/next.json（P2-7）并刷新 docs/接力.md"}
+{"at": "00:32:22", "job": "j012", "role": "执笔", "kind": "delegate", "code": null, "text": "交出去了：orchestra/outbox/j012-2.md"}
+{"at": "00:33:24", "job": "j012", "role": "—", "kind": "cancel", "code": null, "text": "人取消了这件活"}
+{"at": "00:33:24", "job": "—", "role": "策划", "kind": "auto", "code": null, "text": "板空了，自己立活：P2-7 体量复核与水位抬档（管线 expand）"}
+{"at": "00:33:24", "job": "j013", "role": "—", "kind": "task", "code": null, "text": "投活：P2-7 · 体量复核与水位抬档（管线 expand，6 步）"}
+{"at": "00:33:24", "job": "j013", "role": "—", "kind": "start", "code": null, "text": "开工：P2-7 · 体量复核与水位抬档"}
+{"at": "00:33:26", "job": "j013", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
+{"at": "00:33:26", "job": "j013", "role": "策划", "kind": "fail", "code": 1, "text": "ZeroDivisionError: division by zero"}
+{"at": "00:33:42", "job": "—", "role": "策划", "kind": "auto", "code": null, "text": "板空了，自己立活：P2-7-s1 第五章加厚（10 节点 / 3200 字）（管线 expand）"}
+{"at": "00:33:42", "job": "j014", "role": "—", "kind": "task", "code": null, "text": "投活：P2-7-s1 · 第五章加厚（10 节点 / 3200 字）（管线 expand，6 步）"}
+{"at": "00:33:42", "job": "j014", "role": "—", "kind": "start", "code": null, "text": "开工：P2-7-s1 · 第五章加厚（10 节点 / 3200 字）"}
+{"at": "00:33:44", "job": "j014", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
+{"at": "00:33:44", "job": "j014", "role": "策划", "kind": "fail", "code": 3, "text": "搁置：搁置。需要作者席先给本章尺子与梗概（council/beats.json）——这场会记在 council/records/20270101-003344.md，队列这一棒不动。"}
+{"at": "00:34:23", "job": "j013", "role": "—", "kind": "cancel", "code": null, "text": "人取消了这件活"}
+{"at": "00:34:23", "job": "j014", "role": "—", "kind": "retry", "code": null, "text": "人看过之后塞回待办"}
+{"at": "00:34:24", "job": "j014", "role": "—", "kind": "start", "code": null, "text": "开工：P2-7-s1 · 第五章加厚（10 节点 / 3200 字）"}
+{"at": "00:34:25", "job": "j014", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
+{"at": "00:34:26", "job": "j014", "role": "策划", "kind": "fail", "code": 3, "text": "搁置：搁置。需要作者席先给本章尺子与梗概（council/beats.json）——这场会记在 council/records/20270101-003426.md，队列这一棒不动。"}
+{"at": "00:34:26", "job": "j014", "role": "策划", "kind": "human", "code": null, "text": "卡在只有本人能过的门：需要作者席"}

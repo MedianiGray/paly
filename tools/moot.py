@@ -111,7 +111,7 @@ def report_table():
     """verify-report.md 的分章水位（verify 口径，账房席拿它当唯一准）。"""
     rows, total = {}, None
     for line in REPORT.read_text(encoding='utf-8').splitlines():
-        m = re.match(r'\|\s*(.+?)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|', line)
+        m = re.match(r'\|\s*(.+?)\s*\|\s*\**\s*(\d+)\s*\**\s*\|\s*\**\s*(\d+)\s*\**\s*\|', line)
         if not m:
             continue
         name = m.group(1).strip().strip('*')
@@ -174,6 +174,62 @@ def check_chain(p, nodes, ch):
         bad.append('提案里新节点 id 自相重复')
     return bad
 
+MAX_CHARS, MAX_NODES = 3200, 12     # 一棒最多这么多：超出就不是"一棒"，是"一堆棒"
+MAX_SPLITS = 6                      # 一场会最多拆这么多棒，剩下的下一场继续，别一口气排成二十棒的空头队列
+
+
+def need_split(judge, ch, rep):
+    """这一棒是不是大到一棒干不完。判赢落在"合计"上、或缺口超过单棒上限，都算。"""
+    if ch in (None, '合计'):
+        return True
+    gc = judge['min_chars'] - judge['cur_chars']
+    gn = judge['min_nodes'] - judge['cur_nodes']
+    return gc > MAX_CHARS or gn > MAX_NODES
+
+
+def plan_splits(judge, rep, tick):
+    """把超大缺口摊成几棒：从最薄的章开始，每棒配额不超过上限，最多 MAX_SPLITS 棒。
+
+    摊不满的部分不装作能摊满——写进 remainder，由下一场会接着拆。
+    上一版只摊 4 棒、合计 12800 字，对 40430 的缺口照样"通过"，等于把一张写不完的单换成了四张。
+    """
+    rows = [(k, v) for k, v in rep[0].items() if k != '合计']
+    rows.sort(key=lambda kv: kv[1]['chars'])
+    need_c = max(judge['min_chars'] - judge['cur_chars'], 0)
+    need_n = max(judge['min_nodes'] - judge['cur_nodes'], 0)
+    out, left_c, i = [], need_c, 0
+    while left_c > 0 and len(out) < MAX_SPLITS and rows:
+        k, v = rows[i % len(rows)]
+        quota_c = min(MAX_CHARS, max(800, left_c))
+        quota_n = min(MAX_NODES, max(4, round(need_n * quota_c / max(need_c, 1))))
+        label = k if k not in ('未标章',) else '未标章'
+        out.append({'id': f"{tick['id']}-s{len(out)+1}", 'chapter': k, 'label': label,
+                    'done': f"{label}节点 ≥{v['nodes'] + quota_n} 且正文 ≥{v['chars'] + quota_c}"
+                            f"（现 {v['nodes']} / {v['chars']}）",
+                    'quota_chars': quota_c, 'quota_nodes': quota_n})
+        left_c -= quota_c
+        i += 1
+    return out, max(left_c, 0)
+
+
+def check_splits(p, judge, rep):
+    bad = []
+    if not p.get('splits'):
+        return ['拆棒提案却一条都没拆']
+    tot = sum(x['quota_chars'] for x in p['splits'])
+    gap = max(judge['min_chars'] - judge['cur_chars'], 0)
+    if tot + p.get('remainder', 0) < gap:
+        bad.append(f"拆出来的合计 {tot} + 续拆 {p.get('remainder', 0)} 字 < 缺口 {gap}，摊不满也没留账")
+    elif tot < gap and p.get('remainder'):
+        pass      # 摊不满但把余下写在账上：合规
+    for x in p['splits']:
+        if x['quota_chars'] > MAX_CHARS:
+            bad.append(f"{x['id']} 配额 {x['quota_chars']} 字 > 单棒上限 {MAX_CHARS}")
+        if x['quota_nodes'] > MAX_NODES:
+            bad.append(f"{x['id']} 配额 {x['quota_nodes']} 节点 > 单棒上限 {MAX_NODES}")
+    return bad
+
+
 def check_placeholder(p):
     """占位符一律算硬项：插位空着、梗概/obs/动作写着"待填"、尺子写着"待定"——
     这种提案上一版会拿到均分 1.67 被判"通过"（预算 1020 < 缺口 1550 也照过），
@@ -235,6 +291,23 @@ class Meeting:
 
     # 第一轮：提案
     def propose(self):
+        if need_split(self.judge, self.ch, self.rep):
+            sp, rest = plan_splits(self.judge, self.rep, self.tick)
+            self.p = {'type': 'split', 'beats': [], 'splits': sp, 'remainder': rest,
+                      'ruler': {'name': '拆棒不拆账', 'why': '这一棒大到一棒干不完：判赢落在合计上，缺口超过单棒上限。'
+                                                              '会议不假装能一次写完，只负责把它摊成几棒，每棒都带自己的数与上限。',
+                                'kw': ['拆', '配额', '上限'], 'probe': 'python3 tools/moot.py --show'}}
+            self.bk = {'source': '会议按分章表算出来的拆棒方案（不含情节）'}
+            gap_c = self.judge['min_chars'] - self.judge['cur_chars']
+            gap_n = self.judge['min_nodes'] - self.judge['cur_nodes']
+            v = [f"这一棒的判赢是「{self.tick['done']}」，落在合计上：缺口 {gap_n} 节点 / {gap_c} 字。",
+                 f"单棒上限 {MAX_NODES} 节点 / {MAX_CHARS} 字——这个量一棒写不完，硬开一张单只会交出注水稿。",
+                 "我提拆：" + '；'.join(f"{x['id']}（{x['chapter'].split(' · ')[0]}，+{x['quota_nodes']} 节点 / +{x['quota_chars']} 字）" for x in sp),
+                 f"这一场摊 {len(sp)} 棒、配额合计 {sum(x['quota_chars'] for x in sp)} 字 / {sum(x['quota_nodes'] for x in sp)} 节点；"
+                 + (f"余下 {rest} 字记在账上，下一场会接着拆。" if rest else "刚好铺满缺口。"),
+                 "拆出来的每一棒都有独立判赢（章内节点数与字数），接棒会可以逐棒开，闸门也能逐棒验。"]
+            self.say(self.seat('A'), '\n'.join('· ' + x for x in v), rnd=1)
+            return
         bk = self.beats['chapters'].get(self.ch) or self.beats['chapters']['_default']
         self.bk = json.loads(json.dumps(bk))
         s = dict(self.per.get(self.ch, {'nodes': 0, 'chars': 0}))
@@ -255,6 +328,9 @@ class Meeting:
     def challenge(self):
         p = self.p
         s = self.per.get(self.ch, {'nodes': 0, 'chars': 0, 'digits': 0, 'obs': 0, 'ids': []})
+        if p.get('type') == 'split':
+            self.challenge_split()
+            return
 
         # 读者席
         dup = check_ruler(p, self.hist)
@@ -314,9 +390,34 @@ class Meeting:
         t.append("我这一票只判一件事：决议里所有数字都标口径，报数带命令。")
         self.say(self.seat('D'), '\n'.join('· ' + x for x in t), rnd=2)
 
+    def challenge_split(self):
+        p, rows, total = self.p, self.rep[0], self.rep[1]
+        t = [f"拆棒我不反对，但要数给你看：全稿 {total['nodes']} 节点 / {total['chars']} 字，"
+             f"队列这一棒要 {self.judge['min_nodes']} / {self.judge['min_chars']}，缺口摊成 {len(p['splits'])} 棒。"]
+        thin = sorted(((k, v) for k, v in rows.items() if k != '合计'), key=lambda kv: kv[1]['chars'])[:3]
+        t.append('最薄的三章：' + '；'.join(f"{k.split(' · ')[0]} {v['nodes']} / {v['chars']}" for k, v in thin))
+        t.append("每棒上限我认 12 节点 / 3200 字；配额不许超，超了就是一棒又变成一堆。")
+        self.say(self.seat('B'), '\n'.join('· ' + x for x in t), rnd=2)
+        bad = check_splits(p, self.judge, self.rep)
+        t = [f"配额合计 {sum(x['quota_chars'] for x in p['splits'])} 字 / {sum(x['quota_nodes'] for x in p['splits'])} 节点；"
+             f"每个孩子棒都带自己的判赢（章内数），接棒会可以逐棒开、闸门可以逐棒验。"]
+        t.append('硬项全过：配额在上限内、摊得满缺口。' if not bad else '不合规：' + '；'.join(bad))
+        for b in bad:
+            self.chs.append({'seat': 'C', 'item': 'hard_fail', 'ask': b, 'accept': True})
+        self.say(self.seat('C'), '\n'.join('· ' + x for x in t), rnd=2)
+        t = [f"判赢口径一律写进每棒的 done 里，报数用 verify.py --random 2000。",
+             f"拆棒本身不带情节，所以这一轮没有剧本账可对——这正是我要的：会不替作者编。"]
+        self.say(self.seat('D'), '\n'.join('· ' + x for x in t), rnd=2)
+
     # 第三轮：回应
     def revise(self):
         p = self.p
+        if p.get('type') == 'split':
+            lines = ['· 拆棒我不再辩：这一棒的量确实写不完，硬写只会注水。']
+            lines += ['· ' + c['ask'] + ' —— 接受，配额按上面那张表走。' for c in self.chs if c['accept']]
+            lines.append(f"· 拆成 {len(p['splits'])} 棒：父母棒关掉并标注拆自哪一场会，孩子棒按顺序进队列。")
+            self.say(self.seat('A'), '\n'.join(lines), rnd=3)
+            return
         lines = []
         for c in [x for x in self.chs if x['accept']]:
             if c['item'] == 'open_thin':
@@ -338,7 +439,20 @@ class Meeting:
     # 第四轮：表决
     def vote(self):
         p = self.p
-        severe = check_placeholder(p)
+        if p.get('type') == 'split':
+            bad_s = check_splits(p, self.judge, self.rep)
+            votes = {'B': 2, 'C': 2 if not bad_s else 1, 'D': 2}
+            reasons = {'B': '拆棒不编情节，只摊数与上限', 'C': '配额全在上限内、摊得满缺口' if not bad_s else f"{len(bad_s)} 条配额不合",
+                       'D': '每棒都给了可复跑的判赢'}
+            avg = sum(votes.values()) / 3
+            self.votes = {'by': votes, 'reasons': reasons, 'avg': round(avg, 2),
+                          'verdict': '通过' if (avg >= 1.5 and not bad_s) else '搁置',
+                          'challengers': [], 'checks_failed': bad_s, 'split': True}
+            for sid in ('B', 'C', 'D'):
+                self.say(self.seat(sid), f"{votes[sid]} 分 · {reasons[sid]}", kind='vote', rnd=4)
+            self.say({'id': 'chair', 'name': '主持'}, f"均分 {avg:.2f} → {self.votes['verdict']}", kind='verdict', rnd=4)
+            return
+        severe = check_placeholder(p) + [x for x in check_chain(p, self.nodes, self.ch) if '重名' in x]
         votes = {
             'B': 0 if check_ruler(p, self.hist) else (2 if not check_act(p) else 1),
             'C': 0 if severe else (2 if not (check_budget(p) + check_total(p, self.judge) + check_nodes(p, self.judge)
@@ -367,6 +481,12 @@ class Meeting:
 
     def decision(self):
         p = self.p
+        if p.get('type') == 'split':
+            return {'tick': self.tick['id'], 'chapter': self.ch, 'ruler': p['ruler'], 'split': p['splits'],
+                    'beats': [], 'budget_total': sum(x['quota_chars'] for x in p['splits']),
+                    'constraints': ['拆出来的每棒独立开单、独立验、独立关，不许合并成一张大单'],
+                    'open': [f"孩子棒要作者席先给尺子与梗概（写进 council/beats.json）"],
+                    'numbers': {'cur': self.rep[0].get(self.ch), 'judge': self.judge, 'total': self.rep[1]}}
         return {'tick': self.tick['id'], 'chapter': self.ch, 'ruler': p['ruler'],
                 'beats': p['beats'], 'budget_total': sum(b['budget'] for b in p['beats']),
                 'constraints': [c['ask'] for c in self.chs if c['accept']],
@@ -402,7 +522,12 @@ class Meeting:
         L.append('| 项 | 值 |')
         L.append('|---|---|')
         L.append(f"| 尺子 | {d['ruler']['name']} |")
-        L.append(f"| 新增 | {len(d['beats'])} 节点 / 预算 {d['budget_total']} 字 |")
+        if d.get('split'):
+            L.append(f"| 拆棒 | {len(d['split'])} 棒 / 配额合计 {d['budget_total']} 字 |")
+            for x in d['split']:
+                L.append(f"| {x['id']} | {x['chapter']} · +{x['quota_nodes']} 节点 / +{x['quota_chars']} 字 · 判赢 {x['done']} |")
+        else:
+            L.append(f"| 新增 | {len(d['beats'])} 节点 / 预算 {d['budget_total']} 字 |")
         for b in d['beats']:
             L.append(f"| {b['id']} | 插在 {b['after']} 后 · {b['budget']} 字 · {b['what']} |")
         L.append('')
@@ -460,7 +585,7 @@ def run(endpoint=None, model=None, quiet=False, whatif=None, beat=None, beats_pa
     nodes, per = load_nodes(), stats(load_nodes())
     judge = parse_judge(it.get('done', ''))
     if not judge:
-        print(f"这一棒的判赢标准抠不出数字：{it.get('done')}"); return None
+        print(f"这一棒的口径不是节点/字数：{it.get('done')}——需要另一条管线，本会不开这一棒"); return None
     beats = json.loads((pathlib.Path(beats_path) if beats_path else BEATS).read_text(encoding='utf-8'))
     if whatif:                          # 反证：把提案换成一份明知不合格的，看会议会不会照样盖章
         beats['chapters']['第四章'] = BAD_PROPOSAL
@@ -506,6 +631,24 @@ def run(endpoint=None, model=None, quiet=False, whatif=None, beat=None, beats_pa
 
 def apply_decision(rec):
     d = json.loads(NEXT.read_text(encoding='utf-8'))
+    dec = rec['decision']
+    if dec.get('split'):
+        items = d['items']
+        i = next((k for k, x in enumerate(items) if x['id'] == dec['tick']), None)
+        if i is not None:
+            parent = items[i]
+            parent['closed'] = True
+            parent['mark'] = f"已拆成 {len(dec['split'])} 棒（{rec['id']}）"
+            kids = [{'id': x['id'], 'title': f"{x['chapter'].split(' · ')[0]}加厚（{x['quota_nodes']} 节点 / {x['quota_chars']} 字）",
+                     'why': f"从 {dec['tick']} 拆出：一棒写不完的量", 'done': x['done'],
+                     'cmd': 'python3 tools/verify.py --random 2000', 'est': '1 轮', 'from': dec['tick']}
+                    for x in dec['split']]
+            items[i + 1:i + 1] = kids
+        d['updated'] = rec['at']
+        NEXT.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding='utf-8')
+        subprocess.run([sys.executable, str(ROOT / 'tools' / 'handoff.py'), '--md'], cwd=str(ROOT), check=False,
+                       capture_output=True)
+        return d
     for x in d['items']:
         if x['id'] == rec['decision']['tick']:
             x['council'] = {'meeting': rec['id'], 'at': rec['at'], 'verdict': rec['votes']['verdict'],
@@ -608,6 +751,12 @@ def main():
     if not out:
         sys.exit(2)
     m, rec = out
+    verdict = rec['votes']['verdict']
+    if verdict != '通过':
+        # 会被否了就不写回队列：不能一边说"搁置"，一边把单开给执笔
+        print(f"\n搁置：{verdict}。需要作者席先给本章尺子与梗概（council/beats.json）——"
+              f"这场会记在 council/records/{rec['id']}.md，队列这一棒不动。")
+        sys.exit(3)
     if a.apply:
         apply_decision(rec)
         print(f"\n决议已写回 tools/next.json（{rec['decision']['tick']}）并刷新 docs/接力.md")

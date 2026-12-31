@@ -37,7 +37,8 @@ PIPES = json.loads((ORC / 'pipelines.json').read_text(encoding='utf-8'))['pipeli
 TZ_NOW = lambda: time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime())
 
 HUMAN_GATES = ['Permission denied (publickey)', 'Authentication failed', 'git@github.com: Permission denied',
-               'fatal: could not read Username', '请输入验证码', 'no such identity']
+               'fatal: could not read Username', '请输入验证码', 'no such identity',
+               '需要作者席', '需要另一条管线']
 
 
 def now():
