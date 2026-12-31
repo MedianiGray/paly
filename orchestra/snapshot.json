@@ -1,10 +1,122 @@
 {
- "updated": "01:41:51",
+ "updated": "02:07:49",
  "status": "running",
- "current": null,
+ "current": {
+  "id": "j016",
+  "type": "expand",
+  "title": "P2-7-s3 · 第三章加厚（10 节点 / 3200 字）",
+  "params": {
+   "tick": "P2-7-s3"
+  },
+  "cursor": 4,
+  "attempts": 0,
+  "status": "doing",
+  "created": "01:36:32",
+  "steps": [
+   {
+    "role": "策划",
+    "kind": "run",
+    "cmd": "python3 tools/moot.py --apply",
+    "expect": "决议已写回"
+   },
+   {
+    "role": "执笔",
+    "kind": "delegate",
+    "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+   },
+   {
+    "role": "闸门",
+    "kind": "run",
+    "cmd": "python3 tools/verify.py --random 20000",
+    "expect": "ALL CHECKS PASSED",
+    "retry": 1
+   },
+   {
+    "role": "审校",
+    "kind": "run",
+    "cmd": "python3 tools/probe_recall.py",
+    "optional": true
+   },
+   {
+    "role": "发布",
+    "kind": "run",
+    "cmd": "python3 tools/publish.py",
+    "expect": "发布完成",
+    "optional": true
+   },
+   {
+    "role": "记账",
+    "kind": "run",
+    "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+   }
+  ],
+  "artifacts": [
+   "orchestra/outbox/j016-2.md"
+  ],
+  "note": "待产出：orchestra/outbox/j016-2.md",
+  "ask": "council/ask/P2-7-s3.md",
+  "done": "第三章节点 ≥29 且正文 ≥5886（现 19 / 2686）"
+ },
  "board": {
   "todo": [],
-  "doing": [],
+  "doing": [
+   {
+    "id": "j016",
+    "type": "expand",
+    "title": "P2-7-s3 · 第三章加厚（10 节点 / 3200 字）",
+    "params": {
+     "tick": "P2-7-s3"
+    },
+    "cursor": 4,
+    "attempts": 0,
+    "status": "doing",
+    "created": "01:36:32",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [
+     "orchestra/outbox/j016-2.md"
+    ],
+    "note": "待产出：orchestra/outbox/j016-2.md",
+    "ask": "council/ask/P2-7-s3.md",
+    "done": "第三章节点 ≥29 且正文 ≥5886（现 19 / 2686）"
+   }
+  ],
   "waiting": [],
   "review": [],
   "done": [
@@ -280,16 +392,16 @@
   ],
   "blocked": [
    {
-    "id": "j016",
+    "id": "j017",
     "type": "expand",
-    "title": "P2-7-s3 · 第三章加厚（10 节点 / 3200 字）",
+    "title": "P2-7-s4 · 结局加厚（10 节点 / 3200 字）",
     "params": {
-     "tick": "P2-7-s3"
+     "tick": "P2-7-s4"
     },
     "cursor": 0,
     "attempts": 0,
     "status": "blocked",
-    "created": "01:36:32",
+    "created": "02:07:39",
     "steps": [
      {
       "role": "策划",
@@ -329,149 +441,12 @@
      }
     ],
     "artifacts": [],
-    "note": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s3.md",
-    "ask": "council/ask/P2-7-s3.md",
-    "done": "第三章节点 ≥29 且正文 ≥5886（现 19 / 2686）"
+    "note": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s4.md",
+    "ask": "council/ask/P2-7-s4.md"
    }
   ]
  },
  "journal": [
-  {
-   "at": "01:35:10",
-   "job": "j015",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "01:35:10",
-   "job": "j015",
-   "role": "策划",
-   "kind": "out",
-   "code": 0,
-   "text": "决议已写回 tools/next.json（P2-7-s2）并刷新 docs/接力.md"
-  },
-  {
-   "at": "01:35:12",
-   "job": "j015",
-   "role": "执笔",
-   "kind": "delegate",
-   "code": null,
-   "text": "交出去了：orchestra/outbox/j015-2.md"
-  },
-  {
-   "at": "01:36:32",
-   "job": "—",
-   "role": "策划",
-   "kind": "auto",
-   "code": null,
-   "text": "板空了，自己立活：P2-7-s3 （未标章）加厚（10 节点 / 3200 字）（管线 expand）"
-  },
-  {
-   "at": "01:36:32",
-   "job": "j016",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P2-7-s3 · （未标章）加厚（10 节点 / 3200 字）（管线 expand，6 步）"
-  },
-  {
-   "at": "01:36:32",
-   "job": "j016",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-7-s3 · （未标章）加厚（10 节点 / 3200 字）"
-  },
-  {
-   "at": "01:36:33",
-   "job": "j016",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "01:36:33",
-   "job": "j016",
-   "role": "策划",
-   "kind": "fail",
-   "code": 3,
-   "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-013633.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s3.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"
-  },
-  {
-   "at": "01:36:33",
-   "job": "j016",
-   "role": "策划",
-   "kind": "human",
-   "code": null,
-   "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s3.md"
-  },
-  {
-   "at": "01:36:36",
-   "job": "j015",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "接回：P2-7-s2 · 第一章加厚（10 节点 / 3200 字）（回执到了）"
-  },
-  {
-   "at": "01:36:36",
-   "job": "j015",
-   "role": "执笔",
-   "kind": "receipt",
-   "code": null,
-   "text": "回执到了：第一章按尺子「滴速与毫升」写完十节：c1 白板七床·三支滤芯·两趟查房、c2 一分钟十一滴·盆积半厘米、c3 第七床一分钟九次（比标准少两次）·输液剩三分之一、c4 三次对上·错得对称、c5 她一分钟八回呼吸比我慢两回·袖口碘伏色、c6 备用电源亮到第四格·门框湿印、c7 灭两支灯·玻璃渣一条路、c8 三句话七/十一/十六字·第三句中间不停、c9 签名三画·最后一笔最长、c10 茉莉六朵昨夜三朵·夜班剩四趟（第四趟日期泡烂）。接线首版只把十个节点写进去却忘了改边的方向，链全断在 ch1→b1，闸门按节点数照过但章节根本没走到新节点；改成按「源节点的现有单出边」重接（ch1→c1→c2→c3→b1、b4→c4→c5→b5、b5x→c6→c7→b6、b6→c8→b7、b6x→c9→c10→b7）之后第一章 20 节点 / 4060 字，判赢 20 / 4011 达标；两万周目失败 0、16 结局全可达；既有分支与既有正文一字未动。"
-  },
-  {
-   "at": "01:36:38",
-   "job": "j015",
-   "role": "闸门",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/verify.py --random 20000"
-  },
-  {
-   "at": "01:36:40",
-   "job": "j015",
-   "role": "闸门",
-   "kind": "out",
-   "code": 0,
-   "text": "ALL CHECKS PASSED"
-  },
-  {
-   "at": "01:36:42",
-   "job": "j015",
-   "role": "审校",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/probe_recall.py"
-  },
-  {
-   "at": "01:36:42",
-   "job": "j015",
-   "role": "审校",
-   "kind": "out",
-   "code": 0,
-   "text": "合计：11 条 recall，11 条至少被触发一次"
-  },
-  {
-   "at": "01:36:44",
-   "job": "j015",
-   "role": "发布",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/publish.py"
-  },
-  {
-   "at": "01:36:58",
-   "job": "j015",
-   "role": "发布",
-   "kind": "fail",
-   "code": 1,
-   "text": "hint: See the 'Note about fast-forwards' in 'git push --help' for details."
-  },
   {
    "at": "01:36:58",
    "job": "j015",
@@ -655,6 +630,142 @@
    "kind": "human",
    "code": null,
    "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s3.md"
+  },
+  {
+   "at": "02:06:29",
+   "job": "j016",
+   "role": "—",
+   "kind": "retry",
+   "code": null,
+   "text": "人看过之后塞回待办"
+  },
+  {
+   "at": "02:06:29",
+   "job": "j016",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-7-s3 · 第三章加厚（10 节点 / 3200 字）"
+  },
+  {
+   "at": "02:06:31",
+   "job": "j016",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "02:06:31",
+   "job": "j016",
+   "role": "策划",
+   "kind": "out",
+   "code": 0,
+   "text": "决议已写回 tools/next.json（P2-7-s3）并刷新 docs/接力.md"
+  },
+  {
+   "at": "02:06:32",
+   "job": "j016",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j016-2.md"
+  },
+  {
+   "at": "02:07:39",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P2-7-s4 结局加厚（10 节点 / 3200 字）（管线 expand）"
+  },
+  {
+   "at": "02:07:39",
+   "job": "j017",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P2-7-s4 · 结局加厚（10 节点 / 3200 字）（管线 expand，6 步）"
+  },
+  {
+   "at": "02:07:39",
+   "job": "j017",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-7-s4 · 结局加厚（10 节点 / 3200 字）"
+  },
+  {
+   "at": "02:07:40",
+   "job": "j017",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "02:07:40",
+   "job": "j017",
+   "role": "策划",
+   "kind": "fail",
+   "code": 3,
+   "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-020740.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s4.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"
+  },
+  {
+   "at": "02:07:40",
+   "job": "j017",
+   "role": "策划",
+   "kind": "human",
+   "code": null,
+   "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s4.md"
+  },
+  {
+   "at": "02:07:43",
+   "job": "j016",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "接回：P2-7-s3 · 第三章加厚（10 节点 / 3200 字）（回执到了）"
+  },
+  {
+   "at": "02:07:43",
+   "job": "j016",
+   "role": "执笔",
+   "kind": "receipt",
+   "code": null,
+   "text": "回执到了：第三章按尺子「六孔与筹码」写完十节：k1 弹壳袋响六下·露七枚第八枚要抖、k2 她转弹壳七圈·每圈末尾停半圈、k3 弹壳三格最小格两枚·六个空弹箱·两张训练表12/8公里、k4 纱布三卷零半卷·半卷塞箱底、k5 六孔五发·她数三秒才敲桌·敲两下一轻一重、k6 退壳五颗缺一颗·她补的编号对不上后四位、k7 记忆胶片剪成五段·每段停一拍、k8 练笑四十遍→一遍·呼吸四二六·数到第三轮才说话、k9 三句话的眼角一次也没动·手没从桌下出来、k10 通讯器两条·井底水到脚踝。真数：第三章 29 节点 / 5943 字，判赢 29 / 5886 达标；两万周目失败 0、16 结局全可达；死节点 0；既有正文与既有分支一字未动。"
+  },
+  {
+   "at": "02:07:45",
+   "job": "j016",
+   "role": "闸门",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/verify.py --random 20000"
+  },
+  {
+   "at": "02:07:47",
+   "job": "j016",
+   "role": "闸门",
+   "kind": "out",
+   "code": 0,
+   "text": "ALL CHECKS PASSED"
+  },
+  {
+   "at": "02:07:49",
+   "job": "j016",
+   "role": "审校",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/probe_recall.py"
+  },
+  {
+   "at": "02:07:49",
+   "job": "j016",
+   "role": "审校",
+   "kind": "out",
+   "code": 0,
+   "text": "合计：11 条 recall，11 条至少被触发一次"
   }
  ],
  "seats": {
@@ -691,7 +802,7 @@
  },
  "counts": {
   "todo": 0,
-  "doing": 0,
+  "doing": 1,
   "waiting": 0,
   "review": 0,
   "done": 5,
