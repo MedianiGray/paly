@@ -1263,6 +1263,44 @@ window.__bot = function (on) {
   if (on && G.mode === 'title') startRun(90210, null);
   return G.bot;
 };
+// ---- 结算协议：真数字自报 / 覆盖层开关 / 一个真实动作 ----
+window.__report = function () {
+  let okCh = 0, right = 0, lost = 0;
+  for (let i = 0; i < 3; i++) {
+    const st = G.chStats[i] || {};
+    right += st.right || 0; lost += st.lost || 0;
+    if (CH[i] && (st.right || 0) >= CH[i].goal) okCh++;
+  }
+  return {
+    levels: okCh, total: 3, score: G.score, chapter: G.ch + 1,
+    right: right, lost: lost, goal: CH.map(function (c) { return c.goal; }),
+    cause: lost > 0 ? ('输 ' + lost + ' 题 · 解不出来就先堵，别硬做三连') : '一题没输',
+    tips: 0
+  };
+};
+window.__ov = function (k) {
+  try {
+    if (k === 'end' && G.mode !== 'end') { finishGame(); }
+    if (!ovIds.length) return false;
+    showOv('ovEnd');
+    const el = document.getElementById('ovEnd');
+    return !!(el && el.classList.contains('on'));
+  } catch (e) { return false; }
+};
+window.__close = function () {
+  hideAllOv();
+  if (G.mode !== 'play') { startRun(G.seed || 90210, null); }
+  return G.mode === 'play';
+};
+// 真实动作：在第一个空格落子 —— playMove 就是玩家点击格子走的同一条路
+window.__act = function () {
+  if (!G.cur || !G.cur.board) return false;
+  for (let i = 0; i < G.cur.board.length; i++) {
+    if (!G.cur.board[i]) { playMove(i); return true; }
+  }
+  return false;
+};
+
 window.__jump = function (k) {
   k = Math.max(0, Math.min(29, Math.floor(k)));
   let acc = 0, c = 0, local = 0;

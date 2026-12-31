@@ -173,7 +173,7 @@ const water = (cfg) => ({
     read: (b) => {
       const d = b.driveResult || {};
       const r = d.reportEnd || {};
-      const KEYS = ['rec', 'miss', 'deaths', 'topErr', 'heat'];
+      const KEYS = ['rec', 'miss', 'deaths', 'topErr', 'heat', 'cause', 'why', 'bad'];
       const hit = KEYS.filter((k) => r[k] !== undefined);
       return hit.length ? ('归因字段 ' + hit.join('/')) : '无';
     }

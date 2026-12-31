@@ -1033,6 +1033,39 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     return { score: G.total, rank: rankOf(G.total)[1] };
   };
 
+  // ---- 结算协议：真数字自报 / 覆盖层开关 / 一个真实动作 ----
+  // 自报里的每一项都取自本页真实状态；读不到的就不写，不为凑数补零。
+  window.__report = function () {
+    var done = 0, sum = 0;
+    for (var k in G.done) { if (Object.prototype.hasOwnProperty.call(G.done, k)) { done++; sum += G.done[k]; } }
+    var tips = 0;
+    if (ovP && String(ovP.textContent || '').trim().length > 40) tips++;
+    return {
+      levels: done, total: LV_N, score: Math.round(G.total), levelSum: sum,
+      bestCombo: +G.bestCombo.toFixed(2), drifts: Math.round(G.drifts),
+      maxAngle: +(G.maxAngle * 180 / Math.PI).toFixed(1), hits: G.hits,
+      cause: G.hits > 0 ? ('撞墙 ' + G.hits + ' 次 · 最长连击 ' + G.bestCombo.toFixed(1) + 's · 最大夹角 ' + (G.maxAngle * 180 / Math.PI).toFixed(0) + '°') : '一次没撞墙',
+      tips: tips, chapters: G.chOk.slice()
+    };
+  };
+  // 覆盖层开关：走本页自己的显示约定（#overlay + .hide），不另造一套
+  window.__ov = function (k) {
+    try {
+      if (k === 'end' && G.mode === 'run') { endGame(); }
+      overlay.classList.remove('hide');
+      return !overlay.classList.contains('hide');
+    } catch (e) { return false; }
+  };
+  // 关完不留死路：结算态关掉覆盖层后要能直接接着玩
+  window.__close = function () {
+    overlay.classList.add('hide');
+    if (G.mode !== 'run') { startRun(90210); beginLevel(0); }
+    return overlay.classList.contains('hide') && G.mode === 'run';
+  };
+  // 真实动作：按住左转。置的是输入层自己的 keys.left —— 真键盘按下时改的就是这一个变量
+  window.__act = function () { keys.left = true; return true; };
+  window.__actRelease = function () { keys.left = false; keys.right = false; keys.hb = false; return true; };
+
   window.__jump = function (n) {
     var i = Math.max(0, Math.min(LV_N - 1, (+n || 1) - 1));
     beginLevel(i);

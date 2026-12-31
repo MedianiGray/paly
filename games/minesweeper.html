@@ -1140,6 +1140,34 @@
   };
   window.__open = function (i) { openCell(i); };
   window.__flag = function (i) { flagCell(i); };
+  // ---- 结算协议：真数字自报 / 覆盖层开关 / 一个真实动作 ----
+  window.__report = function () {
+    var s0 = G.chStats[0] || {}, s1 = G.chStats[1] || {}, s2 = G.chStats[2] || {}, okCh = 0;
+    for (var i = 0; i < 3; i++) { var s = G.chStats[i]; if (s && s.ok) okCh++; }
+    return {
+      levels: okCh, total: CH.length, score: G.score, chapter: G.ch,
+      clear: s0.clear || 0, wrong: s1.wrong || 0, boom: s2.boom || 0,
+      cause: okCh >= 3 ? '三章全过'
+        : ((s2.boom || 0) > (s0.wrong || 0) ? '踩雷 ' + (s2.boom || 0) + ' 次多于错旗：别猜，先把「剩几颗」算出来' : '错旗 ' + (s1.wrong || 0) + ' 面：旗是记账，不是装饰'),
+      tips: CODEX.length
+    };
+  };
+  window.__ov = function (k) {
+    try { if (k === 'end') { G.mode = 'end'; renderEnd(); } showOv(ovEnd); return ovEnd.classList.contains('on'); }
+    catch (e) { return false; }
+  };
+  window.__close = function () {
+    for (var i = 0; i < OVS.length; i++) OVS[i].classList.remove('on');
+    if (G.phase === 'end' || G.mode === 'end') { startRun(); }
+    return !anyOv();
+  };
+  // 真实动作：点开一格 —— 走的是玩家点击自己的那条 openCell
+  window.__act = function () {
+    var b = G.board; if (!b || !b.open) return false;
+    for (var i = 0; i < b.open.length; i++) { if (!b.open[i] && !b.flag[i]) { openCell(i); return true; } }
+    return false;
+  };
+
   window.__forceEnd = function () {
     G.chStats = G.chStats || {};
     for (var c = 0; c < 3; c++) if (!G.chStats[c]) G.chStats[c] = { clear: 0, boom: 0, wrong: 0, ok: false };

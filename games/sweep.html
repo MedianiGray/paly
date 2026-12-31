@@ -2124,9 +2124,51 @@ window.__draw = function (t) { try { render(typeof t === "number" ? t : 1.0); } 
     if (on) { initAudio(); startRun(); }
     return __state();
   };
+  // ---- 结算协议：真数字自报 / 覆盖层开关 / 一个真实动作 ----
+  window.__report = function () {
+    var cleared = 0, k;
+    for (k in SAVE.clears) { if (SAVE.clears.hasOwnProperty(k)) cleared++; }
+    return {
+      levels: cleared, total: CH_N * LV_PER_CH, score: G.score, ch: G.ch + 1, li: G.li + 1,
+      kills: G.kills, shots: G.shots, hits: G.hits,
+      acc: G.shots ? Math.round(G.hits / G.shots * 100) : 0,
+      dmg: Math.round(G.dmgTaken), bestCombo: G.bestCombo,
+      cause: G.dmgTaken > 0 ? ('挨 ' + Math.round(G.dmgTaken) + ' 点伤害 · 贴墙侧身走比正面冲省血') : '一滴血没掉',
+      tips: CODEX.length
+    };
+  };
+  window.__ov = function (k) {
+    try {
+      if (k === 'end') {
+        var rk = rankOf(G.score);
+        showOverlay('GAME OVER', '这一层没清完',
+          '出口只认清干净的房间。下一把先绕外圈，把门口的怪拉出来打。',
+          '击杀 <b>' + G.kills + '</b> · 命中率 ' + (G.shots ? Math.round(G.hits / G.shots * 100) : 0) + '% · 总分 <b>' + G.score + '</b>',
+          '已清 ' + Object.keys(SAVE.clears).length + '/' + (CH_N * LV_PER_CH) + ' 层', rk[1] + ' · ' + rk[2]);
+      }
+      overlay(true);
+      return true;
+    } catch (e) { return false; }
+  };
+  window.__close = function () {
+    hideOverlay();
+    if (G.mode !== 'run') { startRun(); }
+    return G.mode === 'run';
+  };
+  // 真实动作：按住前进 —— keys.fwd 就是键盘/摇杆写的那一个变量
+  window.__act = function () { keys.fwd = 1; return true; };
+  window.__actRelease = function () { keys.fwd = 0; keys.back = 0; keys.fire = 0; return true; };
+
+  // 一键通关：走的是本页自己「这层清完了」那条路（levelClear → nextLevel），一层一层推到底。
+  // 原来这里是「杀死玩家」，只能验失败路径，验不到结算——改成走真通关，不伪造数字。
   window.__forceEnd = function () {
-    if (G.mode !== 'run') return __state();
-    G.p.hp = 1; hurtPlayer(99);
+    try {
+      var total = CH_N * LV_PER_CH;
+      for (var i = 0; i < total; i++) {
+        beginLevel(Math.floor(i / LV_PER_CH), i % LV_PER_CH);  // 真进这一层
+        levelClear();                                           // 真走这一层的清关结算
+      }
+    } catch (e) { window.__err = String(e); }
     return __state();
   };
   window.__state = __state;

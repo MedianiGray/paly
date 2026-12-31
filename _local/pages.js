@@ -92,12 +92,12 @@ module.exports = {
   snake: PROF.page('snake', '瓶中小蛇', { maxOutside: 0.5 }),
   typing: PROF.page('typing', '打字冲刺', { maxOutside: 0.5, action: '__type("a")' }),
   voice: PROF.page('voice', '声纹王座', { maxOutside: 0.5 }),
-  drift: PROF.page('drift', '漂流', { maxOutside: 0.5 }),
-  sweep: PROF.page('sweep', '清扫', { maxOutside: 0.6 }),
+  drift: PROF.page('drift', '漂流', { maxOutside: 0.5, action: '__act()' }),
+  sweep: PROF.page('sweep', '清扫', { levelCount: 12, maxOutside: 0.6, action: '__act()' }),
 
   // 形状不同：没有关表或关表不是 12 条，页级如实声明，别硬套
-  minesweeper: PROF.page('minesweeper', '扫雷', { levelCount: null, maxOutside: 0.5 }),
-  reaction: PROF.page('reaction', '反应', { levelCount: null, maxOutside: 0.5 }),
-  tictactoe: PROF.page('tictactoe', '井字棋', { levelCount: null, maxOutside: 0.5 }),
-  tower: PROF.page('tower', '塔防', { levelCount: 40, maxOutside: 0.5 })
+  minesweeper: PROF.page('minesweeper', '扫雷', { levelCount: null, maxOutside: 0.5, action: '__act()' }),
+  reaction: PROF.page('reaction', '反应', { levelCount: null, maxOutside: 0.5, action: '__act()' }),
+  tictactoe: PROF.page('tictactoe', '井字棋', { levelCount: null, maxOutside: 0.5, action: '__act()' }),
+  tower: PROF.page('tower', '塔防', { levelCount: 40, maxOutside: 0.5, action: '__act()' })
 };

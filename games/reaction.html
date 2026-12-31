@@ -1182,6 +1182,42 @@
     G.dirty = true;
     return G.ch;
   };
+  // ---- 结算协议：真数字自报 / 覆盖层开关 / 一个真实动作 ----
+  window.__report = function () {
+    var cl = G.cleared || [false, false, false], okCh = 0;
+    for (var i = 0; i < cl.length; i++) { if (cl[i]) okCh++; }
+    return {
+      levels: okCh, total: 3, score: G.score, chapter: G.ch,
+      hit: G.hit, miss: G.miss, foul: G.foul, wrong: G.wrong, clean: G.clean, wave: G.bursts,
+      rtAvg: G.rtN ? Math.round(G.rtSum / G.rtN) : null,
+      cause: (G.foul > 0 ? '抢跑 ' + G.foul + ' 次 · 亮之前手先动了'
+        : (G.wrong > 0 ? '点错 ' + G.wrong + ' 次 · 干扰波只认那一个目标' : '没抢跑、没点错')),
+      tips: CODEX.length
+    };
+  };
+  window.__ov = function (k) {
+    try {
+      if (k === 'end' && G.mode === 'run') { finishGame(); }
+      hideOv(ovTitle); hideOv(ovPause); ovEnd.classList.add('on');
+      return ovEnd.classList.contains('on');
+    } catch (e) { return false; }
+  };
+  window.__close = function () {
+    hideOv(ovTitle); hideOv(ovCodex); hideOv(ovSet); hideOv(ovPause); hideOv(ovEnd);
+    if (G.mode !== 'run') { try { window.__jump(G.ch || 0); } catch (e) {} }
+    // 判据是「关完有没有死路」：覆盖层真的都收了，且还有目标可点
+    var open = ovTitle.classList.contains('on') || ovEnd.classList.contains('on') || ovPause.classList.contains('on');
+    return !open && !!(G.items && G.items.length);
+  };
+  // 真实动作：点一下当前目标本身（tapAt 就是玩家点击的入口）
+  window.__act = function () {
+    var it = G.items ? G.items[G.idx] : null;
+    if (!it) return false;
+    var x = it.x != null ? it.x : it.tx, y = it.y != null ? it.y : it.ty;
+    if (x == null || y == null) return false;
+    return tapAt(x, y) !== false;
+  };
+
   window.__forceEnd = function () {
     if (G.mode === 'run') chapterEnd();
     return G.mode;

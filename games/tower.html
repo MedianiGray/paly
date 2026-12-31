@@ -1838,6 +1838,47 @@ window.__tick = function (dt, n){
     return { ok: false, steps: done, running: running, err: window.__err };
   }
 };
+/* ---------- 结算协议：真数字自报 / 覆盖层开关 / 一个真实动作 ---------- */
+window.__report = function(){
+  return {
+    levels: S.wavesCleared, total: WAVES.length, score: S.score, win: !!S.win,
+    kills: S.kills, leaks: S.leaks, lives: S.lives, goldPeak: S.goldPeak,
+    towers: S.towers.length, diff: DIFFS[S.diffKey].name, map: MAPS[S.mapKey].name,
+    cause: S.leaks > 0
+      ? ('漏 ' + S.leaks + ' 只 · 钱永远不够用，前排比堆高重要')
+      : '一只没漏，路被塔堵死了',
+    tips: TOWER_ORDER.length + UNIT_KEYS.length
+  };
+};
+window.__ov = function(k){
+  try {
+    if (k === 'end' && running) { finish(); } else { $('#ov').classList.remove('hide'); }
+    return !$('#ov').classList.contains('hide');
+  } catch (e){ return false; }
+};
+window.__close = function(){
+  try {
+    $('#ov').classList.add('hide');
+    var picks = document.querySelector('.tw-picks');
+    if (picks) picks.style.display = 'none';
+    if (!running) { var b = $('#btnStart'); if (b) b.click(); }
+    return $('#ov').classList.contains('hide');
+  } catch (e){ return false; }
+};
+/* 真实动作：在网格上落一座塔 —— 走玩家点击时同一个 build() */
+window.__act = function(){
+  try {
+    var type = (TOWERS.arrow ? 'arrow' : TOWER_ORDER[0]);
+    for (var y = 1; y < ROWS - 1; y++){
+      for (var x = 1; x < COLS - 1; x++){
+        if (build(S, x, y, type)) { selType = type; return true; }
+      }
+    }
+    return false;
+  } catch (e){ return false; }
+};
+window.__actRelease = function(){ selType = null; return true; };
+
 window.__bot = function(seed, diff, map){
   var s = makeSim(seed || 4242, 1, diff || 'norm', map || 'straight');
   s.auto = true;
