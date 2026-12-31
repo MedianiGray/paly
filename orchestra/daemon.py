@@ -36,6 +36,11 @@ ROLES = json.loads((ORC / 'roles.json').read_text(encoding='utf-8'))['seats']
 PIPES = json.loads((ORC / 'pipelines.json').read_text(encoding='utf-8'))['pipelines']
 TZ_NOW = lambda: time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime())
 
+def tick_of(job):
+    """活身上的棒号：params.tick 是正身，老记录可能只在标题里带。"""
+    return str((job.get('params') or {}).get('tick') or job.get('tick') or '')
+
+
 HUMAN_GATES = ['Permission denied (publickey)', 'Authentication failed', 'git@github.com: Permission denied',
                'fatal: could not read Username', '请输入验证码', 'no such identity',
                '需要作者席', '需要另一条管线']
@@ -177,7 +182,7 @@ class Workshop:
         if kind == 'run':
             cmd = step['cmd']
             self.log(job['id'], role, 'run', f"$ {cmd}")
-            self._tick, self._job = job.get('tick') or '', job.get('id') or ''
+            self._tick, self._job = tick_of(job), job.get('id') or ''
             code, out, err = self._sh(cmd)
             ok = self._judge(step, code, out, err)
             self.log(job['id'], role, 'out' if ok else 'fail',
@@ -392,6 +397,22 @@ class Workshop:
         self.log('—', '—', 'resume', '继续')
         self.save()
 
+    def _refresh_title(self, job):
+        """标题从队列里现取：队列会把判赢改小或改判到另一章（比如「（未标章）」改成第三章），
+        卡片上还举着旧名字，就等于让人按旧口径去干活。"""
+        tick = tick_of(job)
+        if not tick:
+            return
+        try:
+            d = json.loads((ROOT / 'tools' / 'next.json').read_text(encoding='utf-8'))
+        except Exception:
+            return
+        for it in d['items']:
+            if it['id'] == tick:
+                job['title'] = f"{tick} · {it['title']}"
+                job['done'] = it.get('done', '')
+                return
+
     def retry(self, jid):
         with self.lock:
             for k in ('review', 'blocked'):
@@ -400,6 +421,7 @@ class Workshop:
                         self.state['board'][k].remove(j)
                         j['status'] = 'todo'
                         j['attempts'] = 0
+                        self._refresh_title(j)      # 队列改了判赢/标题（比如（未标章）改判第三章），卡片别举着旧名字
                         self.state['board']['todo'].insert(0, j)
                         self.log(jid, '—', 'retry', '人看过之后塞回待办')
                         self.save()

@@ -174,3 +174,13 @@
 {"at": "01:39:30", "job": "j016", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
 {"at": "01:39:31", "job": "j016", "role": "策划", "kind": "fail", "code": 3, "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-013931.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s3.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"}
 {"at": "01:39:31", "job": "j016", "role": "策划", "kind": "human", "code": null, "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s3.md"}
+{"at": "01:41:14", "job": "j016", "role": "—", "kind": "retry", "code": null, "text": "人看过之后塞回待办"}
+{"at": "01:41:15", "job": "j016", "role": "—", "kind": "start", "code": null, "text": "开工：P2-7-s3 · （未标章）加厚（10 节点 / 3200 字）"}
+{"at": "01:41:16", "job": "j016", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
+{"at": "01:41:16", "job": "j016", "role": "策划", "kind": "fail", "code": 3, "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-014116.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s3.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"}
+{"at": "01:41:16", "job": "j016", "role": "策划", "kind": "human", "code": null, "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s3.md"}
+{"at": "01:41:48", "job": "j016", "role": "—", "kind": "retry", "code": null, "text": "人看过之后塞回待办"}
+{"at": "01:41:49", "job": "j016", "role": "—", "kind": "start", "code": null, "text": "开工：P2-7-s3 · 第三章加厚（10 节点 / 3200 字）"}
+{"at": "01:41:50", "job": "j016", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
+{"at": "01:41:51", "job": "j016", "role": "策划", "kind": "fail", "code": 3, "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-014151.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s3.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"}
+{"at": "01:41:51", "job": "j016", "role": "策划", "kind": "human", "code": null, "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s3.md"}
