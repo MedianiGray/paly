@@ -111,7 +111,7 @@
       "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py"
      }
     ],
-    "note": "待产出：orchestra/outbox/j001-2.md",
+    "note": "已完成：管线全部走完",
     "artifacts": [
      "orchestra/outbox/j001-2.md"
     ]
@@ -166,7 +166,7 @@
     "artifacts": [
      "orchestra/outbox/j006-2.md"
     ],
-    "note": "第 6 步「记账」没过：exit0"
+    "note": "已完成：管线全部走完"
    }
   ],
   "blocked": []

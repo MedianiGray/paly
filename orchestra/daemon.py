@@ -309,6 +309,7 @@ class Workshop:
 
     def _finish(self, job):
         self.log(job['id'], '—', 'done', f"收工：{job['title']}")
+        job['note'] = '已完成：管线全部走完'
         with self.lock:
             self.state['current'] = None
         self._move(job, 'done')
