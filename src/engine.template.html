@@ -1535,6 +1535,15 @@ function goto(id){
 function renderChoices(nd){
   el.choices.innerHTML = '';
   const list = nd.choices || [];
+  /* 线性节点（只有 n、没有选项）必须自己长出「继续」，否则一点就卡死在原地。
+     3.0 之前靠选项兜底，序章一加线性节点就暴露了。 */
+  if (!list.length && nd.n){
+    const go = document.createElement('button');
+    go.className = 'ch'; go.innerHTML = '<span class="n">→</span><span>继续</span>';
+    go.onclick = ()=>{ finishTyping(); goto(nd.n); };
+    el.choices.appendChild(go);
+    return;
+  }
   const meta = loadMeta(); let pts = meta.pts||0;
   list.forEach((ch, i)=>{
     const ok = testCond(ch.if);
