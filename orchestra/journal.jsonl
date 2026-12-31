@@ -45,3 +45,5 @@
 {"at": "00:07:14", "job": "j006", "role": "审校", "kind": "run", "code": null, "text": "$ python3 tools/probe_recall.py"}
 {"at": "00:07:14", "job": "j006", "role": "审校", "kind": "out", "code": 0, "text": "合计：11 条 recall，11 条至少被触发一次"}
 {"at": "00:07:16", "job": "j006", "role": "发布", "kind": "run", "code": null, "text": "$ python3 tools/publish.py --no-build"}
+{"at": "00:07:24", "job": "j007", "role": "—", "kind": "cancel", "code": null, "text": "人取消了这件活"}
+{"at": "00:07:38", "job": "j006", "role": "发布", "kind": "run", "code": null, "text": "$ python3 tools/publish.py --no-build"}

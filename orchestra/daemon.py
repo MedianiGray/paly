@@ -93,13 +93,24 @@ class Workshop:
 
     # ── 板 ────────────────────────────────────────────────
     def new_job(self, jtype, title=None, params=None):
-        pipe = PIPES.get(jtype)
+        # 每投一件活都重读一次管线表：改了 pipelines.json 不用重启服务，也别让老步骤黏在新活上
+        try:
+            fresh = json.loads((ORC / 'pipelines.json').read_text(encoding='utf-8'))['pipelines']
+        except Exception:
+            fresh = PIPES
+        pipe = fresh.get(jtype)
         if not pipe:
             return {'error': f'没有这种活：{jtype}'}
         with self.lock:
             self.seq += 1
             jid = f"j{self.seq:03d}"
-            job = {'id': jid, 'type': jtype, 'title': title or pipe['title'], 'params': params or {},
+            params = params or {}
+            # expand 活一定带 tick：不带就会让 _auto_fill 的「这一棒已在板」判不出来，同一棒被立两回
+            if jtype == 'expand' and not params.get('tick') and title:
+                m = re.match(r'\s*(P[0-9]+-[0-9]+)', title)
+                if m:
+                    params = dict(params, tick=m.group(1))
+            job = {'id': jid, 'type': jtype, 'title': title or pipe['title'], 'params': params,
                    'cursor': 0, 'attempts': 0, 'status': 'todo', 'created': now(),
                    'steps': pipe['steps'], 'artifacts': [], 'note': ''}
             self.state['board']['todo'].append(job)
