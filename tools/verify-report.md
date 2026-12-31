@@ -4,7 +4,7 @@
 - 结构检查：通过
 - 随机周目 20000 次：失败 0 次，命中结局 16 种
 - 世界层：状态键 49 · 读状态节点 8 · 回访节点 2 · 交叉事件 2
-- 技术谱：10 条 · 已挂正文 8 条 · 待执笔 2 条（分母不扣：nanofiber(P2-8-1), neuromorphic(P2-7-s6)）· 覆盖节点 12
+- 技术谱：10 条 · 已挂正文 8 条 · 待执笔 2 条（分母不扣：nanofiber(P2-8-1), neuromorphic(P2-7-s6)）· 覆盖节点 13
 - 被观测：recall 11 条 / 9 个节点
 
 | 章 | 节点 | 正文 |
@@ -45,21 +45,21 @@
 
 | 结局 | 次数 | 占比 |
 |---|---|---|
-| e_absorb | 6379 | 31.89% |
-| e_gamble | 3827 | 19.13% |
-| e_chaos | 2303 | 11.52% |
-| e_alone | 2107 | 10.54% |
-| e_mingyan_desire | 891 | 4.46% |
-| e_wuzi_trust | 853 | 4.26% |
-| e_xiaoman_desire | 852 | 4.26% |
-| e_bailing_trust | 696 | 3.48% |
-| e_symbiote | 584 | 2.92% |
-| e_bailing_desire | 334 | 1.67% |
-| e_heir | 303 | 1.52% |
-| e_wuzi_desire | 235 | 1.18% |
-| e_symphony | 224 | 1.12% |
-| e_xiaoman_guard | 205 | 1.03% |
-| e_mingyan_guard | 131 | 0.66% |
-| e_observer | 76 | 0.38% |
+| e_absorb | 6433 | 32.16% |
+| e_gamble | 3789 | 18.95% |
+| e_chaos | 2351 | 11.76% |
+| e_alone | 2058 | 10.29% |
+| e_mingyan_desire | 920 | 4.60% |
+| e_xiaoman_desire | 826 | 4.13% |
+| e_wuzi_trust | 807 | 4.04% |
+| e_bailing_trust | 691 | 3.45% |
+| e_symbiote | 640 | 3.20% |
+| e_bailing_desire | 305 | 1.52% |
+| e_heir | 290 | 1.45% |
+| e_symphony | 277 | 1.39% |
+| e_xiaoman_guard | 250 | 1.25% |
+| e_wuzi_desire | 182 | 0.91% |
+| e_mingyan_guard | 114 | 0.57% |
+| e_observer | 67 | 0.34% |
 
 - 随机周目未出现的结局：无
