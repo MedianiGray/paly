@@ -1,34 +1,85 @@
 {
- "updated": "00:13:25",
+ "updated": "00:31:23",
  "status": "running",
- "current": null,
+ "current": {
+  "id": "j011",
+  "type": "world",
+  "title": "P2-6 · 日常事件池 20 条（world 驱动）",
+  "params": {
+   "tick": "P2-6"
+  },
+  "cursor": 4,
+  "attempts": 0,
+  "status": "doing",
+  "created": "00:31:09",
+  "steps": [
+   {
+    "role": "策划",
+    "kind": "run",
+    "cmd": "python3 tools/probe_world.py",
+    "expect": "事件池"
+   },
+   {
+    "role": "执笔",
+    "kind": "delegate",
+    "brief": "按 tools/next.json 这一棒的判赢口径把世界层补齐：声明过的 event:* 每条都要有节点在 wset 里点亮，且四种确定性玩法里至少一种真的走到；死内容（四种玩法都进不去的变体节点）也要么给路、要么去掉。不动既有正文。"
+   },
+   {
+    "role": "闸门",
+    "kind": "run",
+    "cmd": "python3 tools/verify.py --random 20000",
+    "expect": "ALL CHECKS PASSED",
+    "retry": 1
+   },
+   {
+    "role": "审校",
+    "kind": "run",
+    "cmd": "python3 tools/probe_world.py --assert",
+    "expect": "事件池结论"
+   },
+   {
+    "role": "发布",
+    "kind": "run",
+    "cmd": "python3 tools/publish.py",
+    "expect": "发布完成",
+    "optional": true
+   },
+   {
+    "role": "记账",
+    "kind": "run",
+    "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+   }
+  ],
+  "artifacts": [
+   "orchestra/outbox/j011-2.md"
+  ],
+  "note": "待产出：orchestra/outbox/j011-2.md"
+ },
  "board": {
   "todo": [],
-  "doing": [],
-  "waiting": [],
-  "review": [
+  "doing": [
    {
-    "id": "j010",
-    "type": "expand",
+    "id": "j011",
+    "type": "world",
     "title": "P2-6 · 日常事件池 20 条（world 驱动）",
     "params": {
      "tick": "P2-6"
     },
-    "cursor": 0,
+    "cursor": 4,
     "attempts": 0,
-    "status": "review",
-    "created": "00:08:48",
+    "status": "doing",
+    "created": "00:31:09",
     "steps": [
      {
       "role": "策划",
       "kind": "run",
-      "cmd": "python3 tools/moot.py --apply",
-      "expect": "决议已写回"
+      "cmd": "python3 tools/probe_world.py",
+      "expect": "事件池"
      },
      {
       "role": "执笔",
       "kind": "delegate",
-      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+      "brief": "按 tools/next.json 这一棒的判赢口径把世界层补齐：声明过的 event:* 每条都要有节点在 wset 里点亮，且四种确定性玩法里至少一种真的走到；死内容（四种玩法都进不去的变体节点）也要么给路、要么去掉。不动既有正文。"
      },
      {
       "role": "闸门",
@@ -40,8 +91,8 @@
      {
       "role": "审校",
       "kind": "run",
-      "cmd": "python3 tools/probe_recall.py",
-      "optional": true
+      "cmd": "python3 tools/probe_world.py --assert",
+      "expect": "事件池结论"
      },
      {
       "role": "发布",
@@ -56,10 +107,14 @@
       "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
      }
     ],
-    "artifacts": [],
-    "note": "第 1 步「策划」没过：决议已写回｜原话：这一棒的判赢标准抠不出数字：≥20 条日常事件；probe_world 显示每条至少被走过一次"
+    "artifacts": [
+     "orchestra/outbox/j011-2.md"
+    ],
+    "note": "待产出：orchestra/outbox/j011-2.md"
    }
   ],
+  "waiting": [],
+  "review": [],
   "done": [
    {
     "id": "j001",
@@ -171,110 +226,6 @@
   "blocked": []
  },
  "journal": [
-  {
-   "at": "00:07:06",
-   "job": "j008",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P2-6 · 日常事件池 20 条（world 驱动）（管线 expand，6 步）"
-  },
-  {
-   "at": "00:07:06",
-   "job": "j008",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-6 · 日常事件池 20 条（world 驱动）"
-  },
-  {
-   "at": "00:07:07",
-   "job": "j008",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "00:07:07",
-   "job": "j008",
-   "role": "策划",
-   "kind": "fail",
-   "code": 2,
-   "text": "这一棒的判赢标准抠不出数字：≥20 条日常事件；probe_world 显示每条至少被走过一次"
-  },
-  {
-   "at": "00:07:09",
-   "job": "j006",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "接回：P2-5 · 终章加厚（回执到了）"
-  },
-  {
-   "at": "00:07:09",
-   "job": "j006",
-   "role": "执笔",
-   "kind": "receipt",
-   "code": null,
-   "text": "回执到了：按决议 20270101-000633（尺子「秒与心跳」）落八节点 t1–t8：t1 数七串关东煮、t2 数广播重复三遍、t3 钥匙绕两圈半、t4 数四条未读、t5 数脚步一百一轮两轮、t6 数灭九盏灯、t7 数四种心跳、t8 数口袋里三样。字数 223/193/185/197/192/182/181/197，合计 1550；终章 16 节点 / 2020 字（判赢 ≥16 / ≥2000）；16 结局全可达；每节点带 obs 与可数动作；既有文本与分支未动；t1 由 ch5 直接承接（ch5 原句未改）。"
-  },
-  {
-   "at": "00:07:10",
-   "job": "j006",
-   "role": "闸门",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/verify.py --random 20000"
-  },
-  {
-   "at": "00:07:13",
-   "job": "j006",
-   "role": "闸门",
-   "kind": "out",
-   "code": 0,
-   "text": "ALL CHECKS PASSED"
-  },
-  {
-   "at": "00:07:14",
-   "job": "j006",
-   "role": "审校",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/probe_recall.py"
-  },
-  {
-   "at": "00:07:14",
-   "job": "j006",
-   "role": "审校",
-   "kind": "out",
-   "code": 0,
-   "text": "合计：11 条 recall，11 条至少被触发一次"
-  },
-  {
-   "at": "00:07:16",
-   "job": "j006",
-   "role": "发布",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/publish.py --no-build"
-  },
-  {
-   "at": "00:07:24",
-   "job": "j007",
-   "role": "—",
-   "kind": "cancel",
-   "code": null,
-   "text": "人取消了这件活"
-  },
-  {
-   "at": "00:07:38",
-   "job": "j006",
-   "role": "发布",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/publish.py --no-build"
-  },
   {
    "at": "00:08:19",
    "job": "j006",
@@ -490,6 +441,110 @@
    "kind": "fail",
    "code": 2,
    "text": "这一棒的判赢标准抠不出数字：≥20 条日常事件；probe_world 显示每条至少被走过一次"
+  },
+  {
+   "at": "00:31:09",
+   "job": "j010",
+   "role": "—",
+   "kind": "cancel",
+   "code": null,
+   "text": "人取消了这件活"
+  },
+  {
+   "at": "00:31:09",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P2-6 日常事件池 20 条（world 驱动）（管线 world）"
+  },
+  {
+   "at": "00:31:09",
+   "job": "j011",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P2-6 · 日常事件池 20 条（world 驱动）（管线 world，6 步）"
+  },
+  {
+   "at": "00:31:09",
+   "job": "j011",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-6 · 日常事件池 20 条（world 驱动）"
+  },
+  {
+   "at": "00:31:11",
+   "job": "j011",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/probe_world.py"
+  },
+  {
+   "at": "00:31:11",
+   "job": "j011",
+   "role": "策划",
+   "kind": "out",
+   "code": 0,
+   "text": "事件池：声明 27 条，亮过 27 条，死事件 0 条（门槛 ≥20）"
+  },
+  {
+   "at": "00:31:13",
+   "job": "j011",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j011-2.md"
+  },
+  {
+   "at": "00:31:17",
+   "job": "j011",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "接回：P2-6 · 日常事件池 20 条（world 驱动）（回执到了）"
+  },
+  {
+   "at": "00:31:17",
+   "job": "j011",
+   "role": "执笔",
+   "kind": "receipt",
+   "code": null,
+   "text": "回执到了：世界层接线完成：六条只写了名字没人点的日常事件接回本页——m1a→shoes（鞋送来两双）、m3a→fire（火柴划了七根才着）、x4→reaper（黑影一颗一颗收割星）、x1→sugar（棒棒糖）、x3→star_chart（手绘星图）、w2→brand_wound（背脊烙印）；拍卖页 m2a 分出两条路（拍下星图 / 放弃并盯侍应生），星图只在拍下时点亮，坠机失败支 m3x 这才有了路，死内容归零。真数：事件池声明 27 条、亮过 27 条、死事件 0；四策略走到 96/101/122/96 节点；verify --random 20000 全过、16 结局全可达。"
+  },
+  {
+   "at": "00:31:19",
+   "job": "j011",
+   "role": "闸门",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/verify.py --random 20000"
+  },
+  {
+   "at": "00:31:21",
+   "job": "j011",
+   "role": "闸门",
+   "kind": "out",
+   "code": 0,
+   "text": "ALL CHECKS PASSED"
+  },
+  {
+   "at": "00:31:23",
+   "job": "j011",
+   "role": "审校",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/probe_world.py --assert"
+  },
+  {
+   "at": "00:31:23",
+   "job": "j011",
+   "role": "审校",
+   "kind": "out",
+   "code": 0,
+   "text": "事件池结论：每条都亮过，池子够大"
   }
  ],
  "seats": {
@@ -526,9 +581,9 @@
  },
  "counts": {
   "todo": 0,
-  "doing": 0,
+  "doing": 1,
   "waiting": 0,
-  "review": 1,
+  "review": 0,
   "done": 2,
   "blocked": 0
  }

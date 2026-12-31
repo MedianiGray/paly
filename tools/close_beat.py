@@ -51,6 +51,34 @@ def pick(table, text):
     return None, (0, 0)
 
 
+def close_event_beat(cur, d, need, dry):
+    """事件池口径：从 probe_world.py 的真输出取数，声明够多且一条都不死才算达标。"""
+    import subprocess
+    out = subprocess.run([sys.executable, 'tools/probe_world.py'], cwd=ROOT, capture_output=True, text=True).stdout
+    m = re.search(r'声明 (\d+) 条，亮过 (\d+) 条，死事件 (\d+) 条', out)
+    if not m:
+        print('不判：探针没给出事件池数字（输出变了？）'); return 3
+    n, lit, dark = map(int, m.groups())
+    dead = re.search(r'死内容：(.+)', out)
+    dead_txt = dead.group(1).strip() if dead else '无'
+    met = n >= need and dark == 0 and dead_txt == '无'
+    print(('关棒：' if met else '未达标：') + f"{cur['id']} {cur['title']} —— 事件池声明 {n}（需 {need}）、亮过 {lit}、死事件 {dark}、死内容 {dead_txt}")
+    if dry:
+        return 0
+    if met and not cur.get('closed'):
+        cur['closed'] = True
+        d.setdefault('history', []).append({
+            'at': datetime.datetime.now().astimezone().isoformat(timespec='seconds'),
+            'id': cur['id'], 'beat': cur['id'], 'title': cur['title'],
+            'result': f'判赢达标并关棒（事件池 {n} 条全部亮过，死内容 {dead_txt}）',
+        })
+        d['updated'] = datetime.datetime.now().astimezone().isoformat(timespec='seconds')
+        json.dump(d, open(NEXT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        nxt = next((x for x in d['items'] if not x.get('closed')), None)
+        print('下一棒：' + (f"{nxt['id']} {nxt['title']}" if nxt else '无（本阶段全部关完，该抬阶段了）'))
+    return 0
+
+
 def main():
     dry = '--dry' in sys.argv
     want = None
@@ -71,6 +99,9 @@ def main():
         return 0
 
     done = cur.get('done', '')
+    need_ev = [int(x) for x in re.findall(r'≥\s*(\d+)\s*条', done)]
+    if need_ev and not re.search(r'节点\s*≥\s*\d+|正文\s*≥\s*\d+', done):
+        return close_event_beat(cur, d, need_ev[0], dry)
     if not re.search(r'节点\s*≥\s*\d+|正文\s*≥\s*\d+|≥\s*\d+\s*个\s*place', done):
         print(f"不判：{cur['id']} {cur['title']} 的判赢不是「节点 / 字数」口径 —— {done}"
               f"\n（这种棒要别的管线来验，本工具不替它签字）")

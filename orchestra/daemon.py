@@ -350,15 +350,19 @@ class Workshop:
                   sum([v for v in self.state['board'].values()], [])}
         if cur['id'] in active:
             return
-        # 口径不是「节点 / 字数」的棒，expand 管线接不住：不开空头活，也不装作看不见——记一条原因就停。
-        if not re.search(r'节点\s*≥\s*\d+|正文\s*≥\s*\d+', cur.get('done', '')):
+        # 按判赢口径选管线：节点/字数走 expand，事件池走 world；两种都不是就记一条原因停住，不开空头活。
+        done_txt = cur.get('done', '')
+        if re.search(r'节点\s*≥\s*\d+|正文\s*≥\s*\d+', done_txt):
+            jtype = 'expand'
+        elif re.search(r'≥\s*\d+\s*条|事件池|事件', done_txt):
+            jtype = 'world'
+        else:
             if not any(x.get('text', '').startswith(f"立不了：{cur['id']}") for x in self.state.get('journal', [])[-30:]):
-                self.log('—', '策划', 'skip',
-                         f"立不了：{cur['id']} 的判赢不是节点/字数口径（{cur.get('done')}），要另一条管线")
+                self.log('—', '策划', 'skip', f"立不了：{cur['id']} 的判赢口径两种管线都接不住（{done_txt}）")
                 self.save()
             return
-        self.log('—', '策划', 'auto', f"板空了，自己立活：{cur['id']} {cur['title']}")
-        self.new_job('expand', f"{cur['id']} · {cur['title']}", {'tick': cur['id']})
+        self.log('—', '策划', 'auto', f"板空了，自己立活：{cur['id']} {cur['title']}（管线 {jtype}）")
+        self.new_job(jtype, f"{cur['id']} · {cur['title']}", {'tick': cur['id']})
 
     # ── 人手上的三个动作 ────────────────────────────────────
     def pause(self, why='本人按下暂停'):

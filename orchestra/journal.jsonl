@@ -74,3 +74,17 @@
 {"at": "00:13:23", "job": "j010", "role": "—", "kind": "start", "code": null, "text": "开工：P2-6 · 日常事件池 20 条（world 驱动）"}
 {"at": "00:13:25", "job": "j010", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
 {"at": "00:13:25", "job": "j010", "role": "策划", "kind": "fail", "code": 2, "text": "这一棒的判赢标准抠不出数字：≥20 条日常事件；probe_world 显示每条至少被走过一次"}
+{"at": "00:31:09", "job": "j010", "role": "—", "kind": "cancel", "code": null, "text": "人取消了这件活"}
+{"at": "00:31:09", "job": "—", "role": "策划", "kind": "auto", "code": null, "text": "板空了，自己立活：P2-6 日常事件池 20 条（world 驱动）（管线 world）"}
+{"at": "00:31:09", "job": "j011", "role": "—", "kind": "task", "code": null, "text": "投活：P2-6 · 日常事件池 20 条（world 驱动）（管线 world，6 步）"}
+{"at": "00:31:09", "job": "j011", "role": "—", "kind": "start", "code": null, "text": "开工：P2-6 · 日常事件池 20 条（world 驱动）"}
+{"at": "00:31:11", "job": "j011", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/probe_world.py"}
+{"at": "00:31:11", "job": "j011", "role": "策划", "kind": "out", "code": 0, "text": "事件池：声明 27 条，亮过 27 条，死事件 0 条（门槛 ≥20）"}
+{"at": "00:31:13", "job": "j011", "role": "执笔", "kind": "delegate", "code": null, "text": "交出去了：orchestra/outbox/j011-2.md"}
+{"at": "00:31:17", "job": "j011", "role": "—", "kind": "start", "code": null, "text": "接回：P2-6 · 日常事件池 20 条（world 驱动）（回执到了）"}
+{"at": "00:31:17", "job": "j011", "role": "执笔", "kind": "receipt", "code": null, "text": "回执到了：世界层接线完成：六条只写了名字没人点的日常事件接回本页——m1a→shoes（鞋送来两双）、m3a→fire（火柴划了七根才着）、x4→reaper（黑影一颗一颗收割星）、x1→sugar（棒棒糖）、x3→star_chart（手绘星图）、w2→brand_wound（背脊烙印）；拍卖页 m2a 分出两条路（拍下星图 / 放弃并盯侍应生），星图只在拍下时点亮，坠机失败支 m3x 这才有了路，死内容归零。真数：事件池声明 27 条、亮过 27 条、死事件 0；四策略走到 96/101/122/96 节点；verify --random 20000 全过、16 结局全可达。"}
+{"at": "00:31:19", "job": "j011", "role": "闸门", "kind": "run", "code": null, "text": "$ python3 tools/verify.py --random 20000"}
+{"at": "00:31:21", "job": "j011", "role": "闸门", "kind": "out", "code": 0, "text": "ALL CHECKS PASSED"}
+{"at": "00:31:23", "job": "j011", "role": "审校", "kind": "run", "code": null, "text": "$ python3 tools/probe_world.py --assert"}
+{"at": "00:31:23", "job": "j011", "role": "审校", "kind": "out", "code": 0, "text": "事件池结论：每条都亮过，池子够大"}
+{"at": "00:31:24", "job": "j011", "role": "发布", "kind": "run", "code": null, "text": "$ python3 tools/publish.py"}

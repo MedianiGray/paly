@@ -192,6 +192,47 @@
      "expect": "receipt ok"
     }
    ]
+  },
+  "world": {
+   "title": "养世界层：盘点事件池 → 交执笔接线 → 闸门 → 事件池签字 → 发布 → 记账",
+   "steps": [
+    {
+     "role": "策划",
+     "kind": "run",
+     "cmd": "python3 tools/probe_world.py",
+     "expect": "事件池"
+    },
+    {
+     "role": "执笔",
+     "kind": "delegate",
+     "brief": "按 tools/next.json 这一棒的判赢口径把世界层补齐：声明过的 event:* 每条都要有节点在 wset 里点亮，且四种确定性玩法里至少一种真的走到；死内容（四种玩法都进不去的变体节点）也要么给路、要么去掉。不动既有正文。"
+    },
+    {
+     "role": "闸门",
+     "kind": "run",
+     "cmd": "python3 tools/verify.py --random 20000",
+     "expect": "ALL CHECKS PASSED",
+     "retry": 1
+    },
+    {
+     "role": "审校",
+     "kind": "run",
+     "cmd": "python3 tools/probe_world.py --assert",
+     "expect": "事件池结论"
+    },
+    {
+     "role": "发布",
+     "kind": "run",
+     "cmd": "python3 tools/publish.py",
+     "expect": "发布完成",
+     "optional": true
+    },
+    {
+     "role": "记账",
+     "kind": "run",
+     "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+    }
+   ]
   }
  }
 }
