@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NEXT = os.path.join(ROOT, 'tools', 'next.json')
 REPORT = os.path.join(ROOT, 'tools', 'verify-report.md')
 
-CHAP = re.compile(r'序章|第[一二三四五六七八九十]+章|终章|结局|回廊')
+CHAP = re.compile(r'序章|间章|第[一二三四五六七八九十]+章|终章|结局|回廊')
 
 
 def rows():
@@ -160,7 +160,9 @@ def main():
         # 等于机制类工作永远签不了字。现在改成"跑它自己写的命令"，退出码 0 才算达标。
         return close_cmd_beat(cur, d, dry)
     table = rows()
-    name, (n, w) = pick(table, done + cur.get('title', ''))
+    # 章名先看 title：done 里会出现「接在第一章后」这种顺带提及，按 done 取会判到别的章上
+    # （2027-01-01 就误把间章判成第一章 36 / 9006 并签了字，这行是那次的修正）。
+    name, (n, w) = pick(table, cur.get('title', '')) if pick(table, cur.get('title', ''))[0] else pick(table, done)
     if name is None:
         print(f"不判：{cur['id']} 的判赢里点不到具体章节，报告里也没有合计行")
         return 3

@@ -38,6 +38,7 @@ ROLES = {
     '第三章': dict(min_words=2400, need_obs=3, need_bipolar=1, need_gate=1, need_world=0, need_tech=1),
     '第四章': dict(min_words=2400, need_obs=3, need_bipolar=1, need_gate=1, need_world=0, need_tech=1),
     '第五章': dict(min_words=3000, need_obs=3, need_bipolar=1, need_gate=1, need_world=0, need_tech=1),
+    '间章':   dict(min_words=3000, need_obs=3, need_bipolar=1, need_gate=1, need_world=1, need_tech=1),
     '终章':   dict(min_words=1800, need_obs=3, need_bipolar=0, need_gate=1, need_world=0, need_tech=1),
     '结局':   dict(min_words=5000, need_obs=0, need_bipolar=0, need_gate=0, need_world=0, need_tech=0),
 }

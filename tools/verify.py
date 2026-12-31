@@ -317,6 +317,15 @@ def tech_checks(story, reach):
                 back = back if isinstance(back, list) else [back]
                 if tid not in back:
                     errs.append(f'技术谱 {tid} 说挂在 {n}，但 {n} 的 tech 里没有它（单向挂载）')
+    # 反向单向挂载：节点正文写 tech:['x']，但 tech.json 的 x.nodes 没登记这个节点 ——
+    # 面板上覆盖节点数会少算，闸门却全绿。这一条是 2027-01-01 审计出来的。
+    reg = {tid: set(t.get('nodes') or []) for tid, t in items.items()}
+    for nid, nd in story['nodes'].items():
+        for tid in (nd.get('tech') or []):
+            if tid not in items:
+                errs.append(f'{nid} 的 tech 里有不存在的技术谱条目 {tid}')
+            elif nid not in reg[tid]:
+                errs.append(f'单向挂载：{nid} 挂了 {tid}，但 tech.json 的 {tid}.nodes 里没有它')
     if mounted < 8:
         errs.append(f'技术谱只有 {mounted} 条挂进正文（要求 ≥8，目标 10）')
     # 探针实跑：§三 L4 写着「≥3 条探针实跑」，此前一直是 0 条。这里要求条目里真有 probe_run，
