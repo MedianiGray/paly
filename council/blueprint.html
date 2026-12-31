@@ -68,7 +68,7 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 <td><strong>L4 技术认知</strong></td>
 <td>游戏里的每个伪科技，在<strong>玩到它的那一刻</strong>就能点开现实对照（真路线／差在哪／最小探针），不是另开一份文档</td>
 <td>技术谱 10 条、四问齐、每条挂进正文节点、引擎里点得到、至少 3 条探针本人跑过</td>
-<td>⚠️ 已进玩法（10 条写完 / 8 条挂载 / 探针 0 条实跑）</td>
+<td>✅ 已进玩法（10 条写完 / 10 条挂载 / 探针 3 条实跑）</td>
 </tr>
 <tr>
 <td><strong>L5 公开与演进</strong></td>
@@ -214,7 +214,7 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 <tr>
 <td><strong>L2 可长玩</strong></td>
 <td>正文 ≥ <strong>68 200</strong> 字 · 节点 ≥ <strong>186</strong>（由 §4.1 分配表加总；60 000 字是不得低于的底线。实测已到 197——加厚时多出的节点算实际产出，不因此改分配表，200 节点仍是 v3.0 旧口径不认领）</td>
-<td>⚠️ 50 507 / 197（目标 68 200 / 186，节点已过线，字数差 17 693）</td>
+<td>⚠️ 55 475 / 208（目标 68 200 / 186，节点已过线，字数差 12 725）</td>
 <td><code>verify.py</code> + <code>probe_plan.py</code></td>
 </tr>
 <tr>
@@ -226,8 +226,8 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 <tr>
 <td><strong>L4 技术认知</strong></td>
 <td>技术谱 10 条四问齐 + 每条公开来源 + <strong>≥10 条挂进正文节点</strong> + 引擎点得到 + ≥3 条探针实跑记录</td>
-<td>⚠️ 10 条齐 / 10 条全部挂载 / 探针 0 条实跑</td>
-<td><code>verify.py</code> 技术谱段 + <code>tech.json</code></td>
+<td>✅ 10 条齐 / 10 条全挂载 / <strong>探针 3 条实跑</strong>（nanofiber 电纺估算、neuromorphic 100 个 LIF+STDP、resonance Kuramoto 扫 K）</td>
+<td><code>verify.py</code> 技术谱段 + <code>tools/probe_run.py</code> + <code>docs/探针记录.md</code></td>
 </tr>
 <tr>
 <td><strong>L5 公开与演进</strong></td>
@@ -278,17 +278,17 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 </tr>
 <tr>
 <td>二章 · 明焰（财阀）</td>
-<td>20</td>
+<td><strong>27</strong></td>
 <td>26</td>
 <td>9k</td>
-<td>⚠️ 20 / 3011 字；<strong>最薄的一章</strong>，下一棒 P2-8-1-s1 认领</td>
+<td>⚠️ 27 / 6226 字；会议室七个杯子、星图九千四百万、「别人也想要」的定价、继承权手印、侧门钥匙已补</td>
 </tr>
 <tr>
 <td>三章 · 雾子（敌对组织）</td>
 <td>29</td>
 <td>26</td>
 <td>9k</td>
-<td>✅ 29 / 5943 字；组织规矩与赌桌已密，差"她为什么知道你童年的名字"</td>
+<td>⚠️ 29 / 5943 字；组织规矩与赌桌已密，差"她为什么知道你童年的名字"这条暗线</td>
 </tr>
 <tr>
 <td>四章 · 小满（外部世界）</td>
@@ -299,10 +299,10 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 </tr>
 <tr>
 <td>心渊回廊</td>
-<td>20</td>
+<td><strong>24</strong></td>
 <td>22</td>
 <td>5k</td>
-<td>✅ 20 / 3858 字；四条失败支线已各有一条（小游戏失败即落）</td>
+<td>✅ 24 / 5611 字；四层的门缝宽窄（三指／一指／一线）、熔金墙、错位的记忆柜、光前的「选」已补</td>
 </tr>
 <tr>
 <td>终章 · 星轨尽头</td>
@@ -568,35 +568,61 @@ tools/verify.py  结构 / 随机周目 / 结局定向可达
 </ol>
 <p>分档要求沿用 §〇.1：可核事实／我的推论／价值判断三者不混写。</p>
 <h3 id="73">7.3 还没做到的（诚实清单，分母不扣）</h3>
-<p><strong>10 条算满分母，不以"挂了 8 条"折成 80% 完事。</strong> 未挂的两条按"未证不扣分母"记账，各自有认领棒，闸门会查：</p>
+<p><strong>10 条算满分母，不以"挂了 8 条"折成 80% 完事。</strong> 原先挂账的两条已在 2027-01-01 落地，<code>verify.py</code> 的四道检查（<code>denominator</code> 必须 <code>counted</code>、必须有 <code>owner_beat</code>、认领棒必须在队列、不许冒充 <code>mounted</code>）留在原地，下一轮若再出现待执笔条目照此执行：</p>
 <table>
 <thead>
 <tr>
 <th>条目</th>
 <th>状态</th>
-<th>认领棒</th>
-<th>为什么现在不能挂</th>
+<th>挂载点</th>
+<th>落法</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>nanofiber</code>（自修复纳米织物）</td>
-<td>待执笔 · 算分母</td>
-<td><strong>P2-8-1 第一章回补</strong></td>
-<td>正文里还没有"白大褂 / 敷料 / 来不及缝的裂口"这类可挂场景，硬挂等于造假</td>
+<td><code>nanofiber</code>（原「自修复纳米织物」，已改名<strong>纳米纤维修复膜</strong>）</td>
+<td>✅ 已挂</td>
+<td><code>c8a</code> / <code>c8c</code></td>
+<td>白泠手里那半片膜（纤维 200–400 nm、一片 480 元、十片里能用三片）+ 二手纺丝机 41 行只 13 行合格；条目内容换成静电纺丝并换了 DOI</td>
 </tr>
 <tr>
 <td><code>neuromorphic</code>（神经拟态芯片）</td>
-<td>待执笔 · 算分母</td>
-<td><strong>P2-7-s6 第四章加厚</strong></td>
-<td>它要写在"被观测"机制旁边才有意义，第四章是这条线的主场</td>
+<td>✅ 已挂</td>
+<td><code>x3c</code></td>
+<td>第四章脑电图：19 根电极、4 次纺锤波、32–41 秒窗口</td>
 </tr>
 </tbody>
 </table>
-<p><code>verify.py</code> 对这两条有四道硬检查：<code>denominator</code> 必须是 <code>counted</code>、必须写 <code>owner_beat</code>、认领棒必须在队列里、状态不能冒充 mounted。少一道就红。</p>
+<p><strong>探针不再是方案，是记录</strong>：<code>python3 tools/probe_run.py</code> 跑三条零成本仿真，结果写进 <code>docs/探针记录.md</code>，<code>verify.py</code> 会查「条目里有 <code>probe_run</code> 且记录文件里找得到这一节」，删掉一节就红（已做反证测试）。</p>
+<table>
+<thead>
+<tr>
+<th>探针</th>
+<th>实跑结果（2027-01-01 03:07 +08）</th>
+<th>没测到什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nanofiber</code></td>
+<td>3 mL/h、4 wt%、15 kV、d=300 nm → 比表面积约 10 m²/g、干物 144 mg/h、10×10 cm×30 µm 一张膜 0.31 h</td>
+<td>直径与床密度是假设，真值要 BET／压汞，本探针不做实验</td>
+</tr>
+<tr>
+<td><code>neuromorphic</code></td>
+<td>100 个 LIF、10 000 步：放电 1 525 次、均值 1.52 Hz、最高 53.9 Hz；平均权重 0.02483→0.02462（−0.8%），加强 0.0%、削弱 1.1%</td>
+<td>只是 STDP 玩具实现，不是 Loihi 等效，不能据此说它「学会」了什么</td>
+</tr>
+<tr>
+<td><code>resonance</code></td>
+<td>四振子 × 20 组初相 × 40 s：K=0 → r=0.45±0.03、K=2 → 0.85±0.12、K=6 → 0.99±0.01</td>
+<td>四振子只是示意，真实心电耦合非线性且有延迟</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li><strong>探针 0 条实跑</strong>：四问里"探针"仍是写出来的方案，不是做过的记录。§三 L4 行要求 ≥3 条实跑，<strong>这一条现在不成立</strong>；跑完把结果写进 <code>docs/技术映射.md</code>。</li>
 <li><strong>技术谱与结局图鉴还没合成一页</strong>：现在是图鉴底部入口，不是独立页签。</li>
+<li><strong><code>emotion</code> / <code>tdcm</code> / <code>starmap</code> 等七条只有四问、没有实跑记录</strong>：L4 只要求 ≥3 条，够线但不等于全证。</li>
 </ul>
 <h3 id="74">7.4 这一步现在可核（不是自述）</h3>
 <p>"浏览器里能用"这件事，已经写成一条命令：<code>python3 tools/probe_techui.py</code>。它把结论钉在<strong>当次 build 的指纹</strong>上（字节数 + sha256 前 12 位），指纹一变，旧记录自动作废：</p>
@@ -653,7 +679,7 @@ tools/verify.py  结构 / 随机周目 / 结局定向可达
 <tr>
 <td><strong>M6 技术映射</strong></td>
 <td><code>docs/技术映射.md</code> 十条全带探针</td>
-<td>每条四问齐；至少 3 条探针真能跑</td>
+<td>✅ 每条四问齐；3 条探针实跑（<code>tools/probe_run.py</code>）</td>
 </tr>
 <tr>
 <td><strong>M7 世界层</strong></td>
