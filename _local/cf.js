@@ -49,7 +49,14 @@ const CF_KEYS = ['world', 'polish', 'entry', 'feel', 'tension', 'depth', 'readab
 
 const BRK = {
   // 一屏世界：把画布绘制全抹掉，这一屏就不该再被算作「画出了一个世界」
-  world: BLANK_CANVAS,
+  // 世界证据有两类来源：画面（相机/帧）与页面自报的世界读数。
+  // 只抹画布会漏掉第二类——这里两种一起打，判据从哪读都读不到真东西。
+  world: '(function(){var out=' + BLANK_CANVAS + ';'
+    + 'if(typeof window.__world==="function"){window.__world=function(){return {cols:0,rows:0,cell:0,grid:0,'
+    + 'world:{w:0,h:0},view:{w:0,h:0},path:{len:0,x0:0,x1:0,dx:0,span:0},waves:0,enemies:[],leaks:0}};}'
+    + 'if(typeof window.__state==="function"){var P=window.__state;window.__state=function(){var o=(P()||{});'
+    + 'if(o&&typeof o==="object"){o.pathLen=0;o.enemies=0;o.mode="run"}return o}};'
+    + 'return out})()',
   // 表现与声音：同一件事（没有绘制就没有色数与渐变）
   polish: BLANK_CANVAS,
   // 开场即入戏：把开局相位谎报成「已经在跑」，判据必须拒绝
@@ -103,8 +110,9 @@ const HOOKS_OF = {
   tension: ['__levels', '__curve', '__bot'],
   readable: ['__attr', '__report', '__diag', '__state'],
   settle: ['__settle', '__forceEnd'],
-  shell: ['__close', '__shell', '__ov'],
-  feel: ['__feel']
+  shell: ['__shell', '__close', '__ov'],
+  feel: ['__feel'],
+  world: ['__world', '__state']
 };
 
 function hookNames(file) {
@@ -124,7 +132,8 @@ function pickHook(key, set) {
 
 // 破坏脚本按「这一页真实存在的钩子名」生成；拿不到钩子就返回 null，由调用方记「不可及」
 function brkFor(key, hook) {
-  if (key === 'world' || key === 'polish') return BLANK_CANVAS;
+  if (key === 'world') return BRK.world;      // 抹画布之外，连页面的世界读数口一起打
+  if (key === 'polish') return BLANK_CANVAS;
   if (!hook) return null;
   const H = JSON.stringify(hook);
   const guard = (code) => '(function(){var N=' + H + ';if(typeof window[N]!=="function")return "no' + key.toUpperCase() + '";' + code + 'return 1})()';
@@ -151,7 +160,9 @@ function brkFor(key, hook) {
       // 把内容目录、说明、导出、回放一并抽空；钩子返回的计数对象里，数值字段一律清零
       return guard('var P=window[N];window[N]=function(){var o=(P()||{});'
         + 'if(o&&typeof o==="object"){for(var k in o){if(typeof o[k]==="number")o[k]=0;'
-        + 'if(typeof o[k]==="boolean")o[k]=false}}'
+        + 'if(typeof o[k]==="boolean")o[k]=false}'
+        + 'if(o.runs){for(var kk in o.runs){o.runs[kk].win=false;o.runs[kk].waves=0;o.runs[kk].score=0}}'
+        + 'o.twoWin=false;o.wins=[];o.bothWin=false}'
         + 'var K=["ach","achTotal","codex","codexTotal","lvCount","tiers","deep","tips"];'
         + 'for(var i=0;i<K.length;i++){if(K[i] in o)o[K[i]]=0}return o};'
         + 'window.__md=function(){return ""};window.__json=function(){return {}};'

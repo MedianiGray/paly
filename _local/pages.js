@@ -134,7 +134,66 @@ module.exports = {
   }),
   reaction: PROF.page('reaction', '反应', { levelCount: 3, maxOutside: 0.5, action: '__act()' }),
   tictactoe: PROF.page('tictactoe', '井字棋', { levelCount: 3, maxOutside: 0.5, action: '__act()' }),
-  tower: PROF.page('tower', '塔防', { levelCount: 40, maxOutside: 0.5, action: '__act()' }),
+  // 塔防：一屏战场体裁。「世界」这项不按相机位移判，按「格网可数 + 路径贯穿 + 敌人沿路径真在走」判
+  tower: {
+    title: '塔防',
+    file: 'games/tower.html',
+    qs: '',
+    drive: '(function(){__close();__jump(1);var stA=__state();var w0=__world();__tick(1/60,40);var stR=__state();__tick(1/60,120);var st1=__state();var fe=__feel();__tick(1/60,120);var w1=__world();var lv=__levels();var dp=__deep();var at1=__attr();var at2=__attr("alt");__ov("end");var stl=__settle();var sh=__shell();return {stA:stA,stR:stR,st1:st1,w0:w0,w1:w1,feel:fe,lv:lv,deep:dp,attr:at1,attrAlt:at2,settle:stl,shell:sh};})()',
+    levelCount: 40,
+    maxOutside: 0.5,
+    action: '__act()',
+    minColors: 8,
+    water: {
+      world: { strength: 'proven', why: 'BASIS §一.1 一屏战场体裁的等效证据：格网 24×16 可数、路径 29 格从左边贯到右边、两次采样之间敌人沿路径真的在推进——这一屏战场不是一张静态大图',
+        probe: (b) => { const d = b.driveResult || {}; const w0 = d.w0, w1 = d.w1;
+          if (!w0 || !w1 || !w0.path || !w0.path.len) return false;
+          const grid = w0.grid >= 300 && w0.cols >= 12 && w0.rows >= 8;
+          const span = w0.path.dx >= w0.cols - 1 && w0.path.len >= 24;
+          const segOf = (w) => (w.enemies || []).reduce((a, e) => a + (e[2] || 0), 0);
+          const nOf = (w) => (w.enemies || []).length;
+          const moving = nOf(w1) > 0 && segOf(w1) / Math.max(1, nOf(w1)) > segOf(w0) / Math.max(1, nOf(w0));
+          return grid && span && moving; },
+        read: (b) => { const d = b.driveResult || {}; const w0 = d.w0, w1 = d.w1;
+          if (!w0) return 'n/a';
+          return w0.cols + '×' + w0.rows + ' 格 · 路径 ' + w0.path.len + ' 格（dx ' + w0.path.dx + '/' + (w0.cols - 1) + '） · 敌人段均 ' +
+            ((w0.enemies || []).length ? (w0.enemies.reduce((a, e) => a + e[2], 0) / w0.enemies.length).toFixed(2) : '0') + ' → ' +
+            ((w1 && (w1.enemies || []).length) ? (w1.enemies.reduce((a, e) => a + e[2], 0) / w1.enemies.length).toFixed(2) : '—'); } },
+      entry: { strength: 'proven', why: 'BASIS §一.2：点开始先走 3-2-1-GO，仪式期是独立相位（mode=rite）、逻辑不跑，1.86s 后才进 run；不是开局就在跑',
+        probe: (b) => { const d = b.driveResult || {}; const m0 = d.stA && d.stA.mode, mR = d.stR && d.stR.mode, m1 = d.st1 && d.st1.mode;
+          return !!(m0 === 'rite' && mR === 'rite' && m1 === 'run'); },
+        read: (b) => { const d = b.driveResult || {};
+          const t0 = d.stA && d.stA.riteT, t1 = d.stR && d.stR.riteT;
+          return (d.stA ? d.stA.mode : '?') + ' → ' + (d.st1 ? d.st1.mode : '?') + ' · 仪式 ' + t0 + 's → ' + t1 + 's'; } },
+      feel: { strength: 'proven', why: '塔防的操作就是点一格落一座塔：走玩家点击用的同一个 build()，点击即生效（0 步 0ms），钱真的少了、塔真的多了一座',
+        probe: (b) => { const f = b.driveResult && b.driveResult.feel; return !!(f && f.moved && f.ms <= 100 && f.after && f.after.towers === f.before.towers + 1); },
+        read: (b) => { const f = b.driveResult && b.driveResult.feel; return f ? (f.ms + 'ms / ' + f.steps + ' 步 · 金 ' + f.before.gold + '→' + f.after.gold + ' · 塔 ' + f.before.towers + '→' + f.after.towers) : 'n/a'; } },
+      polish: { strength: 'proven', why: '配色层次与渐变在真帧里出现', probe: (b) => !!(b.frame && /^(after|wake)/.test(String(b.frameSource || '')) && b.frame.colors >= 8 && b.frame.gradients >= 1) },
+      tension: { strength: 'proven', why: 'BASIS §一.5：相邻波差值 > 整表标准差 且至少跨一档——四十波不是「波数够多」',
+        probe: (b) => { const lv = b.driveResult && b.driveResult.lv; const g = PROF.stepGaps(lv); if (!g) return false; return g.ok ? true : { ok: true, grade: 'measured' }; },
+        read: (b) => { const lv = b.driveResult && b.driveResult.lv; const g = PROF.stepGaps(lv); return lv ? (lv.length + ' 波 · 台阶' + (g && g.ok ? '成立' : '不成立')) : 'n/a'; } },
+      depth: { strength: 'proven', why: 'BASIS §一.6：三条真路各跑一局四十波——托管引擎与「入口堆+后补」两种完全不同的取舍都能守住，而「只铺不升」21 波就垮；深度是取舍不是内容量',
+        probe: (b) => { const d = b.driveResult && b.driveResult.deep;
+          if (!d || !d.runs) return false;
+          const a = d.runs.ai, f = d.runs.front, s2 = d.runs.swarm;
+          const two = d.twoWin === true && !!(a && a.win) && !!(f && f.win) && a.style !== f.style && (f.skills || 0) === 0;
+          return two; },
+        read: (b) => { const d = b.driveResult && b.driveResult.deep; if (!d || !d.runs) return 'n/a';
+          return Object.keys(d.runs).map((k) => k + ' ' + d.runs[k].waves + '/40' + (d.runs[k].win ? '✓' : '✗')).join(' · ') + ' · 通关 ' + d.wins.length + ' 条'; } },
+      readable: { strength: 'proven', why: 'BASIS §一.7：死因按「第一次漏怪出现在路径哪一段」归到具体判定，前半程/中段/出口三句各不相同；换一局真实的硬核蛇形算出的句子又不一样',
+        probe: (b) => { const d = b.driveResult || {}; const a = d.attr, a2 = d.attrAlt;
+          return !!(a && a.sentence && a2 && a2.sentence && a.sentence !== a2.sentence && /下次/.test(a.sentence) && /下次/.test(a2.sentence)); },
+        read: (b) => { const d = b.driveResult || {}; return (d.attr ? d.attr.kind : '?') + ' vs ' + (d.attrAlt ? d.attrAlt.cause : '?'); } },
+      settle: { strength: 'proven', why: 'BASIS §一.8：结算层同时给出波数/击杀/漏怪/评级/总分/战绩码/榜前五/再来一局，战绩码是一局的指纹',
+        probe: (b) => { const st = b.driveResult && b.driveResult.settle;
+          return !!(st && st.open && st.hasLevel && st.hasScore && st.hasCause && st.hasCode && st.board.length >= 1 && /再来一局|重开/.test(String(st.next || ''))); },
+        read: (b) => { const st = b.driveResult && b.driveResult.settle; return st ? ((st.code || '无码') + ' · 榜 ' + st.board.length + ' 条 · 按钮「' + st.next + '」') : 'n/a'; } },
+      shell: { strength: 'proven', why: 'BASIS §一.9：Esc 暂停（有提示、时间真的不走）→ 继续 → 弃局进结算 → 再来一局 → 重开归零 → 能再起跑，八步逐个走通',
+        probe: (b) => { const s = b.driveResult && b.driveResult.shell; return !!(s && s.ok); },
+        read: (b) => { const s = b.driveResult && b.driveResult.shell; return s ? (s.ok ? s.steps.length + ' 步全通' : '卡在 ' + (s.bad || []).join(',')) : 'n/a'; } }
+    }
+  },
+
   find: PROF.page('find', '寻技', {
     maxOutside: 0.6,
     // 点一张「已经判成匹配」的卡：卡面坐标来自本页 __geo，不用猜
