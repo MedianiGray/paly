@@ -1,5 +1,5 @@
 {
- "updated": "00:08:49",
+ "updated": "00:12:37",
  "status": "running",
  "current": null,
  "board": {
@@ -110,7 +110,7 @@
       "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py"
      }
     ],
-    "note": "待产出：orchestra/outbox/j001-2.md",
+    "note": "已完成：管线全部走完",
     "artifacts": [
      "orchestra/outbox/j001-2.md"
     ]
@@ -165,28 +165,12 @@
     "artifacts": [
      "orchestra/outbox/j006-2.md"
     ],
-    "note": "第 6 步「记账」没过：exit0"
+    "note": "已完成：管线全部走完"
    }
   ],
   "blocked": []
  },
  "journal": [
-  {
-   "at": "00:06:37",
-   "job": "j007",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P2-5 · 终章加厚（管线 expand，6 步）"
-  },
-  {
-   "at": "00:06:37",
-   "job": "j007",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-5 · 终章加厚"
-  },
   {
    "at": "00:06:38",
    "job": "j007",
@@ -490,6 +474,22 @@
    "kind": "fail",
    "code": 2,
    "text": "这一棒的判赢标准抠不出数字：≥20 条日常事件；probe_world 显示每条至少被走过一次"
+  },
+  {
+   "at": "00:12:36",
+   "job": "—",
+   "role": "—",
+   "kind": "pause",
+   "code": null,
+   "text": "本人按下暂停"
+  },
+  {
+   "at": "00:12:37",
+   "job": "—",
+   "role": "—",
+   "kind": "resume",
+   "code": null,
+   "text": "继续"
   }
  ],
  "seats": {
