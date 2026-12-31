@@ -39,7 +39,7 @@ ROLES = {
     '第四章': dict(min_words=2400, need_obs=3, need_bipolar=1, need_gate=1, need_world=0, need_tech=1),
     '第五章': dict(min_words=3000, need_obs=3, need_bipolar=1, need_gate=1, need_world=0, need_tech=1),
     '终章':   dict(min_words=1800, need_obs=3, need_bipolar=0, need_gate=1, need_world=0, need_tech=1),
-    '结局':   dict(min_words=2000, need_obs=0, need_bipolar=0, need_gate=0, need_world=0, need_tech=0),
+    '结局':   dict(min_words=5000, need_obs=0, need_bipolar=0, need_gate=0, need_world=0, need_tech=0),
 }
 DEFAULT_ROLE = dict(min_words=1500, need_obs=0, need_bipolar=0, need_gate=0, need_world=0, need_tech=0)
 
@@ -147,8 +147,8 @@ def main():
             miss.append(f'世界读取 {r["world"]} < {rule["need_world"]}')
         if r['tech'] < rule['need_tech']:
             miss.append(f'技术谱挂载 {r["tech"]} < {rule["need_tech"]}（L4 没接进玩法）')
-        if base == '结局' and r['endings'] and r['min_e'] < 300:
-            miss.append(f'最短结局只有 {r["min_e"]} 字 < 300')
+        if base == '结局' and r['endings'] and r['min_e'] < 500:
+            miss.append(f'最短结局只有 {r["min_e"]} 字 < 500')
         r['miss'] = miss
         r['pass'] = not miss
         out[base] = r

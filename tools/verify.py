@@ -297,6 +297,14 @@ def tech_checks(story, reach):
             mounted += 1
             if not nodes:
                 errs.append(f'技术谱 {tid} 标了 mounted 却没挂任何节点')
+        if t.get('status') != 'mounted':
+            # 未证的条目不许从分母里悄悄扣掉：必须写清"算分母"和"哪一棒认领"
+            if t.get('denominator') != 'counted':
+                errs.append(f'技术谱 {tid} 未挂载却标 denominator={t.get("denominator")!r}（必须 counted，不许扣分母）')
+            if not (t.get('owner_beat') or '').strip():
+                errs.append(f'技术谱 {tid} 未挂载却没有认领棒 owner_beat')
+            elif not any(x.get('id') == t['owner_beat'] for x in (json.loads((ROOT/'tools'/'next.json').read_text(encoding='utf-8')).get('items') or [])):
+                errs.append(f'技术谱 {tid} 的认领棒 {t["owner_beat"]} 不在队列里')
         for n in nodes:
             if n not in story['nodes']:
                 errs.append(f'技术谱 {tid} 挂在不存在的节点 {n}')
@@ -522,7 +530,9 @@ def main():
     wk, wr, rv, cx = world_stats(story)
     out.append(f"- 世界层：状态键 {wk} · 读状态节点 {wr} · 回访节点 {rv} · 交叉事件 {cx}")
     _tech = story.get('tech') or {}
-    out.append(f"- 技术谱：{len(_tech)} 条 · 已挂正文 {sum(1 for t in _tech.values() if t.get('status')=='mounted')} 条 · 覆盖节点 {len({n for t in _tech.values() for n in (t.get('nodes') or [])})}")
+    _m = sum(1 for t in _tech.values() if t.get('status') == 'mounted')
+    _pend = [f"{k}({t.get('owner_beat','?')})" for k, t in _tech.items() if t.get('status') != 'mounted']
+    out.append(f"- 技术谱：{len(_tech)} 条 · 已挂正文 {_m} 条 · 待执笔 {len(_pend)} 条（分母不扣：{', '.join(_pend) if _pend else '无'}）· 覆盖节点 {len({n for t in _tech.values() for n in (t.get('nodes') or [])})}")
     rc_items, rc_nodes = recall_stats(story)
     out.append(f"- 被观测：recall {rc_items} 条 / {rc_nodes} 个节点")
     out.append('')
