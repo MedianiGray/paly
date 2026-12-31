@@ -1,0 +1,716 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>心渊密钥 · 制作蓝图</title>
+<style>
+:root{--bg:#080d15;--fg:#cfe0f0;--dim:#7c93a8;--line:rgba(120,180,230,.16);--accent:#7fd3ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.95 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+padding:28px 18px 80px;max-width:920px;margin:0 auto}
+h1{font-size:26px;letter-spacing:.04em;margin:0 0 18px;color:#e8f3ff}
+h2{font-size:19px;margin:38px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);color:#dcecff}
+h3{font-size:16px;margin:26px 0 8px;color:#c8e2ff}
+blockquote{margin:14px 0;padding:10px 14px;border-left:2px solid rgba(127,211,255,.45);background:rgba(127,211,255,.05);color:#a9c4d8}
+code{background:rgba(127,211,255,.10);padding:1px 5px;border-radius:4px;font-size:13px;color:#9be2ff}
+pre{background:rgba(12,20,32,.9);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto}
+pre code{background:none;padding:0;color:#b9d6ea;font-size:12.5px;line-height:1.8}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:rgba(127,211,255,.07);color:#cfe6ff;font-weight:500;white-space:nowrap}
+a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211,255,.4)}
+.foot{margin-top:44px;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:12px}
+@media(max-width:520px){body{padding:18px 12px 60px}table{font-size:12px}th,td{padding:5px 6px}}
+</style></head><body>
+<h1 id="_1">心渊密钥 · 制作蓝图</h1>
+<blockquote>
+<p>这份蓝图不是"把 74 个节点扩到 200 个"的工程量清单。它先回答<strong>这个项目最终要成为什么</strong>，
+再倒推每一层缺什么、按什么顺序补、每一步怎么验收。</p>
+</blockquote>
+<hr />
+<blockquote>
+<p>先读两份"认识层"文件：<code>docs/项目认识与技术总目.md</code>（这项目是什么、有什么、科技总目）与 <code>docs/技术栈-模块映射.md</code>（每模块用什么科技）。</p>
+</blockquote>
+<h2 id="galgame">〇、终极形态：它最终不是"一部通关就完的 galgame"</h2>
+<p>原案（DeepSeek 那条分享，40 条消息 / 10.1 万字，已全文入库 <code>docs/原案/原始对话.md</code>）从头到尾要的是一件事：</p>
+<blockquote>
+<p><strong>用一款能玩的恋爱游戏当接口，把"观测／坍缩／密钥／共振"这套技术想象，做成玩家能亲手操作的东西，再把它接回现实技术。</strong></p>
+</blockquote>
+<p>原案自己的推进线索（按消息顺序可核）：参照《恋与深空》《恋与制作人》做一款乙男游戏、四个女角色 → 代码模块（量子通信层／神经接口层／物理现实层／伦理安全层）→ 主干情节、身份路线、隐藏身份、结局矩阵 → <strong>开放世界（四区域、动态事件、经济建造、多人联机）</strong> → <strong>研发现实科技、衍生新科技（十大新科技 + 伦理评估）</strong> → 上传网络、跟进最新进展。</p>
+<p>所以本项目的终极形态是<strong>五层</strong>，缺一层都算没做到位：</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>是什么</th>
+<th>判据（玩家/读者能感知到的）</th>
+<th>现状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L1 可玩</strong></td>
+<td>一部真能从头玩到结局的互动叙事</td>
+<td>开局到结局 0 报错、16 条结局都到得了</td>
+<td>✅ 3.0 已完成</td>
+</tr>
+<tr>
+<td><strong>L2 可长玩</strong></td>
+<td>有体量、有生活感、有代价</td>
+<td>5 章 × 4 线、≥60k 字，每线救赎/沉沦/共谋三极</td>
+<td>⚠️ 29.3k / 76.2k 字（38%），节点 153 / 190</td>
+</tr>
+<tr>
+<td><strong>L3 世界即隐喻</strong></td>
+<td>"观测／坍缩／密钥"不是设定名词，是<strong>可操作机制</strong>：你的选择真的杀掉别的可能，角色真的跨周目记得你</td>
+<td>观测点数、回廊四层、跨周目回响已可玩；缺"被观测"的反向机制</td>
+<td>⚠️ 一半</td>
+</tr>
+<tr>
+<td><strong>L4 技术认知</strong></td>
+<td>游戏里的每个伪科技，在<strong>玩到它的那一刻</strong>就能点开现实对照（真路线／差在哪／最小探针），不是另开一份文档</td>
+<td>技术谱 10 条、四问齐、每条挂进正文节点、引擎里点得到、至少 3 条探针本人跑过</td>
+<td>⚠️ 已进玩法（10 条写完 / 8 条挂载 / 探针 0 条实跑）</td>
+</tr>
+<tr>
+<td><strong>L5 公开与演进</strong></td>
+<td>代码在 GitHub 可维护、成品有可分享的链接、按最新行业进展持续迭代</td>
+<td>仓库可 <code>git pull</code>、链接可发人、每次迭代有依据</td>
+<td>⚠️ 仓库就绪待落地</td>
+</tr>
+</tbody>
+</table>
+<p><strong>这五层不是并列清单，是嵌套的</strong>：L2 是载体（没体量就没人读到 L4），L3 是机制（世界真的记住你），L4 是 L3 的现实出口（游戏里的机制对应现实哪条真路线），L5 是让前四层不烂掉的维护面。所以 §三 的完工线按层给，不再是一张 L2 工程量表。</p>
+<p><strong>"理解小了"的症结</strong>：上一版蓝图只盯 L2/L3（把字数堆上去），把原案后半段"开放世界 → 现实科技 → 上传跟进"整段丢了。而那一整段才是这个项目区别于普通同人 galgame 的地方——它要的是<strong>娱乐承载技术认知</strong>，不是一部更长的恋爱小说。</p>
+<hr />
+<h2 id="1">〇.1 元规范（全案适用，不是某一节的写法）</h2>
+<p>上一版把"分档"只用在 §七 技术映射里，结果是：技术那一节严谨，别的节还是"我觉得写够了"。
+这一版把 §七 的那套做法<strong>升格为整份蓝图的元规范</strong>，任何一条判据、任何一个结论，都必须先落档再用：</p>
+<table>
+<thead>
+<tr>
+<th>档</th>
+<th>含义</th>
+<th>写法要求</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>可核事实</strong></td>
+<td>别人能自己查、自己跑、自己数</td>
+<td>必须给来源（公开链接 / 仓库内文件 / 可跑命令 + 输出）</td>
+<td>"节点 153、正文 29 285 字"（<code>tools/verify.py</code> 输出）</td>
+</tr>
+<tr>
+<td><strong>我的推论</strong></td>
+<td>我根据事实推出来的判断，未经独立验证</td>
+<td>必须显式写"推论"，并给反证方式</td>
+<td>"L2 已过半，因为 29.3k / 60k"</td>
+</tr>
+<tr>
+<td><strong>价值判断</strong></td>
+<td>该不该做、好不好看、值不值</td>
+<td>必须写清站位与代价，不和前两档混在一句话里</td>
+<td>"不做真 3D：一个人维护不了"</td>
+</tr>
+</tbody>
+</table>
+<p>由此派生三条硬规矩：</p>
+<ol>
+<li><strong>凡"完成"必须有命令</strong>。没有命令能复跑的"完成"，一律视为未完成（这条把"工坊自盖章"顶住了）。</li>
+<li><strong>凡"现状"必须能反证</strong>。写"153 节点"就要能给出变回 152 时会红的那条检查（死节点 BFS 就是这种）。</li>
+<li><strong>证据优先于数量</strong>。数量达标但证据不齐 → 不签字、不发布。执行者是 <code>tools/probe_evidence.py</code>（见 §十一）。</li>
+</ol>
+<hr />
+<h2 id="_2">一、作品理念（三条，必须能被操作到）</h2>
+<ol>
+<li><strong>被需要</strong>——全世界只有你能承住这颗核。落到机制：所有关键抉择都带"只有你能做"的前提，拒绝做就是别人受伤。</li>
+<li><strong>双极</strong>——每条线都能走成救赎，也能走成沉沦。落到机制：守护与欲望必须牺牲一个，背叛次数累积改变终局。</li>
+<li><strong>观测</strong>——你的选择让概率云坍缩。落到机制：观测点数、结局图鉴（看见自己杀掉了哪些可能）、跨周目回响。</li>
+</ol>
+<p>这三条不是文案，是<strong>验收项</strong>：任何一章读下来感觉不到这三件事，就算没写完。</p>
+<hr />
+<h2 id="2026-12-31">二、现状盘点（可核事实，2026-12-31 实测）</h2>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>现状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>剧情节点</td>
+<td><strong>153</strong>（序 14 / 一章 20 / 二章 20 / 三章 29 / 四章 18 / 回廊 20 / 终章 16 / 结局 16）</td>
+</tr>
+<tr>
+<td>正文字数</td>
+<td><strong>29 285 字</strong>（本仓统一口径，见 <code>docs/水位.md</code>；早期记 8 274 / 6 771 是另两把尺子）</td>
+</tr>
+<tr>
+<td>抉择</td>
+<td>124 个，其中条件分支 9 个</td>
+</tr>
+<tr>
+<td>观测者注释</td>
+<td>84 条</td>
+</tr>
+<tr>
+<td>小游戏</td>
+<td>7 处 / 4 种机制（心跳同频、熔金、记忆回廊、星轨）</td>
+</tr>
+<tr>
+<td>推理节点</td>
+<td>4（答错有惩罚分支）</td>
+</tr>
+<tr>
+<td>结局</td>
+<td>16（8 单线 × 2 极 + 全员/黑暗 5 + 隐藏身份 3）</td>
+</tr>
+<tr>
+<td>立绘 / 音频</td>
+<td>12 张 webp + 主视觉；程序化配乐 6 场景 × 5 声部 × 四角色调性，零音频文件</td>
+</tr>
+<tr>
+<td>世界层</td>
+<td>状态键 49 / 读状态节点 8 / 回访 2 / 交叉 2 / 事件池 27 条全亮（见 <code>docs/世界层语法.md</code>）</td>
+</tr>
+<tr>
+<td>存档</td>
+<td>单槽 + 校验签名</td>
+</tr>
+<tr>
+<td>验证</td>
+<td><code>tools/verify.py</code>：结构 + 随机 20000 周目 + 16 结局定向可达 + 死节点 0，全通过</td>
+</tr>
+<tr>
+<td>生产机制</td>
+<td>工坊常驻（6 席 / 3 条管线 expand·world·ping）；板空自立法、回执自接回、判赢自关棒；机器过不去的门挂「待人」并自动算好作者席填空表（见 <code>docs/工坊.md</code>）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>推论（不是事实）</strong>：L1 达标、L3 由半转实（世界层可操作 + 事件池 27 条全亮）、L2 已过半（29.3k / 60k）、L4 起步、L5 已通。</p>
+<hr />
+<h2 id="_3">三、完工线（按 §〇 五层逐层给，全部可跑）</h2>
+<blockquote>
+<p>上一版这里是一张 L2 表：只测字数/节点，L4 一行、L5 无判据——和它自己批评的"只盯 L2/L3"同一个病。这一版改成按层给判据，每层都能一条命令验。
+<strong>计划自洽</strong>：§4.1 分配表加总必须等于本节 L2 行（<code>python3 tools/probe_plan.py</code> 检查；改分配表不改这两行，闸门就红）。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>完工判据（可跑）</th>
+<th>现状</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L1 可玩</strong></td>
+<td>结构全绿 · 16/16 结局定向可达 · 0 死节点 · 0 死路</td>
+<td>✅ 通过</td>
+<td><code>verify.py</code></td>
+</tr>
+<tr>
+<td><strong>L2 可长玩</strong></td>
+<td>正文 ≥ <strong>76 200</strong> 字 · 节点 ≥ <strong>190</strong>（由 §4.1 分配表加总；60 000 字是不得低于的底线，200 节点是旧口径，差出的 10 个节点去向待定，见 §4.1 注）</td>
+<td>⚠️ 29 285 / 153</td>
+<td><code>verify.py</code> + <code>probe_plan.py</code></td>
+</tr>
+<tr>
+<td><strong>L3 世界即隐喻</strong></td>
+<td>状态键 ≥40 · 读状态节点占比 ≥30% · 回访 ≥2 · 交叉 ≥2 · 事件池 ≥20 且死事件 0 · 被观测 ≥10 条</td>
+<td>⚠️ 49 / 8 节点（5%）/ 2 / 2 / 27 全亮 / 11 条</td>
+<td><code>probe_world.py</code> + <code>probe_recall.py</code></td>
+</tr>
+<tr>
+<td><strong>L4 技术认知</strong></td>
+<td>技术谱 10 条四问齐 + 每条公开来源 + <strong>≥10 条挂进正文节点</strong> + 引擎点得到 + ≥3 条探针实跑记录</td>
+<td>⚠️ 10 条齐 / 8 条挂载 / 探针 0</td>
+<td><code>verify.py</code> 技术谱段 + <code>tech.json</code></td>
+</tr>
+<tr>
+<td><strong>L5 公开与演进</strong></td>
+<td>链接可开 · clone 可取 · 每季度技术谱回填一次 · 每次改动同时出 <code>verify-report.md</code> 与 <code>证据缺口.md</code></td>
+<td>⚠️ 前两项通，后两项未成习惯</td>
+<td><code>publish.py</code></td>
+</tr>
+<tr>
+<td><strong>横切：证据</strong></td>
+<td>每一章过 <code>probe_evidence.py</code>（理念/世界/技术谱硬证据），缺一章不许签字</td>
+<td>❌ 4 章缺（第三章 技术谱 0、第四章 门槛 0、第五章 代价 0、结局最短 136 字）</td>
+<td><code>probe_evidence.py</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>其余目标量（不改口径，只挂在这里）</strong>：抉择 ≥260 / 条件分支 ≥40（现 124 / 9）；单线结局 2 → 3（+ 共谋）；结局 16 → 24；小游戏 4 → 6 种；存档单槽 → 3 槽 + 存档码；单文件 ≤2 MB、首屏 ≤1.5 s（现 287 KB）。</p>
+<p><strong>"v4.0 只做区域卡 + 地图态"这句话已经删了</strong>：§六 已把开放世界重定义为"心智模型 + 后果持久 + 世界记得你"，完工判据是那六条（进 §十一），不是"有没有地图态"这个旧名词实现。</p>
+<hr />
+<h2 id="l2">四、内容蓝图（L2：要写什么）</h2>
+<h3 id="41">4.1 章节骨架：现状 → 目标</h3>
+<table>
+<thead>
+<tr>
+<th>章节</th>
+<th>现节点</th>
+<th>目标</th>
+<th>目标字数</th>
+<th>现状与差口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>序章 · 密钥觉醒</td>
+<td>14</td>
+<td>14</td>
+<td>6k</td>
+<td>✅ 14 / 5016 字；差在"三个身份各自前史"只各写了一段</td>
+</tr>
+<tr>
+<td>一章 · 白泠（医疗部）</td>
+<td>20</td>
+<td>26</td>
+<td>9k</td>
+<td>⚠️ 20 / 4060 字；医疗部日常已密，差"她的病"这条暗线没铺开</td>
+</tr>
+<tr>
+<td>二章 · 明焰（财阀）</td>
+<td>20</td>
+<td>26</td>
+<td>9k</td>
+<td>⚠️ 20 / 3011 字；财阀线最薄，监视与反监视只写了一轮</td>
+</tr>
+<tr>
+<td>三章 · 雾子（敌对组织）</td>
+<td>29</td>
+<td>26</td>
+<td>9k</td>
+<td>✅ 29 / 5943 字；组织规矩与赌桌已密，差"她为什么知道你童年的名字"</td>
+</tr>
+<tr>
+<td>四章 · 小满（外部世界）</td>
+<td>18</td>
+<td>26</td>
+<td>9k</td>
+<td>⚠️ 18 / 2611 字；"普通生活"这条线还没写厚</td>
+</tr>
+<tr>
+<td>心渊回廊</td>
+<td>20</td>
+<td>22</td>
+<td>5k</td>
+<td>✅ 20 / 3858 字；四条失败支线已各有一条（小游戏失败即落）</td>
+</tr>
+<tr>
+<td>终章 · 星轨尽头</td>
+<td>16</td>
+<td>18</td>
+<td>6k</td>
+<td>⚠️ 16 / 2020 字；四人在同一场已有，赌局规则与三身份入口戏仍薄</td>
+</tr>
+<tr>
+<td>结局</td>
+<td>16 段</td>
+<td>24 段</td>
+<td>每段 ≥800</td>
+<td>⚠️ 16 / 2766 字，平均 173 字；改造口径待定（加新结局 vs 加厚既有）</td>
+</tr>
+<tr>
+<td>医疗部对峙（独立章）</td>
+<td>—</td>
+<td>8</td>
+<td>4k</td>
+<td>❌ 已并入第一章，是否再拆出来待定</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>注（自洽口径）</strong>：本表"目标"列加总 = 14+26+26+26+26+22+18+24+8 = <strong>190 节点</strong>，"目标字数"列加总 = 6+9+9+9+9+5+6+19.2+4 = <strong>76 200 字</strong>（结局 24 × 800）。§三 L2 行就是这两个数，不会各说各的。
+旧口径"≥200 节点"是 v3.0 拍的整数，本表没有哪一章认领那多出的 10 个节点——所以按 190 执行，200 记账：<strong>这 10 个节点去哪，是本表唯一一处悬空</strong>，补法是给结局加共谋线（24 已含）或给医疗部对峙拆回独立章，二选一后再改这张表。</p>
+</blockquote>
+<h3 id="42">4.2 每线的五桥段模板（照这个写，别平铺）</h3>
+<ol>
+<li><strong>日常钩子</strong>——不推进好感，只立人设与世界观（读者为什么喜欢她）</li>
+<li><strong>第一次越界</strong>——好感<strong>有条件</strong>增长；条件不满只拿一半，并给锁文案说明原因</li>
+<li><strong>秘密暴露</strong>——三维开始分叉（同一件事，信不信她分别抬信任或抬欲望）</li>
+<li><strong>代价</strong>——守护与欲望必须牺牲一个（"双极"真正落地的地方）</li>
+<li><strong>章末背叛/托付</strong>——走 <code>b7/m7/w7/x7</code> 分岔，背叛次数进混沌统计</li>
+</ol>
+<p>每桥段 4–6 节点，其中至少 1 个条件分支。</p>
+<h3 id="43-24">4.3 结局矩阵（24）</h3>
+<table>
+<thead>
+<tr>
+<th>线</th>
+<th>救赎</th>
+<th>沉沦</th>
+<th>共谋（新增）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>白泠</td>
+<td>雪融之时</td>
+<td>冰封永眠</td>
+<td>待命名（把她的病当实验课题，两人一起越界）</td>
+</tr>
+<tr>
+<td>明焰</td>
+<td>赤凰涅槃</td>
+<td>金丝雀的终舞</td>
+<td>待命名（一起接管财阀）</td>
+</tr>
+<tr>
+<td>雾子</td>
+<td>谎花谢幕</td>
+<td>黑月之囚</td>
+<td>待命名（一起叛出组织）</td>
+</tr>
+<tr>
+<td>小满</td>
+<td>星海同舟</td>
+<td>破碎的棒棒糖</td>
+<td>待命名（一起当普通人）</td>
+</tr>
+<tr>
+<td>全员 / 黑暗</td>
+<td>星穹交响 · 心渊绽放 · 神之庭院 · 独行者 · 白夜未净</td>
+<td></td>
+<td>+2（全员背叛终局、全员救赎终局）</td>
+</tr>
+<tr>
+<td>隐藏身份</td>
+<td>共生 · 第四种可能 · 关掉筛子</td>
+<td></td>
+<td>+2（两段隐藏身份的失败收束）</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="l3">五、系统蓝图（L3：世界即隐喻，要能"操作"）</h2>
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th>现状</th>
+<th>缺口</th>
+<th>优先级</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>条件判定</td>
+<td><code>allTrust/flag/notFlag/flagsAll/flagsCount</code></td>
+<td><code>countOf(前缀)</code>、<code>dimMin(角色,维度)</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td>三维好感</td>
+<td>0–12 + 实时浮字</td>
+<td>关系阶段词（凛冬/试探/靠近/失守）</td>
+<td>P1</td>
+</tr>
+<tr>
+<td><strong>被观测</strong></td>
+<td>无（只有你在观测别人的命运）</td>
+<td>角色反过来记你的选择：某章她说"你上次也是这么选的"</td>
+<td><strong>P0</strong></td>
+</tr>
+<tr>
+<td>观测点数</td>
+<td>通关 +3，上限 9，◈ 窥视</td>
+<td>点数来源扩展（首次达成某结局奖励）</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>小游戏</td>
+<td>4 种</td>
+<td>拼字、配对</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>存档</td>
+<td>单槽</td>
+<td><strong>3 槽 + 存档码</strong> <code>base64({v,ts,id,chars,flags,pts}).FNV</code></td>
+<td><strong>P0</strong></td>
+</tr>
+<tr>
+<td>记忆</td>
+<td>跨周目回响 <code>echo</code></td>
+<td>章间短信 <code>sms</code>（章节卡后弹出，读不读影响下一章一句台词）</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>图鉴</td>
+<td>结局一页</td>
+<td>角色档案 / 名场面 两页签</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>音频</td>
+<td>6 场景 × 5 声部</td>
+<td>小游戏专属乐句、结局 8 秒尾奏</td>
+<td>P2</td>
+</tr>
+</tbody>
+</table>
+<p>数据结构只加字段、不改路径：</p>
+<pre><code>src/story.partN.json   meta / characters / nodes / endings
+  node: { ch,bg,sp,c,t, n | choices | rules | game | deduce, obs, echo, sms }
+src/engine.template.html
+src/assets.cdn.json
+tools/build.py  --assets cdn|local --out
+tools/verify.py  结构 / 随机周目 / 结局定向可达
+</code></pre>
+<hr />
+<h2 id="_4">六、世界层蓝图（去锚定之后的"开放世界"）</h2>
+<p>上一版我把原案的"四区域"直接翻成"区域地图态"，那是<strong>近邻扩展</strong>——给名词换实现，没重新问过问题。
+专门的拆解见 <a href="docs/开放世界-去锚定.md"><code>docs/开放世界-去锚定.md</code></a>；这里只留结论。</p>
+<p><strong>定义（改写后）</strong>：开放世界 = 玩家能在不被主线牵着走的前提下建立对世界的心智模型，且自己的行为被世界记住、还会在别处被别人引用。
+<strong>判据</strong>：面积不算、清单不算、3D 不算；"我记得住这地方、这地方也记得我"才算。</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>落到本项目</th>
+<th>可测</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① 心智模型</td>
+<td><strong>区域卡=塔</strong>：只给地形级信息（谁在这、几件事没了、来过几次），不给任务清单</td>
+<td>截图核对</td>
+</tr>
+<tr>
+<td>② 顺序自由</td>
+<td>章节入口条件从"上一章完成"改为"任意两章完成 / 某角色信任≥X"</td>
+<td><code>verify</code> 乱序 200 次全可达</td>
+</tr>
+<tr>
+<td>③ 后果持久</td>
+<td>引擎加 <code>world</code> 状态表，节点 <code>wset</code>/<code>wreq</code></td>
+<td>读状态节点占比 ≥30%</td>
+</tr>
+<tr>
+<td>④ 回访变化</td>
+<td><code>type:"revisit"</code> 按状态分三档文本</td>
+<td>每区域 ≥1 个</td>
+</tr>
+<tr>
+<td>⑤ 交叉反应</td>
+<td><code>cross:{a,b}</code> 由两角色 flag 组合触发</td>
+<td>≥8 个</td>
+</tr>
+<tr>
+<td>⑥ 张力涨落</td>
+<td>文字版 AI Director：按最近 5 节点强度决定插喘息还是加压</td>
+<td>每章至少 1 次调度</td>
+</tr>
+</tbody>
+</table>
+<p><strong>从判据里删掉</strong>：经济建造、多人联机、载具、无缝大地图。它们是某几部 3D 作品的附加层，不是开放世界的定义；放进来只会毁掉"一个人能维护"这条底线。</p>
+<h2 id="l4">七、技术谱蓝图（L4：从"并行文档"改成"玩到就能点开"）</h2>
+<p>上一版这里是一张十条表 + 探针卡，和游戏本体是<strong>两条平行线</strong>：文档写得再准，玩家在游戏里也碰不到它。
+§〇 要的是"娱乐承载技术认知"，那 L4 就必须与 L3（观测／坍缩）同级——<strong>它是一个可操作机制，不是一份文档</strong>。</p>
+<h3 id="71">7.1 已经落地的机制（可核事实）</h3>
+<table>
+<thead>
+<tr>
+<th>部件</th>
+<th>落在哪</th>
+<th>怎么用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>技术谱数据</td>
+<td><code>src/tech.json</code>（10 条，四问 + 来源 + 挂载节点）</td>
+<td>构建时注入单文件（<code>build.py</code> → <code>STORY.tech</code>）</td>
+</tr>
+<tr>
+<td>正文挂载</td>
+<td>12 个节点的 <code>tech</code> 字段（<code>p_open/ch5/b4/f2/f1/g1a/g3a/x3/b5/b1/f3/r_med</code>）</td>
+<td>写到哪，哪就能点开</td>
+</tr>
+<tr>
+<td>现实对照小签</td>
+<td>引擎 <code>renderTech()</code>：正文下方一个圆角签「现实对照 · 心跳同频」</td>
+<td>玩到那一刻才出现，不打断阅读</td>
+</tr>
+<tr>
+<td>四问面板</td>
+<td><code>openTechSheet()</code>：① 游戏里怎么被操作 ② 现实真路线【可核事实+链接】③ 差在哪【我的推论】④ 零成本探针【能动手】</td>
+<td>每段带档位标签，不混写</td>
+</tr>
+<tr>
+<td>技术谱页</td>
+<td><code>openTechIndex()</code>：标题页「技术谱」按钮 + 结局图鉴底部入口</td>
+<td>显示"已读 x/10"，未挂载的显示"待执笔"</td>
+</tr>
+<tr>
+<td>闸门</td>
+<td><code>verify.py</code> 的 <code>tech_checks()</code></td>
+<td>四问缺字段、来源不是 http、挂在不存在的节点/走不到的节点、单向挂载、mounted 少于 8 条 → 全红</td>
+</tr>
+</tbody>
+</table>
+<h3 id="72">7.2 四问模板（每条技术谱照这个写，别写成设定集）</h3>
+<ol>
+<li><strong>它在游戏里怎么被操作</strong>——必须点到具体节点 id 与具体玩法动作（小游戏判定／选项／回廊门）。</li>
+<li><strong>现实里最接近的真路线</strong>——可核事实，附公开来源；不能只写"科学家在研究"。</li>
+<li><strong>差在哪</strong>——我的推论，必须承认"游戏里那一步现实里没有路径"。</li>
+<li><strong>零成本最小探针</strong>——本人十分钟到一小时内能动手做完的一次实验／一次查证／一次仿真。</li>
+</ol>
+<p>分档要求沿用 §〇.1：可核事实／我的推论／价值判断三者不混写。</p>
+<h3 id="73">7.3 还没做到的（诚实清单）</h3>
+<ul>
+<li><strong>10 条里 8 条挂进正文</strong>：<code>nanofiber</code>（自修复纳米织物）、<code>neuromorphic</code>（神经拟态芯片）仍是 <code>pending</code>——正文里还没有它们该出现的场景，没场景就硬挂等于造假。</li>
+<li><strong>探针 0 条实跑</strong>：四问里"探针"目前是写出来的方案，不是做过的记录。§三 L4 行要求 ≥3 条实跑，<strong>这一条现在不成立</strong>，跑完把结果写进 <code>docs/技术映射.md</code>。</li>
+<li><strong>技术谱与结局图鉴还没合成一页</strong>：现在是图鉴底部的入口，不是独立页签。</li>
+</ul>
+<hr />
+<h2 id="l5">八、工程与传播蓝图（L5）</h2>
+<ul>
+<li>分支：<code>main</code> 永远可发布；功能走 <code>feat/*</code>；里程碑打 tag（<code>v3.0.0</code> 起）。</li>
+<li>CI：<code>verify --random 20000</code> → <code>build --assets local</code> → 发布。</li>
+<li>双产物：<code>--assets cdn</code> 出单文件（发豆包链接）；<code>--assets local</code> 出可静态托管版本。</li>
+<li>传播：成品链接可发人；仓库可 <code>git pull</code>；README 首屏三句话讲清"这是什么、怎么玩、还缺什么"。</li>
+</ul>
+<hr />
+<h2 id="_5">九、里程碑（每步都有可跑判据）</h2>
+<blockquote>
+<p><strong>执行顺序以 <code>docs/总安排.md</code> 为准</strong>（P0–P6 七阶段 + 三条排序原则）；本节 M1–M7 是里程碑定义，不承担排序职责。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>里程碑</th>
+<th>内容</th>
+<th>判据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>M1 仓库落地</strong></td>
+<td>代码进 GitHub 可维护</td>
+<td><code>git pull</code> 能取到最新；分支可见；README 能看懂</td>
+</tr>
+<tr>
+<td><strong>M2 系统层</strong></td>
+<td>3 槽存档 + 存档码、章间短信、关系阶段、countOf、<strong>被观测机制</strong></td>
+<td>verify 新增用例全过；浏览器"导出→清档→导入→进度一致"</td>
+</tr>
+<tr>
+<td><strong>M3 体量翻倍</strong> ✅</td>
+<td>7.2k → 25k 字，74 → 130 节点（已过：29.3k 字 / 153 节点）</td>
+<td>逐章字数达标；verify 全绿；单文件 ≤800 KB</td>
+</tr>
+<tr>
+<td><strong>M4 深度</strong></td>
+<td>24 结局、每线五桥段、回廊四条失败支线</td>
+<td>图鉴 24/24；随机 5 万周目 0 死路；每结局 ≥800 字</td>
+</tr>
+<tr>
+<td><strong>M5 表现</strong></td>
+<td>立绘 20 张、12 场景、语气档、转场</td>
+<td>截图对照；首屏 ≤1.5 s；单文件 ≤2 MB</td>
+</tr>
+<tr>
+<td><strong>M6 技术映射</strong></td>
+<td><code>docs/技术映射.md</code> 十条全带探针</td>
+<td>每条四问齐；至少 3 条探针真能跑</td>
+</tr>
+<tr>
+<td><strong>M7 世界层</strong></td>
+<td>区域地图态（v4）→ 动态事件（v5）</td>
+<td>地图能显示进度与回访；一周目 ≥3 个非主线事件</td>
+</tr>
+<tr>
+<td><strong>M8 证据层</strong> ✅机制在</td>
+<td>每一章过 <code>probe_evidence.py</code>；工坊关棒前必须先过它</td>
+<td>全站 <code>probe_evidence</code> 退出码 0；缺证据的章不许 <code>closed</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_6">十、不做清单（看起来高级、实际会毁掉承诺的）</h2>
+<ul>
+<li><strong>LLM 实时生成正文</strong>：2026 年基准显示 20 轮后承诺存活率约 42%、事实冲突 40%–68%，叙事一致性会崩。</li>
+<li><strong>真 3D / WebGL / UE</strong>、载具、多人联机：需要美术产线与服务端，一个人维护不了。</li>
+<li><strong>真人语音录制</strong>：版权与产线都不成立；浏览器 TTS + 程序化配乐已够用。</li>
+<li><strong>服务端账号体系</strong>：存档码即可承担"跨设备/可分享"。</li>
+<li><strong>把"技术映射"写成设定集</strong>：那就又回到伪科技了。</li>
+</ul>
+<p>风险与对策：字数膨胀 → verify 变慢（分卷 + 关键路径采样）；图片体积 → webp ≤200 KB 并在构建时报警；TTS 兼容 → 已加载失败回落；多槽存档 → 旧档自动迁移进 1 号槽。</p>
+<hr />
+<h2 id="_7">十一、验收判据总表（可跑）</h2>
+<table>
+<thead>
+<tr>
+<th>判据</th>
+<th>命令</th>
+<th>通过条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>结构无错</td>
+<td><code>python3 tools/verify.py --random 20000</code></td>
+<td>末尾 <code>ALL CHECKS PASSED</code></td>
+</tr>
+<tr>
+<td>结局全可达</td>
+<td>同上</td>
+<td>16/16（M4 后 24/24），随机周目 0 失败</td>
+</tr>
+<tr>
+<td>无死路/不可达节点</td>
+<td>同上</td>
+<td>报告中这两项为空</td>
+</tr>
+<tr>
+<td>体积</td>
+<td><code>python3 tools/build.py</code></td>
+<td>低于当前目标线</td>
+</tr>
+<tr>
+<td>静态版一致</td>
+<td><code>python3 tools/build.py --assets local --out index.html</code></td>
+<td><code>grep '__ASSET_'</code> 为 0</td>
+</tr>
+<tr>
+<td>计划自洽</td>
+<td><code>python3 tools/probe_plan.py</code></td>
+<td>§4.1 分配表加总 = §三 L2 行（76 200 字 / 190 节点）</td>
+</tr>
+<tr>
+<td><strong>证据闸门</strong></td>
+<td><code>python3 tools/probe_evidence.py</code></td>
+<td>每章 PASS（序章/主线/回廊/终章/结局各自的理念·世界·技术谱证据）；缺则退出码非 0</td>
+</tr>
+<tr>
+<td>技术谱覆盖</td>
+<td><code>python3 tools/verify.py</code> 的"技术谱"行</td>
+<td>10 条四问齐 · ≥8 条挂进可达节点 · 引擎点得到</td>
+</tr>
+<tr>
+<td>关棒双签</td>
+<td><code>python3 tools/close_beat.py --id &lt;棒号&gt;</code></td>
+<td>数量够 + 证据够；证据不足 → 退出码 3 不签字</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_8">附：日常操作速查</h2>
+<pre><code class="language-bash">python3 tools/evolve.py                    # 先看水位，再动手（写 docs/水位.md）
+python3 tools/evolve.py --bump             # 有指标达标时抬门槛（自动记上调日志）
+python3 tools/verify.py --random 20000     # 改完先验证
+python3 tools/build.py                     # 豆包单文件版
+python3 tools/build.py --assets local --out index.html
+git add -A &amp;&amp; git commit -m &quot;feat(章): 一句话说清改了什么&quot;
+git push
+</code></pre>
+<div class="foot">源文件：仓库 <code>xinyuan</code> 分支 <code>docs/制作蓝图.md</code>（本页由 <code>tools/publish.py</code> 渲染，勿手改）。
+　游戏：<a href="../xinyuan/">medianigray.github.io/paly/xinyuan/</a>　记录：<a href="./">council/</a>　工坊：<a href="../orchestra/">orchestra/</a></div>
+</body></html>
