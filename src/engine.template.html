@@ -899,6 +899,9 @@ const BG = {
   base:{a:'#0a0c18',b:'#030409',c:'#b07cff'},
   archive:{a:'#07101a',b:'#02060b',c:'#5fc6ff'},
   store:{a:'#111a20',b:'#04080b',c:'#ffd76e'},
+  penthouse:{a:'#141b1b',b:'#040606',c:'#e8dcc0'},
+  wood:{a:'#0b1511',b:'#020505',c:'#8fe0b0'},
+  vault:{a:'#151009',b:'#050302',c:'#d6b46a'},
   rift:{a:'#0a0a1e',b:'#02020a',c:'#c9a6ff'},
   core:{a:'#0a1a28',b:'#02060c',c:'#9ff3ff'},
   epilogue:{a:'#08121d',b:'#02050a',c:'#cfd8e6'}
@@ -957,6 +960,47 @@ function drawBG(kind, t){
       for(let i=0;i<3;i++) ctx.fillRect(W*.05, H*.16+i*H*.16, W*.9, 6); }
     if(kind==='auction'){ ctx.strokeStyle='rgba(255,200,120,.18)';
       for(let i=1;i<=3;i++){ ctx.beginPath(); ctx.ellipse(W*.5,H*.24,i*36,i*10,0,0,6.28); ctx.stroke(); } }
+  }
+  if (kind==='penthouse'){
+    // 落地窗 + 窗框：把「看得见整座城、却出不去」画出来
+    ctx.fillStyle='rgba(6,12,14,.86)'; ctx.fillRect(0,0,W,H*.62);
+    const sky=ctx.createLinearGradient(0,0,0,H*.62);
+    sky.addColorStop(0,'rgba(20,30,34,.9)'); sky.addColorStop(1,'rgba(6,10,12,.95)');
+    ctx.fillStyle=sky; ctx.fillRect(0,0,W,H*.62);
+    ctx.fillStyle='rgba(232,220,192,.05)';
+    for(let i=0;i<6;i++) ctx.fillRect(i*W/6,0,2,H*.62);
+    ctx.fillRect(0,H*.30,W,2);
+    // 窗外城市：稀疏灯点，比 city 更暗
+    ctx.fillStyle='rgba(200,220,255,.18)';
+    for(let i=0;i<60;i++){ const x=(i*137%W), y=H*.30+((i*71)%Math.floor(H*.26));
+      if(((i*29)%5)<2) ctx.fillRect(x,y,2,2); }
+  }
+  if (kind==='wood'){
+    // 雨线 + 树影：雨是斜的，树是断的
+    ctx.strokeStyle='rgba(200,230,240,.12)'; ctx.lineWidth=1;
+    for(let i=0;i<90;i++){ const x=(i*131%W), y=((i*47+t*.6)%H);
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-5,y+26); ctx.stroke(); }
+    ctx.fillStyle='rgba(2,8,6,.85)';
+    for(let i=0;i<9;i++){
+      const x=(i*173%W), h=H*(.28+((i*37)%23)/100);
+      ctx.beginPath(); ctx.moveTo(x,H); ctx.lineTo(x+8,H-h); ctx.lineTo(x+16,H); ctx.closePath(); ctx.fill();
+    }
+    const fire=ctx.createRadialGradient(W*.5,H*.82,0,W*.5,H*.82,W*.3);
+    fire.addColorStop(0,'rgba(255,150,70,.22)'); fire.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=fire; ctx.fillRect(0,0,W,H);
+  }
+  if (kind==='vault'){
+    // 金库门：同心圆 + 辐条 + 格栅
+    const cx=W*.5, cy=H*.40, R=Math.min(W,H)*.26;
+    ctx.strokeStyle='rgba(214,180,106,.20)'; ctx.lineWidth=1.4;
+    for(let i=1;i<=4;i++){ ctx.beginPath(); ctx.arc(cx,cy,R*i/4,0,6.28); ctx.stroke(); }
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      ctx.beginPath(); ctx.moveTo(cx+Math.cos(a)*R*.18, cy+Math.sin(a)*R*.18);
+      ctx.lineTo(cx+Math.cos(a)*R, cy+Math.sin(a)*R); ctx.stroke();
+    }
+    ctx.fillStyle='rgba(214,180,106,.05)';
+    for(let i=0;i<10;i++) ctx.fillRect(W*.06+i*W*.09, H*.70, 2, H*.24);
   }
   if (kind==='rain'||kind==='rift'||kind==='memory'){
     ctx.strokeStyle = kind==='rift'?'rgba(201,166,255,.22)':'rgba(180,220,240,.16)';
