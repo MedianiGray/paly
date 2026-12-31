@@ -172,7 +172,7 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 </tr>
 <tr>
 <td>世界层</td>
-<td>状态键 49 / 读状态 <strong>门槛 8 + 正文 37（41 句，全部实测念得出）</strong> / 回访 2 / 交叉 2 / 事件池 27 条全亮（见 <code>docs/世界层语法.md</code>）</td>
+<td>状态键 53 / 读状态 <strong>门槛 9 + 正文 38（42 句，全部实测念得出）</strong> / 回访 2 / 交叉 2 / 事件池 27 条全亮（见 <code>docs/世界层语法.md</code>）</td>
 </tr>
 <tr>
 <td>存档</td>
@@ -214,13 +214,13 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 <tr>
 <td><strong>L2 可长玩</strong></td>
 <td>正文 ≥ <strong>68 200</strong> 字 · 节点 ≥ <strong>186</strong>（由 §4.1 分配表加总；60 000 字是不得低于的底线。实测已到 197——加厚时多出的节点算实际产出，不因此改分配表，200 节点仍是 v3.0 旧口径不认领）</td>
-<td>⚠️ 56 848 / 212（目标 68 200 / 186，节点已过线，字数差 <strong>11 352</strong>）</td>
+<td>⚠️ 61 166 / 227（目标 68 200 / 186，节点已过线，字数差 <strong>7 034</strong>）</td>
 <td><code>verify.py</code> + <code>probe_plan.py</code></td>
 </tr>
 <tr>
 <td><strong>L3 世界即隐喻</strong></td>
 <td>状态键 ≥40 · <strong>门槛型读世界（<code>wreq</code>）≥8 且不得下降</strong> · <strong>正文型读世界（<code>wtext</code>）≥30 节点</strong> · 回访 ≥2 · 交叉 ≥2 · 事件池 ≥20 且死事件 0 · 被观测 ≥10 条 · <strong><code>wtext</code> 句子 100% 实测念得出</strong></td>
-<td>✅ 49 / 8 / <strong>37 节点（41 句全念出）</strong> / 2 / 2 / 27 全亮 / 11 条</td>
+<td>✅ 53 / 9 / <strong>38 节点（42 句全念出）</strong> / 2 / 2 / 29 全亮 / 11 条</td>
 <td><code>verify.py</code>（五条硬断言）+ <code>probe_world.py</code>（四条探针）</td>
 </tr>
 <tr>
@@ -246,7 +246,7 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 <p><strong>其余目标量（不改口径，只挂在这里）</strong>：抉择 ≥260 / 条件分支 ≥40（现 138 / 25，直数 choices 与 if；含共谋入口 5 条 + 终章共谋 4 条）；单线结局 <strong>2 极 + 1 条共谋</strong>（20 条结局 = 8 单线 × 2 + 4 共谋）；结局 <strong>20/20</strong>（16 条加厚 + 4 条共谋，已全部落地，取代原"24 条"口径）；小游戏 4 → 6 种；存档单槽 → 3 槽 + 存档码；单文件 ≤2 MB、首屏 ≤1.5 s（现 287 KB）。</p>
 <blockquote>
 <p><strong>口径变更记录（2027-01-01）：L3「读状态节点 ≥30%」撤回，改成两档分计。</strong>
-- 【可核事实】原判据要求 30% 的节点读世界状态。按 208 节点算 = 62 个<code>wreq</code>门。<code>wreq</code> 是<strong>拦路门</strong>：不满足就 <code>goto(wfail)</code> 跳走。62 个门意味着全作三分之一的路口要先过状态检查，实际写出来就是迷宫，读起来是"这段我打不开"，不是"这地方记得我"。
+- 【可核事实】原判据要求 30% 的节点读世界状态。按当时的 208 节点算 = 62 个<code>wreq</code>门。<code>wreq</code> 是<strong>拦路门</strong>：不满足就 <code>goto(wfail)</code> 跳走。62 个门意味着全作三分之一的路口要先过状态检查，实际写出来就是迷宫，读起来是"这段我打不开"，不是"这地方记得我"。
 - 【我的推论】写这条判据时节点只有 90 个左右，30% ≈ 27 个门，量级尚可；节点涨到 208 后同一个百分比自动变成了另一个东西——<strong>百分比判据没跟着体量重算，就成了纸上指标</strong>。这是判据自身的强度问题，不是执行不力。
 - 【价值判断】L3 要的是"这地方记得我"，记得 ≠ 拦路。所以拆成两档：<code>wreq</code> 是门（保持 ≥8，不许下降，降了就说明原有 Consequences 被拆掉了）；新增 <code>wtext</code> 是<strong>正文级读世界</strong>——节点上写 <code>wtext:[{w:['event:photo'],t:'…'}]</code>，只有那次经历真发生过，这一句才出现在正文末尾，不拦路、只改冷暖。判据：≥30 节点，且<strong>每一句都要在至少一种玩法里真的被念出来</strong>（写得出念不出 = 死内容，等于没写）。
 - 【本轮实测】<code>wtext</code> 接入 37 节点 / 41 句；<code>probe_world.py</code> 新增第 ④ 条探针后，首轮 40 句里 <strong>9 句念不出</strong>（<code>event:gamble</code> 那句挂在门之前、<code>event:sugar</code> 那句挂在设键节点之前等），逐条挪到真实可达点后 <strong>41/41 全念出</strong>。同一轮第 ③ 条结构探针还抓出 <code>m2b</code>（星图九千四百万结算段）被 <code>m2a</code> 的两个选项直接跳过——九千四百万、分三期、"别人也想要"整段是死内容，已把两条选项改指 <code>m2b</code>。</p>
@@ -324,11 +324,11 @@ a{color:var(--accent);text-decoration:none;border-bottom:1px dotted rgba(127,211
 <td>✅ 20 / 12 580 字；16 条既有全部 ≥500（最短 510），4 条共谋 848 / 836 / 849 / 866 全部 ≥800，共谋入口在四章末各一条 <code>pact_*</code>、终章 f3 四条带门（focus + dim=desire + 旗）</td>
 </tr>
 <tr>
-<td>医疗部对峙（独立章）</td>
-<td>—</td>
+<td>间章 · 对峙（三号监察室）</td>
+<td><strong>15</strong></td>
 <td>8</td>
 <td>4k</td>
-<td>❌ 已并入第一章，是否再拆出来待定</td>
+<td>✅ <strong>已拆成独立章</strong>：15 / 4318 字；接在第一章 b7 之后、交回第二章 ch2。4387 档案被所长办公室凌晨 2:14 调走、JC-07 传唤单、四十七分钟空档、0437「例外」页交不交、替她顶罪 vs 只交时间戳 vs 用科研助手权限调原始日志（门槛）四条路，代价各不相同；<code>biomr</code> 挂进 z5 波形反证</td>
 </tr>
 </tbody>
 </table>
