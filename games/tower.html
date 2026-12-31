@@ -1816,7 +1816,8 @@ window.__audit = audit;
 window.__sim = simRun;
 window.__levels = function(){ return WAVES; };
 window.__path = function(seed, li, map){ return makeSim(seed || 2026, li || 1, 'norm', map || 'straight').path; };
-window.__state = function(){ return S; };
+// 对外统一给扁平快照：S 里的敌人带 sim 反向引用，直接抛出会打环，探针序列化不了
+window.__state = function(){ return window.__probe(); };
 // 探针/截图的唯一入口：把当前这一屏真画一次。没这个钩子的页，阀门拍不到任何一帧
 window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } catch (e) { return false; } return true; };
 // 统一的时间推进：探针靠它把「动作发出后第几个逻辑步看见变化」量出来。
@@ -1865,6 +1866,25 @@ window.__close = function(){
     return $('#ov').classList.contains('hide');
   } catch (e){ return false; }
 };
+/* 战绩卡：把这一局的真数字写成一段 markdown，按 C 复制（能带走、能贴出去） */
+window.__md = function(){
+  var r = window.__report(), rk = rankOf(r.score);
+  return '# 塔防 · 战绩\n\n'
+    + '- 守住 **' + r.levels + '/' + r.total + '** 波 · 总分 **' + r.score + '** · 评级 ' + rk[1] + '\n'
+    + '- 击杀 ' + r.kills + ' · 漏怪 ' + r.leaks + ' · 剩余生命 ' + r.lives + ' · 塔 ' + r.towers + ' 座 · 最高持金 ' + r.goldPeak + '\n'
+    + '- 难度 ' + r.diff + ' · 地形 ' + r.map + '\n'
+    + '- 归因：' + r.cause + '\n'
+    + '- 图鉴 ' + r.tips + ' 条\n';
+};
+window.__json = function(){ return { game: 'tower', report: window.__report() }; };
+window.__export = function(){ return window.__md(); };
+try {
+  window.addEventListener('keydown', function(e){
+    if ((e.key || '').toLowerCase() !== 'c') return;
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(window.__md()); } catch (x) {}
+  });
+} catch (x) {}
+
 /* 真实动作：在网格上落一座塔 —— 走玩家点击时同一个 build() */
 window.__act = function(){
   try {
@@ -1878,6 +1898,32 @@ window.__act = function(){
   } catch (e){ return false; }
 };
 window.__actRelease = function(){ selType = null; return true; };
+
+/* 这一页开局真的走 3-2-1-GO（countdown()，见下），把这个串如实挂出来，
+   让「开局有没有仪式」有可读的证据；不是新加动画。 */
+window.__rite = '3-2-1-GO';
+/* 跳到第 1 波：走的是玩家点「开始」同一条路（关覆盖层 → 收选单 → reset → 起第一波） */
+window.__jump = function(wave){
+  try {
+    $('#ov').classList.add('hide');
+    var picks = document.querySelector('.tw-picks');
+    if (picks) picks.style.display = 'none';
+    if (!started || S.over) { reset(); }
+    started = true; running = true; S.auto = autoOn;
+    if (S.phase === 'idle' && S.wave === 0) startWave(S);
+    return S.wave;
+  } catch (e) { window.__err = String(e); return null; }
+};
+
+/* 扁平快照：__state() 返回的 S 里，敌人带 sim 反向引用，JSON.stringify 会打环。
+   探针要能序列化，所以单独给一份只有数字的视图。 */
+window.__probe = function(){
+  return {
+    wave: S.wave, wavesCleared: S.wavesCleared, score: S.score, gold: Math.round(S.gold),
+    lives: S.lives, kills: S.kills, leaks: S.leaks, towers: S.towers.length,
+    enemies: (S.enemies ? S.enemies.length : 0), phase: S.phase, over: !!S.over
+  };
+};
 
 window.__bot = function(seed, diff, map){
   var s = makeSim(seed || 4242, 1, diff || 'norm', map || 'straight');

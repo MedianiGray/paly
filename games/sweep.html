@@ -1753,6 +1753,7 @@
       else if (k === 'r') reload();
       else if (k === 'p') togglePause();
       else if (k === 'm') toggleMute();
+      else if (k === 'c') copyMd();
       if (k === 'arrowup' || k === 'arrowdown' || k === ' ') e.preventDefault();
     }, { passive: false });
 
@@ -2158,6 +2159,27 @@ window.__draw = function (t) { try { render(typeof t === "number" ? t : 1.0); } 
   // 真实动作：按住前进 —— keys.fwd 就是键盘/摇杆写的那一个变量
   window.__act = function () { keys.fwd = 1; return true; };
   window.__actRelease = function () { keys.fwd = 0; keys.back = 0; keys.fire = 0; return true; };
+
+  // 战绩卡：把这一局的真数字写成一段 markdown，按 C 复制（能带走、能贴出去）
+  window.__md = function () {
+    var r = window.__report(), rk = rankOf(r.score);
+    return '# 清场 · 战绩\n\n'
+      + '- 已清 **' + r.levels + '/' + r.total + '** 层 · 总分 **' + r.score + '** · 评级 ' + rk[1] + '\n'
+      + '- 击杀 ' + r.kills + ' · 命中率 ' + r.acc + '%（' + r.hits + '/' + r.shots + '）· 受伤 ' + r.dmg + ' · 最高连击 ' + r.bestCombo + '\n'
+      + '- 归因：' + r.cause + '\n'
+      + '- 图鉴 ' + r.tips + ' 条 · 种子 ' + G.seed + '\n';
+  };
+  window.__json = function () {
+    return { game: 'sweep', seed: G.seed, report: window.__report() };
+  };
+  window.__export = function () { return window.__md(); };
+  function copyMd() {
+    var s = window.__md();
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(s); return true; } } catch (e) {}
+    try { if (window.prompt) window.prompt('复制这段战绩', s); } catch (e2) {}
+    return false;
+  }
+  window.__copyMd = copyMd;
 
   // 一键通关：走的是本页自己「这层清完了」那条路（levelClear → nextLevel），一层一层推到底。
   // 原来这里是「杀死玩家」，只能验失败路径，验不到结算——改成走真通关，不伪造数字。
