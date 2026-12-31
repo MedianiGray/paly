@@ -1059,7 +1059,7 @@ renderAll();
 /* ---------- 接棒会（只读）---------- */
 (function(){
   const $m = id=>document.getElementById(id);
-  let idx = null, cur = null;
+  let idx = null, cur = null, seq = 0;
   const RND = {1:'提案',2:'质询',3:'回应',4:'表决'};
 
   function open(on){ $m('moot').classList.toggle('on', on); if (on) loadIdx(); }
@@ -1112,11 +1112,13 @@ renderAll();
   }
 
   async function loadOne(id){
-    cur = id;
+    cur = id; const mine = ++seq;      // 手快点两下时，只认最后一次请求，避免旧响应盖掉新的
     [...document.querySelectorAll('.mcard')].forEach(el=>el.classList.toggle('on', el.dataset.id===id));
     try{
       const r = await fetch('records/'+id+'.json', {cache:'no-store'});
-      render(await r.json());
+      const data = await r.json();
+      if (mine !== seq) return;
+      render(data);
     }catch(e){
       $m('mootBody').innerHTML = '<div class="tip">这场会的纪要先跑了：'+e.message+'</div>';
     }
