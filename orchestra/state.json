@@ -58,7 +58,7 @@
      }
     ],
     "artifacts": [],
-    "note": "第 1 步「策划」没过：决议已写回"
+    "note": "第 1 步「策划」没过：决议已写回｜原话：这一棒的判赢标准抠不出数字：≥20 条日常事件；probe_world 显示每条至少被走过一次"
    }
   ],
   "done": [
@@ -747,8 +747,40 @@
    "kind": "resume",
    "code": null,
    "text": "继续"
+  },
+  {
+   "at": "00:13:23",
+   "job": "j010",
+   "role": "—",
+   "kind": "retry",
+   "code": null,
+   "text": "人看过之后塞回待办"
+  },
+  {
+   "at": "00:13:23",
+   "job": "j010",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P2-6 · 日常事件池 20 条（world 驱动）"
+  },
+  {
+   "at": "00:13:25",
+   "job": "j010",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "00:13:25",
+   "job": "j010",
+   "role": "策划",
+   "kind": "fail",
+   "code": 2,
+   "text": "这一棒的判赢标准抠不出数字：≥20 条日常事件；probe_world 显示每条至少被走过一次"
   }
  ],
- "updated": "00:12:37",
+ "updated": "00:13:25",
  "started": "2026-12-31T23:58:20"
 }
