@@ -11,3 +11,13 @@
 {"at": "00:01:32", "job": "j001", "role": "审校", "kind": "run", "code": null, "text": "$ python3 tools/probe_recall.py"}
 {"at": "00:01:32", "job": "j001", "role": "审校", "kind": "out", "code": 0, "text": "合计：11 条 recall，11 条至少被触发一次"}
 {"at": "00:01:33", "job": "j001", "role": "发布", "kind": "run", "code": null, "text": "$ python3 tools/publish.py --no-build"}
+{"at": "00:01:51", "job": "j001", "role": "发布", "kind": "out", "code": 0, "text": "✓ 发布完成"}
+{"at": "00:01:52", "job": "j001", "role": "记账", "kind": "run", "code": null, "text": "$ python3 tools/handoff.py --md && python3 tools/evolve.py"}
+{"at": "00:01:54", "job": "j001", "role": "记账", "kind": "out", "code": 0, "text": "... written to /home/user/Doubao/chats/38462949388107522/心渊密钥/docs/水位.md"}
+{"at": "00:01:55", "job": "j001", "role": "—", "kind": "done", "code": null, "text": "收工：P2-4 · 第四章（小满）扩写"}
+{"at": "00:02:12", "job": "—", "role": "策划", "kind": "auto", "code": null, "text": "板空了，自己立活：P2-5 终章加厚"}
+{"at": "00:02:12", "job": "j005", "role": "—", "kind": "task", "code": null, "text": "投活：P2-5 · 终章加厚（管线 expand，6 步）"}
+{"at": "00:02:12", "job": "j005", "role": "—", "kind": "start", "code": null, "text": "开工：P2-5 · 终章加厚"}
+{"at": "00:02:13", "job": "j005", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
+{"at": "00:02:13", "job": "j005", "role": "策划", "kind": "out", "code": 0, "text": "决议已写回 tools/next.json（P2-5）并刷新 docs/接力.md"}
+{"at": "00:02:15", "job": "j005", "role": "执笔", "kind": "delegate", "code": null, "text": "交出去了：orchestra/outbox/j005-2.md"}

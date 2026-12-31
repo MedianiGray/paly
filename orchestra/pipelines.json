@@ -155,14 +155,14 @@
     {
      "role": "发布",
      "kind": "run",
-     "cmd": "python3 tools/publish.py --no-build",
+     "cmd": "python3 tools/publish.py",
      "expect": "发布完成",
      "optional": true
     },
     {
      "role": "记账",
      "kind": "run",
-     "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py"
+     "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
     }
    ]
   },
