@@ -731,8 +731,24 @@
    "kind": "fail",
    "code": 2,
    "text": "这一棒的判赢标准抠不出数字：≥20 条日常事件；probe_world 显示每条至少被走过一次"
+  },
+  {
+   "at": "00:12:36",
+   "job": "—",
+   "role": "—",
+   "kind": "pause",
+   "code": null,
+   "text": "本人按下暂停"
+  },
+  {
+   "at": "00:12:37",
+   "job": "—",
+   "role": "—",
+   "kind": "resume",
+   "code": null,
+   "text": "继续"
   }
  ],
- "updated": "00:08:49",
+ "updated": "00:12:37",
  "started": "2026-12-31T23:58:20"
 }
