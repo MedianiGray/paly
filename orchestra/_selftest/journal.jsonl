@@ -1,23 +1,23 @@
-{"at": "00:30:50", "job": "j001", "role": "—", "kind": "task", "code": null, "text": "投活：自检活（管线 ping，3 步）"}
-{"at": "00:30:50", "job": "j001", "role": "—", "kind": "start", "code": null, "text": "开工：自检活"}
-{"at": "00:30:51", "job": "j001", "role": "策划", "kind": "run", "code": null, "text": "$ printf 'step1 %s\\n' ok"}
-{"at": "00:30:51", "job": "j001", "role": "策划", "kind": "out", "code": 0, "text": "step1 ok"}
-{"at": "00:30:51", "job": "j001", "role": "闸门", "kind": "run", "code": null, "text": "$ printf 'step2 %s\\n' ok"}
-{"at": "00:30:51", "job": "j001", "role": "闸门", "kind": "out", "code": 0, "text": "step2 ok"}
-{"at": "00:30:51", "job": "j001", "role": "记账", "kind": "run", "code": null, "text": "$ printf 'step3 %s\\n' ok"}
-{"at": "00:30:51", "job": "j001", "role": "记账", "kind": "out", "code": 0, "text": "step3 ok"}
-{"at": "00:30:52", "job": "j001", "role": "—", "kind": "done", "code": null, "text": "收工：自检活"}
-{"at": "00:30:52", "job": "j002", "role": "—", "kind": "task", "code": null, "text": "投活：反证：必然不过的闸门（管线 fault，1 步）"}
-{"at": "00:30:52", "job": "j002", "role": "—", "kind": "start", "code": null, "text": "开工：反证：必然不过的闸门"}
-{"at": "00:30:52", "job": "j002", "role": "闸门", "kind": "run", "code": null, "text": "$ printf 'nope\\n'"}
-{"at": "00:30:52", "job": "j002", "role": "闸门", "kind": "fail", "code": 0, "text": "nope"}
-{"at": "00:30:52", "job": "j003", "role": "—", "kind": "task", "code": null, "text": "投活：自检：回执接回（管线 receipt，2 步）"}
-{"at": "00:30:52", "job": "j003", "role": "—", "kind": "start", "code": null, "text": "开工：自检：回执接回"}
-{"at": "00:30:53", "job": "j003", "role": "执笔", "kind": "delegate", "code": null, "text": "交出去了：orchestra/outbox/j003-1.md"}
-{"at": "00:30:53", "job": "j003", "role": "—", "kind": "start", "code": null, "text": "接回：自检：回执接回（回执到了）"}
-{"at": "00:30:53", "job": "j003", "role": "执笔", "kind": "receipt", "code": null, "text": "回执到了：selftest 回执"}
-{"at": "00:30:53", "job": "j003", "role": "记账", "kind": "run", "code": null, "text": "$ printf 'receipt ok'"}
-{"at": "00:30:53", "job": "j003", "role": "记账", "kind": "out", "code": 0, "text": "receipt ok"}
-{"at": "00:30:54", "job": "j003", "role": "—", "kind": "done", "code": null, "text": "收工：自检：回执接回"}
-{"at": "00:30:54", "job": "—", "role": "—", "kind": "pause", "code": null, "text": "本人按下暂停"}
-{"at": "00:30:54", "job": "—", "role": "—", "kind": "resume", "code": null, "text": "继续"}
+{"at": "00:50:42", "job": "j001", "role": "—", "kind": "task", "code": null, "text": "投活：自检活（管线 ping，3 步）"}
+{"at": "00:50:42", "job": "j001", "role": "—", "kind": "start", "code": null, "text": "开工：自检活"}
+{"at": "00:50:43", "job": "j001", "role": "策划", "kind": "run", "code": null, "text": "$ printf 'step1 %s\\n' ok"}
+{"at": "00:50:43", "job": "j001", "role": "策划", "kind": "out", "code": 0, "text": "step1 ok"}
+{"at": "00:50:43", "job": "j001", "role": "闸门", "kind": "run", "code": null, "text": "$ printf 'step2 %s\\n' ok"}
+{"at": "00:50:43", "job": "j001", "role": "闸门", "kind": "out", "code": 0, "text": "step2 ok"}
+{"at": "00:50:43", "job": "j001", "role": "记账", "kind": "run", "code": null, "text": "$ printf 'step3 %s\\n' ok"}
+{"at": "00:50:43", "job": "j001", "role": "记账", "kind": "out", "code": 0, "text": "step3 ok"}
+{"at": "00:50:44", "job": "j001", "role": "—", "kind": "done", "code": null, "text": "收工：自检活"}
+{"at": "00:50:44", "job": "j002", "role": "—", "kind": "task", "code": null, "text": "投活：反证：必然不过的闸门（管线 fault，1 步）"}
+{"at": "00:50:44", "job": "j002", "role": "—", "kind": "start", "code": null, "text": "开工：反证：必然不过的闸门"}
+{"at": "00:50:44", "job": "j002", "role": "闸门", "kind": "run", "code": null, "text": "$ printf 'nope\\n'"}
+{"at": "00:50:44", "job": "j002", "role": "闸门", "kind": "fail", "code": 0, "text": "nope"}
+{"at": "00:50:44", "job": "j003", "role": "—", "kind": "task", "code": null, "text": "投活：自检：回执接回（管线 receipt，2 步）"}
+{"at": "00:50:45", "job": "j003", "role": "—", "kind": "start", "code": null, "text": "开工：自检：回执接回"}
+{"at": "00:50:45", "job": "j003", "role": "执笔", "kind": "delegate", "code": null, "text": "交出去了：orchestra/outbox/j003-1.md"}
+{"at": "00:50:45", "job": "j003", "role": "—", "kind": "start", "code": null, "text": "接回：自检：回执接回（回执到了）"}
+{"at": "00:50:45", "job": "j003", "role": "执笔", "kind": "receipt", "code": null, "text": "回执到了：selftest 回执"}
+{"at": "00:50:45", "job": "j003", "role": "记账", "kind": "run", "code": null, "text": "$ printf 'receipt ok'"}
+{"at": "00:50:45", "job": "j003", "role": "记账", "kind": "out", "code": 0, "text": "receipt ok"}
+{"at": "00:50:46", "job": "j003", "role": "—", "kind": "done", "code": null, "text": "收工：自检：回执接回"}
+{"at": "00:50:46", "job": "—", "role": "—", "kind": "pause", "code": null, "text": "本人按下暂停"}
+{"at": "00:50:46", "job": "—", "role": "—", "kind": "resume", "code": null, "text": "继续"}

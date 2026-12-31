@@ -732,6 +732,57 @@ def selftest():
     return 0 if not fail else 1
 
 
+ASK = ROOT / 'council' / 'ask'
+
+
+def write_ask(m):
+    """把「只有人才能过的门」变一张填空表。
+
+    会不替人编情节（编了就是拿假的尺子量真正文），但可以把表替人算好：这一棒差几个节点、
+    每节多少字、哪些位置能插、现成的五把尺子各占了哪些词、填完的 JSON 长什么样。
+    上一版停在「需要作者席」，作者席还得自己去翻报告算缺口——停摆不是机制，填空才是。
+    """
+    ch, judge, nodes = m.ch, m.judge, m.nodes
+    gap_c = judge['min_chars'] - judge['cur_chars']
+    gap_n = judge['min_nodes'] - judge['cur_nodes']
+    pts = linear_points(nodes, ch)
+    n = max(gap_n, 1)
+    per = max(240, min(460, int(round(gap_c / n))))
+    rulers = m.beats.get('rulers') or {}
+    used = ', '.join(f"{k}「{v['name']}」={'/'.join(v.get('kw') or [])}" for k, v in rulers.items())
+    tick = m.tick.get('id', 'current')
+    L = [f"# 作者席工单 · {tick}", "",
+         f"**为什么停**：这一棒要的尺子与梗概还没登记，会不肯替作者编（编出来的尺子量不了真正文）。", "",
+         "## 这一棒要的数", "",
+         f"- 判赢：{m.tick.get('done', '')}",
+         f"- 现值：{judge['cur_nodes']} 节点 / {judge['cur_chars']} 字",
+         f"- 缺口：**{gap_n} 节点 / {gap_c} 字**",
+         f"- 每节预算：**{per} 字 × {n} 节 = {per * n} 字**（最低 240 / 最高 460，会也会照这个查）", "",
+         "## 可插位（本章出边只有一条的点，插进去不动既有分支；先插的节点也能接着插）", "",
+         '、'.join(pts[:12]) or "（本章没有线性点，得先加一个分支点）", "",
+         "## 已有的尺子（新尺子的关键词不许跟任何一把撞）", "",
+         used or "（还没有登记任何尺子）", "",
+         "## 填法", "",
+         f'打开 `council/beats.json`，在 `chapters["{ch}"]` 里放：', "",
+         "```json", json.dumps({'source': '作者席预写梗概（一句话说清这一章的展开顺序）',
+                                'ruler': {'name': '尺子名', 'why': '为什么这把尺子接得住这一章、又跟前几章不撞',
+                                          'kw': ['可', '数', '的', '词'], 'probe': "grep -o '词\|词' src/story.part2.json | wc -l"},
+                                'beats': [{'id': f'{tick.lower()}x1', 'after': pts[0] if pts else '待填',
+                                           'budget': per, 'what': '这一节发生什么（一句）',
+                                           'act': '谁数了什么、数到几', 'obs': '一个能摸到的实物细节'}]},
+                               ensure_ascii=False, indent=1), "```", "",
+         f"同一个 ruler 也登记进 `rulers[{ch!r}]`，让后面的会能查撞车。", "",
+         "## 三条会被一票否决的", "",
+         "1. 插位空着、或插到一个有分支的点上；",
+         "2. 梗概 / act / obs 任意一项空着或写着「待填」；",
+         "3. 尺子关键词跟上面任何一把撞（撞了就是同一把尺子量两次，涨不了字数只涨重复）。", "",
+         "填完直接 `curl -X POST -d '{\"job\":\"<这张单的活号>\"}' http://127.0.0.1:8780/retry`，会重开一场，过了就自动开单。"]
+    ASK.mkdir(parents=True, exist_ok=True)
+    path = ASK / f'{tick}.md'
+    path.write_text('\n'.join(L), encoding='utf-8')
+    return path
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--apply', action='store_true')
@@ -754,8 +805,10 @@ def main():
     verdict = rec['votes']['verdict']
     if verdict != '通过':
         # 会被否了就不写回队列：不能一边说"搁置"，一边把单开给执笔
-        print(f"\n搁置：{verdict}。需要作者席先给本章尺子与梗概（council/beats.json）——"
-              f"这场会记在 council/records/{rec['id']}.md，队列这一棒不动。")
+        ask = write_ask(m)
+        print(f"\n搁置：{verdict}。需要作者席先给本章尺子与梗概——这场会记在 council/records/{rec['id']}.md，"
+              f"队列这一棒不动；填空表已算好：{ask.relative_to(ROOT)}（差几个节点、每节多少字、能插哪几个位、"
+              f"哪些词不许再撞，全在里面）")
         sys.exit(3)
     if a.apply:
         apply_decision(rec)

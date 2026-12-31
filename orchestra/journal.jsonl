@@ -133,3 +133,12 @@
 {"at": "00:48:24", "job": "j014", "role": "审校", "kind": "run", "code": null, "text": "$ python3 tools/probe_recall.py"}
 {"at": "00:48:24", "job": "j014", "role": "审校", "kind": "out", "code": 0, "text": "合计：11 条 recall，11 条至少被触发一次"}
 {"at": "00:48:26", "job": "j014", "role": "发布", "kind": "run", "code": null, "text": "$ python3 tools/publish.py"}
+{"at": "00:49:20", "job": "j014", "role": "发布", "kind": "out", "code": 0, "text": "✓ 发布完成"}
+{"at": "00:49:22", "job": "j014", "role": "记账", "kind": "run", "code": null, "text": "$ python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"}
+{"at": "00:49:23", "job": "j014", "role": "记账", "kind": "out", "code": 0, "text": "下一棒：P2-7-s2 第一章加厚（10 节点 / 3200 字）"}
+{"at": "00:49:25", "job": "j014", "role": "—", "kind": "done", "code": null, "text": "收工：P2-7-s1 · 第五章加厚（10 节点 / 3200 字）"}
+{"at": "00:50:54", "job": "j015", "role": "—", "kind": "retry", "code": null, "text": "人看过之后塞回待办"}
+{"at": "00:50:55", "job": "j015", "role": "—", "kind": "start", "code": null, "text": "开工：P2-7-s2 · 第一章加厚（10 节点 / 3200 字）"}
+{"at": "00:50:56", "job": "j015", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
+{"at": "00:50:56", "job": "j015", "role": "策划", "kind": "fail", "code": 3, "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-005056.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s2.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"}
+{"at": "00:50:56", "job": "j015", "role": "策划", "kind": "human", "code": null, "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s2.md"}

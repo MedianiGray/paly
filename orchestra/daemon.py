@@ -196,6 +196,10 @@ class Workshop:
             need = [h for h in HUMAN_GATES if h.lower() in (err + out).lower()]
             if need:
                 job['note'] = f"卡在只有本人能过的门：{need[0]}"
+                ask = re.search(r'council[/\\]ask[/\\]\S+?\.md', (out or '') + (err or ''))
+                if ask:       # 会已经把这棒差什么算成一张填空表，卡片直接给路径，别让人再去翻报告
+                    job['ask'] = ask.group(0)
+                    job['note'] += f"｜填空表：{job['ask']}"
                 self.log(job['id'], role, 'human', job['note'])
                 with self.lock:
                     self.state['current'] = None
