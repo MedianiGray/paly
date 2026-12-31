@@ -1162,6 +1162,8 @@
       mode: G.mode, ch: G.ch, phase: G.phase, idx: G.idx,
       score: G.score, hit: G.hit, miss: G.miss, foul: G.foul, wrong: G.wrong,
       clean: G.clean, wave: G.bursts, rt: G.rtLast, rtAvg: G.rtN ? Math.round(G.rtSum / G.rtN) : -1,
+      // step 是序列章「点到第几个」的唯一读数：不暴露它，第二章点对一下与没点一模一样
+      step: G.step || 0, seqFail: !!G.seqFail,
       budget: Math.round(G.budget || 0), bot: G.bot,
       tx: it && it.x != null ? it.x : it && it.tx != null ? it.tx : -1,
       ty: it && it.y != null ? it.y : it && it.ty != null ? it.ty : -1,
@@ -1174,11 +1176,13 @@
     i = Math.max(0, Math.min(2, Number(i) || 0));
     hideOv(ovTitle); hideOv(ovEnd); hideOv(ovPause);
     G.bot = false;
-    G.score = 0; G.hit = 0; G.foul = 0; G.wrong = 0; G.clean = 0; G.bursts = 0;
+    G.score = 0; G.hit = 0; G.miss = 0; G.foul = 0; G.wrong = 0; G.clean = 0; G.bursts = 0;
     G.rtLast = -1; G.rtSum = 0; G.rtN = 0; G.cleared = [false, false, false];
-    G.chStats = {}; G.rtHist = [];
+    G.chStats = {}; G.rtHist = []; G.parts.length = 0;
     startChapter(i);
-    G.introFrom = NOW() - 99999;
+    // 重开要用常量时刻：写成 NOW()-99999 时，两次重开落在不同的真实时刻上，
+    // 于是「重开回同一状态」时好时坏——那不是探针抖动，是重开本身不确定
+    G.introFrom = -99999;
     G.dirty = true;
     return G.ch;
   };
@@ -1195,6 +1199,19 @@
       tips: CODEX.length
     };
   };
+  // 战绩卡与回放：轨迹取本页自己的事件日志（[chapter]/[band]/[end]/每次命中与失手都在里面）
+  window.__md = function () {
+    var r = window.__report();
+    return '# 反应 · 战绩\n\n'
+      + '- 章清 **' + r.levels + '/' + r.total + '** · 总分 **' + r.score + '**\n'
+      + '- 命中 ' + r.hit + ' · 失手 ' + r.miss + ' · 抢跑 ' + r.foul + ' · 点错 ' + r.wrong + ' · 连清 ' + r.clean + '\n'
+      + '- 平均反应 ' + (r.rtAvg === null ? '—' : r.rtAvg + 'ms') + ' · 每一波 ' + r.wave + ' 个\n'
+      + '- 归因：' + r.cause + '\n'
+      + '- 图鉴 ' + r.tips + ' 条\n';
+  };
+  window.__json = function () { return { game: 'reaction', report: window.__report(), seed: G.seed, steps: G.log.slice().reverse() }; };
+  window.__export = function () { return window.__md(); };
+  window.__replay = function () { return { seed: G.seed, band: G.ch, steps: G.log.slice().reverse() }; };
   window.__ov = function (k) {
     try {
       if (k === 'end' && G.mode === 'run') { finishGame(); }
@@ -1209,12 +1226,20 @@
     var open = ovTitle.classList.contains('on') || ovEnd.classList.contains('on') || ovPause.classList.contains('on');
     return !open && !!(G.items && G.items.length);
   };
-  // 真实动作：点一下当前目标本身（tapAt 就是玩家点击的入口）
+  // 真实动作：按章节语义点一下当前该点的那个点（tapAt 就是玩家点击的入口）
   window.__act = function () {
     var it = G.items ? G.items[G.idx] : null;
     if (!it) return false;
+    // 序列章的 item 是 {pts,order}，没有单一 x/y：要点的是「下一步该点的号」，
+    // 只按 it.x/it.y 找坐标，这一章的动作入口永远是 false
+    if (G.ch === 1) {
+      var want = (it.order && it.order.length) ? it.order[G.step] : 0;
+      var pt = it.pts ? it.pts[want] : null;
+      if (!pt) return false;
+      return tapAt(pt.x, pt.y) !== false;
+    }
     var x = it.x != null ? it.x : it.tx, y = it.y != null ? it.y : it.ty;
-    if (x == null || y == null) return false;
+    if (x == null || y == null || x < 0 || y < 0) return false;
     return tapAt(x, y) !== false;
   };
 
@@ -1233,7 +1258,9 @@
     return G.mode;
   };
   window.__levels = function () {
-    return CH.map(function (c, i) { return { i: i, key: c.key, pass: c.pass }; });
+    // 逐章参数表：n/per/max 是设计上真在变的三维（12 波 55ms → 7 组 120ms → 15 波 44ms 带干扰），
+    // 只暴露 {i,key,pass} 的话，闸门读起来就是「三章一模一样」
+    return CH.map(function (c, i) { return { i: i, name: c.name, key: c.key, n: c.n, per: c.per, max: c.max, pass: c.pass }; });
   };
 // 统一的时间推进：一次调用推进 c 个逻辑步。没有这个入口，
 // 「按下动作到可见变化用了几个逻辑步」就永远无法测，手感只能靠嘴说

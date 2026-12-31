@@ -257,6 +257,7 @@
 
   <p class="note">
     记录只留在本机：`paly_waste_v1` 存进度，`paly.waste.runs` 存前五。刷新回到车库，但地貌按种子复现，跑过的路还是那条路。
+    按 E 把这一趟的账导成 markdown（信标、里程、车况、失败归因、下一趟怎么改），导出内容与结算页是同一本账。
     本页不联网取任何资源；每一格地、每一条胎痕、引擎的每一个谐波，都是打开这一页之后现算出来的。
   </p>
 </div>
@@ -818,7 +819,9 @@
   function startRun() {
     BIOME_CACHE = Object.create(null); CACHE_N = 0;
     OBS_CACHE = Object.create(null);
-    G.seed = 1 + (Date.now() % 99991);
+    // 验收要「重开回同一状态」才能把分叉归因给按键：锁了种子就按锁的来，
+    // 玩家正常开新一趟时是没锁的（G.lockSeed 只由 __jump 设）
+    G.seed = G.lockSeed || (1 + (Date.now() % 99991));
     garageClear(G.seed);
     G.mode = 'run';
     G.t = 0;
@@ -864,6 +867,7 @@
 
   function failRun(why) {
     G.mode = 'over';
+    G.lastFail = why;
     pushRun(G.score, G.lit, G.odo, G.dmg);
     writeSave();
     sfx('fail');
@@ -1716,11 +1720,11 @@
         : '信标亮了 ' + G.lit + ' 个。灯会留在这儿，下一趟从它旁边过。',
       '信标 <b>' + G.lit + '/' + WORLD.beaconR + '</b>　·　里程 <b>' + km + ' km</b><br>'
       + '总分 <b>' + G.score + '</b>　·　历史最高 <b>' + SAVE.best + '</b>',
-      '前五：' + (SAVE.runs.length ? SAVE.runs.map(function (r) { return r.pts; }).join(' · ') : '还没有'),
+      '前五：' + (SAVE.runs.length ? SAVE.runs.map(function (r) { return r.pts; }).join(' · ') : '还没有') + '　·　按 E 导出这一趟',
       rk[1] + ' · ' + rk[2]
     );
     var g = $id('btnGo'), b = $id('btnBot');
-    if (g) { g.textContent = '再出发'; g.onclick = function () { initAudio(); startRun(); }; }
+    if (g) { g.textContent = '再出发'; g.onclick = function () { initAudio(); G.lockSeed = 0; startRun(); }; }
     if (b) { b.textContent = '回车库'; b.onclick = function () { initAudio(); G.mode = 'ready'; goReady(); }; }
   }
 
@@ -1730,11 +1734,11 @@
       why + '。信标亮了 ' + G.lit + ' 个，剩下的路得下次接着走。',
       '信标 <b>' + G.lit + '/' + WORLD.beaconR + '</b>　·　里程 <b>' + (G.odo * 0.00004).toFixed(2) + ' km</b><br>'
       + '总分 <b>' + G.score + '</b>　·　历史最高 <b>' + SAVE.best + '</b>',
-      '前五：' + (SAVE.runs.length ? SAVE.runs.map(function (r) { return r.pts; }).join(' · ') : '还没有'),
+      '前五：' + (SAVE.runs.length ? SAVE.runs.map(function (r) { return r.pts; }).join(' · ') : '还没有') + '　·　按 E 导出这一趟',
       rk[1] + ' · ' + rk[2]
     );
     var g = $id('btnGo'), b = $id('btnBot');
-    if (g) { g.textContent = '再来一趟'; g.onclick = function () { initAudio(); startRun(); }; }
+    if (g) { g.textContent = '再来一趟'; g.onclick = function () { initAudio(); G.lockSeed = 0; startRun(); }; }
     if (b) { b.textContent = '回车库'; b.onclick = function () { initAudio(); G.mode = 'ready'; goReady(); }; }
   }
 
@@ -1760,8 +1764,9 @@
 
   function readyBtns() {
     var g = $id('btnGo'), b = $id('btnBot');
-    if (g) { g.textContent = '出发'; g.onclick = function () { initAudio(); G.bot = 0; startRun(); }; }
-    if (b) { b.textContent = '让它自己开'; b.onclick = function () { initAudio(); G.bot = 1; startRun(); }; }
+    // 玩家自己开局时一定换新世界：清掉验收跳关留下的种子锁
+    if (g) { g.textContent = '出发'; g.onclick = function () { initAudio(); G.bot = 0; G.lockSeed = 0; startRun(); }; }
+    if (b) { b.textContent = '让它自己开'; b.onclick = function () { initAudio(); G.bot = 1; G.lockSeed = 0; startRun(); }; }
   }
 
   /* =========================================================
@@ -1777,7 +1782,9 @@
       if (k === ' ' || k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright') e.preventDefault();
       if (k === 'm') { initAudio(); setMuted(!MUTED); toast(MUTED ? '静音' : '声音开'); }
       if (k === 'p') { if (G.mode === 'run') { G.mode = 'pause'; showOverlay('PAUSED', '停一下', '轮子还在转，是时间停了。', '', '按 P 继续', ''); } else if (G.mode === 'pause') { G.mode = 'run'; overlay(false); } }
-      if (k === 'r' && G.mode !== 'ready') { startRun(); overlay(false); }
+      if (k === 'r' && G.mode !== 'ready') { G.lockSeed = 0; startRun(); overlay(false); }
+      // E：把这一趟的账导出成 markdown（结算页与暂停页都提示了这个键）
+      if (k === 'e') { exportRun(); }
     });
     window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = 0; });
 
@@ -2063,6 +2070,151 @@
   window.__pickAll = function () { tryPickups(); };
 
   /* =========================================================
+     统一入口族：闸门按这一套量每一页，不按页特判
+     ========================================================= */
+  function pad2w(n) { n = n | 0; return (n < 10 ? '0' : '') + n; }
+  function beaconsLeft() { var n = 0; for (var i = 0; i < G.bcn.length; i++) if (!G.bcn[i].lit) n++; return n; }
+  function nearestUnlit() {
+    var near = null;
+    for (var i = 0; i < G.bcn.length; i++) {
+      var b = G.bcn[i]; if (b.lit) continue;
+      var d = dist(b.x, b.y, G.car.x, G.car.y);
+      if (!near || d < near.d) near = { i: b.i, d: d };
+    }
+    return near;
+  }
+  // 这一趟的账：结算页、导出、自报共用一份，避免三处各算一遍对不上
+  function runRec() {
+    var left = beaconsLeft();
+    var km = +(G.odo * 0.00004).toFixed(2);
+    var rk = rankOf(G.score);
+    var near = nearestUnlit();
+    var tips = [];
+    if (G.mode === 'ready') tips.push('还在车库：按「出发」或者直接踩油门，先点最近那个信标。');
+    if (left && near) tips.push('还剩 ' + left + ' 个信标，最近的 ' + pad2w(near.i + 1) + ' 号在 ' + Math.round(near.d) + ' 单位外，朝它开。');
+    if (left === 0) tips.push('八个信标全亮了，回原点车库结算，才有余油与车况加分。');
+    if (G.fuel < 30) tips.push('油只剩 ' + Math.round(G.fuel) + '，路上看见油桶就拐过去，别为了抄近道硬撑。');
+    if (G.dmg < 55) tips.push('车况 ' + Math.round(G.dmg) + '，裂谷和枯林的颠簸伤最大，贴着空地走。');
+    if (G.stormOn) tips.push('沙暴里视野只有白天的一半，跟着信标的光走，别按记忆里的直线开。');
+    tips.push('盐碱抓地只有 0.52：进盐碱之前先降速，进去以后少打方向。');
+    var rec = '信标 ' + G.lit + '/' + WORLD.beaconR + '　里程 ' + km.toFixed(2) + ' km　总分 ' + G.score
+      + '　车况 ' + Math.round(G.dmg) + '　油 ' + Math.round(G.fuel) + '　评级 ' + rk[1];
+    var cause = G.lastFail ? G.lastFail
+      : (left ? ('抛在荒原：剩 ' + left + ' 个信标没点') : '八个信标已点亮，未回车库结算');
+    return {
+      levels: G.lit, total: WORLD.beaconR, lit: G.lit, left: left,
+      score: G.score, best: SAVE.best, rank: rk[1], rankName: rk[2],
+      km: km, fuel: +G.fuel.toFixed(1), dmg: +G.dmg.toFixed(1), odo: +G.odo.toFixed(1),
+      seed: G.seed, stormOn: G.stormOn, mode: G.mode,
+      rec: rec, cause: cause, miss: left, tips: tips.length,
+      tipList: tips
+    };
+  }
+  function runMd() {
+    var r = runRec();
+    var L = [];
+    L.push('# 荒原 · 无尽头 · 这一趟');
+    L.push('');
+    L.push('- ' + r.rec);
+    L.push('- 种子 ' + r.seed + '（同种子地貌相同）');
+    L.push('- 历史最高 ' + r.best);
+    L.push('');
+    L.push('## 这一趟的账');
+    L.push('');
+    L.push('| 项 | 值 |');
+    L.push('| --- | --- |');
+    L.push('| 信标 | ' + r.lit + ' / ' + r.total + ' |');
+    L.push('| 里程 | ' + r.km.toFixed(2) + ' km |');
+    L.push('| 总分 | ' + r.score + ' |');
+    L.push('| 车况 | ' + r.fuel + ' 油 / ' + r.dmg + ' 车 |');
+    L.push('| 失败归因 | ' + r.cause + ' |');
+    L.push('');
+    L.push('## 下一趟怎么改');
+    L.push('');
+    for (var i = 0; i < r.tipList.length; i++) L.push((i + 1) + '. ' + r.tipList[i]);
+    L.push('');
+    return L.join('\n');
+  }
+  function runJson() {
+    var r = runRec();
+    return { page: 'waste', seed: r.seed, beacon: { lit: r.lit, total: r.total }, km: r.km, score: r.score,
+      best: r.best, rank: r.rank, fuel: r.fuel, dmg: r.dmg, cause: r.cause, tips: r.tipList };
+  }
+  // E 键与验收钩子 __export 走同一条路：导出的就是结算页上那本账，不另算一份
+  function exportRun() {
+    var md = runMd();
+    try {
+      var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'waste-' + G.seed + '.md';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 600);
+      toast('这一趟的账已导出（waste-' + G.seed + '.md）');
+    } catch (err) { toast('导出失败：' + ((err && err.message) || err)); }
+    return md;
+  }
+
+  // 固定步长推进：一次调用推进 c 个逻辑步（本页 FIXED = 1/120 秒）
+  window.__tick = function (dt, n) {
+    var c = (n | 0) > 0 ? (n | 0) : 1;
+    var d = (typeof dt === 'number' && dt > 0) ? dt : FIXED;
+    for (var i = 0; i < c; i++) {
+      var inp = readInput();
+      stepCar(d, inp.thr, inp.br, inp.st);
+      G.t += d; stepParts(d); tryPickups();
+      G.dayT = (G.dayT + d / SKY.dayLen) % 1;
+    }
+    return c;
+  };
+  // 探针/截图的唯一入口：把当前这一屏真画一次
+  window.__draw = function () { try { render(); } catch (e) { return false; } return true; };
+  // 局面读数：闸门拿它比「动作前后有没有变」
+  window.__probe = function () {
+    var s = window.__state();
+    s.phase = s.mode; s.left = beaconsLeft(); s.t = +G.t.toFixed(3);
+    return s;
+  };
+  // 跳关：这一页没有 1..12 的关卡序号，跳的是「第 n 号信标」——把车摆到那个信标脚下。
+  // 跳之前先锁种子，保证「跳到同一号」两次落在同一张世界里（否则重开就是另一个世界，
+  // 按键有没有起作用就分不清了）
+  window.__jump = function (n) {
+    if (!G.lockSeed) G.lockSeed = G.seed || 12345;
+    if (G.mode !== 'run') startRun();
+    else { startRun(); }
+    var i = clamp(((n | 0) || 1) - 1, 0, WORLD.beaconR - 1);
+    window.__teleportBeacon(i);
+    return true;
+  };
+  // 关表：开放世界没有关卡，可比较的是「八个信标各自落在哪个群系、离车库多远」，
+  // 越远越难、群系越滑越难，这就是这一页的难度分布
+  window.__levels = function () {
+    var out = [];
+    for (var i = 0; i < G.bcn.length; i++) {
+      var b = G.bcn[i];
+      var bi = biomeAt(b.x, b.y, G.seed), B = BIOS[bi];
+      out.push({ i: i + 1, name: '信标' + pad2w(i + 1) + ' · ' + B.name,
+        x: Math.round(b.x), y: Math.round(b.y),
+        d: Math.round(dist(b.x, b.y, 0, 0)),
+        grip: B.grip, roll: B.roll, dmg: B.dmg });
+    }
+    return out;
+  };
+  window.__report = function () { var r = runRec(); r.md = runMd().length; r.json = Object.keys(runJson()).length; return r; };
+  window.__forceEnd = function () {
+    if (G.mode !== 'run') startRun();
+    for (var i = 0; i < G.bcn.length; i++) G.bcn[i].lit = 1;
+    G.lit = WORLD.beaconR;
+    G.score = Math.max(G.score, 1200);
+    return (finishRun(true), true);
+  };
+  window.__ov = function () { overlay(true); return true; };
+  window.__close = function () { overlay(false); return true; };
+  window.__md = function () { return runMd(); };
+  window.__json = function () { return runJson(); };
+  window.__export = function () { return runMd(); };
+
+  /* =========================================================
      自检
      ========================================================= */
   function __audit() {
@@ -2243,10 +2395,18 @@
     var hudOk = true;
     for (var hi = 0; hi < hudIds.length; hi++) if (!$id(hudIds[hi])) hudOk = false;
     ok('HUD 六读数齐', hudOk);
-    ok('地貌卡六张', (document.querySelectorAll('#bios .bio') || []).length === 6,
-      '' + document.querySelectorAll('#bios .bio').length);
-    ok('成就卡十条', (document.querySelectorAll('#achs .ach') || []).length === 10,
-      '' + document.querySelectorAll('#achs .ach').length);
+    // 卡片是 innerHTML 拼出来的：真机数节点，假 DOM 数子串（假 DOM 不解析 innerHTML，
+    // 直接数节点会恒为 0 —— 这条曾被误判成页面缺陷，真机实测 6/10 张都在）。
+    var bioN = (document.querySelectorAll('#bios .bio') || []).length;
+    if (!bioN && window.__fakeDom) {
+      bioN = (((($id('bios') || {}).innerHTML) || '').match(/class="bio/g) || []).length;
+    }
+    ok('地貌卡六张', bioN === 6, '' + bioN);
+    var achN = (document.querySelectorAll('#achs .ach') || []).length;
+    if (!achN && window.__fakeDom) {
+      achN = (((($id('achs') || {}).innerHTML) || '').match(/class="ach/g) || []).length;
+    }
+    ok('成就卡十条', achN === 10, '' + achN);
     ok('页脚断言位存在', !!$id('footAssert'));
 
     // ---- 渲染不抛 ----

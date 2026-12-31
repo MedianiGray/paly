@@ -1430,6 +1430,16 @@ document.getElementById('cmd').addEventListener('keydown', e=>{
 });
 
 /* ================= 自检工具 ================= */
+// 统一的时间推进：一次调用推进 c 个逻辑步。没有这个入口，「按下动作到可见变化用了几个逻辑步」
+// 就永远无法测，手感只能靠嘴说
+window.__tick = function (dt, n) {
+  var d = (typeof dt === 'number' && dt > 0) ? dt : 1 / 60;
+  var c = (n | 0) > 0 ? (n | 0) : 1;
+  for (var i = 0; i < c; i++) { stepPhysics(d); stepParts(d); }
+  return c;
+};
+// 探针/截图的唯一入口：把当前这一屏真画一次
+window.__draw = function (t) { try { draw(); } catch (e) { return false; } return true; };
 window.__probe = () => ({ lv:G.lv+1, mode:G.mode, phase:G.phase, score:G.score, hits:G.hits, miss:G.miss, lives:G.lives, cards:G.cards.length, left:remaining(), combo:G.combo, done:Object.keys(G.done).length });
 window.__dbg = () => ({ lv:G.lv+1, t:+G.lvT.toFixed(2), bot:G.bot, rate:G.rate, paused:G.paused, task:taskText(), cards:G.cards.map(c=>({lane:c.lane,x:Math.round(c.x),tags:c.tags,lic:c.lic,m:cardMatch(c)})), lives:G.lives });
 window.__seed = s => { G.seed = s; return G.seed; };
@@ -1481,11 +1491,39 @@ window.__audit = function(){
   ['levels','kLeft','repTable','ovEnd'].forEach(id=>{ if(!document.getElementById(id)) push('缺 dom '+id); });
   return { total: LEVELS.length*53+7, bad };
 };
-window.__export = { txt:exportText, md:exportMd, json:exportJson };
-window.__report = () => { renderReportAll(); return true; };
+// 导出用对象挂三个函数（网页里按键走的就是它们），同时可当函数调用——
+// 验收要量「导出有没有东西」，对象本身没法量
+window.__export = Object.assign(function(){ return exportText(); }, { txt:exportText, md:exportMd, json:exportJson });
+// 自报：返回结构化结果，而不是一个 true。验收要看的是「完成几关 / 失误几次 /
+// 这局该怎么改」，一个 true 什么都读不出来
+window.__report = () => {
+  renderReportAll();
+  try{ renderPro(); }catch(e){}
+  const tipsEl = document.getElementById('repTips');
+  const planEl = document.getElementById('planBody');
+  const pcount = el => el ? el.querySelectorAll('p').length : 0;
+  const doneN = Object.keys(G.done).length;
+  const miss = G.totalMiss || 0, hits = G.totalHits || 0;
+  const weak = LEVELS.filter(l=>{ const d=G.done[l.i-1]; return d && !d.pass; }).map(l=>l.i);
+  const out = {
+    levels: doneN,
+    total: LEVELS.length,
+    score: G.score, max: MAX,
+    hits: hits, miss: miss,
+    lives: G.lives,
+    rank: (typeof rankOf==='function') ? rankOf(G.score) : null,
+    rec: '完成 '+doneN+'/'+LEVELS.length+' 关，命中 '+hits+'、误点/漏点 '+miss,
+    weak: weak,
+    cause: weak.length ? ('没过的关：'+weak.map(i=>pad2(i)).join('、')) : (doneN ? '全关交货' : '未开局'),
+    tips: pcount(tipsEl) + pcount(planEl),
+    md: null, json: null
+  };
+  try{ out.md = (exportMd()||'').length; out.json = (exportJson()||'').length; }catch(e){}
+  return out;
+};
 window.__pro = () => { renderPro(); return true; };
 window.__plan = () => { renderPro(); return true; };
-window.__replay = () => startReplay();
+window.__replay = () => { startReplay(); return (G.mode==='replay'); };
 window.__forceEnd = () => {
   for(let i=0;i<12;i++) if(!G.done[i]) G.done[i]={goal:LEVELS[i].goal, hits:LEVELS[i].goal, miss:0, hitLives:0, pass:true, lanes:[1,1,1], synthetic:true};
   G.chOk={0:4,1:4,2:4};

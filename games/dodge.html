@@ -1601,6 +1601,9 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
       left: Math.round(remaining() * 10) / 10,
       lives: G.lives, dodged: G.dodged, beams: G.beams.length, spawned: G.beamN,
       combo: G.bestCombo, seeded: G.seed,
+      // 玩家位置是这一页唯一的「可控量」：不报它，挪没挪动在自报里看不出来，
+      // 手感就只能靠猜
+      px: Math.round(G.player.x * 10) / 10, tx: Math.round(G.player.target * 10) / 10,
       done: LEVELS.map((l, i) => (G.done[i] ? { pass: G.done[i].pass, hit: G.done[i].hit, dodged: G.done[i].dodged } : null))
     };
   };

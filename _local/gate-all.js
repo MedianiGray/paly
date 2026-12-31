@@ -1,4 +1,4 @@
-// 全站闸门跑一遍，只留结论行
+// 全站闸门跑一遍：留结论行，也留每页九项明细（缺口清单与审计文档要按项看，不靠抄控制台）
 const { execFileSync } = require('child_process');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
@@ -11,7 +11,7 @@ for (const p of list) {
   let s = '';
   let code = 0;
   try {
-    s = execFileSync(process.execPath, [path.join(__dirname, 'verify.js'), p], {
+    s = execFileSync(process.execPath, [path.join(__dirname, 'verify.js'), p, '--json'], {
       cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64e6
     });
   } catch (e) {
@@ -22,9 +22,12 @@ for (const p of list) {
   const sum = lines.filter((l) => /^契约 /.test(l))[0] || '(没有结论行)';
   const fails = lines.filter((l) => /\[FAIL\]/.test(l)).map((l) => l.replace(/^\s*\[FAIL\]\s*/, ''));
   const na = (s.match(/\[N\/A\]/g) || []).length;
+  let detail = null;
+  const jl = lines.filter((l) => l.startsWith('@@JSON@@'))[0];
+  if (jl) { try { detail = JSON.parse(jl.slice(8)); } catch (e) { detail = null; } }
   console.log(p.padEnd(13) + (code ? '✗ ' : '· ') + sum);
   if (fails.length) for (const f of fails) console.log('      ' + f);
-  out.push({ page: p, code, sum, fails, na });
+  out.push({ page: p, code, sum, fails, na, detail });
 }
 const fs = require('fs');
 fs.writeFileSync(path.join(__dirname, 'gate-all.json'), JSON.stringify(out, null, 1));

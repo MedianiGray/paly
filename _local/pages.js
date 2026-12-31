@@ -6,6 +6,7 @@
 //   structural —— 只证明结构/入口存在，不证明质量
 //   manual     —— 只能靠真机像素或人走一遍
 const PROF = require('./profiles/game.js');
+const DEMO = require('./profiles/demo.js');
 
 module.exports = {
   wild: {
@@ -83,21 +84,92 @@ module.exports = {
   // 12 关三章系列：__levels() 给出 12 条，__report() 自报已完成关数
   // 声明了 action 的页才能验手感；没声明就如实记「未证」，不借别页的证据
   breakout: PROF.page('breakout', '拆墙', { maxOutside: 0.5, action: '__launch()' }),
-  dodge: PROF.page('dodge', '闪身', { maxOutside: 0.75 }),
-  g2048: PROF.page('g2048', '数字牢', { maxOutside: 0.5 }),
+  dodge: PROF.page('dodge', '闪身', {
+    maxOutside: 0.75,
+    // tap 收的是归一化坐标（0..1），不是像素；不传坐标等于点空
+    action: '__tap(0.5,0.5)'
+  }),
+  g2048: PROF.page('g2048', '数字牢', { maxOutside: 0.5, action: '__move("L")' }),
   memory: PROF.page('memory', '覆牌', {
     maxOutside: 0.5,
-    action: '(function(){var g=__geo();return __tap(g.ox+g.cw*0.5,g.oy+g.ch*0.5)})()'
+    // cardAt 收的是归一化坐标（0..1），不是像素：先换算再点，否则永远点空
+    action: '(function(){var g=__geo();return __tap((g.ox+g.cw*0.5)/g.VW,(g.oy+g.ch*0.5)/g.VH)})()'
   }),
-  snake: PROF.page('snake', '瓶中小蛇', { maxOutside: 0.5 }),
-  typing: PROF.page('typing', '打字冲刺', { maxOutside: 0.5, action: '__type("a")' }),
-  voice: PROF.page('voice', '声纹王座', { maxOutside: 0.5 }),
+  snake: PROF.page('snake', '瓶中小蛇', { maxOutside: 0.5, action: '__turn(0,1)', live: { colors: 78, by: 'cdp-live snake --wait 2600' } }),
+  typing: PROF.page('typing', '打字冲刺', { maxOutside: 0.5, action: '__type("a")', live: { colors: 26, by: 'cdp-live typing --wait 2600' } }),
+  voice: PROF.page('voice', '声纹王座', {
+    maxOutside: 0.5,
+    // 点一张卡：优先点当前能接的，接不上就点第一张（玩家点错也会立刻扣血，
+    // 局面一样会变，不拿「点对了」当动作生效的前提）
+    action: '(function(){var g=__geo();var bs=__blocks();if(!bs.length)return false;'
+      + 'var ok=bs.filter(function(b){return b.ok});var b=ok.length?ok[0]:bs[0];'
+      + 'return __tap(b.x+g.CARD_W*0.5,g.blockY[b.lane]+g.CARD_H*0.5)})()'
+  }),
   drift: PROF.page('drift', '漂流', { maxOutside: 0.5, action: '__act()' }),
-  sweep: PROF.page('sweep', '清扫', { levelCount: 12, maxOutside: 0.6, action: '__act()' }),
+  sweep: PROF.page('sweep', '清扫', {
+    levelCount: 12, maxOutside: 0.6, action: '__act()',
+    // 清场的 __jump 是「章, 层」两个参数；开局还有 1 秒起跑仪式（riteT=1.0），
+    // 6 步内按键是被锁住的，得先让仪式走完再量手感
+    jump: '__jump(0,0)', settle: 90
+  }),
 
   // 形状不同：没有关表或关表不是 12 条，页级如实声明，别硬套
-  minesweeper: PROF.page('minesweeper', '扫雷', { levelCount: 3, maxOutside: 0.5, action: '__act()' }),
+  minesweeper: PROF.page('minesweeper', '扫雷', {
+    levelCount: 3, maxOutside: 0.5, action: '__act()',
+    // 跳关后先进 0.25 秒的章首介绍（intro），那段时间点格子会被拒；先等它过去
+    settle: 30
+  }),
   reaction: PROF.page('reaction', '反应', { levelCount: 3, maxOutside: 0.5, action: '__act()' }),
   tictactoe: PROF.page('tictactoe', '井字棋', { levelCount: 3, maxOutside: 0.5, action: '__act()' }),
-  tower: PROF.page('tower', '塔防', { levelCount: 40, maxOutside: 0.5, action: '__act()' })
+  tower: PROF.page('tower', '塔防', { levelCount: 40, maxOutside: 0.5, action: '__act()' }),
+  find: PROF.page('find', '寻技', {
+    maxOutside: 0.6,
+    // 点一张「已经判成匹配」的卡：卡面坐标来自本页 __geo，不用猜
+    action: '(function(){var g=__geo();var cs=__cards().filter(function(c){return c.m});'
+      + 'if(!cs.length)return false;var c=cs[0];return __tap(c.x+8,g.cardY[c.lane]+g.CARD_H*0.5)})()'
+  }),
+  // 荒野：开放世界，没有关卡序号；关表报的是八个信标，动作语义是「踩一脚油门」
+  waste: PROF.page('waste', '荒野', {
+    levelCount: null, maxOutside: 0.7, ovId: 'ov',
+    action: '(function(){__step(1,1,0,0);return true})()'
+  }),
+
+  // ---- 知识演示 22 页：体裁不同，判据换成同一件事的另一种量法 ----
+  // 它们名字承诺的是「把某个机制讲明白并且能动」，不是「一屏一个世界」。
+  // 硬套动作游戏九项会把它们逼成假游戏，所以走 demo 档：能读的图 / 知道看什么 /
+  // 操作能推进 / 能到终态 / 能重来。证据强度按实测能力如实标，不拔高。
+  btree: DEMO.page('btree', 'B 树插位'),
+  bytecode: DEMO.page('bytecode', '字节码栈'),
+  eventloop: DEMO.page('eventloop', '事件循环'),
+  frames: DEMO.page('frames', '帧序'),
+  gc: DEMO.page('gc', '垃圾回收', { noFail: true }),
+  git: DEMO.page('git', '提交链'),
+  hooks: DEMO.page('hooks', '契约'),
+  incparse: DEMO.page('incparse', '增量解析'),
+  invert: DEMO.page('invert', '倒排索引'),
+  jupyter: DEMO.page('jupyter', '可重复'),
+  layout: DEMO.page('layout', '并行布局'),
+  lru: DEMO.page('lru', '页框置换'),
+  merge: DEMO.page('merge', '三方合并'),
+  nginx: DEMO.page('nginx', '分派'),
+  orbit: DEMO.page('orbit', '深空拖船'),
+  ownership: DEMO.page('ownership', '归属'),
+  pg: DEMO.page('pg', '版本可见'),
+  raster: DEMO.page('raster', '栅格化', { noFail: true }),
+  redis: DEMO.page('redis', '缓存倒计时'),
+  sched: DEMO.page('sched', '调度者'),
+  ssl: DEMO.page('ssl', 'TLS 密钥配对'),
+  vim: DEMO.page('vim', 'hjkl 追格'),
+
+  // ---- 原来 8 页「有 __probe 但入口族藏在 ?dbg=1 后面」的页，现在入口常驻 ----
+  // 都已经补上 __jump/__tick/__forceEnd/__close/__report/__audit 六件，
+  // 自检走本页自己的 startGame→running→endGame→over 状态机（9 条），不是只查对象在不在
+  cli: DEMO.page('cli', '静默失败', { noCanvas: true, live: { els: 100, btns: 9, body: 24936, colors: 648, cover: 7.48, by: 'cdp-live cli' } }),
+  delay: DEMO.page('delay', '延迟接球', { live: { els: 92, btns: 1, body: 24505, colors: 648, cover: 8.39, by: 'cdp-live delay' } }),
+  dsh: DEMO.page('dsh', '接管时刻', { noCanvas: true, live: { els: 118, btns: 3, body: 25173, colors: 650, cover: 9.39, by: 'cdp-live dsh' } }),
+  gesture: DEMO.page('gesture', '手势连线', { live: { els: 82, btns: 1, body: 22221, colors: 588, cover: 4.63, by: 'cdp-live gesture' } }),
+  gezi: DEMO.page('gezi', '边下边播', { noCanvas: true, live: { els: 142, btns: 17, body: 22004, colors: 615, cover: 7.9, by: 'cdp-live gezi' } }),
+  parallax: DEMO.page('parallax', '视差准线', { live: { els: 83, btns: 2, body: 21035, colors: 600, cover: 8.25, by: 'cdp-live parallax' } }),
+  react: DEMO.page('react', '决策循环', { noCanvas: true, live: { els: 96, btns: 5, body: 25158, colors: 652, cover: 13.31, by: 'cdp-live react' } }),
+  scrcpy: DEMO.page('scrcpy', '投屏延迟', { noCanvas: true, live: { els: 120, btns: 3, body: 21214, colors: 685, cover: 14.93, by: 'cdp-live scrcpy' } })
 };

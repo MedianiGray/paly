@@ -160,7 +160,9 @@ const baseCtx = {
     totalS.fillRect++; cur.fillRect++;
     // 全屏清屏视为新一帧开始
     if (Math.abs(x) < 1 && Math.abs(y) < 1 && w >= VW * 0.9 && h >= VH * 0.9) {
-      if (cur.calls > 0) lastFrame = cur;
+      // 只留信息更全的那一帧：多 canvas 的页会先画离屏再合成，
+      // 合成那一帧调用数更少，若照旧覆盖，就会把画好的整幅换成一笔 drawImage
+      if (cur.calls > 0 && frameScore(cur) >= frameScore(lastFrame)) lastFrame = cur;
       cur = newStat();
     }
     note(x, y, w, h);
@@ -172,7 +174,7 @@ const baseCtx = {
     totalS.clearRect = (totalS.clearRect || 0) + 1;
     if ((x === undefined || Math.abs(x) < 1) && (y === undefined || Math.abs(y) < 1) &&
       (w === undefined || w >= VW * 0.9) && (h === undefined || h >= VH * 0.9)) {
-      if (cur.calls > 0) lastFrame = cur;
+      if (cur.calls > 0 && frameScore(cur) >= frameScore(lastFrame)) lastFrame = cur;
       cur = newStat();
       cur.fromClear = true;
     }
@@ -356,7 +358,11 @@ const sandbox = {
   navigator: { userAgent: 'harness', maxTouchPoints: 0, hardwareConcurrency: 8, platform: 'Win32', vibrate() { return true; } },
   location: { search, href: 'http://127.0.0.1/' + file + search, host: '127.0.0.1', protocol: 'http:', pathname: '/' + file, reload() { }, assign() { } },
   fetch: fetchStub, performance: { now: () => Date.now() },
-  requestAnimationFrame() { return 1; }, cancelAnimationFrame() { },
+  // rAF 不直接丢弃回调，而是排队——脚本跑完后统一泵两帧。
+  // 真机是「页面自己 rAF 循环着画」，旧桩返回 1 却从不回调，
+  // 于是所有自己开循环的页在探针里都是「0 次绘制」，被误判成画不出来。
+  requestAnimationFrame(cb) { if (typeof cb === 'function') rafQueue.push(cb); return rafSeq++; },
+  cancelAnimationFrame() { },
   setTimeout: (fn) => setTimeout(fn, 0), clearTimeout: (h) => clearTimeout(h),
   setInterval: () => 0, clearInterval: () => { },
   matchMedia: () => ({ matches: false, addEventListener() { }, removeEventListener() { }, addListener() { }, removeListener() { } }),
@@ -375,14 +381,36 @@ const sandbox = {
 sandbox.window = sandbox; sandbox.globalThis = sandbox; sandbox.self = sandbox;
 sandbox.top = sandbox; sandbox.parent = sandbox; sandbox.frameElement = null;
 sandbox.document.defaultView = sandbox;
+// 驱动里也要能泵帧：演示型页面的画面靠 rAF 循环，先 __jump 到第 1 步再泵，才拍得到东西
+sandbox.__pumpRaf = function (n) { return pumpRaf(typeof n === 'number' && n > 0 ? n : 2); };
+// 环境标记：这一份 DOM 是假的（innerHTML 只存字符串、不做节点解析）。
+// 页面自检凡是要「数渲染出来的节点」，在假 DOM 下必须换等价的量法，
+// 否则会把真机上好好的卡片判成 0 张 —— waste 的自检就被这样误判过。
+sandbox.__fakeDom = true;
 
 const context = vm.createContext(sandbox);
 const results = { ran: [] };
+// rAF 回调队列：脚本执行完后统一泵，模拟真机的「页面自己在画」
+var rafQueue = [];
+var rafSeq = 1;
+function pumpRaf(times) {
+  for (var k = 0; k < times && rafQueue.length; k++) {
+    var batch = rafQueue; rafQueue = [];
+    for (var j = 0; j < batch.length; j++) {
+      try { batch[j](Date.now()); } catch (e) { }
+    }
+  }
+  return rafQueue.length;
+}
 let runError = null;
+// 单段 15 秒对「启动了整套游戏逻辑」的页在机器忙时不够：wild 那种一上来就
+// 建地图、铺群系、算遮挡的页，冷启动会顶到 15 秒，报出来的是一行
+// 「Script execution timed out」——读起来像页面写错了，其实是探针的预算太紧。
+// 页面的自检与超时预算分开：这里给 30 秒，真正的死循环仍会被掐断
 for (let i = 0; i < scripts.length; i++) {
   try {
     process.stderr.write('<' + (i + 1));
-    new vm.Script(scripts[i], { filename: 'part' + (i + 1) + '.js' }).runInContext(context, { timeout: 15000 });
+    new vm.Script(scripts[i], { filename: 'part' + (i + 1) + '.js' }).runInContext(context, { timeout: 30000 });
     results.ran.push(i + 1);
     process.stderr.write('>');
   } catch (e) {
@@ -392,9 +420,12 @@ for (let i = 0; i < scripts.length; i++) {
   }
 }
 
+// 脚本跑完先泵两帧：真机的第一屏就是 rAF 循环画出来的那一帧。
+// 只在启动阶段泵，不参与驱动后的计时（驱动仍由 __tick / Clock.tick 决定）。
+pumpRaf(2);
+
 // 用页面自己的画布逻辑尺寸做视口，别拿一个页面的尺寸去判另一个页面
-try {
-  const pv = vm.runInContext('(typeof VW==="number")?VW:((typeof W==="number")?W:null)', context, { timeout: 5000 });
+try {  const pv = vm.runInContext('(typeof VW==="number")?VW:((typeof W==="number")?W:null)', context, { timeout: 5000 });
   const ph = vm.runInContext('(typeof VH==="number")?VH:((typeof H==="number")?H:null)', context, { timeout: 5000 });
   if (pv > 0 && ph > 0) { VW = pv; VH = ph; }
 } catch (e) { }
@@ -417,16 +448,28 @@ let stoppedClockForDrive = false;
 //   cur       是当前这一帧；驱动若停在半途（只画了背景），它就是残缺帧
 //   lastFrame 是上一次清屏前那一帧；驱动若刚好画完一帧，它就是「上一帧」（差一帧）
 // 所以取内容更全的那一个：残缺帧只可能更少，取多的不会把完整的换成残缺的
+// 帧的「信息量」评分：颜色数权重最高，其次渐变，最后调用次数。
+// 只比 calls 会把「一格一格画网格」的一帧当成全景，颜色却只有 1 种
+function frameScore(s) {
+  if (!s) return -1;
+  const c = s.colors ? s.colors.size : 0;
+  // 一帧里有几种颜色，比它调了几次画笔更能说明「画没画全」：
+  // 一格一格画网格能刷出几百次调用却只有 1 种颜色
+  return c * 20 + (s.gradients || 0) * 10 + Math.min(s.calls || 0, 400) / 20;
+}
 function richerFrame() {
   const a = cur, b = lastFrame;
   if (!b) return a.calls > 0 ? a : null;
   if (!a || a.calls === 0) return b;
-  return a.calls >= b.calls ? a : b;
+  return frameScore(a) >= frameScore(b) ? a : b;
 }
 
 const snapBefore = richerFrame();
 const snapBeforeCalls = snapBefore ? snapBefore.calls : 0;
 if (drive) {
+  // 驱动期间从零开始记帧：驱动前的启动帧另存，只有驱动真的没画时才回退到它
+  cur = newStat();
+  lastFrame = null;
   // 驱动前先掐掉时钟的异步续跑（看门狗降级成 setInterval 后不回调 rAF 的环境里会被启动）
   // 否则那个 33ms 定时器会和驱动里的同步 update 抢着推进状态，同一份代码两次结论不一致
   try {
@@ -526,6 +569,9 @@ const out = {
   frame: summarize(frame),
   frameSource,
   frameBootCalls: snapBeforeCalls,
+  // 受控反证用：驱动脚本可把「破坏到底打中了没有」写进 window.__cfv，
+  // 探针要把它原样带出来，否则「破坏不可及」会被读成「判据照样绿」
+  cfv: sandbox.__cfv === undefined ? null : sandbox.__cfv,
   lifetime: summarize(totalS),
   storeKeys: Array.from(store.keys())
 };

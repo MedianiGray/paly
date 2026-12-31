@@ -1578,7 +1578,9 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
     return {
       mode: G.mode, phase: G.phase, ch: G.ch + 1, lv: G.lv + 1, idx: G.lv,
       score: G.score, pairs: G.cards / 2, done: matchedCount() / 2, left: pairsLeft(),
-      used: G.used, budget: G.budget, misses: G.misses, streak: G.streak, n: G.cols + '×' + G.rows, seeded: G.seed
+      used: G.used, budget: G.budget, misses: G.misses, streak: G.streak, n: G.cols + '×' + G.rows, seeded: G.seed,
+      // 翻牌是这一页唯一的动作：不把「刚翻了哪两张」放进局面，动手之后局面读起来一模一样
+      sel: G.sel.slice(), matched: matchedCount(), hold: +G.closed.toFixed(3)
     };
   };
   window.__audit = function (seeds) {
@@ -1658,7 +1660,9 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     else if (!on) logLine('机器人关掉了', '');
     return G.bot;
   };
-  window.__jump = function (n) { const i = clamp((+n || 1) - 1, 0, 11); if (G.mode !== 'work') startRun(G.seed); beginLevel(i); return G.lv + 1; };
+  // 验收入口的语义是「跳到这一关的可玩状态」：入场翻牌动画与预览停顿一并跳过，
+  // 否则 jump 之后还要靠外部 tick 若干帧才点得动，别人会把「等动画」误读成「手感差」
+  window.__jump = function (n) { const i = clamp((+n || 1) - 1, 0, 11); if (G.mode !== 'work') startRun(G.seed); beginLevel(i); G.appear = 0; G.peekLeft = 0; G.locked = false; G.phase = 'run'; return G.lv + 1; };
   window.__seed = function (n) { G.seed = (+n || 1) >>> 0; if (G.mode === 'work') beginLevel(G.lv); else startRun(G.seed); return G.seed; };
   window.__replay = function (sp) { return startReplay(sp || 1); };
   window.__export = function () { return exportText(); };

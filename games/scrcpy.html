@@ -636,7 +636,91 @@ overlay.addEventListener('click', function (e) {
   loadBest(); renderSound(); renderRuns(readRuns());
   paint();
 
-  if (/[?&]dbg=1/.test(location.search)) {
+  { // 验收入口常驻：钩子若藏在 ?dbg=1 后面，等于不加参数就查不到这一页
+  /* ===== 验收入口（常驻；不藏在 ?dbg=1 后面，否则不加参数就查不到这一页） ===== */
+  // 时间推进：这些页的画面挂在 rAF 上，验收不跑真 rAF，只把当前这屏真重绘一次
+  window.__tick = function (dt, n) {
+    var c = (n | 0) > 0 ? (n | 0) : 1, moved = 0;
+    for (var i = 0; i < c; i++) {
+      try {
+        if (typeof render === 'function') { render(); moved++; }
+        else if (typeof draw === 'function') { draw(); moved++; }
+      } catch (e) {}
+    }
+    return moved;
+  };
+  window.__draw = function (t) {
+    try {
+      if (typeof draw === 'function') { draw(); return true; }
+      if (typeof render === 'function') { render(); return true; }
+    } catch (e) {}
+    return false;
+  };
+  // 动作：答当前这一题（走玩家点击的同一条路）
+  window.__act = function () { return (typeof window.__answer === 'function') ? window.__answer() : false; };
+  // 开局：走本页自己的 startGame
+  window.__start = function () { if (state === 'idle' || state === 'over') startGame(); return state; };
+  // 一键结算：走本页自己的 endGame(true)，不是我直接把 state 写成 over
+  window.__forceEnd = function () {
+    if (state === 'idle') startGame();
+    if (state === 'running' && typeof endGame === 'function') endGame(true);
+    return { state: state, score: score };
+  };
+  // 关完不留死路：重开一局，而不是把状态硬改成某个值
+  window.__close = function () { startGame(); return state === 'running'; };
+  // 跳步：演示页没有关表，jump(n) 的语义是「重开一局、走 n-1 步」
+  window.__jump = function (n) {
+    var want = Math.max(1, (n | 0) || 1);
+    startGame();
+    for (var i = 1; i < want; i++) { try { window.__answer(); } catch (e) {} }
+    return state;
+  };  // 演示档没有关表，如实返回空——不编一层假的关数
+  window.__levels = function () { return null; };
+  window.__report = function () {
+    return {
+      levels: null, score: score,
+      hit: (typeof hit === 'number' ? hit : null),
+      miss: (typeof miss === 'number' ? miss : null),
+      cause: (typeof miss === 'number' && miss > 0) ? ('漏 ' + miss + ' 次：先看清那两行环境事实，再点命令') : '没有漏一次'
+    };
+  };
+  // 逐页自检：验这一页的入口契约与状态机能不能走通，不冒充「题目内容正确」
+  window.__audit = function () {
+    var bad = [], n = 0;
+    function ok(c, m) { n++; if (!c) bad.push(m); }
+    ok(typeof startGame === 'function', '缺 startGame');
+    ok(typeof endGame === 'function', '缺 endGame');
+    ok(typeof window.__probe === 'function', '缺 __probe');
+    var p0 = null;
+    try { p0 = window.__probe(); } catch (e) { bad.push('__probe 抛错: ' + e.message); }
+    ok(!!p0 && typeof p0 === 'object', '__probe 不返回对象');
+    ok(p0 && Object.keys(p0).length >= 6, '__probe 字段太少（读不出局面）');
+    window.__start();
+    var pr = null;
+    try { pr = window.__probe(); } catch (e) {}
+    ok(pr && pr.state === 'running', '开局后状态不是 running');
+    window.__act();
+    window.__forceEnd();
+    var pe = null;
+    try { pe = window.__probe(); } catch (e) {}
+    ok(pe && pe.state === 'over', '一键结算后状态不是 over');
+    ok(pe && typeof pe.score === 'number' && pe.score >= 0, '结算后分数不是非负数字');
+    ok(typeof window.__close === 'function' && window.__close() === true, '关掉之后回不到能玩的局');
+    ok(typeof window.__jump === 'function', '缺 __jump');
+    ok(typeof window.__answer === 'function' || typeof window.__act === 'function', '缺动作入口');
+    ok(typeof window.__report === 'function', '缺 __report');
+    var rp = null;
+    try { rp = window.__report(); } catch (e) {}
+    ok(!!rp && typeof rp === 'object' && typeof rp.cause === 'string' && rp.cause.length > 0, '__report 读不出原因');
+    var j1 = null, pa = null;
+    try { j1 = window.__jump(1); pa = window.__probe(); } catch (e) {}
+    ok(j1 === 'running' && pa && pa.state === 'running', '__jump(1) 没进到 running');
+    var j2 = null, pb = null;
+    try { j2 = window.__jump(2); pb = window.__probe(); } catch (e) {}
+    ok(!!pa && !!pb && JSON.stringify(pa) !== JSON.stringify(pb), '__jump 两步局面一模一样（跳步没真推进）');
+    ok(window.__close() === true && window.__probe().state === 'running', '关完再开回不到可玩');
+    return { total: n, bad: bad, asserts: n };
+  };
     window.__probe = function () {
       return {
         state: state, lat: Math.round(lat), budget: BUDGET, skipping: skipping,

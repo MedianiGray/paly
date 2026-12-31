@@ -13,6 +13,7 @@ const crypto = require('crypto');
 
 const PAGES = require('./pages.js');
 const PROF = path.join(__dirname, 'profiles', 'game.js');
+const PROF_DEMO = path.join(__dirname, 'profiles', 'demo.js');
 const ROOT = path.resolve(__dirname, '..');
 const H = path.join(__dirname, 'harness.js');
 
@@ -23,12 +24,15 @@ if (!cfg) {
   process.exit(2);
 }
 
-// 闸门身份 = 判据代码 + 页级声明表 + 通用档。
-// 只哈希 verify.js 会留洞：把阈值或通用探针改松，哈希不变、结论照样全绿
+// 闸门身份 = 判据代码 + 页级声明表 + 通用档 + 探针本体。
+// 只哈希 verify.js 会留洞：把阈值或通用探针改松，哈希不变、结论照样全绿；
+// 探针（harness.js）改的是「怎么取帧、怎么算快照」，同样能改松结论，必须一起入哈希
 const SELF_HASH = crypto.createHash('sha256')
   .update(fs.readFileSync(__filename)).update('\0')
+  .update(fs.readFileSync(path.join(__dirname, 'harness.js'))).update('\0')
   .update(fs.readFileSync(path.join(__dirname, 'pages.js'))).update('\0')
-  .update(fs.existsSync(PROF) ? fs.readFileSync(PROF) : '')
+  .update(fs.existsSync(PROF) ? fs.readFileSync(PROF) : '').update('\0')
+  .update(fs.existsSync(PROF_DEMO) ? fs.readFileSync(PROF_DEMO) : '')
   .digest('hex').slice(0, 16);
 const BASE_FILE = path.join(__dirname, 'verify.sha');
 console.log('闸门 ' + SELF_HASH + '  ·  ' + name + ' · ' + cfg.title);
@@ -100,10 +104,13 @@ check('有可拍摄的绘制入口 __draw', cfg.shootable === false ? null : hoo
 check('有统一的时间推进 __tick', cfg.tickHook === false ? null : hooks.includes('__tick'),
   cfg.tickHook === false ? ('本页用自有推进（' + (cfg.tickWhy || '自有 Clock') + '）') : (hooks.includes('__tick') ? '在位' : '缺'));
 
-check('真画出了一帧', !!base.frameSource && num(fr.calls) >= 3,
-  base.frameSource ? (fr.calls + ' 次绘制，来源 ' + base.frameSource) : '一帧都没画出来');
+// 无画布页（纯 DOM 演示页）没有「画一帧」这回事：记 N/A，理由写明，不记 FAIL 也不假通过
+check('真画出了一帧', cfg.noCanvas ? null : (!!base.frameSource && num(fr.calls) >= 3),
+  cfg.noCanvas ? '本页没有画布，层次在 DOM/CSS 里（真机元素数与一屏内容占比见水位层）'
+    : (base.frameSource ? (fr.calls + ' 次绘制，来源 ' + base.frameSource) : '一帧都没画出来'));
 
-check('画面有内容（不是空屏）', num(fr.colors) >= 3, 'colors=' + fr.colors);
+check('画面有内容（不是空屏）', cfg.noCanvas ? null : num(fr.colors) >= 3,
+  cfg.noCanvas ? '本页没有画布' : ('colors=' + fr.colors));
 check('没有 NaN 绘制', num(fr.badRects) === 0, 'badRects=' + fr.badRects);
 // 出界只看矩形/位图绘制。样本太少（<8 个）时这个比例没有统计意义，如实记 N/A
 const rectDraws = (num(fr.fillRect) || 0) + (num(fr.drawImage) || 0) + (num(fr.strokeRect) || 0);
@@ -181,17 +188,19 @@ for (const key of Object.keys(W)) {
     wrows.push({ key, strength: 'manual', why: w.why });
     continue;
   }
-  let ok = false, err = '';
-  try { ok = !!w.probe(base, cfg); } catch (e) { err = e.message; }
+  let ok = false, err = '', na = false;
+  try { const r = w.probe(base, cfg); if (r === null) na = true; else ok = !!r; } catch (e) { err = e.message; }
   let note = '';
-  try { if (typeof w.read === 'function') note = String(w.read(base)); } catch (e) { }
-  if (!ok) wrows.push({ key, strength: w.strength === 'unproved' ? 'unproved' : 'unproved', why: w.why + (err ? ' (' + err + ')' : ''), note });
+  try { if (typeof w.read === 'function') note = String(w.read(base, cfg)); } catch (e) { }
+  if (na) wrows.push({ key, strength: 'na', why: w.why, note });
+  else if (!ok) wrows.push({ key, strength: w.strength === 'unproved' ? 'unproved' : 'unproved', why: w.why + (err ? ' (' + err + ')' : ''), note });
   else wrows.push({ key, strength: w.strength, why: w.why, note });
 }
 const proved = wrows.filter((r) => r.strength === 'proven').length;
 const structural = wrows.filter((r) => r.strength === 'structural').length;
 const measured = wrows.filter((r) => r.strength === 'measured').length;
-const unproved = wrows.filter((r) => r.strength !== 'proven' && r.strength !== 'measured' && r.strength !== 'structural');
+const wna = wrows.filter((r) => r.strength === 'na');
+const unproved = wrows.filter((r) => r.strength === 'unproved');
 
 // ---------------- 输出 ----------------
 const bad = rows.filter((r) => r.ok === false);
@@ -204,15 +213,31 @@ for (const r of rows) {
 console.log('\n【水位层】');
 const LABEL = { world: '一屏一个完整的世界', entry: '开场即入戏', feel: '手感', polish: '表现与声音', tension: '张力曲线', depth: '系统深度', readable: '失败可读', settle: '结算完整', shell: '独立外壳' };
 for (const r of wrows) {
-  const tag = r.strength === 'proven' ? '[已证]' : (r.strength === 'measured' ? '[量化]' : (r.strength === 'structural' ? '[结构]' : (r.strength === 'unproved' ? '[不足]' : '[未证]')));
+  const tag = r.strength === 'proven' ? '[已证]' : (r.strength === 'measured' ? '[量化]' : (r.strength === 'structural' ? '[结构]' : (r.strength === 'na' ? '[不适]' : '[不足]')));
   console.log('  ' + tag + ' ' + (LABEL[r.key] || r.key) + ' —— ' + r.why + (r.note ? '  〔' + r.note + '〕' : ''));
 }
 
+// 分母永远是 9：用户口径是「九项一项不能少」。体裁不适的那一项照 9 报、
+// 单独注明「N 项体裁不适」，而不是把它从分母里拿掉凑一个好看的 8/8
 const judged = rows.length - na.length;
-console.log('\n契约 ' + (judged - bad.length) + '/' + judged +
+const summary = '契约 ' + (judged - bad.length) + '/' + judged +
   (na.length ? '（+' + na.length + ' 项 N/A）' : '') +
   ' · 水位 已证 ' + proved + '/9' +
+  (wna.length ? '（其中 ' + wna.length + ' 项体裁不适）' : '') +
   (measured ? ' + 量化在 ' + measured : '') +
   (structural ? ' + 结构在 ' + structural : '') +
-  (unproved.length ? ' · 未证: ' + unproved.map((r) => LABEL[r.key] || r.key).join('、') : ''));
+  (unproved.length ? ' · 未证: ' + unproved.map((r) => LABEL[r.key] || r.key).join('、') : '');
+console.log('\n' + summary);
+// --json：给 gate-all、缺口清单、审计文档一份可复算的明细，
+// 不靠人眼从 47 页的控制台文字里抄
+if (process.argv.includes('--json')) {
+  console.log('@@JSON@@' + JSON.stringify({
+    page: name, title: cfg.title, genre: cfg.genre || 'game', hash: SELF_HASH,
+    contract: rows.map((r) => ({ name: r.name, ok: r.ok, detail: r.detail })),
+    contractSummary: { pass: judged - bad.length, judged, na: na.length, fail: bad.map((r) => r.name) },
+    water: wrows.map((r) => ({ key: r.key, strength: r.strength, why: r.why, note: r.note })),
+    waterSummary: { proved, measured, structural, na: wna.length, unproved: unproved.map((r) => r.key) },
+    summary
+  }));
+}
 process.exit(bad.length ? 1 : 0);

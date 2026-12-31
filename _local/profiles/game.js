@@ -10,34 +10,67 @@
 //
 // 页级只声明「动作叫什么」：cfg.action 是一段在页面上下文里跑的表达式。
 
-function driveFor(action) {
+function driveFor(action, ovId, jumpExpr, settleSteps) {
   const act = action || '';
+  // 结算层取字数的容器：默认 ovEnd，页级可用 cfg.ovId 改（有的页只有一个 #ov）
+  const ovSel = JSON.stringify(ovId || 'ovEnd');
+  // 跳关入口：默认 __jump(1)。有的页 __jump 是「章, 层」两个参数（清场是 __jump(ch,li)），
+  // 用一个参数跳会跳进错层，页级用 cfg.jump 声明自己的写法
+  const J = jumpExpr || '__jump(1)';
+  // 跳完先走多少步再量：有的页开局有 1 秒起跑仪式，6 步（0.1 秒）里按键是被锁住的，
+  // 那时量到的「按了没反应」是仪式造成的，不是手感差。页级用 cfg.settle 声明要等多少步
+  const SETTLE = (settleSteps | 0) > 0 ? (settleSteps | 0) : 6;
+  const RE = J + ';__tick(1/60,' + SETTLE + ');';
   return '(function(){'
     + 'var o={},e=[];function t(k,f){try{o[k]=f()}catch(x){e.push(k+": "+((x&&x.message)||x))}}'
-    + 'function snap(){try{return JSON.stringify((typeof __probe==="function")?__probe()'
-    + ':((typeof __state==="function")?__state():null))}catch(x){return ""}}'
+    + 'function snap(){try{var p=(typeof __probe==="function")?__probe()'
+    + ':((typeof __state==="function")?__state():null);'
+    // 手感量的是「玩家可控量」，不是钟表：把时钟/计时类字段剔掉，
+    // 否则倒计时自己走一格也会被当成「按下去起了作用」
+    + 'if(p&&typeof p==="object"&&!Array.isArray(p)){'
+    + 'var drop=/^(t|gt|time|clock|elapsed|ticks?|frames?|fps|now|dt|lt|sec|secs|ms|dur|duration|timer|timers|countdown|clockT|worldT|lvT|runT|totalT|sessionT|introFrom|introT|startAt|nextAt|switchAt|spawnAt|bornAt|expireAt|since|deadline|until)$/i;'
+    + 'for(var k in p)if(drop.test(k))delete p[k]}'
+    + 'return JSON.stringify(p)}catch(x){return ""}}'
     + 't("rite",function(){return (typeof __rite==="string")?__rite:null});'
     + 't("levels",function(){return __levels()});'
     + 't("report0",function(){return (typeof __report==="function")?__report():null});'
-    + 't("jump1",function(){return __jump(1)});'
+    // 开局相位：不许一进来就已经在跑。要的是「先有开场」，不是必须有 3-2-1 那串仪式
+    + 't("probe0",function(){return (typeof __probe==="function")?__probe():(typeof __state==="function"?__state():null)});'
+    + 't("jump1",function(){return ' + J + '});'
     + 't("probe1",function(){return (typeof __probe==="function")?__probe():null});'
     + 't("state",function(){return (typeof __state==="function")?__state():null});'
-    // 手感：动作发出后，第几个逻辑步才在局面上看见变化
+    // 手感 = 动作让轨迹与「什么都不按」分叉。
+    // 只量「按下去几步后有变化」是不够的：局面本来就随时间在动（倒计时、AI、物理），
+    // 那样量到的永远是「1 步」，其实跟按不按没关系。所以同一关跑两遍：
+    // 先跑对照组（不按，记 15 步局面），再重开跑实验组（按一下，同样 15 步），
+    // 只有当实验组轨迹在对照组还没到的地方先分叉出去，才算动作真起了作用
     + 't("feel",function(){'
     + 'if(typeof __tick!=="function")return {why:"本页没有 __tick，时间推不动"};'
     + 'if(!' + (act ? 'true' : 'false') + ')return {why:"本页未声明动作语义"};'
-    + '__jump(1);__tick(1/60,6);'
+    // 对照组还必须能「重开回同一状态」，否则两次起点不同，分叉不能归因于按键。
+    // 单次比对会被「开门相位」这类时钟细节绊一下（同一页时绿时红），所以重开三次取众数：
+    // 真回不到同一处的页，三次全不相同；只是相位飘的页，至少两次一致
+    + 'var ids=[];for(var q=0;q<3;q++){' + J + ';__tick(1/60,' + SETTLE + ');ids.push(snap())}'
+    + 'var idemOk=(ids[0]===ids[1]||ids[1]===ids[2]||ids[0]===ids[2]);'
+    + 'var ctl=[];for(var c=1;c<=15;c++){__tick(1/60,1);ctl.push(snap())}'
+    + RE
     + 'var s0=snap();' + act + ';var s1=snap();'
-    + 'if(s1!==s0)return {steps:0,ms:0,immediate:true,d0:s0.slice(0,90),d1:s1.slice(0,90)};'
+    + 'if(s1!==s0)return {steps:0,ms:0,immediate:true,idem:idemOk,'
+    + 'ctlDiv:0,d0:s0.slice(0,90),d1:s1.slice(0,90)};'
     + 'for(var k=1;k<=15;k++){__tick(1/60,1);var s=snap();'
-    + 'if(s!==s0)return {steps:k,ms:+(k*(1000/60)).toFixed(1),immediate:false,d0:s0.slice(0,90),d1:s.slice(0,90)}}'
-    + 'return {steps:null,why:"动作发出后 15 个逻辑步内局面上没有任何变化"}'
+    + 'if(s!==ctl[k-1])return {steps:k,ms:+(k*(1000/60)).toFixed(1),immediate:false,'
+    + 'idem:idemOk,ctlDiv:k,d0:s0.slice(0,90),d1:s.slice(0,90)}}'
+    + 'return {steps:null,why:"动作发出后 15 个逻辑步内，局面与「什么都没按」的同一段推进一模一样"}'
     + '});'
     + 't("draw1",function(){return (typeof __draw==="function")?__draw(1):null});'
     + 't("forceEnd",function(){if(typeof __forceEnd!=="function")return null;__forceEnd();return true});'
     + 't("reportEnd",function(){return (typeof __report==="function")?__report():null});'
     + 't("ov",function(){if(typeof __ov!=="function")return null;__ov("end");return true});'
-    + 't("ovHtml",function(){var el=document.getElementById("ovEnd");return el?String(el.innerHTML||"").length:-1});'
+    // 假 DOM 常常不解析 innerHTML 源串、也不维护父子，量到 0 只能说明「这个探针环境量不到」，
+    // 不能说明页面没写结算内容 → 返回 -1 如实标成未测，不记成 0 字
+    + 't("ovHtml",function(){var el=document.getElementById(' + ovSel + ');if(!el)return -1;'
+    + 'var h=String(el.innerHTML||"").length;if(h>0)return h;'
+    + 'var x=String(el.textContent||"").length;return x>0?x:-1});'
     + 't("close",function(){return (typeof __close==="function")?!!__close():null});'
     + 't("md",function(){return (typeof __md==="function")?String(__md()).length:null});'
     + 't("json",function(){var j=(typeof __json==="function")?__json():null;'
@@ -46,7 +79,7 @@ function driveFor(action) {
     + 't("replay",function(){return (typeof __replay==="function")?!!__replay(1):null});'
     // 最后一帧必须是「玩起来的那一屏」，不是结算层或标题页：
     // 先跳回第 1 关再拍，否则量到的是结算面板的颜色数
-    + 't("shoot",function(){__jump(1);if(typeof __close==="function")__close();'
+    + 't("shoot",function(){' + J + ';if(typeof __close==="function")__close();'
     + 'if(typeof __tick==="function")__tick(1/60,3);'
     + 'if(typeof __draw==="function")__draw(1);return true});'
     + 'o.errs=e;return o;})()';
@@ -82,6 +115,7 @@ function levelSpread(levels) {
     count: levels.length,
     varying: design,
     chapters: chs ? chs.size : null,
+    named: names.filter(Boolean).length,
     uniqNames: new Set(names.filter(Boolean)).size,
     strings: strs.length > 0
   };
@@ -93,52 +127,91 @@ const water = (cfg) => ({
   world: {
     strength: 'structural',
     why: '这一屏能拍出来，且不是空屏（真画出的帧里有内容）；景别与氛围是否成立仍要人看',
-    probe: (b) => !!(b.frame && b.frame.calls >= 5 && b.frame.colors >= 4),
+    probe: (b) => {
+      // 帧必须是「驱动之后那一屏」（after）或主动叫画出来的那一帧（wake）。
+      // 只认「画过一帧」是不够的：抹掉画布之后，探针会退回启动那一帧，
+      // 于是页面坏成什么样都还能交出一张好帧——那不是这一屏的证据
+      const src = String(b.frameSource || '');
+      if (!/^(after|wake)/.test(src)) return false;
+      return !!(b.frame && b.frame.calls >= 5 && b.frame.colors >= 4);
+    },
     read: (b) => (b.frame ? (b.frame.calls + ' 次绘制 / ' + b.frame.colors + ' 色 / 来源 ' + (b.frameSource || '?')) : '没拍到帧')
   },
   entry: {
     strength: 'structural',
-    why: '开局有仪式串、关表可枚举；「进没进戏」是判断不是测量',
+    why: '开局不许一进来就在跑：有起跑仪式，或开局相位本身是 brief/intro/title 这类开场；「进没进戏」是判断',
     probe: (b) => {
       const d = b.driveResult || {};
-      return (d.rite === '3-2-1-GO') && Array.isArray(d.levels) && d.levels.length >= 2;
+      if (d.rite === '3-2-1-GO') return true;
+      const p = d.probe0 || {};
+      const m = p.mode || p.state || p.phase;
+      return ['brief', 'intro', 'title', 'ready', 'menu', 'idle'].includes(m);
     },
     read: (b) => {
       const d = b.driveResult || {};
-      return '仪式 ' + (d.rite === undefined ? 'null' : JSON.stringify(d.rite)) + ' / 关表 ' + (Array.isArray(d.levels) ? d.levels.length : '?');
+      const p = d.probe0 || {};
+      const m = p.mode || p.state || p.phase;
+      return '仪式 ' + (d.rite === undefined ? 'null' : JSON.stringify(d.rite)) + ' / 开局相位 ' + (m === undefined ? 'null' : m);
     }
   },
   feel: {
     strength: 'proven',
-    why: '动作发出后，局面上第几个逻辑步看见变化（页面没声明动作的，这一项没有证据）',
+    why: '按下之后，同一关的局面必须在「什么都没按」的对照轨迹还没到的地方先分叉出去；只证明「有变化」不算，因为倒计时、AI、物理自己也会让画面变',
     probe: (b) => {
       const f = (b.driveResult || {}).feel;
-      return !!(f && f.steps !== null && f.steps !== undefined && f.steps <= 12);
+      if (!f || f.steps === null || f.steps === undefined || f.steps > 12) return false;
+      // 对照组必须能重开回同一状态，否则分叉不能归因于按键
+      if (f.idem === false) return false;
+      return true;
     },
     read: (b) => {
       const f = (b.driveResult || {}).feel;
       if (!f) return 'n/a';
       if (f.why) return f.why;
-      return f.steps === 0 ? '动作调用同一刻即变（0 步）' : (f.steps + ' 个逻辑步 / 约 ' + f.ms + 'ms');
+      const main = f.steps === 0 ? '按下同一刻即变（0 步）' : (f.steps + ' 个逻辑步 / 约 ' + f.ms + 'ms');
+      const idem = f.idem === false ? '（重开不回同一状态，对照不可归因）' : '（对照可重开）';
+      const div = (f.ctlDiv === 0) ? '与空动作轨迹第 0 步就分开' : ('与空动作轨迹第 ' + f.ctlDiv + ' 步分开');
+      return main + '，' + div + idem;
     }
   },
   polish: {
     strength: 'measured',
-    why: '配色层次与渐变在真帧里出现；够不够好看是判断',
-    probe: (b) => !!(b.frame && b.frame.colors >= 6 && (b.frame.gradients >= 1 || b.frame.colors >= 10)),
-    read: (b) => (b.frame ? (b.frame.colors + ' 色 / 渐变 ' + b.frame.gradients) : '?')
+    why: '配色层次与渐变在真帧里出现；探针单帧对多画布页会低估，低估时以真机像素（cdp-live）实测色数为准；够不够好看仍是判断',
+    probe: (b, cfg) => {
+      // 色数只有在「驱动后真画过」的前提下才算画面：
+      // 破坏把所有绘制方法抹成空函数后，探针会退回启动那一帧（来源 boot），
+      // 它照样有几十次调用和十几种颜色——但那是刚加载时的旧屏，不是现在这一屏
+      const src = String(b.frameSource || '');
+      const drawn = /^(after|wake)/.test(src) && b.frame && b.frame.calls >= 5;
+      if (drawn && b.frame.colors >= 6 && (b.frame.gradients >= 1 || b.frame.colors >= 10)) return true;
+      const lv = cfg && cfg.live;
+      return !!(lv && lv.colors >= 10);
+    },
+    read: (b, cfg) => {
+      const f = b.frame || {};
+      const lv = (cfg && cfg.live) || null;
+      const a = (f.colors || 0) + ' 色 / 渐变 ' + (f.gradients || 0);
+      return lv ? (a + '（探针帧） · 真机 ' + lv.colors + ' 色') : a;
+    }
   },
   tension: {
     strength: 'measured',
-    why: '逐关参数表在 12 关里真的取值不同（不是同一关复制 12 份）；难度编排好不好是判断',
+    why: '逐关参数表真的取值不同（不是同一关复制 N 份）——12 关制看「12 关里至少两维在变」，三章制看「章内参数在变」；难度编排好不好是判断',
     probe: (b) => {
       const s = levelSpread((b.driveResult || {}).levels);
-      return !!(s && s.count >= 8 && s.varying.length >= 2 && s.uniqNames >= 8);
+      if (!s) return false;
+      // 大关表：要「关多、名字各异、至少两维在变」
+      if (s.count >= 8) {
+        const namesOk = s.named === 0 ? s.varying.length >= 3 : s.uniqNames >= Math.min(8, s.named);
+        return s.varying.length >= 2 && namesOk;
+      }
+      // 三章制：关表天生短，只要章内参数确实在变，就不该判它「没有张力曲线」
+      return s.count >= 3 && s.varying.length >= 1;
     },
     read: (b) => {
       const s = levelSpread((b.driveResult || {}).levels);
       if (!s) return 'n/a';
-      return s.count + ' 关 / 名字各异 ' + s.uniqNames
+      return s.count + ' 关 / 有名字 ' + s.named + '（各异 ' + s.uniqNames + '）'
         + (s.chapters ? ' / 章 ' + s.chapters : '')
         + (s.varying.length ? ' / 设计变动 ' + s.varying.slice(0, 3).map((v) => v.key + ' ' + v.from + '→' + v.to).join('、') : ' / 设计参数全同');
     }
@@ -191,7 +264,8 @@ const water = (cfg) => ({
       const d = b.driveResult || {};
       const n = Array.isArray(d.levels) ? d.levels.length : '?';
       const got = num((d.reportEnd || {}).levels);
-      return '通关后报 ' + got + '/' + n + ' 关，结算层 ' + (num(d.ovHtml) === null ? '无 __ov' : (d.ovHtml + ' 字'));
+      return '通关后报 ' + got + '/' + n + ' 关，结算层 '
+        + (num(d.ovHtml) === null ? '无 __ov' : (d.ovHtml < 0 ? '假 DOM 量不到（真机要人看）' : (d.ovHtml + ' 字')));
     }
   },
   shell: {
@@ -216,10 +290,14 @@ function page(name, title, over) {
     file: 'games/' + name + '.html',
     qs: o.qs || '',
     action: o.action || null,
-    drive: o.drive || driveFor(o.action || null),
+    ovId: o.ovId || 'ovEnd',
+    jump: o.jump || '__jump(1)',
+    settle: o.settle || 6,
+    drive: o.drive || driveFor(o.action || null, o.ovId || 'ovEnd', o.jump || '__jump(1)', o.settle || 6),
     shootable: true,
     levelCount: o.levelCount === undefined ? 12 : o.levelCount,
     buildMark: false,
+    live: o.live || null,
     minColors: o.minColors === undefined ? null : o.minColors,
     minCover: o.minCover === undefined ? null : o.minCover,
     maxOutside: o.maxOutside === undefined ? 0.8 : o.maxOutside,

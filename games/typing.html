@@ -1329,6 +1329,10 @@ function drawView() {
   const bg = vctx.createRadialGradient(VW / 2, -VH * .2, 40, VW / 2, VH * .6, VH * 1.3);
   bg.addColorStop(0, '#0b1218'); bg.addColorStop(1, '#05080a');
   vctx.fillStyle = bg; vctx.fillRect(0, 0, VW, VH);
+  // 一束从上方落下的冷光：把「稿纸」压出前后层次，也让暗底不那么平
+  const beam = vctx.createLinearGradient(0, 0, VW * .35, VH);
+  beam.addColorStop(0, 'rgba(120,200,235,.05)'); beam.addColorStop(.5, 'rgba(90,150,190,.02)'); beam.addColorStop(1, 'rgba(5,8,10,0)');
+  vctx.fillStyle = beam; vctx.fillRect(0, 0, VW, VH);
 
   const lv = LEVELS[G.lv] || LEVELS[0];
   const lines = layout.lines;
@@ -2535,6 +2539,12 @@ window.__ov = function (id) {
   openOv('ov' + id.charAt(0).toUpperCase() + id.slice(1));
   return ovOn('ov' + id.charAt(0).toUpperCase() + id.slice(1));
 };
+// 覆盖层收起的统一出口：关完必须回到能继续敲的局面，不许留在结算页
+window.__close = function () {
+  hideAllOv();
+  if (G.mode === 'end') { G.mode = 'work'; }
+  return true;
+};
 window.__forceEnd = function () {
   for (let i = 0; i < LEVELS.length; i++) {
     if (!G.levelsDone[i]) G.levelsDone[i] = { wpm: LEVELS[i].wpm + 6, acc: 99, sec: 20, pass: true };
@@ -2548,7 +2558,8 @@ window.__forceEnd = function () {
 };
 window.__lv = function () { return LEVELS.map(function (l) { return { i: l.i, kind: l.kind, chars: l.chars, name: l.name }; }); };
 window.__text = function (i, seed) { return textFor(+i || 0, (+seed || 1) >>> 0); };
-window.__levels = function () { return LEVELS.map(function (l) { return l.i + ' ' + l.name + ' (' + l.kind + ')'; }); };
+// 关表按总线协议返回对象：字符串关表读不出「哪一维在变」，闸门会把它判成「参数全同」
+window.__levels = function () { return LEVELS.map(function (l) { return { i: l.i, name: l.name, kind: l.kind, chars: l.chars, wpm: l.wpm, sec: l.sec }; }); };
 
 // ---------- 启动 ----------
 function boot() {

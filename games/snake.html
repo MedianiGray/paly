@@ -1012,6 +1012,10 @@
     const bg = vctx.createRadialGradient(VW / 2, VH * .2, 30, VW / 2, VH * .7, VH * 1.2);
     bg.addColorStop(0, '#0b1218'); bg.addColorStop(1, '#05080a');
     vctx.fillStyle = bg; vctx.fillRect(0, 0, VW, VH);
+    // 瓶身上半部一层很淡的光：给它一点体积，不是贴装饰；也让暗底分出三个层次
+    const halo = vctx.createRadialGradient(VW * .5, VH * .34, 10, VW * .5, VH * .34, VH * .82);
+    halo.addColorStop(0, 'rgba(127,240,220,.055)'); halo.addColorStop(.55, 'rgba(74,140,170,.028)'); halo.addColorStop(1, 'rgba(5,8,10,0)');
+    vctx.fillStyle = halo; vctx.fillRect(0, 0, VW, VH);
 
     const W = G.world; if (!W) return;
     const cell = geo.cell;
@@ -1846,6 +1850,8 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     return G.bot;
   };
   window.__jump = function (n) { const i = clamp((+n || 1) - 1, 0, 11); if (G.mode !== 'work') startRun(G.seed); beginLevel(i); return G.lv + 1; };
+  // 验收动作：走这一页自己的 turn()，和玩家按方向键是同一条路
+  window.__turn = function (dx, dy) { turn((+dx || 0) | 0, (+dy || 0) | 0); return true; };
   window.__seed = function (n) { G.seed = (+n || 1) >>> 0; if (G.mode === 'work') beginLevel(G.lv); return G.seed; };
   window.__replay = function (sp) { startReplay(sp || 1); return { on: REP.on, n: G.path.length }; };
   window.__export = function () { return exportText(); };
@@ -1866,6 +1872,13 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     if (id === 'title') G.mode = 'title';
     openOv(key);
     return ovOn(key);
+  };
+  // 覆盖层收起的统一出口：关完必须回到能继续玩的局面，不许留在结算页
+  window.__close = function () {
+    hideAllOv();
+    if (G.mode === 'end') { G.mode = 'work'; }
+    G.paused = false;
+    return true;
   };
   window.__forceEnd = function () {
     for (let i = 0; i < 12; i++) if (!G.done[i]) G.done[i] = { len: LEVELS[i].target, target: LEVELS[i].target, sec: 12, steps: 60, eaten: LEVELS[i].target - 3, pass: true };

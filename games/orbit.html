@@ -265,6 +265,8 @@ overlay.addEventListener('click', function (e) {
   var raf = 0, guard = null, loopPrev = 0, tEnd = 0;
   var flash = 0, shk = 0, alarm = 0;
   var chTitleT = 0, lastThrustSnd = 0, lockUntil = 0;
+  // 失败归因与终态标志：probe 靠这两个字段回答「为什么没成」「这一局完了没有」
+  var finished = false, failWhy = '';
 
   try { if (localStorage.getItem(SOUND_KEY) === '0') soundOn = false; } catch (e) {}
   function renderSound() { soundBtn.textContent = '音效 ' + (soundOn ? '开' : '关'); }
@@ -389,6 +391,7 @@ overlay.addEventListener('click', function (e) {
 
   function startChapter(i) {
     chIdx = i;
+    finished = false;
     var c = curCfg();
     ship.x = c.start.x; ship.y = c.start.y; ship.vx = 0; ship.vy = 0;
     ship.hull = c.hull; ship.inv = 1.2;
@@ -921,6 +924,7 @@ overlay.addEventListener('click', function (e) {
     if (guard) clearInterval(guard);
     sfxFail();
     shk = 1;
+    failWhy = ship.hull <= 0 ? 'hull' : 'time';
     var why = ship.hull <= 0 ? '六格船体打完了' : '窗口期过了';
     interlude(
       'SIGNAL LOST',
@@ -970,6 +974,10 @@ overlay.addEventListener('click', function (e) {
     );
     ovRank.textContent = rank + ' · ' + score + ' 分';
     ovNums.textContent = '全程 ' + secs + 's · 撞 ' + hits + ' 次 · 延迟终值 ' + Math.round(CH[2].lat) + 'ms · 本机最高 ' + best;
+    // interlude 会把 state 改回 'inter'；这里把「这一局已经结算完」这个事实单独记下来，
+    // 结算层和探针读 finished，不再靠猜 state 的字面值。
+    finished = true;
+    state = 'over';
   }
 
   /* ---------- 主循环 ---------- */
@@ -1020,6 +1028,7 @@ overlay.addEventListener('click', function (e) {
       dist: Math.round(d), hold: +hold.toFixed(2), anchor: hitAnchor,
       lat: Math.round(latNowMs), acc: accNow, cap: capNow,
       t: +tCh.toFixed(1), score: scoreTotal, rank: rankOf(Math.max(0, scoreTotal)),
+      over: finished, fail: failWhy || undefined,
       rocks: rocks.length, parts: parts.length,
       nearX: Math.round(nX), nearY: Math.round(nY), nearD: Math.round(best), nearR: Math.round(nR)
     };
@@ -1029,6 +1038,42 @@ overlay.addEventListener('click', function (e) {
     ship.x = x; ship.y = y; ship.vx = 0; ship.vy = 0; hist = [];
   };
   window.__drop = function () { startChapter(chIdx); };
+
+  /* ---------- 验收钩子（jump / 终态 / 自检） ----------
+     全部走这一页自己的函数：__jump 就是真人按「开始」走的 startChapter，
+     __forceEnd 就是三章都接住之后调的那个 finish。没有另造一条通关路径。 */
+  window.__jump = function (i) {
+    scoreTotal = 0; totalMs = 0; hits = 0; chHits = 0;
+    startChapter(Math.max(0, Math.min(CH.length - 1, i | 0)));
+    return true;
+  };
+  window.__forceEnd = function () {
+    if (state !== 'run' && state !== 'inter') { scoreTotal = 0; totalMs = 0; hits = 0; chHits = 0; startChapter(0); }
+    totalMs = Math.max(totalMs, curCfg().limit * 1000 * 0.6);
+    finish();
+    return true;
+  };
+  window.__audit = function () {
+    var bad = [], perCh = [];
+    for (var i = 0; i < CH.length; i++) {
+      var c = CH[i], n = 0;
+      n++; if (!(c.rocks > 0)) bad.push('ch' + i + ':rocks');
+      n++; if (!(c.limit > 0)) bad.push('ch' + i + ':limit');
+      n++; if (!(c.hull >= 3)) bad.push('ch' + i + ':hull');
+      n++; if (!(c.beacons && c.beacons.length >= 1)) bad.push('ch' + i + ':beacons');
+      n++; if (!(c.lat > 0 && c.acc > 0 && c.cap > 0)) bad.push('ch' + i + ':lat/acc/cap');
+      n++; if (!(c.start && c.start.x >= 0 && c.start.y >= 0)) bad.push('ch' + i + ':start');
+      // 难度必须真的往上走：碎片变多、延迟变长。
+      // 时限反而会放宽（后两章路更长），这一条不按「收紧」判，否则会把设计判成缺陷。
+      if (i > 0) {
+        n++; if (!(c.rocks > CH[i - 1].rocks)) bad.push('ch' + i + ':rocks-not-rising');
+        n++; if (!(c.lat >= CH[i - 1].lat)) bad.push('ch' + i + ':lat-not-rising');
+      }
+      perCh.push(n);
+    }
+    var total = perCh.reduce(function (a, b) { return a + b; }, 0);
+    return { total: total, bad: bad, tpl: total, tplBad: bad, perCh: perCh, chapters: CH.length };
+  };
 
   /* ---------- 启动 ---------- */
   setup();
@@ -1089,6 +1134,15 @@ overlay.addEventListener('click', function (e) {
     i++;
     window.setTimeout(tick, reduce ? 320 : (go ? 640 : 520));
   })();
+
+  // ---- 统一内核入口（wire.js 注入）：让这一页也能被同一个探针拍帧、推时间 ----
+  // 绘制：调页面自己的 paint()；推进：调自己的 step(dt)。没有另造逻辑。
+  window.__draw = function () { try { paint(); return true; } catch (e) { window.__drawErr = String(e); return false; } };
+  window.__tick = function (dt, n) {
+    var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
+    var c = (n | 0) > 0 ? (n | 0) : 1;
+    try { for (var i = 0; i < c; i++) { step(d); } return c; } catch (e) { window.__tickErr = String(e); return 0; }
+  };
 })();
 </script>
 </body>

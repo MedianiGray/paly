@@ -1038,14 +1038,18 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
   window.__report = function () {
     var done = 0, sum = 0;
     for (var k in G.done) { if (Object.prototype.hasOwnProperty.call(G.done, k)) { done++; sum += G.done[k]; } }
-    var tips = 0;
-    if (ovP && String(ovP.textContent || '').trim().length > 40) tips++;
+    // 提示要按这一局真数字生成，不能拿「覆盖层文字够不够长」冒充：那句建议得能读出下次改什么
+    var advice = [], deg = G.maxAngle * 180 / Math.PI;
+    if (G.hits > 0) advice.push('撞墙 ' + G.hits + ' 次：入弯前松方向，等速度压到六成再压弯');
+    if (deg > 40) advice.push('最大夹角 ' + deg.toFixed(0) + '°：方向别一次打满，拆成两段修正');
+    if (G.drifts >= 3) advice.push('漂移 ' + Math.round(G.drifts) + ' 次：出弯反向补一角能锁住连击');
+    if (!advice.length) advice.push('这一局没撞墙：把速度上限再提一格试试，看还稳不稳');
     return {
       levels: done, total: LV_N, score: Math.round(G.total), levelSum: sum,
       bestCombo: +G.bestCombo.toFixed(2), drifts: Math.round(G.drifts),
       maxAngle: +(G.maxAngle * 180 / Math.PI).toFixed(1), hits: G.hits,
       cause: G.hits > 0 ? ('撞墙 ' + G.hits + ' 次 · 最长连击 ' + G.bestCombo.toFixed(1) + 's · 最大夹角 ' + (G.maxAngle * 180 / Math.PI).toFixed(0) + '°') : '一次没撞墙',
-      tips: tips, chapters: G.chOk.slice()
+      tips: advice.length, advice: advice, chapters: G.chOk.slice()
     };
   };
   // 覆盖层开关：走本页自己的显示约定（#overlay + .hide），不另造一套

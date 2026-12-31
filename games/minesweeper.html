@@ -1152,6 +1152,22 @@
       tips: CODEX.length
     };
   };
+  // 战绩卡与回放：轨迹直接用本页自己的事件日志（[open]/[flag]/[clear]/[boom]/[pass]/[fail] 都在里面），
+  // 倒过来就是这一局的时间线；不另造一套记录，免得日志和回放各说各话
+  window.__md = function () {
+    var r = window.__report(), rk = rankOf(r.score);
+    return '# 扫雷 · 战绩\n\n'
+      + '- 章达标 **' + r.levels + '/' + r.total + '** · 总分 **' + r.score + '** · 评级 ' + rk[1] + '\n'
+      + '- 清盘 ' + r.clear + ' · 错旗 ' + r.wrong + ' · 踩雷 ' + r.boom + '\n'
+      + '- 归因：' + r.cause + '\n'
+      + '- 图鉴 ' + r.tips + ' 条（徒手/记账/推算三条路都能走）\n';
+  };
+  window.__json = function () { return { game: 'minesweeper', report: window.__report(), seed: G.seed, steps: G.log.slice().reverse() }; };
+  window.__export = function () { return window.__md(); };
+  window.__replay = function () {
+    var b = G.board;
+    return { seed: G.seed, cols: b ? b.w : 0, rows: b ? b.h : 0, steps: G.log.slice().reverse() };
+  };
   window.__ov = function (k) {
     try { if (k === 'end') { G.mode = 'end'; renderEnd(); } showOv(ovEnd); return ovEnd.classList.contains('on'); }
     catch (e) { return false; }

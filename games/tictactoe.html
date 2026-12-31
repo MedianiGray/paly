@@ -1271,13 +1271,31 @@ window.__report = function () {
     right += st.right || 0; lost += st.lost || 0;
     if (CH[i] && (st.right || 0) >= CH[i].goal) okCh++;
   }
+  // 提示要按这一局真数字生成：只写一句泛泛的「多练」，等于没给提示
+  const advice = [];
+  if (lost > 0) advice.push('输 ' + lost + ' 题：先堵对方两条活二，别急着连自己那条');
+  if (right > 0 && lost === 0) advice.push('一题没输：把章内目标再往上抬一档，看还能不能全对');
+  if (right === 0) advice.push('一题没对：先只做「两子连成一线的反打」，三连留到能算清之后');
   return {
     levels: okCh, total: 3, score: G.score, chapter: G.ch + 1,
     right: right, lost: lost, goal: CH.map(function (c) { return c.goal; }),
     cause: lost > 0 ? ('输 ' + lost + ' 题 · 解不出来就先堵，别硬做三连') : '一题没输',
-    tips: 0
+    tips: advice.length, advice: advice,
+    steps: (G.history || []).length
   };
 };
+// 战绩卡与回放：谱子取本页自己的落子历史（G.history），不是另记一份
+window.__md = function () {
+  const r = window.__report();
+  return '# 井字棋 · 战绩\n\n'
+    + '- 章达标 **' + r.levels + '/' + r.total + '** · 总分 **' + r.score + '**\n'
+    + '- 对 ' + r.right + ' · 输 ' + r.lost + ' · 章内目标 ' + r.goal.join('/') + '\n'
+    + '- 归因：' + r.cause + '\n'
+    + '- 这局谱子 ' + r.steps + ' 手\n';
+};
+window.__json = function () { return { game: 'tictactoe', report: window.__report(), seed: G.seed, steps: G.history || [] }; };
+window.__export = function () { return window.__md(); };
+window.__replay = function () { return { seed: G.seed, steps: (G.history || []).slice() }; };
 window.__ov = function (k) {
   try {
     if (k === 'end' && G.mode !== 'end') { finishGame(); }

@@ -1014,6 +1014,22 @@
   window.__chapterEnd = function () { return G.sum[G.ch] || { ok: false }; };
 
   requestAnimationFrame(loop);
+
+  // ---- 统一内核入口（wire.js 注入）：时间靠拨内部时钟，推进靠跑它自己的 loop() ----
+  // 没有另造推进逻辑；只是让探针能把这一页的时间往前拨，同一套判据才量得到它。
+  var __clkOff = 0;
+  var __nowOrig = now;
+  now = function () { return __nowOrig() + __clkOff; };
+  window.__draw = function () { try { draw(); return true; } catch (e) { window.__drawErr = String(e); return false; } };
+  window.__tick = function (dt, n) {
+    var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
+    var c = (n | 0) > 0 ? (n | 0) : 1;
+    var raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = function () { return 0; };
+    try { for (var i = 0; i < c; i++) { __clkOff += d * 1000; loop(); } return c; }
+    catch (e) { window.__tickErr = String(e); return 0; }
+    finally { window.requestAnimationFrame = raf; }
+  };
 })();
 </script>
 </body>

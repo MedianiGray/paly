@@ -297,7 +297,11 @@ async function connectWS(url) {
   const seed = seedIdx >= 0 ? argv[seedIdx + 1] : null;
   const waitIdx = argv.indexOf('--wait');
   const waitMs = waitIdx >= 0 ? Number(argv[waitIdx + 1]) || 2300 : 2300;
-  let pages = argv.filter((a) => !a.startsWith('--') && a !== seed && a !== argv[waitIdx + 1]);
+  // --eval "<js>"：跑完固定驱动后，在页面主世界里再求一次值并打印。
+  // 真机 DOM 取证（例如 #bios .bio 到底几张卡）靠它，别再用假 DOM 的读数当结论。
+  const evalIdx = argv.indexOf('--eval');
+  const evalExpr = evalIdx >= 0 ? argv[evalIdx + 1] : null;
+  let pages = argv.filter((a) => !a.startsWith('--') && a !== seed && a !== argv[waitIdx + 1] && a !== evalExpr);
   if (all) {
     const PAGES = require('./pages.js');
     pages = Object.keys(PAGES);
@@ -334,6 +338,12 @@ async function connectWS(url) {
         if (ev.exceptionDetails) row.driveException = String(ev.exceptionDetails.text || '').slice(0, 120);
 
         await sleep(waitMs);
+        if (evalExpr) {
+          const ev2 = await cdp.send('Runtime.evaluate',
+            { expression: evalExpr, returnByValue: true, awaitPromise: false }, sessionId);
+          row.evalResult = ev2.result ? ev2.result.value : null;
+          if (ev2.exceptionDetails) row.evalException = String(ev2.exceptionDetails.text || '').slice(0, 160);
+        }
         const shot = await cdp.send('Page.captureScreenshot', { format: 'png' }, sessionId);
         const png = Buffer.from(shot.data, 'base64');
         fs.writeFileSync(path.join(OUT_DIR, `live-${page}.png`), png);
@@ -366,6 +376,7 @@ async function connectWS(url) {
             ` | __draw=${hk.__draw === 'function' ? 'Y' : '-'} __tick=${hk.__tick === 'function' ? 'Y' : '-'} __audit=${hk.__audit === 'function' ? 'Y' : '-'}`
           : `${page.padEnd(12)} 失败 ${row.error}`
       );
+      if (evalExpr) console.log(`  [eval] ${JSON.stringify(row.evalResult)}${row.evalException ? (' 异常 ' + row.evalException) : ''}`);
     }
   } finally {
     try { ws.close(); } catch {}

@@ -1294,7 +1294,8 @@ window.__probe=function(){
 window.__refs=function(){ return G.refs.map(function(h){ return [h.ans,h.id,h.cyc]; }); };
 window.__audit=function(){
   var bad=[]; for(var i=0;i<G.refs.length;i++) if(!auditOne(G.refs[i])) bad.push(i);
-  return { total:G.refs.length, bad:bad };
+  // asserts = 真断言次数：每题过 6 条不变量（答案在集合内/预边合法/环判定一致/强引用不占环/有解释/有提示）
+  return { total:G.refs.length, bad:bad, asserts:G.refs.length * 6 };
 };
 window.__pick=function(i){
   if(i<0) i=0;
@@ -1367,6 +1368,16 @@ window.__btn=function(px,py){ return hitBtn(px,py); };
     i++;
     window.setTimeout(tick, reduce ? 320 : (go ? 640 : 520));
   })();
+
+  // ---- 统一内核入口（wire.js 注入）：让这一页也能被同一个探针拍帧、推时间 ----
+  // 绘制：调页面自己的 draw()；推进：调自己的 tick(now)。没有另造逻辑。
+  var CLK = 0;
+  window.__draw = function () { try { draw(); return true; } catch (e) { window.__drawErr = String(e); return false; } };
+  window.__tick = function (dt, n) {
+    var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
+    var c = (n | 0) > 0 ? (n | 0) : 1;
+    try { for (var i = 0; i < c; i++) { CLK += d * 1000; tick(CLK); } return c; } catch (e) { window.__tickErr = String(e); return 0; }
+  };
 })();
 </script>
 </body>

@@ -1648,7 +1648,19 @@ window.__audit = function(){
   return { total: total, bad: bad };
 };
 window.__export = { txt:exportText, md:exportMd, json:exportJson };
-window.__report = function(){ renderReportAll(); return true; };
+window.__report = function(){
+  renderReportAll();
+  // 返回结构化自报：levels 供结算判、miss 供失败归因、tips 是报告里真正生成的建议段数
+  var out = LEVELS.filter(function(l){ return G.done[l.i-1] && !G.done[l.i-1].pass; });
+  var el = document.getElementById('repTips');
+  return {
+    levels:Object.keys(G.done).length, out:out.length,
+    tips:el ? el.querySelectorAll('p').length : 0,
+    score:G.score, rank:rankOf(G.score), hits:G.totalHits, miss:G.totalMiss,
+    md:(typeof exportMd==='function' ? (exportMd()||'').length : 0),
+    json:(typeof exportJson==='function' ? (exportJson()||'').length : 0)
+  };
+};
 window.__pro = function(){ renderPro(); return true; };
 window.__plan = function(){ renderPro(); return true; };
 window.__replay = function(){ return startReplay(); };
