@@ -65,6 +65,13 @@ def close_event_beat(cur, d, need, dry):
     print(('关棒：' if met else '未达标：') + f"{cur['id']} {cur['title']} —— 事件池声明 {n}（需 {need}）、亮过 {lit}、死事件 {dark}、死内容 {dead_txt}")
     if dry:
         return 0
+    ev_ok, ev_txt = evidence_gate(name)      # 结构够了不算完，还要证据够
+    if met and not ev_ok:
+        print(f"证据不足，不签字：{cur['id']} {cur['title']} —— {ev_txt}")
+        if not dry:
+            cur['need_user'] = f'证据缺口：{ev_txt}'
+            json.dump(d, open(NEXT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        return 3
     if met and not cur.get('closed'):
         cur['closed'] = True
         d.setdefault('history', []).append({
@@ -78,6 +85,24 @@ def close_event_beat(cur, d, need, dry):
         print('下一棒：' + (f"{nxt['id']} {nxt['title']}" if nxt else '无（本阶段全部关完，该抬阶段了）'))
     return 0
 
+
+
+def evidence_gate(name):
+    """证据闸门：字数/节点够了也不签字——那一章还得有理念与世界层的硬证据。
+    返回 (ok, 说明)。性质上这是「量变加速 ≠ 升维」的防呆：工坊越勤快，越容易只看结构数。"""
+    import subprocess
+    base = name.split(' · ')[0].split('·')[0].strip() if name != '合计' else None
+    cmd = [sys.executable, 'tools/probe_evidence.py'] + (['--chapter', base] if base else [])
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    if r.returncode == 0:
+        return True, '证据齐'
+    miss = [ln.strip() for ln in r.stdout.splitlines() if ln.startswith('|') and '缺 ' in ln]
+    detail = ''
+    for ln in miss:
+        cells = [c.strip() for c in ln.strip('|').split('|')]
+        if len(cells) >= 8:
+            detail += f"{cells[0]}：{cells[-1]}；"
+    return False, detail or '证据闸门未过（明细见 tools/probe_evidence.py 输出）'
 
 def main():
     dry = '--dry' in sys.argv

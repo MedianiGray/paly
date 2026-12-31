@@ -31,6 +31,7 @@ def merge():
         'characters': p1['characters'],
         'nodes': {**p1['nodes'], **p2['nodes']},
         'endings': {**p1.get('endings', {}), **p2['endings']},
+        'tech': load('tech.json')['items'],
     }
 
 
@@ -72,7 +73,8 @@ def main():
 
     print(f'built {out}')
     print(f'  assets={args.assets}  nodes={len(story["nodes"])}  '
-          f'endings={len(story["endings"])}  bytes={len(html.encode("utf-8"))}')
+          f'endings={len(story["endings"])}  tech={len(story["tech"])}  '
+          f'bytes={len(html.encode("utf-8"))}')
     return story
 
 

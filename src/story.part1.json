@@ -236,7 +236,11 @@
    "place": "city",
    "wset": {
     "place:city": 1
-   }
+   },
+   "tech": [
+    "keycore",
+    "tdcm"
+   ]
   },
   "p_wake": {
    "ch": "序章 · 密钥觉醒",
@@ -623,6 +627,9 @@
      ],
      "t": "「爆炸那晚，是你把我从走廊里拖出来的。」她把病历本翻过一页，「我记得当时你手在抖，但没松。」"
     }
+   ],
+   "tech": [
+    "biomr"
    ]
   },
   "b2": {
@@ -737,7 +744,10 @@
      "trust": 1
     }
    },
-   "n": "c4"
+   "n": "c4",
+   "tech": [
+    "resonance"
+   ]
   },
   "b5": {
    "ch": "第一章 · 雪色救赎",
@@ -786,7 +796,10 @@
     "event:memory_seen": 1
    },
    "wfail": "b5x",
-   "place": "med"
+   "place": "med",
+   "tech": [
+    "biomr"
+   ]
   },
   "b6": {
    "type": "deduce",

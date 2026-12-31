@@ -3,12 +3,19 @@
 > 近未来都市星穹市，心渊粒子让人类觉醒异能。你是「密钥计划」唯一的男性适配体。
 > 四个携带不同基因密钥的女人，正在用四种方式靠近你。
 
-一部纯前端的**互动恋爱科幻视觉小说**：74 个剧情节点、五章主线、一条隐藏「心渊回廊」、16 个结局、三段隐藏身份。
-零依赖、单文件可玩，源码分卷可维护 —— 这是从一份早期 DeepSeek 策划案**重新实现**的成品版（2.0）。
+一部纯前端的**互动恋爱科幻视觉小说**：**153 个剧情节点 / 29 285 字**、五章主线、一条隐藏「心渊回廊」、16 个结局、三段隐藏身份、10 条「技术谱」（伪科技当场对到现实路线与零成本探针）。
+零依赖、单文件可玩，源码分卷可维护 —— 这是从一份早期 DeepSeek 策划案**重新实现**并持续向上扩写的成品版。
 
-- 🎮 在线游玩：<https://medianigray.github.io/xinyuan/>
-- 📖 翻新说明（为什么这么改）：[`docs/翻新方案.md`](docs/翻新方案.md)
-- 🧩 早期云端试玩镜像：<https://4kzn8zjk3ybg1.doubao.link/app/app_17n0myfg64a>
+**地址（都能直接点开）**
+
+| 是什么 | 地址 |
+|---|---|
+| 🎮 在线游玩（始终最新） | <https://medianigray.github.io/paly/xinyuan/> |
+| 📘 制作蓝图（中文可读页） | <https://medianigray.github.io/paly/council/blueprint.html> |
+| 🗂 会议记录 | <https://medianigray.github.io/paly/council/> |
+| ⚙️ 工坊看板（六席、三条管线） | <https://medianigray.github.io/paly/orchestra/> |
+
+源码在**本仓的 `xinyuan` 分支**（`git clone` 后 `git checkout xinyuan`）；`main` 分支只放 Pages 发布物。读完先看 [`docs/制作蓝图.md`](docs/制作蓝图.md)：它先回答"最终要成为什么"，再倒推每层缺什么、怎么验收。
 
 ![标题页](docs/screens/v2-01-title.jpg)
 

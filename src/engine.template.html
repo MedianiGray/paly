@@ -257,6 +257,26 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
   font-size:11.5px;letter-spacing:.06em;color:#bcd7ee;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
+/* ================= 技术谱（现实对照） ================= */
+#techChip{margin:6px 0 2px;display:none}
+#techChip.on{display:block}
+#techChip button{font-family:inherit;font-size:11.5px;letter-spacing:.05em;color:#9be2ff;
+  background:rgba(127,211,255,.08);border:1px solid rgba(127,211,255,.28);border-radius:20px;
+  padding:5px 13px;cursor:pointer;transition:.2s}
+#techChip button:hover{background:rgba(127,211,255,.16)}
+.techsec{margin:14px 0 0;font-size:12.5px;line-height:1.95;color:#b6c8da}
+.techsec b{display:block;font-size:10px;letter-spacing:.22em;color:#7c93a8;font-weight:400;margin-bottom:4px}
+.techsec .tag{display:inline-block;font-size:9.5px;letter-spacing:.12em;padding:1px 7px;border-radius:20px;
+  margin-left:6px;vertical-align:1px}
+.tag.fact{color:#8fe0b8;background:rgba(120,225,170,.10);border:1px solid rgba(120,225,170,.28)}
+.tag.infer{color:#ffd98a;background:rgba(255,210,130,.09);border:1px solid rgba(255,210,130,.26)}
+.tag.probe{color:#9be2ff;background:rgba(127,211,255,.09);border:1px solid rgba(127,211,255,.26)}
+.techsec a{color:#7fd3ff;text-decoration:none;border-bottom:1px dotted rgba(127,211,255,.4)}
+.card.tech .ct{color:#cfe6ff}
+.card.tech .cs{color:#8ea3b8}
+.techgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+@media (max-width:430px){.techgrid{grid-template-columns:1fr}}
+
 /* ================= 图鉴 / 日志 / 设置 ================= */
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .card{padding:12px;border-radius:11px;background:rgba(12,20,32,.85);border:1px solid rgba(120,180,230,.14)}
@@ -323,6 +343,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
       <div id="recallNote"></div>
       <div id="echoNote"></div>
       <div id="obsNote"></div>
+      <div id="techChip"></div>
       <div id="tap"></div>
     </div>
     <div id="choices"></div>
@@ -337,6 +358,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
       <button class="btn" id="btnNew">开始新周目</button>
       <button class="btn ghost" id="btnCont">继续上次</button>
       <button class="btn ghost" id="btnGal">结局图鉴</button>
+      <button class="btn ghost" id="btnTech">技术谱</button>
       <button class="btn ghost" id="btnAbout">关于这部作品</button>
     </div>
     <div class="foot">四条线 · 五章 · 十六个结局 · 三段隐藏身份</div>
@@ -367,6 +389,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
    ============================================================ */
 const STORY = JSON.parse(document.getElementById('story-data').textContent);
 const NODES = STORY.nodes, CHARS = STORY.characters, ENDS = STORY.endings;
+const TECHS = STORY.tech || {};
 const DIMS = ['trust','desire','guard'];
 const DIMNAME = {trust:'信任',desire:'欲望',guard:'守护'};
 const SAVE_KEY = 'xinyuan.save.v1', META_KEY = 'xinyuan.meta.v1';
@@ -378,7 +401,7 @@ let S = null;                 // 当前存档
 let typing = null;            // 打字机句柄
 let node = null;              // 当前节点
 let chapterSnapshot = null;   // 回响快照
-let ui = { obs:false, numbers:false, speed:26, sound:true, voice:true, music:true };
+let ui = { obs:false, tech:true, numbers:false, speed:26, sound:true, voice:true, music:true };
 
 /* ---------- 角色语音：浏览器原生朗读，按角色调音高与语速 ---------- */
 const VOICE = {
@@ -1516,6 +1539,64 @@ function renderObs(nd){
   box.innerHTML = on ? '<b>观测者注释</b>' + escapeHTML(nd.obs) : '';
 }
 
+/* ---------- 技术谱：伪科技当场对到现实 ---------- */
+function techListOf(nd){
+  if (!nd) return [];
+  const raw = nd.tech;
+  const arr = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+  return arr.filter(id => TECHS[id]);
+}
+function renderTech(nd){
+  const box = $('techChip');
+  if (!box) return;
+  const list = techListOf(nd);
+  box.classList.toggle('on', ui.tech !== false && list.length > 0);
+  box.innerHTML = list.map(id=>{
+    const t = TECHS[id];
+    return `<button data-t="${escapeHTML(id)}">现实对照 · ${escapeHTML(t.name.split(' · ')[0])}</button>`;
+  }).join(' ');
+  box.querySelectorAll('button').forEach(b=>{ b.onclick = ()=>{ sfx('tap'); openTechSheet(b.dataset.t); }; });
+}
+function openTechSheet(id){
+  const t = TECHS[id]; if (!t){ toast('技术谱里没有这一条'); return; }
+  const meta = loadMeta(); const seen = new Set(meta.techSeen||[]);
+  seen.add(id); meta.techSeen = [...seen]; saveMeta(meta);
+  const mounted = (t.status === 'mounted');
+  openOverlay(`<h2>技术谱 · ${escapeHTML(t.name)}</h2>
+    <div style="font-size:12px;color:#7c93a8;letter-spacing:.06em;margin:-4px 0 8px">
+      ${mounted ? '正文已写到 · 可操作' : '正文尚未写入（待执笔补场景）'}</div>
+    <div class="techsec"><b>它在游戏里怎么被操作</b>${escapeHTML(t.hook)}</div>
+    <div class="techsec"><b>现实里最接近的真路线 <span class="tag fact">可核事实</span></b>${escapeHTML(t.real)}
+      <div style="margin-top:6px;font-size:11.5px">来源：<a href="${escapeHTML(t.src)}" target="_blank" rel="noopener">${escapeHTML(t.src)}</a></div></div>
+    <div class="techsec"><b>差在哪 <span class="tag infer">我的推论</span></b>${escapeHTML(t.gap)}</div>
+    <div class="techsec"><b>零成本最小探针 <span class="tag probe">能动手</span></b>${escapeHTML(t.probe)}</div>
+    <button class="close" id="closeTech">关闭</button>`);
+  $('closeTech').onclick = ()=>{ closeOverlay(); renderTech(NODES[S ? S.node : '']); };
+}
+function openTechIndex(){
+  const meta = loadMeta(); const seen = new Set(meta.techSeen||[]);
+  const ids = Object.keys(TECHS);
+  const cards = ids.map(id=>{
+    const t = TECHS[id]; const got = seen.has(id); const mounted = t.status === 'mounted';
+    return `<div class="card tech ${mounted?'':'locked'}" data-t="${escapeHTML(id)}">
+      <div class="ct">${got?escapeHTML(t.name.split(' · ')[0]):(mounted?'？？？':'未写入')}</div>
+      <div class="cs">${got?escapeHTML(t.short):(mounted?escapeHTML(t.short.slice(0,2))+'……':'正文还没写到，读完不显示')}</div>
+      <div class="cs" style="margin-top:6px;color:${mounted?'#7fd3ff':'#4c5b6c'};font-size:9.5px;letter-spacing:.1em">${mounted?'已挂载正文':'待执笔'}</div>
+    </div>`;
+  }).join('');
+  const mountedN = ids.filter(id=>TECHS[id].status==='mounted').length;
+  openOverlay(`<h2>技术谱 ${seen.size}/${ids.length}</h2>
+    <div style="font-size:11.5px;color:#8ea3b8;line-height:1.9;margin:-2px 0 10px">
+      游戏里出现一个伪科技，点开就有四问：它在游戏里怎么被操作、现实里最接近的真路线（可核事实）、差在哪（我的推论）、零成本能动手的探针。
+      每条都标了档，不混写。已挂载正文 ${mountedN} 条。</div>
+    <div class="techgrid">${cards}</div>
+    <button class="close" id="closeTechIdx">关闭</button>`);
+  $('closeTechIdx').onclick = closeOverlay;
+  document.querySelectorAll('.card.tech').forEach(c=>{
+    c.onclick = ()=>{ if (TECHS[c.dataset.t].status!=='mounted'){ toast('这一条还没写进正文'); return; } openTechSheet(c.dataset.t); };
+  });
+}
+
 function typeText(str, done){
   onTyped = done || null;
   clearInterval(typing);
@@ -1589,6 +1670,7 @@ function goto(id){
   document.getElementById('box').scrollTop = 0;
   if (nd.sp && nd.sp !== '旁白') speakLine(text, nd.c); else stopSpeech();
   renderObs(nd);
+  renderTech(nd);
   renderRecall(nd);
   requestAnimationFrame(()=>{ watchFade(); syncFade(); });
   el.tap.classList.remove('on');
@@ -2388,10 +2470,14 @@ function openGallery(){
       <div class="ct">${got?escapeHTML(e.title):'？？？'}</div>
       <div class="cs">${got?escapeHTML((CHARS[e.char]?CHARS[e.char].short:'')+' · '+e.dim):escapeHTML(e.hint)}</div></div>`;
   }).join('');
+  const tm = loadMeta(); const tseen = (tm.techSeen||[]).length;
   openOverlay(`<h2>结局图鉴 ${seen.size}/${Object.keys(ENDS).length}</h2>
     <div class="grid">${cards}</div>
+    <div class="row" style="margin-top:14px;border-top:1px solid rgba(120,180,230,.14)">
+      <b>技术谱</b><span id="techBtn" style="color:#7fd3ff;cursor:pointer">${tseen}/${Object.keys(TECHS).length} 条已读 · 查看</span></div>
     <button class="close" id="closeGal">关闭</button>`);
   $('closeGal').onclick = closeOverlay;
+  if ($('techBtn')) $('techBtn').onclick = openTechIndex;
 }
 
 function openAbout(){
@@ -2429,6 +2515,7 @@ $('btnNew').onclick = startNew;
 $('btnCont').onclick = continueGame;
 $('btnGal').onclick = openGallery;
 $('btnAbout').onclick = openAbout;
+if ($('btnTech')) $('btnTech').onclick = openTechIndex;
 $('menuBtn').onclick = openMenu;
 el.dialog.addEventListener('click', e=>{
   if (e.target.closest('.ch')) return;

@@ -23,6 +23,7 @@ def load():
         'characters': p1['characters'],
         'nodes': {**p1['nodes'], **p2['nodes']},
         'endings': {**p1.get('endings', {}), **p2['endings']},
+        'tech': json.loads((SRC/'tech.json').read_text(encoding='utf-8'))['items'],
     }
 
 class Game:
@@ -278,6 +279,42 @@ def stage_rules_check(path='src/engine.template.html'):
             errs.append(f'STAGE.{who}: 最高档没绑世界键（会变成白送的称呼）')
     return errs
 
+def tech_checks(story, reach):
+    """技术谱：每条四问齐、来源可核、挂载节点真实可达；引擎真的把四问渲染出来。"""
+    errs = []
+    items = story.get('tech') or {}
+    if len(items) < 10:
+        errs.append(f'技术谱只有 {len(items)} 条，少于 10 条')
+    mounted = 0
+    for tid, t in items.items():
+        for f in ('name', 'hook', 'real', 'gap', 'probe', 'src'):
+            if not (t.get(f) or '').strip():
+                errs.append(f'技术谱 {tid} 缺字段 {f}')
+        if not str(t.get('src', '')).startswith('http'):
+            errs.append(f'技术谱 {tid} 的来源不是可点开的公开链接：{t.get("src")!r}')
+        nodes = t.get('nodes') or []
+        if t.get('status') == 'mounted':
+            mounted += 1
+            if not nodes:
+                errs.append(f'技术谱 {tid} 标了 mounted 却没挂任何节点')
+        for n in nodes:
+            if n not in story['nodes']:
+                errs.append(f'技术谱 {tid} 挂在不存在的节点 {n}')
+            elif reach and n not in reach:
+                errs.append(f'技术谱 {tid} 挂在走不到的节点 {n}')
+            else:
+                back = story['nodes'][n].get('tech') or []
+                back = back if isinstance(back, list) else [back]
+                if tid not in back:
+                    errs.append(f'技术谱 {tid} 说挂在 {n}，但 {n} 的 tech 里没有它（单向挂载）')
+    if mounted < 8:
+        errs.append(f'技术谱只有 {mounted} 条挂进正文（要求 ≥8，目标 10）')
+    tpl = (SRC / 'engine.template.html').read_text(encoding='utf-8')
+    for needle in ('function renderTech', 'function openTechSheet', 'function openTechIndex', 'STORY.tech'):
+        if needle not in tpl:
+            errs.append(f'引擎缺技术谱实现：{needle}')
+    return errs
+
 def structural_checks(story):
     errs, nodes = [], story['nodes']
     ids = set(nodes)
@@ -462,6 +499,7 @@ def main():
     story = load()
     errs, reach, ends = structural_checks(story)
     errs += stage_rules_check()
+    errs += tech_checks(story, reach)
     out = []
     out.append('# 心渊密钥 · 验证报告\n')
     out.append(f"- 节点 {len(story['nodes'])} · 结局 {len(story['endings'])} · 角色 {len(story['characters'])}")
@@ -483,6 +521,8 @@ def main():
     out.append(f"- 随机周目 {args.random} 次：失败 {len(fails)} 次，命中结局 {len(dist)} 种")
     wk, wr, rv, cx = world_stats(story)
     out.append(f"- 世界层：状态键 {wk} · 读状态节点 {wr} · 回访节点 {rv} · 交叉事件 {cx}")
+    _tech = story.get('tech') or {}
+    out.append(f"- 技术谱：{len(_tech)} 条 · 已挂正文 {sum(1 for t in _tech.values() if t.get('status')=='mounted')} 条 · 覆盖节点 {len({n for t in _tech.values() for n in (t.get('nodes') or [])})}")
     rc_items, rc_nodes = recall_stats(story)
     out.append(f"- 被观测：recall {rc_items} 条 / {rc_nodes} 个节点")
     out.append('')
