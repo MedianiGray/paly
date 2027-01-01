@@ -1911,12 +1911,63 @@
     return best;
   }
 
+  // 托管寻路：视线被墙挡住时不能原地站死。按格子做一次 BFS，取下一步那格的格心当路点。
+  // 没有这一步，四臂里只要开局不在同一间屋，托管就永远不开枪（时间在走、人不动、shots 0）。
+  function botNav() {
+    var p = G.p, f = nearestFoe(), lv = G.lv;
+    if (!f || !lv) return null;
+    // 人贴着墙站时 Math.floor 会落到墙格里：先在四邻找一格真正的空地当起点/终点，
+    // 否则「自己在墙里」会让寻路直接返回 null，托管一辈子不动
+    function openCell(cx, cy) {
+      if (inMap(cx, cy) && lv.grid[idx(cx, cy)] === 0) return { x: cx, y: cy };
+      var best = null, bd = 1e9;
+      for (var ddx = -2; ddx <= 2; ddx++) for (var ddy = -2; ddy <= 2; ddy++) {
+        var nx2 = cx + ddx, ny2 = cy + ddy;
+        if (!inMap(nx2, ny2) || lv.grid[idx(nx2, ny2)] !== 0) continue;
+        var dd = ddx * ddx + ddy * ddy;
+        if (dd < bd) { bd = dd; best = { x: nx2, y: ny2 }; }
+      }
+      return best;
+    }
+    var sCell = openCell(Math.floor(p.x), Math.floor(p.y));
+    var tCell = openCell(Math.floor(f.x), Math.floor(f.y));
+    if (!sCell || !tCell) return null;
+    var sx = sCell.x, sy = sCell.y, tx = tCell.x, ty = tCell.y;
+    var W = GW, H = GH;
+    var prev = new Int32Array(W * H); prev.fill(-2);
+    var q = new Int32Array(W * H), head = 0, tail = 0;
+    var s0 = idx(sx, sy), t0 = idx(tx, ty);
+    prev[s0] = -1; q[tail++] = s0;
+    var found = false;
+    while (head < tail) {
+      var cur = q[head++];
+      if (cur === t0) { found = true; break; }
+      var cx = cur % W, cy = (cur / W) | 0;
+      for (var d = 0; d < 4; d++) {
+        var nx = cx + (d === 0 ? 1 : d === 1 ? -1 : 0);
+        var ny = cy + (d === 2 ? 1 : d === 3 ? -1 : 0);
+        if (!inMap(nx, ny)) continue;
+        var ni = idx(nx, ny);
+        if (prev[ni] !== -2 || lv.grid[ni] !== 0) continue;
+        prev[ni] = cur; q[tail++] = ni;
+      }
+    }
+    if (!found) return null;
+    // 从终点回溯到起点的下一格
+    var node = t0, guard = 0;
+    while (prev[node] !== s0 && prev[node] >= 0 && guard++ < 4096) node = prev[node];
+    if (prev[node] !== s0) return null;
+    return { x: (node % W) + 0.5, y: ((node / W) | 0) + 0.5 };
+  }
+
   function botTurn() {
     var f = nearestFoe();
     var p = G.p;
     var tx, ty;
-    if (f) { tx = f.x; ty = f.y; }
-    else if (G.lv) { tx = G.lv.exit.x; ty = G.lv.exit.y; }
+    var nav = (!f || !lineOfSight(G.lv, p.x, p.y, f.x, f.y)) ? botNav() : null;
+    if (nav) { tx = nav.x; ty = nav.y; G.navPt = nav; }
+    else if (f) { tx = f.x; ty = f.y; G.navPt = null; }
+    else if (G.lv) { tx = G.lv.exit.x; ty = G.lv.exit.y; G.navPt = null; }
     else return 0;
     var want = Math.atan2(ty - p.y, tx - p.x);
     return clamp(angDiff(want, p.a) * 2.6, -1, 1);
@@ -1931,9 +1982,20 @@
     }
     var d = dist(p.x, p.y, f.x, f.y);
     var los = lineOfSight(G.lv, p.x, p.y, f.x, f.y);
+    // 看不见它：朝路点走，而不是站着。走到路点就重算下一步
+    if (!los) {
+      var nav = G.navPt;
+      if (!nav) { nav = botNav(); G.navPt = nav; }
+      if (!nav) return { f: 0, s: 0 };
+      var dn = dist(p.x, p.y, nav.x, nav.y);
+      // 到了路点就把路点扔掉，下一步重新算：留着的话会一直朝一个已经走过的点站着
+      // 阈值不能大：路点就在隔壁格心时（dn≈0.5），门槛一高就「到了→扔掉→重算→又到」原地循环
+      if (dn <= 0.18) { G.navPt = null; return { f: 0, s: 0 }; }
+      return { f: 1, s: 0 };
+    }
     var want = Math.atan2(f.y - p.y, f.x - p.x);
     var off = Math.abs(angDiff(want, p.a));
-    if (!los || off > 0.9) return { f: 0, s: 0 };
+    if (off > 0.9) return { f: 0, s: 0 };
     var melee = FOES[f.type].melee;
     if (melee) return { f: d > f.r + PR + 0.5 ? 1 : 0, s: 0 };
     if (d > 7.2) return { f: 1, s: 0 };
@@ -2381,7 +2443,11 @@ window.__draw = function (t) { try { render(typeof t === "number" ? t : 1.0); } 
             pool: 0, settled: G.mode === 'over' || G.mode === 'win'
           };
         },
-        dbg: function () { return { mode: G.mode, score: G.score | 0, ch: G.ch, li: G.lv ? G.lv.li : null, t: +(+G.t || 0).toFixed(1), kills: G.kills | 0, shots: G.shots | 0, hp: G.hp, armed: !!_botArmed, bot: !!G.bot }; },
+        dbg: function () { return { mode: G.mode, t: +(+G.t || 0).toFixed(1), rite: +(+G.riteT || 0).toFixed(2), shots: G.shots | 0, kills: G.kills | 0, mag: G.p ? G.p.mag : -1, reload: G.p ? +G.p.reloadT.toFixed(2) : -1, fireT: G.p ? +G.p.fireT.toFixed(2) : -1, x: +G.p.x.toFixed(1), y: +G.p.y.toFixed(1), a: +G.p.a.toFixed(2), foes: G.lv ? G.lv.foes.filter(function (f) { return !f.dead; }).length : -1, near: (function () { var f = nearestFoe(); return f ? +dist(G.p.x, G.p.y, f.x, f.y).toFixed(1) : -1; })(),
+          bot: !!G.bot, los: (function () { var f = nearestFoe(); if (!f) return -1; try { return lineOfSight(G.lv, G.p.x, G.p.y, f.x, f.y) ? 1 : 0; } catch (e) { return -2; } })(),
+          aim: (function () { var f = nearestFoe(); if (!f) return -1; return +Math.abs(angDiff(Math.atan2(f.y - G.p.y, f.x - G.p.x), G.p.a)).toFixed(3); })(),
+          nav: (function () { try { var n = botNav(); return n ? (n.x.toFixed(1) + ',' + n.y.toFixed(1)) : 'null'; } catch (e) { return 'E:' + (e && e.message); } })(),
+          cell: (Math.floor(G.p.x) + ',' + Math.floor(G.p.y) + '=' + (G.lv ? G.lv.grid[idx(Math.floor(G.p.x), Math.floor(G.p.y))] : '?')) }; },
         bot: function (n) {
           // 每一臂都要重新把页面自己的托管打开：第一臂开过之后 _botArmed 一直为真，
           // 后面三臂就再也没人推画面了——四臂会跑成 120/0/0/0
