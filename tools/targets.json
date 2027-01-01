@@ -6,10 +6,10 @@
  "targets": {
   "words": {
    "label": "正文字数",
-   "target": 75000,
+   "target": 93750,
    "step": 15000,
    "unit": "字",
-   "note": "2027-01-01 65 358 已过 60k，按 serve_rule 上调一档"
+   "note": "2027-01-02 76 259 已过 75 000，上调一档"
   },
   "nodes": {
    "label": "剧情节点",
@@ -20,9 +20,10 @@
   },
   "choices": {
    "label": "抉择",
-   "target": 260,
+   "target": 325,
    "step": 60,
-   "unit": "个"
+   "unit": "个",
+   "note": "2027-01-02 260/260 达标（21 处「三条路」岔口 +63），上调一档"
   },
   "cond_choices": {
    "label": "条件分支",
