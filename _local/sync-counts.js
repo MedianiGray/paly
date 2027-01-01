@@ -10,7 +10,7 @@ vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/works.js'), 'utf8'), sandbox);
 
 const WORKS = sandbox.window.WORKS || [];
-const total = WORKS.length;
+const total = WORKS.filter((w) => w.kind !== 'hub').length;   // 页面数按「可玩项」算，入口账不算一页
 const hub = WORKS.filter((w) => w.kind === 'hub').length;
 const playable = WORKS.filter((w) => w.kind !== 'hub').length;
 const pending = WORKS.filter((w) => w.kind !== 'hub' && w.status === 'pending').length;

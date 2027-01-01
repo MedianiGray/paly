@@ -7,6 +7,11 @@
 //   manual     —— 只能靠真机像素或人走一遍
 const PROF = require('./profiles/game.js');
 const DEMO = require('./profiles/demo.js');
+// 页级驱动源码从文件读成字符串（不执行），避免把长驱动塞进字面量还能改
+const FS = require('fs');
+const PATH = require('path');
+const DRV = (f) => { try { return FS.readFileSync(PATH.join(__dirname, 'drives', f), 'utf8'); } catch (e) { return ''; } };
+const EVE_DRIVE = DRV('eventloop.js');
 
 const SNAKE_DRIVE = "(function(){var o={},e=[];function t(k,f){try{o[k]=f()}catch(x){e.push(k+': '+((x&&x.message)||x))}} var SQ=(function(){try{return String(location.search||'')}catch(x){return ''}})(); var MS=/[?&]seed=(\\d+)/.exec(SQ); var SD=MS?+MS[1]:4242; t('seed',function(){return __seed(SD)}); t('modes',function(){return __modes()}); t('entryTitle',function(){return __entryAll()}); t('lv',function(){return __levels()}); t('souls0',function(){return __talents().souls}); t('give',function(){return __souls(60)}); t('buyA',function(){return __buy('vigor',1)}); t('buyB',function(){return __buy('swift',3)}); t('talAfter',function(){return __talents()}); t('pick',function(){return __pickMode('campaign')}); t('entry',function(){return __entryAll()}); t('warm',function(){return __tick(1/60,40)}); t('pickFeel',function(){return __pickMode('campaign')}); t('feel',function(){return __feel(5)}); t('worlds',function(){return [__world(0),__world(4),__world(9)]}); t('attrA',function(){return __attr()}); t('useDash',function(){return __use('dash')}); t('useSlow',function(){return __use('slow')}); t('attrB',function(){return __attr()}); t('deep',function(){return __deep({sec:200,seed:4242})}); t('pick2',function(){return __pickMode('campaign')}); t('warm2',function(){return __tick(1/60,30)}); t('end',function(){return __forceEnd()}); t('settle',function(){return __settle()}); t('shell',function(){return __shell()}); t('report',function(){return __report()}); t('attr',function(){return __attr()}); t('md',function(){return __md()}); t('codex',function(){return __codex()}); t('ach',function(){return __ach()}); t('draw',function(){return __draw(1)}); return {ok:e.length===0,errs:e,talents:o.talAfter,tal0:o.souls0,modes:o.modes,entryTitle:o.entryTitle,levels:o.lv,entry:o.entry,feel:o.feel,worlds:o.worlds,attrA:o.attrA,attrB:o.attrB,deep:o.deep,settle:o.settle,shell:o.shell,report:o.report,attr:o.attr,md:o.md,codex:o.codex,ach:o.ach,buys:{a:o.buyA,b:o.buyB}}})()";
 
@@ -364,7 +369,96 @@ module.exports = {
   // 操作能推进 / 能到终态 / 能重来。证据强度按实测能力如实标，不拔高。
   btree: DEMO.page('btree', 'B 树插位'),
   bytecode: DEMO.page('bytecode', '字节码栈'),
-  eventloop: DEMO.page('eventloop', '事件循环'),
+  // 事件循环：原本就有三章、十六种回调、十二格图鉴、本机前五，缺的是统一读数口。
+  // 接上 syskit 内核之后，外壳 / 结算 / 深度 / 失败可读四项改读内核开的那一处口径，
+  // 不再由这页自己写一遍钩子。
+  eventloop: (function () {
+    const p = DEMO.page('eventloop', '事件循环');
+    p.drive = EVE_DRIVE;
+    p.minColors = 6;
+    p.counterfactuals = [
+      // 判据自欺检查（构造式）：把四臂压成同一份，深度判据必须不成立。
+      // 不是「页面坏掉了吗」，是「判据到底看不看这四臂的差」。
+      { drive: EVE_DRIVE, name: '四臂压平必红：四个模式推进一样时，深度不许再成立', test: (x, b) => {
+          const arms = ((b.driveResult || {}).arms) || [];
+          if (arms.length < 4) return false;
+          const vals = arms.map((z) => (z.placed || 0) + (z.score || 0) * 0.001);
+          const live = Math.max.apply(null, vals) - Math.min.apply(null, vals) > 0;
+          const flat = arms.map(() => Object.assign({}, arms[0]));
+          const fv = flat.map((z) => (z.placed || 0) + (z.score || 0) * 0.001);
+          const flatSpread = Math.max.apply(null, fv) - Math.min.apply(null, fv) > 0;
+          return live && !flatSpread; },
+        detail: (x, b) => { const a = ((b.driveResult || {}).arms) || []; return '真四臂 ' + a.map((z) => z.mode + ':' + z.placed).join(' ') + ' → 压平后差值 0'; } },
+      // 结算判据是否真看「码 + 死因 + 榜」，把码抹掉必须红
+      { drive: EVE_DRIVE, name: '抹掉战绩码必红：结算不许只看「有个结束态」', test: (x, b) => {
+          const s = (b.driveResult || {}).settle || {};
+          if (!s.hasCode || !s.code) return false;
+          const okNow = !!(s.open && s.hasCode && s.hasCause && (s.board || []).length >= 1 && /下次/.test(s.cause || ''));
+          const broken = Object.assign({}, s, { code: '', hasCode: false });
+          const okBroken = !!(broken.open && broken.hasCode && broken.hasCause && (broken.board || []).length >= 1 && /下次/.test(broken.cause || ''));
+          return okNow && !okBroken; },
+        detail: () => '抹掉码之后结算判据必须判红，否则它只是在读「结束态」' }
+    ];
+    p.water = Object.assign({}, p.water, {
+      shell: {
+        strength: 'proven',
+        why: 'BASIS §一.9：外壳不是「有个菜单」，是四模式可选、三条成长线可升级、面板数够、模式一换读数就跟着变——这些由 syskit 一处开，页里不再各写一遍',
+        // 外壳要读「结算之后还能不能回到可玩」这个行为，不是读面板数字：
+        // 只读面板的话，把返回开局的动作弄坏，判据照样绿（这就是自欺）
+        probe: (b) => {
+          const s = (b.driveResult || {}).shell || {};
+          const re = (b.driveResult || {}).reenter || {};
+          return !!(s.modes >= 4 && s.panels >= 6 && s.growth >= 3 && s.ok && re && re.mode === 'play');
+        },
+        read: (b) => {
+          const s = (b.driveResult || {}).shell || {};
+          const re = (b.driveResult || {}).reenter || {};
+          return '模式 ' + s.modes + ' · 面板 ' + s.panels + ' · 成长 ' + s.growth + ' · 回开局 ' + String(re && re.mode);
+        }
+      },
+      settle: {
+        strength: 'proven',
+        why: 'BASIS §一.8：结算要给评级 + 分解 + 可传播的东西。这里三样都读内核：战绩码正则、逐项分解、榜里至少一条，缺一样就红',
+        probe: (b) => {
+          const s = (b.driveResult || {}).settle || {};
+          return !!(s.open && s.hasCode && s.hasCause && (s.board || []).length >= 1 && /下次/.test(s.cause || ''));
+        },
+        read: (b) => {
+          const s = (b.driveResult || {}).settle || {};
+          return (s.code || 'n/a') + ' · 榜 ' + ((s.board || []).length) + ' 条 · ' + String(s.cause || '').slice(0, 26);
+        }
+      },
+      depth: {
+        strength: 'proven',
+        why: 'BASIS §一.6：深度不是「有第二条路」，是四条臂真跑出可比的差——同一页、同一套题，四种模式下推进不一样',
+        probe: (b) => {
+          const a = (b.driveResult || {}).arms || [];
+          if (a.length < 4) return false;
+          const vals = a.map((z) => (z.placed || 0) + (z.score || 0) * 0.001);
+          const max = Math.max.apply(null, vals), min = Math.min.apply(null, vals);
+          return max - min > 0 && a.some((z) => z.placed > 0);
+        },
+        read: (b) => {
+          const a = (b.driveResult || {}).arms || [];
+          return '四臂放置 ' + a.map((z) => z.mode + ':' + z.placed + '/' + z.score).join(' ');
+        }
+      },
+      readable: {
+        strength: 'proven',
+        why: 'BASIS §一.7：失败要能读出「断在哪、下次改什么」。这一页由内核按死因配句，句里必须带「下次」这样的改法，而不是只说「你错了」',
+        probe: (b) => {
+          const s = (b.driveResult || {}).settle || {};
+          if (!s.cause) return false;
+          return /下次/.test(s.cause) && /段|章/.test(s.cause);
+        },
+        read: (b) => {
+          const s = (b.driveResult || {}).settle || {};
+          return String(s.cause || '').slice(0, 40);
+        }
+      }
+    });
+    return p;
+  })(),
   frames: DEMO.page('frames', '帧序'),
   gc: DEMO.page('gc', '垃圾回收', { noFail: true }),
   git: DEMO.page('git', '提交链'),

@@ -117,10 +117,23 @@ const HOOKS_OF = {
 
 function hookNames(file) {
   const set = new Set();
-  try {
-    const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
+  const grab = (text) => {
     const re = /window\.(__[A-Za-z0-9_]+)\s*=/g;
     let m; while ((m = re.exec(text))) set.add(m[1]);
+  };
+  try {
+    const full = path.join(ROOT, file);
+    grab(fs.readFileSync(full, 'utf8'));
+    // 页面引入的内核脚本里也开着钩子（syskit 的 __settle/__shell/__modes…）。
+    // 只扫页面源码会把「内核开的读数口」当成不存在，反证于是无处可打，
+    // 判据看着绿、其实是自欺——所以外链脚本要一起扫。
+    const re2 = /<script\b[^>]*src\s*=\s*["']([^"']+)["']/g;
+    let m2;
+    const html = fs.readFileSync(full, 'utf8');
+    while ((m2 = re2.exec(html))) {
+      const p2 = path.resolve(path.dirname(full), m2[1].split('?')[0].split('#')[0]);
+      if (fs.existsSync(p2)) grab(fs.readFileSync(p2, 'utf8'));
+    }
   } catch (e) { }
   return set;
 }

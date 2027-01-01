@@ -24,7 +24,9 @@ while ((m = re.exec(html))) {
   if (sm) {
     // 外链脚本（如 ../assets/kernel.js）按同源路径读进来内联，否则总线不会加载
     externalScripts.push(sm[1]);
-    const p = path.resolve(path.dirname(path.resolve(file)), sm[1]);
+    // 外链常带版本号（?v=20270102）用于破缓存；解析本地路径时必须把 query 剥掉，
+    // 否则文件被判「缺失」，脚本静默变成一句注释——内核明明引入了却不生效，最难查
+    const p = path.resolve(path.dirname(path.resolve(file)), sm[1].split('?')[0].split('#')[0]);
     if (fs.existsSync(p)) scripts.push(fs.readFileSync(p, 'utf8'));
     else scripts.push('/* missing external script: ' + sm[1] + ' */');
     continue;
