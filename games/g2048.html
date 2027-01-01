@@ -1906,6 +1906,9 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
   // 验收动作：走这一页自己的 move()，和玩家按方向键是同一条路；dir 取 'L'/'R'/'U'/'D'
   window.__move = function (dir) { return move(String(dir || 'L')); };
   window.__levels = function () { return LEVELS.map(l => ({ i: l.i, name: l.name, n: l.n, target: l.target, moves: l.moves })); };
+  // 页面自己的 __levels 在这里定义，会把内核那版盖掉（页面在内核之后定义）。
+  // 所以就在它后面把内核的全部读数口重挂一遍——open() 是幂等的
+  try { if (_sys && _sys.open) _sys.open(); } catch (e) { window.__remountErr = String(e); }
 
   // 离线试算：同一条贪心策略在纯数据上跑，看看每关多少手能到数
   window.__sim = function (li, seeds) {

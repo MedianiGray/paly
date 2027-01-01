@@ -527,6 +527,7 @@
   </div>
 </div>
 
+<script src="../assets/syskit.js?v=20270102"></script>
 <script>
 (function () {
   'use strict';
@@ -663,7 +664,24 @@
   }
   function pairsLeft() { return (G.cards - matchedCount()) / 2; }
 
+  /* 系统层：模式与成长折进这一局 */
+  var _sys = null, _mode = 'campaign';
+  var FX = { peek: 1, hand: 0, score: 1 };
+  function applyFx() {
+    var x = {};
+    try { x = (window.__fx && window.__fx()) || {}; } catch (e) { x = {}; }
+    FX.peek = x.speed || 1;                 // 「眼力」：预览时长倍率
+    FX.hand = Math.round(x.limit || 0);      // 「手数」：每关多几手
+    FX.score = x.score || 1;
+    _mode = (window.__modesCur && window.__modesCur()) || 'campaign';
+    if (_mode === 'hard') { FX.peek *= 0.5; FX.hand -= 2; FX.score *= 1.25; }
+    if (_mode === 'endless') FX.score *= 1.10;
+    return FX;
+  }
+
   function startRun(seed) {
+    applyFx();
+    if (_mode === 'daily') { var d0 = new Date(); seed = (d0.getFullYear() * 10000 + (d0.getMonth() + 1) * 100 + d0.getDate()) % 99991; }
     G.mode = 'work'; G.phase = 'ready'; G.seed = seed >>> 0; G.t = 0;
     G.score = 0; G.done = {}; G.chOk = [0, 0, 0]; G.rank = null;
     G.path = []; G.allMiss = []; G.parts = []; G.misses = 0; G.bestStreak = 0;
@@ -676,7 +694,7 @@
     const L = LEVELS[i];
     hideAllOv();
     G.lv = i; G.ch = L.ch; G.phase = 'ready'; G.settle = 0;
-    G.cols = L.cols; G.budget = L.budget;
+    G.cols = L.cols; G.budget = Math.max(4, L.budget + FX.hand);
     const d = deal(G.seed, i);
     G.sym = d.sym; G.rows = d.rows; G.cards = L.pairs * 2;
     G.matched = new Array(d.cells).fill(0);
@@ -690,7 +708,7 @@
     renderLevels(); computeGeometry(); renderKpis();
     judge(L.hint, '');
     G.phase = 'run';
-    if (L.peek > 0) { G.peekLeft = L.peek + .35; if (G.bot) for (let p = 0; p < G.sym.length; p++) if (G.sym[p] >= 0) kbAdd(p, G.sym[p]); }
+    if (L.peek > 0) { G.peekLeft = L.peek * FX.peek + .35; if (G.bot) for (let p = 0; p < G.sym.length; p++) if (G.sym[p] >= 0) kbAdd(p, G.sym[p]); }
     logLine('第 ' + pad2(L.i) + ' 关 · ' + L.name + ' · ' + L.pairs + ' 对 · ' + L.budget + ' 手' + (L.peek ? ' · 亮 ' + L.peek + 's' : ' · 不亮牌'), '');
   }
 
@@ -747,6 +765,7 @@
 
   function finishLevel(pass) {
     const L = LEVELS[G.lv];
+    if (!pass && _sys) { try { _sys.fxScore = FX.score || 1; window.__forceEnd((G.missPos && G.missPos.length) ? 'miss' : 'time'); } catch (e) { window.__sysErr = String(e); } }
     G.done[G.lv] = { pairs: L.pairs, used: G.used, miss: G.misses, budget: L.budget, pass: pass, streak: G.bestStreak };
     if (pass) { G.chOk[L.ch] = Math.min(4, G.chOk[L.ch] + 1); sfx.win(); }
     else sfx.lock();
@@ -790,6 +809,7 @@
 
   function finishRun() {
     G.mode = 'end'; G.phase = 'end';
+    if (_sys) { try { _sys.fxScore = FX.score || 1; window.__forceEnd('clean'); } catch (e) { window.__sysErr = String(e); } }
     recalcScore(); G.rank = rankOf(G.score); sfx.end();
     pushRun(); renderEnd(); openOv('ovEnd');
     logLine('收局 · ' + G.score + ' / ' + MAX + ' · ' + G.rank[1], 'ok');
@@ -1686,7 +1706,7 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
   };
   window.__close = function () { hideAllOv(); if (G.mode === 'work') { G.paused = false; focusSink(); } return true; };
   window.__open = function (id) { showOv(id); return ovOn(id); };
-  window.__forceEnd = function () {
+  window.__clearAll = function () {
     for (let i = 0; i < 12; i++) if (!G.done[i]) G.done[i] = { pairs: LEVELS[i].pairs, used: LEVELS[i].pairs, budget: LEVELS[i].budget, miss: 0, pass: true, streak: LEVELS[i].pairs };
     for (let c = 0; c < 3; c++) G.chOk[c] = 4;
     G.bestStreak = 12; G.misses = 4; G.used = 96;
@@ -1696,9 +1716,147 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
   };
   window.__chapter = function (c, ok) { if (typeof ok === 'number') G.chOk[c] = ok; chapterEnd(c); return { ch: c, ok: G.chOk[c] }; };
   window.__levels = function () { return LEVELS.map(l => ({ i: l.i, name: l.name, pairs: l.pairs, cols: l.cols, budget: l.budget, peek: l.peek, mem: l.mem })); };
+  // 页面自己的 __levels 在这里定义，会把内核那版盖掉（页面在内核之后定义）。
+  // 所以就在它后面把内核的全部读数口重挂一遍——open() 是幂等的
+  try { if (_sys && _sys.open) _sys.open(); } catch (e) { window.__remountErr = String(e); }
   window.__geo = function () { return { VW: VW, VH: VH, cw: geo.cw, ch: geo.ch, ox: geo.ox, oy: geo.oy, cols: G.cols, rows: G.rows }; };
   window.__dbg = function () { return { sel: G.sel.slice(), closed: G.closed, locked: !!G.locked, hold: G.hold.slice(), used: G.used, budget: G.budget, phase: G.phase, peek: G.peekLeft, appear: G.appear, matched: matchedCount(), cards: G.cards, kb: Array.from(G.kb.keys()), bot: G.bot, paused: G.paused, lv: G.lv, t: G.t, fps: G.fps, appear: G.appear, peek: G.peekLeft, botAt: G.botAt }; };
   window.__deck = function () { return G.sym.slice(); };
+  /* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 战绩码 ================= */
+  function installSys() {
+    if (!window.SysKit) return null;
+    var A = [
+      ['first', '翻开第一张', function (s) { return s.started === true; }],
+      ['p10', '收住一关的十对', function (s) { return (s.pairsDone || 0) >= 10; }],
+      ['p40', '一共收住四十对', function (s) { return (s.pairsSum || 0) >= 40; }],
+      ['lv3', '走到第三关', function (s) { return (s.lv || 0) >= 2; }],
+      ['lv6', '走到第六关', function (s) { return (s.lv || 0) >= 5; }],
+      ['lv12', '站上最后一关', function (s) { return (s.lv || 0) >= 11; }],
+      ['s600', '一局六百分', function (s) { return (s.score || 0) >= 600; }],
+      ['s1000', '一局一千分', function (s) { return (s.score || 0) >= 1000; }],
+      ['s1300', '一局一千三', function (s) { return (s.score || 0) >= 1300; }],
+      ['miss0', '一关零翻错', function (s) { return s.noMiss === true; }],
+      ['miss5', '一关翻错五次还收住', function (s) { return (s.miss || 0) >= 5 && s.lastPass === true; }],
+      ['tight', '最后一手收住', function (s) { return s.tight === true; }],
+      ['peek', '靠亮牌收住一关', function (s) { return s.usedPeek === true; }],
+      ['nopeek', '不亮牌也收住', function (s) { return s.noPeekPass === true; }],
+      ['streak', '连着收住三对', function (s) { return (s.streak || 0) >= 3; }],
+      ['ch1', '第一章清完', function (s) { return s.chOk && s.chOk[0] >= 4; }],
+      ['ch3', '第三章清完', function (s) { return s.chOk && s.chOk[2] >= 4; }],
+      ['hard1', '硬核收住一关', function (s) { return s.mode === 'hard' && s.lastPass === true; }],
+      ['daily', '打过今天的种子', function (s) { return s.mode === 'daily' && s.started === true; }],
+      ['home', '回到结算层', function (s) { return s.settled === true; }]
+    ].map(function (a) { return { k: a[0], name: a[1], when: a[2] }; });
+
+    var C = [
+      { k: 'c3', name: '3 列', seen: function () { return (G.cols || 0) === 3; } },
+      { k: 'c4', name: '4 列', seen: function () { return (G.cols || 0) === 4; } },
+      { k: 'c5', name: '5 列', seen: function () { return (G.cols || 0) >= 5; } },
+      { k: 'peek', name: '亮牌', seen: function () { return (G.peekLeft || 0) > 0; } },
+      { k: 'match', name: '配对', seen: function () { return matchedCount() > 0; } },
+      { k: 'clean', name: '一关收住', seen: function () { return (G.cleared || 0) >= 1 || (G.done && Object.keys(G.done).length > 0); } },
+      { k: 'chapter', name: '一章收住', seen: function () { return (G.chOk || []).some(function (x) { return x >= 4; }); } },
+      { k: 'all', name: '三章全收', seen: function () { return (G.chOk || []).every(function (x) { return x >= 4; }); } }
+    ];
+
+    var MODES = [
+      { k: 'campaign', name: '三章', rule: '十二关按章推进，收住就走下一关' },
+      { k: 'endless', name: '不结算', rule: '不结算地一直翻（分 ×1.1）' },
+      { k: 'daily', name: '今日', rule: '按日锁种子，今天所有人同一副牌' },
+      { k: 'hard', name: '硬核', rule: '预览减半、每关少两手、分 ×1.25' }
+    ];
+
+    var GROW = [
+      // 字段借用写明：speed = 预览时长倍率，limit = 每关多几手，score = 得分倍率
+      { k: 'eye', name: '眼力', desc: '每级预览时长 +15%', cost: [2, 4, 7], apply: function (n) { return { speed: 1 + 0.15 * n }; } },
+      { k: 'hand', name: '手数', desc: '每级每关多两手', cost: [3, 6, 10], apply: function (n) { return { limit: 2 * n }; } },
+      { k: 'luck', name: '运气', desc: '每级得分 +10%', cost: [2, 5, 9], apply: function (n) { return { score: 1 + 0.10 * n }; } }
+    ];
+
+    var LEVELS_K = LEVELS.map(function (L, i) {
+      return {
+        lg: i + 1, name: L.name, i: L.i, ch: L.ch,
+        cols: L.cols, rows: Math.ceil((L.pairs * 2) / L.cols),
+        tick: Math.round(L.peek * 1000) || 32,
+        limit: L.budget, speed: L.budget, budget: L.budget,
+        target: L.pairs, food: L.pairs, rounds: 1
+      };
+    });
+
+    _sys = window.SysKit.create({
+      id: 'memory', title: '覆牌', tick: 16,
+      modes: MODES, levels: LEVELS_K, growth: GROW,
+      table: {
+        foods: [{ k: 'pair', n: '一对' }],
+        foes: [{ k: 'miss', n: '翻错' }, { k: 'lock', n: '锁手' }],
+        skills: [{ k: 'peek', n: '亮牌' }]
+      },
+      achs: A, codex: C,
+      api: {
+        // 必须走 startRun：__jump 只换关，不重算 FX；四臂切模式后参数还是第一臂的
+        start: function () { try { startRun(G.seed || 12345); } catch (e) {} },
+        // 模式倍率必须真进分数，否则四臂同分——「有四条路」会变成一句空话
+        score: function () { return Math.round((G.score || 0) * (FX.score || 1)); },
+        state: function () {
+          var d = (window.__dbg ? window.__dbg() : {});
+          var done = Object.keys(G.done || {}).length;
+          var tot = 0, psum = 0;
+          for (var q = 0; q < 12; q++) { var z = G.done[q]; if (z) { psum += z.pairs; if (z.pass) tot++; } }
+          var last = G.done[G.lv] || null;
+          return {
+            cols: G.cols, rows: G.rows, chapter: (G.ch || 0) + 1, ch: G.ch,
+            placed: done, miss: G.misses || 0, streak: G.bestStreak || 0,
+            lv: G.lv, used: G.used, budget: G.budget, pairsDone: (last ? last.pairs : 0),
+            pairsSum: psum, score: G.score, chOk: (G.chOk || []).slice(),
+            lastPass: !!(last && last.pass), noMiss: !!(last && last.pass && last.miss === 0),
+            tight: !!(last && last.pass && last.used >= last.budget - 1),
+            usedPeek: (G.peekLeft || 0) > 0 || (G.ckUsePeek === true),
+            noPeekPass: !!(last && last.pass && (LEVELS[G.lv] && LEVELS[G.lv].peek === 0)),
+            started: G.mode === 'work', pool: G.cards || 0,
+            total: 12, doneDone: done,
+            settled: G.mode === 'end' || G.phase === 'end'
+          };
+        },
+        // 页面自带的 bot 靠 rAF；这里用页面自己的 flip()，一路翻下去
+        bot: function (n) {
+          var steps = (n | 0) || 8;
+          for (var i = 0; i < steps; i++) {
+            if (G.phase !== 'run') { try { window.__tick(1 / 60, 6); } catch (e) {} continue; }
+            var p = -1;
+            for (var j = 0; j < (G.matched || []).length; j++) { if (!G.matched[j] && (G.face ? G.face[j] < 0 : true)) { p = j; break; } }
+            if (p < 0) break;
+            var u0 = G.used;
+            try { flip(p); } catch (e) {}
+            // 翻一张要等「看牌—比对—翻开/盖回」的动画走完，2 步太短，会被锁手拒掉
+            try { window.__tick(1 / 60, 45); } catch (e) {}
+            if (G.used === u0) { try { window.__tick(1 / 60, 60); } catch (e) {} }
+          }
+          try { window.__tick(1 / 60, 1); } catch (e) {}
+        }
+      }
+    });
+    return _sys;
+  }
+  try { installSys(); } catch (e) { window.__sysErr = String(e); }
+
+  // 位置与按键：这页的「位置」是已配对数与已翻手数
+  // 翻一张牌，盘面就变了（手数与已配对数都要进位置读数）
+  window.__pos = function () { var m = matchedCount(); return { x: m * 100 + G.used, y: G.closed || 0, a: G.lv, mode: G.phase, lv: G.lv, matched: m, used: G.used }; };
+  window.__press = function (k, on) {
+    var d = (on === false) ? 0 : 1;
+    if (_sys && d) _sys.note(k);
+    if (!d) return true;
+    if (G.phase !== 'run') { try { window.__tick(1 / 60, 90); } catch (e) {} }
+    for (var j = 0; j < (G.matched || []).length; j++) {
+      if (!G.matched[j] && (G.face ? G.face[j] < 0 : true)) { var r = flip(j); try { if (_sys) _sys.took(); } catch (e) {} return r; }
+    }
+    return false;
+  };
+  window.__state = function () {
+    return { cols: G.cols, rows: G.rows, lv: G.lv, left: Math.max(0, G.budget - G.used), phase: G.phase, mode: G.mode,
+      score: G.score, matched: matchedCount(), used: G.used, budget: G.budget };
+  };
+
   window.__tap = function (x, y) { return tap(x, y); };
   window.__click = function (p) { return flip(p); };
   window.__close2 = function () { G.closed = .001; return true; };

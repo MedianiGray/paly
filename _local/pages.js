@@ -244,8 +244,9 @@ module.exports = {
   }),
   // 数字牢：已接系统层内核，十二关（四格、到 2048 那一档）
   g2048: sysPage('g2048', '数字牢', { levelCount: 12, maxOutside: 0.5, action: '__move("L")' }),
-  memory: PROF.page('memory', '覆牌', {
-    maxOutside: 0.5,
+  // 覆牌：已接系统层内核，十二关（三章）
+  memory: sysPage('memory', '覆牌', {
+    levelCount: 12, maxOutside: 0.5,
     // cardAt 收的是归一化坐标（0..1），不是像素：先换算再点，否则永远点空
     action: '(function(){var g=__geo();return __tap((g.ox+g.cw*0.5)/g.VW,(g.oy+g.ch*0.5)/g.VH)})()'
   }),
