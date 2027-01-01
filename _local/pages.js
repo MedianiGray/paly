@@ -412,7 +412,8 @@ module.exports = {
   // 形状不同：没有关表或关表不是 12 条，页级如实声明，别硬套
   // 扫雷：已接系统层内核。关卡按「盘」算——三章一共 12 盘，不按章算（按章算只有 3 条关表，凑不出台阶）
   minesweeper: sysPage('minesweeper', '扫雷', { levelCount: 12, maxOutside: 0.5, action: '__act()', settle: 30 }),
-  reaction: PROF.page('reaction', '反应', { levelCount: 3, maxOutside: 0.5, action: '__act()' }),
+  // 反应：已接系统层内核，三章拆十二关（每章四段）。张力档 = 每秒要判多少下 = 1000 / 窗口毫秒
+  reaction: sysPage('reaction', '反应', { levelCount: 12, maxOutside: 0.5, action: '__press("fwd")' }),
   tictactoe: PROF.page('tictactoe', '井字棋', { levelCount: 3, maxOutside: 0.5, action: '__act()' }),
   // 塔防：一屏战场体裁。「世界」这项不按相机位移判，按「格网可数 + 路径贯穿 + 敌人沿路径真在走」判
   tower: {

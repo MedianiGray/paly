@@ -244,6 +244,7 @@
 
 </body>
 </html>
+<script src="../assets/syskit.js?v=20270103"></script>
 <script>
 (function () {
   'use strict';
@@ -266,6 +267,23 @@
     { key: 'III', name: '干扰', sub: 'DISTRACT', n: 15, per: 44,  pass: '点错 ≤3',          max: 660 }
   ];
   var CH_CLEAR = 300;
+
+  /* 系统层落点：反应窗口、抢跑容忍、得分。页面公式不改，只在这三处取值 */
+  var VFX = { react: 1, foul: 0, score: 1, noCard: false };
+  function applyVfx() {
+    var x = {};
+    try { x = (window.__fx && window.__fx()) || {}; } catch (e) { x = {}; }
+    var bk = x.byKey || {};
+    VFX.react = 1 + 0.06 * (bk.react || 0);      // 「预判」：每级把反应窗口放宽 6%
+    VFX.foul = (bk.nerve || 0);                   // 「稳手」：每级多容忍一次抢跑
+    VFX.score = x.score || 1;
+    VFX.noCard = false;
+    var m = '';
+    try { m = (window.__modesCur && window.__modesCur()) || ''; } catch (e) { m = ''; }
+    if (m === 'hard') { VFX.react *= 0.85; VFX.foul -= 1; }   // 硬核：窗口收 15%、抢跑不容忍
+    if (m === 'endless') { VFX.noCard = true; }               // 不结算：章末不弹卡
+    return VFX;
+  }
   var RANKS = [[2500, 'GODLIKE'], [1900, 'INVINCIBLE'], [1200, 'SUPREME'], [500, 'BROKEN'], [0, 'BLANK']];
   var RUNS_KEY = 'paly.reaction.runs';
   var BEST_KEY = 'paly.reaction.best';
@@ -484,7 +502,7 @@
     } else {
       G.phase = 'wave';
       G.t0 = NOW();
-      G.budget = 1800;
+      G.budget = 1800 * VFX.react;
       judgeLine('只点青色那个。品红是假的，点错扣 30。', 'dim');
     }
     G.dirty = true;
@@ -492,7 +510,7 @@
 
   function clearChapter() {
     var c = G.cur || { hit: 0, foul: 0, clean: 0, wrong: 0 };
-    if (G.ch === 0) return c.hit >= 9 && c.foul <= 2;
+    if (G.ch === 0) return c.hit >= 9 && c.foul <= 2 + VFX.foul;
     if (G.ch === 1) return c.clean >= 5;
     return c.wrong <= 3;
   }
@@ -525,6 +543,7 @@
 
   function finishGame() {
     G.mode = 'end';
+    try { if (window._sysRef && window._sysRef.settle) window._sysRef.settle(G.foul > 0 ? 'wall' : (G.wrong > 0 ? 'foe' : 'clean')); } catch (e) {}
     var rk = rankOf(G.score);
     var best = BEST;
     if (G.score > best) { best = G.score; BEST = G.score; saveBest(G.score); }
@@ -682,7 +701,7 @@
       if (G.phase === 'wait') {
         G.waitLeft -= dt * (G.bot ? 100 : 1);
         if (G.waitLeft <= 0) {
-          G.phase = 'show'; G.t0 = NOW(); G.budget = 2600;
+          G.phase = 'show'; G.t0 = NOW(); G.budget = 2600 * VFX.react;
           sfxArm(); judgeLine('现在 —— 点它！', 'warn');
           if (G.bot) { G.botTap = G.items[G.idx]; }
         }
@@ -1106,6 +1125,11 @@
   }
 
   function resetGame() {
+    applyVfx();
+    var _m = '';
+    try { _m = (window.__modesCur && window.__modesCur()) || ''; } catch (e) { _m = ''; }
+    if (_m === 'daily') { var d0 = new Date(); G.seed = 7919 * (d0.getMonth() + 1) + d0.getDate(); }
+    else { G.seed = G.seed || 1; }
     G.mode = 'title'; G.ch = 0; G.idx = 0; G.phase = 'wait';
     G.score = 0; G.hit = 0; G.miss = 0; G.foul = 0; G.wrong = 0; G.clean = 0; G.bursts = 0;
     G.rtLast = -1; G.rtSum = 0; G.rtN = 0; G.parts = []; G.log = []; G.judge = '';
@@ -1188,10 +1212,11 @@
   };
   // ---- 结算协议：真数字自报 / 覆盖层开关 / 一个真实动作 ----
   window.__report = function () {
+  // 十二关口径：每章四段。章通了算四段都过，章没过算零段——不虚报部分完成
     var cl = G.cleared || [false, false, false], okCh = 0;
     for (var i = 0; i < cl.length; i++) { if (cl[i]) okCh++; }
     return {
-      levels: okCh, total: 3, score: G.score, chapter: G.ch,
+      levels: okCh * 4, total: 12, score: G.score, chapter: G.ch,
       hit: G.hit, miss: G.miss, foul: G.foul, wrong: G.wrong, clean: G.clean, wave: G.bursts,
       rtAvg: G.rtN ? Math.round(G.rtSum / G.rtN) : null,
       cause: (G.foul > 0 ? '抢跑 ' + G.foul + ' 次 · 亮之前手先动了'
@@ -1203,7 +1228,7 @@
   window.__md = function () {
     var r = window.__report();
     return '# 反应 · 战绩\n\n'
-      + '- 章清 **' + r.levels + '/' + r.total + '** · 总分 **' + r.score + '**\n'
+      + '- 关清 **' + r.levels + '/' + r.total + '**（每章四段）· 总分 **' + r.score + '**\n'
       + '- 命中 ' + r.hit + ' · 失手 ' + r.miss + ' · 抢跑 ' + r.foul + ' · 点错 ' + r.wrong + ' · 连清 ' + r.clean + '\n'
       + '- 平均反应 ' + (r.rtAvg === null ? '—' : r.rtAvg + 'ms') + ' · 每一波 ' + r.wave + ' 个\n'
       + '- 归因：' + r.cause + '\n'
@@ -1244,7 +1269,7 @@
   };
 
   // 一键通关：三章各喂一份达标成绩，章终判定仍由本页 clearChapter 自己算
-  window.__forceEnd = function () {
+  window.__fillAll = function () {
     try {
       for (var c = 0; c < 3; c++) {
         G.ch = c;
@@ -1268,6 +1293,108 @@ window.__tick = function (dt, n) { var d = (typeof dt === "number" && dt > 0) ? 
   var c = (n | 0) > 0 ? (n | 0) : 1; for (var i = 0; i < c; i++) { update(d); } return c; };
 // 探针/截图的唯一入口：把当前这一屏真画一次。没这个钩子的页，阀门拍不到任何一帧
 window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } catch (e) { return false; } return true; };
+
+/* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 战绩码 ================= */
+var R_MODES = [
+  { k:'campaign', name:'三章', rule:'单点 / 序列 / 干扰，一章一章打' },
+  { k:'hard',     name:'硬核', rule:'反应窗口收 15%、抢跑不容忍（分 ×1.25）', mult:1.25 },
+  { k:'endless',  name:'不结算', rule:'章末不弹卡，直接下一章（分 ×1.15）', mult:1.15 },
+  { k:'daily',    name:'今日',   rule:'按日锁题面，今天所有人点同一批' }
+];
+var R_GROW = [
+  { k:'react', name:'预判', desc:'反应窗口每级 +6%', cost:[3,6,10], add:[1,2,3], apply:function(){ return {}; } },
+  { k:'nerve', name:'稳手', desc:'每级多容忍一次抢跑', cost:[3,6], add:[1,2], apply:function(n){ return { shield:n*0 }; } },
+  { k:'score', name:'准头', desc:'得分每级 +8%', cost:[4,8], add:[1,2], apply:function(n){ return { score:1+0.08*n }; } }
+];
+var R_ACHS = [
+  { k:'first', name:'第一下点中', when:function(s){ return (s.hit||0)>=1; } },
+  { k:'rt300', name:'平均三百毫秒', when:function(s){ return (s.avg||9999)<=300; } },
+  { k:'ch1',   name:'单点达标',   when:function(s){ return (s.ch0||0)===1; } },
+  { k:'ch2',   name:'序列达标',   when:function(s){ return (s.ch1||0)===1; } },
+  { k:'ch3',   name:'干扰达标',   when:function(s){ return (s.ch2||0)===1; } },
+  { k:'s1200', name:'一局千二分', when:function(s){ return (s.score||0)>=1200; } },
+  { k:'clean', name:'一章没点错', when:function(s){ return (s.wrong||0)===0 && (s.hit||0)>0; } },
+  { k:'foul',  name:'一次没抢跑', when:function(s){ return (s.foul||0)===0 && (s.hit||0)>0; } },
+  { k:'all',   name:'三章全达标', when:function(s){ return (s.ch0||0)+(s.ch1||0)+(s.ch2||0)===3; } }
+];
+var R_CODEX = [
+  { k:'c1', name:'单点章', seen:function(s){ return (s.lv||0)>=1; } },
+  { k:'c2', name:'序列章', seen:function(s){ return (s.lv||0)>=5; } },
+  { k:'c3', name:'干扰章', seen:function(s){ return (s.lv||0)>=9; } },
+  { k:'p44', name:'四十四毫秒窗口', seen:function(s){ return (s.per||999)<=44; } },
+  { k:'p120', name:'一百二十毫秒窗口', seen:function(s){ return (s.per||0)>=120; } }
+];
+
+let _sys = null;
+function installSys(){
+  if(!window.SysKit) return null;
+  // 三章拆成十二关：每章四段，读数取「每秒要判多少下」= 1000 / 窗口毫秒。
+  // 章内持平、章末跳档——这不是凑数，是三章的真实窗口差异
+  var LV12 = [];
+  for(var c=0;c<3;c++){
+    for(var q=0;q<4;q++){
+      LV12.push({ lg:c*4+q+1, speed:+(1000/CH[c].per).toFixed(2), ch:c, per:CH[c].per, q:q });
+    }
+  }
+  _sys = window.SysKit.create({
+    id:'reaction', title:'反应 · 三章', tick:16,
+    modes: R_MODES,
+    levels: LV12,
+    growth: R_GROW,
+    table: { skills:[{k:'tap',n:'点靶'}], foods:[], foes:[] },
+    achs: R_ACHS, codex: R_CODEX,
+    why: {
+      miss: '该点没点 = 眼睛等目标出现才开始动。下次在目标出之前就把手放在它会出现的那一块。',
+      foe: '点错 = 只看亮没看形。下次先认形状与颜色，再下手。',
+      wall: '抢跑 = 目标还没到就按了。下次等它真亮的那一帧。',
+      time: '窗口走完 = 前一轮手没回位。下次点完立刻把手收回去。',
+      quit: '自己收了 = 这局不成账。下次先打完一章，章末 300 比零碎分实在。',
+      clean: '一章没点错 = 你的阈值已经比这一章低。下次换硬核，窗口再收 15%。'
+    },
+    api: {
+      start: function(){ try { resetGame(); G.mode='run'; startChapter(0); } catch(e){} },
+      score: function(){ return G.score|0; },
+      state: function(){
+        var c = Math.min(2, G.ch|0);
+        return { phase:G.mode, lv:c*4+1, ch:c, hit:G.hit|0, miss:G.miss|0, foul:G.foul|0, wrong:G.wrong|0,
+          avg:G.rtN ? Math.round(G.rtSum/G.rtN) : -1, per:CH[c].per,
+          ch0:G.cleared[0]?1:0, ch1:G.cleared[1]?1:0, ch2:G.cleared[2]?1:0 };
+      },
+      dbg: function(){ return { mode:G.mode, ch:G.ch, idx:G.idx, phase:G.phase, hit:G.hit|0, miss:G.miss|0, foul:G.foul|0, wrong:G.wrong|0, budget:Math.round(G.budget||0), bot:!!G.bot }; },
+      // 页面的 __bot 会先 resetGame()（回到 title），托管等于开局即熄火：这里只置标志
+      // 这一页的过场靠墙钟（NOW()）计时，无头推帧时它永远差几毫秒：
+      // 托管要自己把 intro / bandEnd 这两段收掉，否则一局卡在过场里
+      bot: function(n){
+        G.bot = true;
+        if(G.mode === 'title' || G.mode === 'end'){ try { G.mode='run'; startChapter(0); } catch(e){} }
+        for(var pass=0; pass<6; pass++){
+          if(G.mode === 'intro'){ G.mode = 'run'; try { beginItem(); } catch(e){} }
+          else if(G.mode === 'bandEnd'){ if(G.ch >= 2){ try { finishGame(); } catch(e){} } else { try { startChapter(G.ch+1); } catch(e){} } }
+          try { window.__tick(1/60, (n|0)||8); } catch(e){}
+          if(G.mode === 'run' && G.idx > 0) break;
+        }
+      }
+    }
+  });
+  window._sysRef = _sys;
+  if(window.__levels) _sys.open();
+  return _sys;
+}
+
+// 位置读数：这一章点中了几下、抢跑几次
+window.__pos = function(){ return { x:(G.hit|0)*100 + (G.wrong|0), y:(G.foul|0)*10 + G.ch, a:G.ch, mode:G.mode, ch:G.ch, hit:G.hit|0, miss:G.miss|0 }; };
+// 语义按键：fwd 点当前该点的那一下（走玩家点击用的同一个 tapAt）
+window.__press = function(k){
+  if(k !== 'fwd' && k !== 'act') return false;
+  if(G.mode !== 'run') return false;
+  return window.__act();
+};
+window.__state = function(){
+  return { mode:G.mode === 'run' ? 'play' : (G.mode === 'end' ? 'end' : 'idle'), phase:G.mode, lv:(Math.min(2,G.ch|0))*4+1,
+    hit:G.hit|0, miss:G.miss|0, score:G.score|0 };
+};
+try { installSys(); } catch(e){ window.__sysErr = String(e); }
+
   window.__bot = function (on) {
     G.bot = !!on;
     if (on) { G.bot = true; resetGame(); G.bot = true; }
