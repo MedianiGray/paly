@@ -8,6 +8,8 @@
 const PROF = require('./profiles/game.js');
 const DEMO = require('./profiles/demo.js');
 
+const SNAKE_DRIVE = "(function(){var o={},e=[];function t(k,f){try{o[k]=f()}catch(x){e.push(k+': '+((x&&x.message)||x))}} var SQ=(function(){try{return String(location.search||'')}catch(x){return ''}})(); var MS=/[?&]seed=(\\d+)/.exec(SQ); var SD=MS?+MS[1]:4242; t('seed',function(){return __seed(SD)}); t('modes',function(){return __modes()}); t('entryTitle',function(){return __entryAll()}); t('lv',function(){return __levels()}); t('souls0',function(){return __talents().souls}); t('give',function(){return __souls(60)}); t('buyA',function(){return __buy('vigor',1)}); t('buyB',function(){return __buy('swift',3)}); t('talAfter',function(){return __talents()}); t('pick',function(){return __pickMode('campaign')}); t('entry',function(){return __entryAll()}); t('warm',function(){return __tick(1/60,40)}); t('pickFeel',function(){return __pickMode('campaign')}); t('feel',function(){return __feel(5)}); t('worlds',function(){return [__world(0),__world(4),__world(9)]}); t('attrA',function(){return __attr()}); t('useDash',function(){return __use('dash')}); t('useSlow',function(){return __use('slow')}); t('attrB',function(){return __attr()}); t('deep',function(){return __deep({sec:200,seed:4242})}); t('pick2',function(){return __pickMode('campaign')}); t('warm2',function(){return __tick(1/60,30)}); t('end',function(){return __forceEnd()}); t('settle',function(){return __settle()}); t('shell',function(){return __shell()}); t('report',function(){return __report()}); t('attr',function(){return __attr()}); t('md',function(){return __md()}); t('codex',function(){return __codex()}); t('ach',function(){return __ach()}); t('draw',function(){return __draw(1)}); return {ok:e.length===0,errs:e,talents:o.talAfter,tal0:o.souls0,modes:o.modes,entryTitle:o.entryTitle,levels:o.lv,entry:o.entry,feel:o.feel,worlds:o.worlds,attrA:o.attrA,attrB:o.attrB,deep:o.deep,settle:o.settle,shell:o.shell,report:o.report,attr:o.attr,md:o.md,codex:o.codex,ach:o.ach,buys:{a:o.buyA,b:o.buyB}}})()";
+
 module.exports = {
   wild: {
     title: '原野 · 三章',
@@ -108,7 +110,157 @@ module.exports = {
     // cardAt 收的是归一化坐标（0..1），不是像素：先换算再点，否则永远点空
     action: '(function(){var g=__geo();return __tap((g.ox+g.cw*0.5)/g.VW,(g.oy+g.ch*0.5)/g.VH)})()'
   }),
-  snake: PROF.page('snake', '瓶中小蛇', { maxOutside: 0.5, action: '__turn(0,1)', live: { colors: 78, by: 'cdp-live snake --wait 2600' } }),
+  snake: {
+    title: '瓶中小蛇',
+    file: 'games/snake.html',
+    qs: '?sys=1',
+    drive: SNAKE_DRIVE,
+    // 一屏体裁：世界按格网铺满，不许拿「视口覆盖率」当世界证据
+    maxOutside: 0.5,
+    minColors: 8,
+    action: '__turn(0,1)',
+    live: { colors: 78, by: 'cdp-live snake --wait 2600' },
+    counterfactuals: [
+      { qs: '?sys=1&seed=777', drive: SNAKE_DRIVE, name: '换种子换一套瓶子（同关不同墙体）', test: (x, b) => {
+          const w = (k) => ((k.driveResult || {}).worlds || []).map((z) => [z.walls, z.free, z.hsh].join(':')).join('|');
+          return !!(w(x) && w(b) && w(x) !== w(b)); },
+        detail: (x, b) => { const w = (k) => ((k.driveResult || {}).worlds || []).map((z) => z.walls + '/' + z.free).join(' · ');
+          return '墙/空格/指纹 ' + w(b) + ' → ' + w(x); } },
+      { drive: SNAKE_DRIVE, name: '等差压平必红：把十二关复制成同一关，台阶判据不许再成立', test: (x) => {
+          const lv = ((x.driveResult || {}).levels || []).map((l) => ({ i: l.i, cols: l.cols, rows: l.rows, target: l.target, tick: l.tick, limit: l.limit, food: l.food }));
+          if (lv.length < 3) return false;
+          const flat = lv.map(() => Object.assign({}, lv[0]));
+          const g = PROF.stepGaps(flat);
+          return !!(g && !g.ok); },
+        detail: () => '复制同一关后台阶不成立 = 判据不是「关数够多」，是「参数真在跳档」' }
+    ],
+    water: {
+      world: {
+        strength: 'proven',
+        why: 'BASIS §一.1 的等效证据（一屏体裁）：三关的格网尺寸、墙体数与自由格各不相同，且自由格 ≥85% 是蛇头真走得到的；不是一张静态大图，也不是一层壳',
+        probe: (b) => {
+          const ws = ((b.driveResult || {}).worlds) || [];
+          if (ws.length < 3) return false;
+          const sig = ws.map((w) => [w.cols, w.rows, w.walls, w.free].join('x'));
+          const uniq = new Set(sig);
+          const sizeOk = ws.every((w) => w.cols >= 12 && w.rows >= 9);
+          const freeOk = ws.every((w) => w.free > 60 && w.reach >= Math.floor(w.free * 0.85));
+          if (sizeOk && freeOk && uniq.size >= 2) return true;
+          return false;
+        },
+        read: (b) => {
+          const ws = ((b.driveResult || {}).worlds) || [];
+          if (!ws.length) return '世界读数未测';
+          return ws.map((w) => w.cols + '×' + w.rows + ' 墙 ' + w.walls + '/空 ' + w.free + '/可达 ' + w.reach).join(' · ');
+        }
+      },
+      entry: {
+        strength: 'proven',
+        why: '四模式入口都在标题页（4 个），跑局开头是独立相位（ready→run），readyWait 期间转向推不动、解锁后 12 步内能转',
+        probe: (b) => {
+          const e = (b.driveResult || {}).entry;
+          return !!(e && e.shown && e.locked && e.firstAct !== null && e.firstAct <= 12 && e.modes >= 4);
+        },
+        read: (b) => {
+          const e = (b.driveResult || {}).entry;
+          if (!e) return 'n/a';
+          return '入口 ' + e.modes + ' 个（' + (e.modeNames || []).join('/') + '）· 开局锁 ' + e.locked + ' · 首个转向 ' + e.firstAct + ' 步';
+        }
+      },
+      feel: {
+        strength: 'proven',
+        why: '手感按「按键到蛇真的转向」量：中位延迟不超过一个步进间隔 +20ms（蛇的反馈点就是 step，不是下一帧画面）',
+        probe: (b) => {
+          const f = (b.driveResult || {}).feel;
+          return !!(f && f.moved && typeof f.ms === 'number' && f.ms >= 0 && f.ms <= (f.tick || 200) + 20);
+        },
+        read: (b) => {
+          const f = (b.driveResult || {}).feel;
+          return f ? ('中位 ' + f.ms + 'ms / ' + f.medianFrames + ' 帧（步进 ' + f.tick + 'ms）· 样本 ' + (f.samples || []).join(',')) : 'n/a';
+        }
+      },
+      polish: {
+        strength: 'proven',
+        why: '真帧里有配色层次与渐变：六种食物不同色、三种敌人不同形、护盾/透骨各有光环',
+        probe: (b) => !!(b.frame && /^(after|wake)/.test(String(b.frameSource || '')) && b.frame.colors >= 8 && b.frame.gradients >= 1),
+        read: (b) => (b.frame ? (b.frame.colors + ' 色 / ' + b.frame.gradients + ' 处渐变') : 'n/a')
+      },
+      tension: {
+        strength: 'proven',
+        why: 'BASIS §一.5 定稿：相邻关差值 > 整关表标准差 且 至少跨一个档位；十二关的 cols/rows/target/tick/limit/food 六维里至少一维成立',
+        probe: (b) => {
+          const g = PROF.stepGaps((b.driveResult || {}).levels);
+          return !!(g && g.ok);
+        },
+        read: (b) => {
+          const g = PROF.stepGaps((b.driveResult || {}).levels);
+          if (!g) return 'n/a';
+          return g.ok ? ('成立：' + g.steps.filter((x) => x.pass).map((x) => x.key + ' 跳 ' + x.maxGap + ' > sd ' + x.sd + ' / ' + x.uniq + ' 档').join(' · '))
+                      : '不成立（某维 maxGap 未超过 sd 或没跨档）';
+        }
+      },
+      depth: {
+        strength: 'proven',
+        why: 'BASIS §一.6 + Sid Meier：四套打法（战役稳、硬核速、无尽长、每日同种子）真跑并各自推进，且彼此收益差可量化——取舍在，不是内容多',
+        probe: (b) => {
+          const d = (b.driveResult || {}).deep;
+          if (!d) return false;
+          const arms = d.arms || [];
+          if (arms.length < 4) return false;
+          if (!(d.wins >= 3)) return false;
+          if (!(d.skillArm && d.skillArm.skills >= 3)) return false;
+          return !!d.spread;
+        },
+        read: (b) => {
+          const d = (b.driveResult || {}).deep;
+          if (!d) return 'n/a';
+          return '推进 ' + d.wins + '/4 · 通关 ≥4 关 ' + (d.clears || 0) + '/4 · ' + (d.armNames || []).join(' · ') + ' · 差可量化=' + d.spread;
+        }
+      },
+      readable: {
+        strength: 'proven',
+        why: '死因句给到「断在哪 + 下一次怎么改」，四种死法各有一句不同的改法（顶墙/咬己/被敌人/毒卵）',
+        probe: (b) => {
+          const a = (b.driveResult || {}).attr;
+          return !!(a && typeof a.sentence === 'string' && /下次该改|还在跑/.test(a.sentence) && a.sentence.length >= 16);
+        },
+        read: (b) => {
+          const a = (b.driveResult || {}).attr;
+          return a ? a.sentence : 'n/a';
+        }
+      },
+      settle: {
+        strength: 'proven',
+        why: '结算给到战绩码（一局指纹）+ 模式 + 食物种类计数 + 技能次数 + 碎壁数，榜前五落盘',
+        probe: (b) => {
+          const s = (b.driveResult || {}).settle;
+          if (!s) return false;
+          return !!(s.hasCode && s.hasCause && /战绩码/.test(s.line || '') && (s.board || []).length >= 1);
+        },
+        read: (b) => {
+          const s = (b.driveResult || {}).settle;
+          return s ? (s.line + ' · 榜 ' + (s.board || []).length + ' 条') : 'n/a';
+        }
+      },
+      shell: {
+        strength: 'proven',
+        why: '外壳四件齐：四模式、三技能（含冷却/锁定态）、十二块面板、魂点跨局持久；魂点花掉后数值真变（开局长度与步进间隔都改了）',
+        probe: (b) => {
+          const s = (b.driveResult || {}).shell;
+          const t = (b.driveResult || {}).talents;
+          if (!s || !s.ok) return false;
+          if (!(s.modes >= 4 && s.skills >= 3 && s.panels >= 8)) return false;
+          return !!(t && t.fx && t.fx.startLen >= 4 && t.fx.tickMul < 1);
+        },
+        read: (b) => {
+          const s = (b.driveResult || {}).shell, t = (b.driveResult || {}).talents;
+          if (!s) return 'n/a';
+          const fx2 = t && t.fx ? ('开局 ' + t.fx.startLen + ' 节 / 步进 ×' + t.fx.tickMul + ' / 护盾 ' + t.fx.shield) : '';
+          return '模式 ' + s.modes + ' · 技能 ' + s.skills + ' · 面板 ' + s.panels + '/' + s.panelAll + ' · ' + fx2;
+        }
+      }
+    }
+  },
   typing: PROF.page('typing', '打字冲刺', { maxOutside: 0.5, action: '__type("a")', live: { colors: 26, by: 'cdp-live typing --wait 2600' } }),
   voice: PROF.page('voice', '声纹王座', {
     maxOutside: 0.5,

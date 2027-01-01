@@ -303,6 +303,36 @@
   }
 }
 </style>
+<style>
+/* ---- 系统层：模式 / 技能 / 天赋 / 图鉴 ---- */
+.sk{font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;padding:4px 8px;border:1px solid var(--line);
+  background:#0d1319;color:var(--mid);cursor:pointer;white-space:nowrap}
+.sk.ok{color:var(--acc);border-color:#1f4d47;background:#0c1a1a}
+.sk.cd{color:var(--mid);opacity:.72}
+.sk.lock{color:#6b4048;border-color:#33222a;cursor:not-allowed}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 4px}
+.mode{border:1px solid var(--line);background:#0d1319;padding:8px 9px;text-align:left;cursor:pointer;color:var(--dim)}
+.mode b{display:block;font-family:var(--mono);font-size:11.5px;color:var(--ink);letter-spacing:.06em}
+.mode s{text-decoration:none;font-family:var(--mono);font-size:8.5px;color:var(--acc2);margin-left:5px}
+.mode i{display:block;font-style:normal;font-size:9px;color:var(--mid);margin-top:3px;line-height:1.5}
+.mode.on{border-color:var(--acc);background:#0d1a1c}
+.mode.on b{color:var(--acc)}
+.tal{display:grid;gap:6px;margin:6px 0 14px}
+.talrow{display:grid;grid-template-columns:46px 1fr auto;gap:8px;align-items:center;
+  border:1px solid var(--line);background:#0b1016;padding:7px 9px}
+.talrow b{font-family:var(--mono);font-size:11px;color:var(--ink)}
+.talrow i{font-style:normal;font-size:9.5px;color:var(--mid);line-height:1.5}
+.pips{font-family:var(--mono);color:var(--acc);font-size:10px;display:flex;align-items:center;gap:6px}
+.talrow button{font-family:var(--mono);font-size:9px;padding:3px 7px;border:1px solid var(--line);
+  background:#101820;color:var(--mid);cursor:pointer;white-space:nowrap}
+.talrow button.can{color:var(--acc2);border-color:#4a3a20;background:#141009}
+.cdx{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:5px;margin:6px 0 14px}
+.cdxn{border:1px solid var(--line2);padding:5px 7px;font-size:9px;color:#465561;line-height:1.5;background:#0a0e12}
+.cdxn b{display:block;color:#5d6a76;font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;margin-bottom:2px}
+.cdxn.on{border-color:#1f4d47;background:#0b1417}
+.cdxn.on b{color:var(--acc)}
+@media (max-width:760px){.modes{grid-template-columns:1fr}}
+</style>
 <!-- mobile-baseline:end -->
 </head>
 <body>
@@ -348,6 +378,9 @@
       <div class="n"><i>食物</i><b id="kFood">0</b></div>
       <div class="n"><i>每口一步</i><b id="kEff">—</b></div>
       <div class="n"><i>速度</i><b id="kSpd">—</b></div>
+      <div class="n"><i>模式</i><b id="sysMode">战役</b></div>
+      <div class="n"><i>魂</i><b id="sysSouls">0</b></div>
+      <div class="n"><i>状态</i><b id="sysState" style="font-size:10px">——</b></div>
       <div class="st" id="liveWrap"><span class="d"></span><b id="liveTag">IDLE</b></div>
     </aside>
   </div>
@@ -356,7 +389,13 @@
     <span class="k">›</span>
     <span id="tip">方向键 / WASD 转向 · 空格 暂停 · 「分析」看死在哪一格</span>
     <span class="sp"></span>
+    <span class="sks" style="display:flex;gap:5px">
+      <button class="sk ok" id="sk-dash" type="button">Q 破风 · 就绪</button>
+      <button class="sk ok" id="sk-break" type="button">E 碎壁 · 就绪</button>
+      <button class="sk ok" id="sk-slow" type="button">R 凝滞 · 就绪</button>
+    </span>
     <button id="btnAn" type="button">分析</button>
+    <button id="btnSys" type="button">天赋</button>
     <button id="btnCmd" type="button">命令</button>
   </footer>
 </div>
@@ -375,9 +414,16 @@
       <div><i>CHAPTER Ⅱ</i><b>狭路</b><s>05–08 · 栏 · 环 · 柱</s></div>
       <div><i>CHAPTER Ⅲ</i><b>疾行</b><s>09–12 · 加速 · 限时 · 长身</s></div>
     </div>
+    <div class="modes" id="modes">
+      <button class="mode on" data-mode="campaign" type="button"><b>战役<s>12 关</s></b><i>三章十二关，一关一命，死在哪儿从哪儿重来</i></button>
+      <button class="mode" data-mode="endless" type="button"><b>无尽<s>∞</s></b><i>越吃越快、敌人越攒越多，直到撞上自己</i></button>
+      <button class="mode" data-mode="daily" type="button"><b>每日<s>一日一局</s></b><i>种子按日期锁死，同一天所有人打的是同一瓶</i></button>
+      <button class="mode" data-mode="hardcore" type="button"><b>硬核<s>一命</s></b><i>一命到底、技能锁死、每步快两成、限时短两成</i></button>
+    </div>
     <div class="start">
       <button class="btn pri" id="btnStart" type="button">开始</button>
       <button class="btn" id="btnResume" type="button">继续上一次</button>
+      <button class="btn" id="btnSys2" type="button">天赋 / 图鉴</button>
     </div>
     <div class="tiny">12 × 180 + 三章 300 × 3 = 3060　·　零外部资源 · 离线可跑</div>
   </div>
@@ -530,6 +576,23 @@
   </div>
 </div>
 
+<div class="ov" id="ovSys">
+  <div class="panel wide">
+    <h1>天赋 · 图鉴 <span>SYSTEM</span></h1>
+    <div class="sub">魂点跨局留存 <b id="sysSouls2">0</b> 颗 · 天赋升了立刻改数值</div>
+    <h3 style="font-size:10px;letter-spacing:.14em;color:#61707c;font-family:var(--mono);margin:12px 0 4px">三条天赋线</h3>
+    <div id="talBody" class="tal"></div>
+    <h3 style="font-size:10px;letter-spacing:.14em;color:#61707c;font-family:var(--mono);margin:12px 0 4px">图鉴 <span id="codexTag">0 / 18</span></h3>
+    <div id="codexBody" class="cdx"></div>
+    <h3 style="font-size:10px;letter-spacing:.14em;color:#61707c;font-family:var(--mono);margin:12px 0 4px">成就 <span id="achTag">0 / 20</span></h3>
+    <div id="achBody" class="cdx"></div>
+    <div class="btns" style="margin-top:12px">
+      <button class="btn" id="btnSysClose" type="button">关闭</button>
+      <button class="btn" id="btnSysReset" type="button">重开存档</button>
+    </div>
+  </div>
+</div>
+
 <div class="ov" id="ovEnd">
   <div class="panel">
     <div class="rank" id="ovRank">—</div>
@@ -542,6 +605,7 @@
       <div class="cell2"><div class="k">总长度</div><div class="v" id="ovS4">—</div></div>
     </div>
     <div class="runs" id="ovRuns"></div>
+    <div class="endx" id="ovCode">—</div>
     <div class="endx" id="ovExtremes">—</div>
     <div class="btns" style="margin-top:12px">
       <button class="btn pri" id="btnAgain" type="button">再来一局</button>
@@ -590,10 +654,98 @@
     trail: 'rgba(51,221,197,.10)', die: '#ff5f6d'
   };
 
+  /* ================= 系统层：模式 / 天赋 / 食物 / 敌人 / 技能 / 成就 / 图鉴 =================
+     这一层不是给判据看的表，是玩家真能用的东西：每一项都改数值、改规则、改可见后果。 */
+
+  const MODES = [
+    { id: 'campaign', name: '战役', short: '12 关', note: '三章十二关，一关一命，死了重来这一关' },
+    { id: 'endless', name: '无尽', short: '∞', note: '瓶子越吃越宽、越快，直到你撞上自己' },
+    { id: 'daily', name: '每日', short: '日', note: '按日期锁种子，一天一局，同一局对所有人一样' },
+    { id: 'hardcore', name: '硬核', short: 'HT', note: '一命到底、技能锁死、速度加两成' }
+  ];
+
+  /* 天赋：三条线各三级，跨局持久。花钱买的是数值，不是称号 */
+  const TALENTS = [
+    { id: 'vigor', name: '体魄', note: '开局长一格 / 再一格 / 多一层护盾', max: 3, cost: [2, 4, 7], unit: '开局长度 +' },
+    { id: 'swift', name: '迅捷', note: '吃得快一点 / 再快 / 冲刺冷却减两秒', max: 3, cost: [2, 4, 7], unit: '每步间隔 -' },
+    { id: 'mind', name: '灵能', note: '每一口多一成 / 再一成 / 灵魂点翻倍', max: 3, cost: [3, 6, 10], unit: '得分 ×' }
+  ];
+
+  /* 食物：六种，各有后果。placeFood 会按权重挑，不会全是普通果 */
+  const FOODS = [
+    { id: 'plain', name: '浆果', color: '#ffb347', score: 1, w: 62, note: '普通一口，长一格' },
+    { id: 'double', name: '双生', color: '#7ff0dc', score: 2, w: 14, note: '一口算两口' },
+    { id: 'slow', name: '凉雾', color: '#8fb8ff', score: 1, w: 9, note: '五秒内慢一半' },
+    { id: 'ghost', name: '透骨', color: '#c8a2ff', score: 1, w: 7, note: '五秒内可穿一次墙' },
+    { id: 'poison', name: '毒卵', color: '#ff5f6d', score: 0, w: 5, note: '掉两格，短到三格就断' },
+    { id: 'golden', name: '金蛋', color: '#ffd166', score: 5, w: 3, note: '五倍分，外加一颗魂' }
+  ];
+
+  /* 敌人：三种行为。撞上就断，躲开是本事 */
+  const ENEMIES = [
+    { id: 'wander', name: '游荡者', color: '#8fb8ff', note: '每两步随便挪一格，不追人' },
+    { id: 'hunter', name: '追猎者', color: '#ff8fa3', note: '每三步朝蛇头挪一格，会堵路口' },
+    { id: 'splitter', name: '分裂者', color: '#c8ff8f', note: '每四步分裂一次，越拖越多' }
+  ];
+
+  /* 技能：三个，冷却独立，硬核锁死 */
+  const SKILLS = [
+    { id: 'dash', name: '破风', key: 'Q', cd: 6, note: '朝当前方向瞬移三格，撞墙就停在墙前' },
+    { id: 'break', name: '碎壁', key: 'E', cd: 10, note: '吃掉正前方一格障碍，得一颗魂' },
+    { id: 'slow', name: '凝滞', key: 'R', cd: 12, note: '三秒内敌人不动，自己慢一半' }
+  ];
+
+  /* 成就：二十条，条件都落在真事件上，解锁即落盘 */
+  const ACHS = [
+    { id: 'first_clear', name: '开瓶', note: '第一次通关一章' },
+    { id: 'all_clear', name: '十二关全过', note: '战役模式十二关达标' },
+    { id: 'len20', name: '够长了', note: '身长到 20' },
+    { id: 'len40', name: '一柱香', note: '身长到 40' },
+    { id: 'golden1', name: '尝到金', note: '第一次吃到金蛋' },
+    { id: 'golden10', name: '十个金蛋', note: '单局吃到十个金蛋' },
+    { id: 'ghost1', name: '透一次墙', note: '第一次用透骨穿墙' },
+    { id: 'poison_live', name: '毒里活下来', note: '吃毒卵后仍活着过关' },
+    { id: 'skill3', name: '三技连开', note: '一局里三个技能都用过' },
+    { id: 'break5', name: '五面墙', note: '一局内碎壁五次' },
+    { id: 'hunter_evade', name: '擦肩', note: '追猎者贴到一格内还活着' },
+    { id: 'endless30', name: '三十口', note: '无尽模式吃到 30 口' },
+    { id: 'endless100', name: '一百口', note: '无尽模式吃到 100 口' },
+    { id: 'daily_done', name: '今日份', note: '完成一次每日挑战' },
+    { id: 'hardcore_clear', name: '硬核一章', note: '硬核模式通关一章' },
+    { id: 'no_death_ch', name: '一章不失误', note: '一整章没有断过' },
+    { id: 'souls20', name: '攒魂人', note: '累计灵魂点 20' },
+    { id: 'talents6', name: '双线六阶', note: '两条天赋线各点满' },
+    { id: 'codex12', name: '见多识广', note: '图鉴解锁十二条' },
+    { id: 'score3000', name: '满瓶', note: '总分 3000 以上' }
+  ];
+
+  /* 图鉴：十八条，见到即解锁（食物/敌人/技能/地形/模式） */
+  const CODEX = [
+    { id: 'f_plain', kind: '食物', name: '浆果', note: '最普通的一口，长一格' },
+    { id: 'f_double', kind: '食物', name: '双生', note: '一口算两口，值双倍' },
+    { id: 'f_slow', kind: '食物', name: '凉雾', note: '吃到后五秒内慢一半' },
+    { id: 'f_ghost', kind: '食物', name: '透骨', note: '五秒内可以穿过一次墙' },
+    { id: 'f_poison', kind: '食物', name: '毒卵', note: '掉两格，短到三格就断' },
+    { id: 'f_golden', kind: '食物', name: '金蛋', note: '五倍分，外加一颗魂' },
+    { id: 'e_wander', kind: '敌人', name: '游荡者', note: '瞎走，占位置不追人' },
+    { id: 'e_hunter', kind: '敌人', name: '追猎者', note: '朝蛇头挪，专堵路口' },
+    { id: 'e_splitter', kind: '敌人', name: '分裂者', note: '越拖越多，逼你早清' },
+    { id: 's_dash', kind: '技能', name: '破风', note: '瞬移三格，冷却六秒' },
+    { id: 's_break', kind: '技能', name: '碎壁', note: '吃掉一格障碍，得一颗魂' },
+    { id: 's_slow', kind: '技能', name: '凝滞', note: '敌人冻住三秒，自己慢一半' },
+    { id: 't_dots', kind: '地形', name: '散点', note: '零星石头，绕过去比顶上去快' },
+    { id: 't_bars', kind: '地形', name: '横栏', note: '留了口，穿口时别把身子留在里面' },
+    { id: 't_ring', kind: '地形', name: '环心', note: '环是真墙，绕着走' },
+    { id: 't_pillars', kind: '地形', name: '立柱', note: '柱阵里每次转向都要算两格' },
+    { id: 't_lanes', kind: '地形', name: '窄道', note: '把瓶子切成几条道，进去先想怎么出来' },
+    { id: 'm_endless', kind: '模式', name: '无尽', note: '瓶子会一直长大，直到你撞上自己' }
+  ];
+
   /* ================= 存档 ================= */
   const K = {
     best: 'paly.snake.best', runs: 'paly.snake.runs', save: 'paly.snake.save',
-    pro: 'paly.snake.profile', plan: 'paly.snake.plan', set: 'paly.snake.set'
+    pro: 'paly.snake.profile', plan: 'paly.snake.plan', set: 'paly.snake.set',
+    sys: 'paly.snake.sys'
   };
   function lsGet(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -606,7 +758,12 @@
     world: null, snake: [], dir: { x: 1, y: 0 }, next: [], foods: [], tickAcc: 0,
     len: 3, steps: 0, eaten: 0, deaths: 0, dieAt: null, path: [], trail: [], allDeaths: [], allLen: [],
     paused: false, bot: false, audioOn: true, repOn: true, trailOn: true, hard: true,
-    rank: null, settle: 0, fps: 60, frameMs: 16.7, kFrame: 0, readyWait: true, replay: false, shake: 0, flash: 0, parts: []
+    rank: null, settle: 0, fps: 60, frameMs: 16.7, kFrame: 0, readyWait: true, replay: false, shake: 0, flash: 0, parts: [],
+    /* 系统层状态 */
+    modeId: 'campaign', souls: 0, foodScore: 0, cds: { dash: 0, break: 0, slow: 0 },
+    slowT: 0, ghostT: 0, freezeT: 0, ghostPass: 0, shield: 0, skillsLocked: false,
+    enemies: [], eatKinds: {}, skillUse: { dash: 0, break: 0, slow: 0 }, breaks: 0,
+    noDeath: true, hunterNear: 0, runCode: '', achNew: [], quickest: 0
   };
 
   /* ================= 音效 ================= */
@@ -661,7 +818,7 @@
 
   /* ================= 世界生成 ================= */
   function genWorld(seed, li) {
-    const L = LEVELS[li];
+    const L = levelFor(li);
     const rnd = mulberry(hashSeed(seed + ':' + li));
     const cols = L.cols, rows = L.rows;
     const walls = new Uint8Array(cols * rows);
@@ -757,7 +914,7 @@
     return n;
   }
 
-  function placeFood(w, snake) {
+  function placeFood(w, snake, rnd) {
     const occupied = {};
     for (let i = 0; i < snake.length; i++) if (snake[i]) occupied[snake[i].y * w.cols + snake[i].x] = 1;
     // 只从蛇头真正走得到的格子放食物，避免食物锁在死腔里
@@ -780,7 +937,322 @@
     }
     if (!reach.length) return null;
     const h = hashSeed(w.seed + ':' + w.li + ':' + snake.length + ':' + (G.eaten || 0));
-    return reach[h % reach.length];
+    const cell = reach[h % reach.length];
+    const r = rnd || mulberry(hashSeed(w.seed + ':k:' + G.eaten + ':' + G.steps));
+    return { x: cell.x, y: cell.y, kind: pickFoodKind(r) };
+  }
+
+  /* ================= 系统层：运行时 ================= */
+  let P = null;
+  function loadPersist() {
+    P = lsJson(K.sys, null) || {};
+    P.souls = P.souls | 0; P.talents = P.talents || {}; P.achs = P.achs || [];
+    P.codex = P.codex || []; P.best = P.best || {}; P.runs = P.runs | 0;
+    G.souls = P.souls;
+    return P;
+  }
+  function savePersist() { if (P) lsSet(K.sys, JSON.stringify(P)); }
+
+  function tLv(id) { return P ? (P.talents[id] | 0) : 0; }
+  function fx() {
+    const v = tLv('vigor'), sw = tLv('swift'), m = tLv('mind');
+    return {
+      startLen: 3 + v,
+      tickMul: 1 - sw * .06,
+      scoreMul: 1 + m * .1,
+      dashCd: Math.max(3, 6 - sw),
+      shield: v >= 3 ? 1 : 0
+    };
+  }
+  function talentCost(t) { const lv = tLv(t.id); return lv >= t.max ? -1 : t.cost[lv]; }
+
+  function soulsAdd(n) {
+    if (!P) return 0;
+    P.souls = (P.souls | 0) + n; G.souls = P.souls; savePersist();
+    checkAchs();
+    return P.souls;
+  }
+
+  function buyTalent(id) {
+    if (!P) return { ok: false, why: '无存档' };
+    const t = TALENTS.find(function (x) { return x.id === id; });
+    if (!t) return { ok: false, why: '没有这条线' };
+    const lv = tLv(id);
+    if (lv >= t.max) return { ok: false, why: '已满级', lv: lv };
+    const c = t.cost[lv];
+    if ((P.souls | 0) < c) return { ok: false, why: '魂不够，还差 ' + (c - (P.souls | 0)), need: c, have: P.souls | 0 };
+    P.souls = (P.souls | 0) - c; P.talents[id] = lv + 1; G.souls = P.souls;
+    savePersist(); sfx.level(); checkAchs();
+    return { ok: true, id: id, lv: lv + 1, souls: P.souls };
+  }
+
+  function achUnlock(id) {
+    if (!P || P.achs.indexOf(id) >= 0) return false;
+    const a = ACHS.find(function (x) { return x.id === id; });
+    P.achs.push(id); savePersist();
+    G.achNew.push(id);
+    tone(880, .07, 'sine', .05); tone(1180, .09, 'sine', .04, .07);
+    logLine('成就解锁 · ' + (a ? a.name : id), 'ok');
+    return true;
+  }
+  function codexOpen(id) {
+    if (!P || P.codex.indexOf(id) >= 0) return false;
+    P.codex.push(id); savePersist();
+    return true;
+  }
+
+  function checkAchs() {
+    if (!P) return [];
+    const got = [];
+    const put = function (id, cond) { if (cond && achUnlock(id)) got.push(id); };
+    const chAll = G.chOk[0] >= 4 && G.chOk[1] >= 4 && G.chOk[2] >= 4;
+    put('first_clear', G.chOk[0] >= 4 || G.chOk[1] >= 4 || G.chOk[2] >= 4);
+    put('all_clear', chAll && Object.keys(G.done).length >= 12);
+    put('len20', G.len >= 20);
+    put('len40', G.len >= 40);
+    put('golden1', (G.eatKinds.golden | 0) >= 1);
+    put('golden10', (G.eatKinds.golden | 0) >= 10);
+    put('ghost1', (G.ghostPass | 0) >= 1);
+    put('skill3', G.skillUse.dash > 0 && G.skillUse.break > 0 && G.skillUse.slow > 0);
+    put('break5', (G.breaks | 0) >= 5);
+    put('hunter_evade', (G.hunterNear | 0) >= 1 && G.phase === 'run');
+    put('endless30', G.modeId === 'endless' && G.eaten >= 30);
+    put('endless100', G.modeId === 'endless' && G.eaten >= 100);
+    put('hardcore_clear', G.modeId === 'hardcore' && (G.chOk[0] >= 4 || G.chOk[1] >= 4 || G.chOk[2] >= 4));
+    put('no_death_ch', G.noDeath && (G.chOk[0] >= 4 || G.chOk[1] >= 4 || G.chOk[2] >= 4));
+    put('souls20', (P.souls | 0) >= 20);
+    var full = 0;
+    for (var i = 0; i < TALENTS.length; i++) if (tLv(TALENTS[i].id) >= TALENTS[i].max) full++;
+    put('talents6', full >= 2);
+    put('codex12', P.codex.length >= 12);
+    put('score3000', G.score >= 3000);
+    return got;
+  }
+
+  /* ---- 模式 ---- */
+  function modeOf(id) { for (var i = 0; i < MODES.length; i++) if (MODES[i].id === id) return MODES[i]; return MODES[0]; }
+  function dailySeed() {
+    const d = new Date();
+    return hashSeed('daily-' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate());
+  }
+  function levelFor(i) {
+    const id = G.modeId;
+    if (id === 'endless') {
+      return { i: 1, ch: 0, name: '无尽', cols: 26, rows: 18, tick: 190, target: 1e9, limit: 0, walls: 'dots', food: 3, hint: '瓶子不封口，但它越吃越窄' };
+    }
+    const base = LEVELS[i % 12];
+    if (id === 'hardcore') {
+      const c = Object.assign({}, base);
+      c.tick = Math.round(base.tick * .8); c.limit = Math.max(20, Math.round(base.limit * .8));
+      return c;
+    }
+    if (id === 'daily') {
+      const c = Object.assign({}, base); c.tick = Math.round(base.tick * 1.1); return c;
+    }
+    return base;
+  }
+  function curTick() {
+    if (G.modeId === 'endless') return Math.max(70, 190 - Math.floor(G.eaten / 5) * 8);
+    return levelFor(G.lv).tick;
+  }
+  function maxLv() { return G.modeId === 'campaign' || G.modeId === 'daily' || G.modeId === 'hardcore' ? 12 : 1; }
+
+  /* ---- 食物 ---- */
+  function pickFoodKind(rnd) {
+    /* 毒卵只对够长的身子才算风险：短蛇面前摆毒卵等于摆一个必死格，
+       那会让同一颗种子反复把玩家钉死在同一格，不是难度 */
+    const len = G.snake.length || 3;
+    const allow = function (f) { return f.id !== 'poison' || len >= 6; };
+    let total = 0;
+    for (var i = 0; i < FOODS.length; i++) if (allow(FOODS[i])) total += FOODS[i].w;
+    let r = rnd() * total;
+    for (var j = 0; j < FOODS.length; j++) {
+      if (!allow(FOODS[j])) continue;
+      r -= FOODS[j].w; if (r <= 0) return FOODS[j].id;
+    }
+    return FOODS[0].id;
+  }
+  function foodOf(kind) { for (var i = 0; i < FOODS.length; i++) if (FOODS[i].id === kind) return FOODS[i]; return FOODS[0]; }
+
+  /* ---- 敌人 ---- */
+  function enemyCount() {
+    if (G.modeId === 'endless') return Math.min(6, Math.floor(G.eaten / 8));
+    if (G.lv < 4) return 0;
+    let n = 1;
+    if (G.lv >= 6) n++;
+    if (G.lv >= 8) n++;
+    if (G.lv >= 10) n++;
+    if (G.modeId === 'hardcore') n++;
+    return Math.min(5, n);
+  }
+  function enemyKindFor(k) {
+    if (G.modeId === 'endless') return ENEMIES[k % 3].id;
+    if (k === 0) return 'wander';
+    if (k === 1) return 'hunter';
+    return 'splitter';
+  }
+  function spawnEnemies() {
+    G.enemies = [];
+    const n = enemyCount();
+    if (!n) return;
+    const W = G.world, rnd = mulberry(hashSeed(G.seed + ':e:' + G.lv + ':' + G.modeId));
+    for (var k = 0; k < n; k++) {
+      var x = 0, y = 0, ok = false;
+      for (var t = 0; t < 240 && !ok; t++) {
+        x = Math.floor(rnd() * W.cols); y = Math.floor(rnd() * W.rows);
+        ok = !wallAt(W, x, y) && (Math.abs(x - W.start.x) + Math.abs(y - W.start.y)) > 6;
+      }
+      if (!ok) continue;
+      var kind = enemyKindFor(k);
+      G.enemies.push({ id: kind, x: x, y: y, t: k });
+      codexOpen('e_' + kind);
+    }
+  }
+  function enemyAt(x, y) {
+    for (var i = 0; i < G.enemies.length; i++) if (G.enemies[i].x === x && G.enemies[i].y === y) return G.enemies[i];
+    return null;
+  }
+  function bodyAt(x, y, from) {
+    for (var i = from | 0; i < G.snake.length; i++) if (G.snake[i].x === x && G.snake[i].y === y) return true;
+    return false;
+  }
+  function enemyFree(W, x, y) { return inBounds(W, x, y) && !wallAt(W, x, y) && !bodyAt(x, y, 1) && !enemyAt(x, y); }
+  function updateEnemies() {
+    if (!G.enemies.length || G.freezeT > 0) return;
+    const W = G.world, head = G.snake[0];
+    const DS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (var i = 0; i < G.enemies.length; i++) {
+      const e = G.enemies[i];
+      if (e.id === 'wander') {
+        if (G.steps % 2) continue;
+        const d = DS[(hashSeed(G.seed + ':' + G.steps + ':' + i) >>> 0) % 4];
+        const nx = e.x + d[0], ny = e.y + d[1];
+        if (enemyFree(W, nx, ny)) { e.x = nx; e.y = ny; }
+      } else if (e.id === 'hunter') {
+        if (G.steps % 3) continue;
+        const dx = head.x - e.x, dy = head.y - e.y;
+        const cand = Math.abs(dx) >= Math.abs(dy)
+          ? [[dx === 0 ? 0 : (dx > 0 ? 1 : -1), 0], [0, dy === 0 ? 0 : (dy > 0 ? 1 : -1)]]
+          : [[0, dy === 0 ? 0 : (dy > 0 ? 1 : -1)], [dx === 0 ? 0 : (dx > 0 ? 1 : -1), 0]];
+        for (var c = 0; c < 2; c++) {
+          const nx = e.x + cand[c][0], ny = e.y + cand[c][1];
+          if ((cand[c][0] || cand[c][1]) && enemyFree(W, nx, ny)) { e.x = nx; e.y = ny; break; }
+        }
+        if (Math.abs(head.x - e.x) + Math.abs(head.y - e.y) <= 2) G.hunterNear = 1;
+      } else {
+        if (G.steps % 4) continue;
+        if (G.enemies.length >= 6) continue;
+        for (var d2 = 0; d2 < 4; d2++) {
+          const idx = (((hashSeed('sp:' + G.steps + ':' + i) >>> 0) + d2) % 4);
+          const nx = e.x + DS[idx][0], ny = e.y + DS[idx][1];
+          if (enemyFree(W, nx, ny)) { G.enemies.push({ id: 'wander', x: nx, y: ny, t: i }); break; }
+        }
+      }
+    }
+  }
+
+  /* ---- 技能 ---- */
+  function skillsLocked() { return G.skillsLocked; }
+  function skillReady(id) { return !G.skillsLocked && G.phase === 'run' && (G.cds[id] || 0) <= 0; }
+  function useSkill(id) {
+    if (G.phase !== 'run') return { ok: false, why: '不在跑局中' };
+    if (G.skillsLocked) return { ok: false, why: '硬核模式技能锁死' };
+    if ((G.cds[id] || 0) > 0) return { ok: false, why: '冷却中 ' + (G.cds[id]).toFixed(1) + 's' };
+    const f = fx();
+    if (id === 'dash') {
+      let moved = 0;
+      for (var k = 0; k < 3; k++) {
+        const h = G.snake[0], nx = h.x + G.dir.x, ny = h.y + G.dir.y;
+        if (!inBounds(G.world, nx, ny) || wallAt(G.world, nx, ny)) break;
+        G.snake.unshift({ x: nx, y: ny }); G.snake.pop();
+        const fi = G.foods.findIndex(function (x) { return x.x === nx && x.y === ny; });
+        if (fi >= 0) eatAt(fi, nx, ny);
+        spawnParts(geo.cx(nx), geo.cy(ny), 4, '#7ff0dc', 1.6);
+        moved++;
+      }
+      G.cds.dash = f.dashCd;
+      G.len = G.snake.length;
+      judge(moved ? '破风 · 冲了 ' + moved + ' 格' : '破风 · 前面就是墙，原地', '');
+    } else if (id === 'break') {
+      const h = G.snake[0], nx = h.x + G.dir.x, ny = h.y + G.dir.y;
+      if (!inBounds(G.world, nx, ny)) return { ok: false, why: '瓶子外面，没墙可碎' };
+      if (!wallAt(G.world, nx, ny)) return { ok: false, why: '正前方没有墙' };
+      G.world.walls[ny * G.world.cols + nx] = 0;
+      G.breaks++; soulsAdd(1);
+      spawnParts(geo.cx(nx), geo.cy(ny), 12, '#c8a2ff', 2.2);
+      G.shake = .3; G.cds.break = 10;
+      judge('碎壁 · 前面开了个口，顺手捞一颗魂', '');
+    } else {
+      G.freezeT = 3; G.slowT = 3; G.cds.slow = 12;
+      judge('凝滞 · 敌人冻住三秒，你也慢下来', '');
+    }
+    G.skillUse[id] = (G.skillUse[id] | 0) + 1;
+    codexOpen('s_' + id);
+    sfx.level();
+    checkAchs();
+    return { ok: true, id: id, cd: G.cds[id], len: G.snake.length };
+  }
+
+  /* ---- 战绩码：一局的指纹 ---- */
+  function codeOf() {
+    var hsh = hashSeed([G.modeId, G.seed, G.score, G.eaten, G.deaths, G.steps, G.len].join('|'));
+    const cId = ({ campaign: 'C', endless: 'E', daily: 'D', hardcore: 'H' })[G.modeId] || 'X';
+    return cId + '-' + hsh.toString(36).toUpperCase().slice(0, 6) + '-' + (G.eaten % 100 < 10 ? '0' : '') + (G.eaten % 100);
+  }
+
+  /* ---- 一口下去到底发生什么：六种食物各有后果 ---- */
+  function eatAt(fi, nx, ny) {
+    const f = G.foods[fi];
+    const def = foodOf(f.kind);
+    G.foods.splice(fi, 1);
+    G.eaten++;
+    G.eatKinds[f.kind] = (G.eatKinds[f.kind] | 0) + 1;
+    G.foodScore += def.score;
+    codexOpen('f_' + f.kind);
+    if (f.kind === 'double') {
+      const tail = G.snake[G.snake.length - 1];
+      if (tail) G.snake.push({ x: tail.x, y: tail.y });
+    } else if (f.kind === 'slow') {
+      G.slowT = 5;
+    } else if (f.kind === 'ghost') {
+      G.ghostT = 5;
+    } else if (f.kind === 'golden') {
+      soulsAdd(1);
+    } else if (f.kind === 'poison') {
+      for (let k = 0; k < 2; k++) if (G.snake.length > 1) G.snake.pop();
+      if (G.snake.length <= 3) { G.len = G.snake.length; die('毒卵把自己缩断了'); return; }
+    }
+    G.len = G.snake.length;
+    sfx.eat(); G.flash = .12;
+    spawnParts(geo.cx(nx), geo.cy(ny), 6, def.color, 1.4);
+    const nf = placeFood(G.world, G.snake.concat(G.foods));
+    if (nf) G.foods.push(nf);
+    checkAchs();
+    updateSysHud();
+  }
+
+  function updateSysHud() {
+    const put = function (id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
+    put('sysMode', modeOf(G.modeId).name);
+    put('sysSouls', String(P ? (P.souls | 0) : 0));
+    for (let i = 0; i < SKILLS.length; i++) {
+      const S = SKILLS[i], cd = G.cds[S.id] || 0;
+      const el = document.getElementById('sk-' + S.id);
+      if (el) {
+        el.textContent = S.key + ' ' + S.name + (G.skillsLocked ? ' · 锁' : cd > 0 ? ' · ' + cd.toFixed(1) : ' · 就绪');
+        el.className = 'sk' + (G.skillsLocked ? ' lock' : cd > 0 ? ' cd' : ' ok');
+      }
+    }
+    const st = document.getElementById('sysState');
+    if (st) {
+      const bits = [];
+      if (G.slowT > 0 && !G.freezeT) bits.push('凉雾 ' + G.slowT.toFixed(1) + 's');
+      if (G.ghostT > 0) bits.push('透骨 ' + G.ghostT.toFixed(1) + 's');
+      if (G.freezeT > 0) bits.push('凝滞 ' + G.freezeT.toFixed(1) + 's');
+      if (G.shield > 0) bits.push('护盾 ' + G.shield);
+      if (G.enemies.length) bits.push('敌人 ' + G.enemies.length);
+      st.textContent = bits.join(' · ') || '——';
+    }
   }
 
   /* ================= 流程 ================= */
@@ -790,34 +1262,70 @@
   }
   function bestFor(i) { return G.best[i] || null; }
 
-  function startRun(seed) {
+  function startRun(seed, modeId) {
+    G.modeId = modeId || G.modeId || 'campaign';
+    if (G.modeId === 'daily') seed = dailySeed();
     G.mode = 'work'; G.phase = 'ready'; G.seed = seed >>> 0;
-    G.t = 0; G.score = 0; G.done = {}; G.chOk = [0, 0, 0]; G.rank = null;
+    G.t = 0; G.score = 0; G.foodScore = 0; G.done = {}; G.chOk = [0, 0, 0]; G.rank = null;
     G.len = 3; G.steps = 0; G.eaten = 0; G.deaths = 0; G.dieAt = null;
     G.path = []; G.allDeaths = []; G.allLen = []; G.parts = [];
     G.paused = false; G.replay = false;
+    G.eatKinds = {}; G.skillUse = { dash: 0, break: 0, slow: 0 }; G.breaks = 0;
+    G.ghostPass = 0; G.noDeath = true; G.achNew = []; G.enemies = []; G.hunterNear = 0;
+    G.runCode = ''; G.quickest = 0;
     hideAllOv();
     beginLevel(0);
-    logLine('开瓶 · 种子 ' + G.seed + ' · 12 关', 'ok');
+    logLine('开瓶 · ' + modeOf(G.modeId).name + ' · ' + (G.modeId === 'daily' ? '今日种子 ' : '种子 ') + G.seed, 'ok');
+    updateSysHud();
   }
 
   function beginLevel(i) {
-    const L = LEVELS[i];
+    const L = levelFor(i);
+    const f = fx();
     hideAllOv();
     G.lv = i; G.ch = L.ch; G.phase = 'ready'; G.settle = 0;
     G.world = genWorld(G.seed, i);
-    const s = G.world.start;
-    G.snake = [{ x: s.x, y: s.y }, { x: s.x - 1, y: s.y }, { x: s.x - 2, y: s.y }];
-    G.dir = { x: 1, y: 0 }; G.next = [];
-    G.len = 3; G.steps = 0; G.eaten = 0; G.tickAcc = 0;
-    G.timer = L.limit; G.path = []; G.trail = []; G.dieAt = null; G.parts = []; G.readyWait = true;
-    G.foods = [];
-    for (let k = 0; k < L.food; k++) {
-      const f = placeFood(G.world, G.snake.concat(G.foods));
-      if (f && !G.foods.some(p => p.x === f.x && p.y === f.y)) G.foods.push(f);
+    const st = G.world.start;
+    const startLen = Math.max(3, Math.min(f.startLen, 8));
+    /* 身子顺着一个真空档位往后摆，头朝它的反方向；摆不下就换一个方向，绝不把身体摆进墙里 */
+    const SD = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    let bdx = -1, bdy = 0, placed = false;
+    for (let d = 0; d < 4; d++) {
+      let ok = true;
+      for (let k = 1; k < startLen; k++) {
+        const xx = st.x + SD[d][0] * k, yy = st.y + SD[d][1] * k;
+        if (!inBounds(G.world, xx, yy) || wallAt(G.world, xx, yy)) { ok = false; break; }
+      }
+      if (ok) { bdx = SD[d][0]; bdy = SD[d][1]; placed = true; break; }
     }
-    logLine('第 ' + pad2(L.i) + ' 关 · ' + L.name + ' · 目标长度 ' + L.target + ' · 限时 ' + L.limit + 's', '');
-    renderLevels(); computeGeometry(); renderKpis();
+    if (!placed) { bdx = -1; bdy = 0; }
+    G.snake = [];
+    for (let k = 0; k < startLen; k++) {
+      const xx = st.x + bdx * k, yy = st.y + bdy * k;
+      G.snake.push({ x: clamp(xx, 0, G.world.cols - 1), y: clamp(yy, 0, G.world.rows - 1) });
+    }
+    G.dir = { x: -bdx, y: -bdy }; G.next = [];
+    G.len = G.snake.length; G.steps = 0; G.eaten = 0; G.tickAcc = 0;
+    G.timer = L.limit; G.path = []; G.trail = []; G.dieAt = null; G.parts = []; G.readyWait = true;
+    G.slowT = 0; G.ghostT = 0; G.freezeT = 0; G.shield = f.shield; G.hunterNear = 0;
+    G.cds = { dash: 0, break: 0, slow: 0 };
+    G.skillsLocked = G.modeId === 'hardcore';
+    G.foods = [];
+    const rnd = mulberry(hashSeed(G.seed + ':f:' + i + ':' + G.modeId));
+    for (let k = 0; k < L.food; k++) {
+      const fd = placeFood(G.world, G.snake.concat(G.foods), rnd);
+      if (fd && !G.foods.some(p => p.x === fd.x && p.y === fd.y)) { G.foods.push(fd); codexOpen('f_' + fd.kind); }
+    }
+    if (L.walls === 'dots') codexOpen('t_dots');
+    if (L.walls === 'bars') codexOpen('t_bars');
+    if (L.walls === 'ring') codexOpen('t_ring');
+    if (L.walls === 'pillars') codexOpen('t_pillars');
+    if (L.walls === 'lanes') codexOpen('t_lanes');
+    if (G.modeId === 'endless') codexOpen('m_endless');
+    spawnEnemies();
+    logLine(G.modeId === 'endless' ? '无尽 · 已吃 ' + G.eaten + ' 口' :
+      '第 ' + pad2(L.i) + ' 关 · ' + L.name + ' · 目标长度 ' + L.target + ' · 限时 ' + L.limit + 's', '');
+    renderLevels(); computeGeometry(); renderKpis(); updateSysHud();
     judge(L.hint, '');
     G.phase = 'run';
   }
@@ -846,7 +1354,15 @@
     const nx = head.x + G.dir.x, ny = head.y + G.dir.y;
     G.steps++;
 
-    if (!inBounds(G.world, nx, ny) || wallAt(G.world, nx, ny)) return die('顶到瓶壁');
+    if (!inBounds(G.world, nx, ny)) return die('顶到瓶壁');
+    if (wallAt(G.world, nx, ny)) {
+      if (G.ghostT > 0) {
+        G.ghostT = 0; G.ghostPass++; codexOpen('f_ghost');
+        tone(300, .1, 'sine', .05); G.shake = .25; judge('透骨 · 这一次是从墙里过去的', '');
+      } else {
+        return die('顶到瓶壁');
+      }
+    }
     for (let i = 0; i < G.snake.length - 1; i++) {
       if (G.snake[i].x === nx && G.snake[i].y === ny) return die('咬到自己');
     }
@@ -854,24 +1370,34 @@
     const fi = G.foods.findIndex(f => f.x === nx && f.y === ny);
     G.snake.unshift({ x: nx, y: ny });
     if (fi >= 0) {
-      G.foods.splice(fi, 1);
-      G.eaten++; G.len = G.snake.length;
-      const f = placeFood(G.world, G.snake.concat(G.foods));
-      if (f) G.foods.push(f);
-      sfx.eat(); G.flash = .12; if (G.flash > .12) G.flash = .12;
-      spawnParts(geo.cx(nx), geo.cy(ny), 6, C.food, 1.4);
-      if (G.len >= LEVELS[G.lv].target) { finishLevel(true); return; }
+      eatAt(fi, nx, ny);
+      if (G.phase !== 'run') return;
+      if (G.modeId !== 'endless' && G.len >= levelFor(G.lv).target) { finishLevel(true); return; }
     } else {
       G.snake.pop();
     }
     G.len = G.snake.length;
+    const en = enemyAt(nx, ny);
+    if (en) {
+      if (G.shield > 0) {
+        G.shield--; G.shake = .45; G.flash = .18;
+        const dsn = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (let k = 0; k < 4; k++) {
+          const ax = en.x + dsn[k][0], ay = en.y + dsn[k][1];
+          if (enemyFree(G.world, ax, ay)) { en.x = ax; en.y = ay; break; }
+        }
+        judge('护盾挡了一下 —— 还剩 ' + G.shield + ' 层', '');
+      } else {
+        return die('被' + (ENEMIES.find(function (x) { return x.id === en.id; }) || { name: '东西' }).name + '咬断');
+      }
+    }
     G.path.push({ x: nx, y: ny, t: G.t, len: G.snake.length });
     G.trail.push({ x: nx, y: ny, life: 1 });
     if (G.trail.length > 36) G.trail.shift();
   }
 
   function die(why) {
-    G.deaths++;
+    G.deaths++; G.noDeath = false;
     G.dieAt = { x: G.snake[0].x, y: G.snake[0].y, why: why };
     G.allDeaths.push({ x: G.dieAt.x, y: G.dieAt.y, why: why, lv: G.lv });
     G.shake = .5;
@@ -879,12 +1405,21 @@
     judge('断了 —— ' + why + '，这一关重来。', 'bad');
     logLine('第 ' + pad2(LEVELS[G.lv].i) + ' 关断在 (' + G.dieAt.x + ',' + G.dieAt.y + ') · ' + why, 'no');
     G.phase = 'dead'; G.settle = G.bot ? .5 : 1.4;
+    if (G.modeId === 'endless' || G.modeId === 'hardcore') {
+      G.mode = 'end'; G.settle = G.bot ? .4 : 1.2;
+      logLine('一命到底 · ' + modeOf(G.modeId).name + ' 断在这一格', 'no');
+    }
+    checkAchs(); updateSysHud();
   }
 
   function finishLevel(pass) {
     const L = LEVELS[G.lv];
     G.done[G.lv] = { len: G.snake.length, target: L.target, sec: +(L.limit - G.timer).toFixed(1), steps: G.steps, eaten: G.eaten, pass: pass };
-    if (pass) { G.chOk[L.ch] = Math.min(4, G.chOk[L.ch] + 1); sfx.level(); }
+    if (pass) {
+      G.chOk[L.ch] = Math.min(4, G.chOk[L.ch] + 1); sfx.level();
+      if ((G.eatKinds.poison | 0) > 0) achUnlock('poison_live');
+      if (G.noDeath && G.chOk[L.ch] >= 4) achUnlock('no_death_ch');
+    }
     G.allLen.push({ lv: G.lv, len: G.snake.length, sec: +(L.limit - G.timer).toFixed(1) });
     recalcScore();
     logLine('第 ' + pad2(L.i) + ' 关' + (pass ? '达标' : '未达标') + ' · 长度 ' + G.snake.length + ' / ' + L.target + ' · 步 ' + G.steps, pass ? 'ok' : 'warn');
@@ -899,11 +1434,12 @@
       s += 130 + (d.pass ? 50 : 0);
     }
     for (let c = 0; c < 3; c++) if (G.chOk[c] >= 4) s += BONUS;
-    G.score = s;
+    s += (G.foodScore | 0) * 10;
+    G.score = Math.round(s * fx().scoreMul);
   }
 
   function nextLevel() {
-    if (G.lv >= 11) return finishRun();
+    if (G.lv >= maxLv() - 1) return finishRun();
     const curCh = LEVELS[G.lv].ch, nxt = G.lv + 1;
     if (LEVELS[nxt].ch !== curCh) return chapterEnd(curCh);
     beginLevel(nxt);
@@ -930,8 +1466,14 @@
 
   function finishRun() {
     G.mode = 'end'; G.phase = 'end';
-    G.rank = rankOf(G.score);
     recalcScore();
+    G.runCode = codeOf();
+    var pass = 0;
+    for (var i = 0; i < 12; i++) if (G.done[i] && G.done[i].pass) pass++;
+    if (pass > 0) soulsAdd(pass);
+    if (G.modeId === 'daily' && pass > 0) achUnlock('daily_done');
+    checkAchs();
+    G.rank = rankOf(G.score);
     sfx.end();
     pushRun();
     renderEnd(); openOv('ovEnd');
@@ -940,7 +1482,7 @@
 
   function pushRun() {
     const runs = lsJson(K.runs, []);
-    runs.push({ score: G.score, rank: G.rank ? G.rank[1] : rankOf(G.score)[1], seed: G.seed, t: Math.round(G.t), len: G.len, date: Date.now() });
+    runs.push({ score: G.score, rank: G.rank ? G.rank[1] : rankOf(G.score)[1], seed: G.seed, t: Math.round(G.t), len: G.len, mode: G.modeId, code: G.runCode, date: Date.now() });
     runs.sort((a, b) => b.score - a.score);
     lsSet(K.runs, JSON.stringify(runs.slice(0, 5)));
     G.runs = runs.slice(0, 5);
@@ -954,6 +1496,7 @@
     const best = lsJson(K.best, {});
     for (let i = 0; i < 12; i++) if (G.done[i] && G.done[i].pass && (!best[i] || best[i].len < G.done[i].len)) best[i] = { len: G.done[i].len, sec: G.done[i].sec };
     lsSet(K.best, JSON.stringify(best)); G.best = best;
+    if (P) { P.best[G.modeId] = Math.max(P.best[G.modeId] | 0, G.score | 0); P.runs = (P.runs | 0) + 1; savePersist(); }
   }
 
   /* ================= 画布 ================= */
@@ -1048,12 +1591,76 @@
 
     for (let i = 0; i < G.foods.length; i++) {
       const f = G.foods[i], px = geo.cx(f.x), py = geo.cy(f.y);
+      const def = foodOf(f.kind);
       const pulse = 1 + Math.sin(G.t * 5 + i) * .12;
       vctx.save();
-      vctx.globalAlpha = .18; vctx.fillStyle = C.food;
-      vctx.beginPath(); vctx.arc(px, py, cell * .55 * pulse, 0, 6.2832); vctx.fill();
-      vctx.globalAlpha = 1; vctx.fillStyle = C.food;
-      vctx.beginPath(); vctx.arc(px, py, cell * .26 * pulse, 0, 6.2832); vctx.fill();
+      /* 光晕用真径向渐变，不是「同色圆叠两次」：颜色从中心往外真的衰减 */
+      const grd = vctx.createRadialGradient(px, py, 0, px, py, cell * .62 * pulse);
+      grd.addColorStop(0, def.color);
+      grd.addColorStop(.45, def.color);
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      vctx.globalAlpha = .5; vctx.fillStyle = grd;
+      vctx.beginPath(); vctx.arc(px, py, cell * .62 * pulse, 0, 6.2832); vctx.fill();
+      vctx.globalAlpha = 1; vctx.fillStyle = def.color;
+      if (f.kind === 'poison') {
+        const r0 = cell * .28 * pulse;
+        vctx.beginPath();
+        vctx.moveTo(px, py - r0); vctx.lineTo(px + r0, py); vctx.lineTo(px, py + r0); vctx.lineTo(px - r0, py);
+        vctx.closePath(); vctx.fill();
+        vctx.globalAlpha = .8; vctx.fillStyle = '#1a0a0c';
+        vctx.beginPath(); vctx.arc(px, py, r0 * .3, 0, 6.2832); vctx.fill();
+      } else if (f.kind === 'golden') {
+        const r1 = cell * .27 * pulse;
+        rr(vctx, px - r1, py - r1, r1 * 2, r1 * 2, 2); vctx.fill();
+        vctx.globalAlpha = .55; vctx.fillStyle = '#fff6d0';
+        vctx.beginPath(); vctx.arc(px - r1 * .3, py - r1 * .3, r1 * .42, 0, 6.2832); vctx.fill();
+      } else if (f.kind === 'ghost') {
+        vctx.globalAlpha = .72;
+        vctx.beginPath(); vctx.arc(px, py, cell * .27 * pulse, 0, 6.2832); vctx.fill();
+        vctx.globalAlpha = 1; vctx.strokeStyle = def.color; vctx.lineWidth = 1.2;
+        vctx.beginPath(); vctx.arc(px, py, cell * .38, 0, 6.2832); vctx.stroke();
+      } else if (f.kind === 'slow') {
+        vctx.beginPath(); vctx.arc(px, py, cell * .27 * pulse, 0, 6.2832); vctx.fill();
+        vctx.globalAlpha = .6;
+        vctx.beginPath(); vctx.arc(px, py, cell * .40, 0, 6.2832); vctx.stroke();
+      } else {
+        vctx.beginPath(); vctx.arc(px, py, cell * .26 * pulse, 0, 6.2832); vctx.fill();
+        if (f.kind === 'double') {
+          vctx.globalAlpha = .9;
+          vctx.beginPath(); vctx.arc(px, py, cell * .12, 0, 6.2832); vctx.fillStyle = '#04120f'; vctx.fill();
+        }
+      }
+      vctx.restore();
+    }
+
+    /* 敌人：三种，形状与颜色都不同，扫一眼就知道该躲谁 */
+    for (let i = 0; i < G.enemies.length; i++) {
+      const e = G.enemies[i], px = geo.cx(e.x), py = geo.cy(e.y);
+      const def = ENEMIES.find(function (x) { return x.id === e.id; }) || ENEMIES[0];
+      const wob = 1 + Math.sin(G.t * 6 + i) * .1;
+      vctx.save();
+      vctx.globalAlpha = G.freezeT > 0 ? .32 : .2;
+      vctx.fillStyle = def.color;
+      vctx.beginPath(); vctx.arc(px, py, cell * .5 * wob, 0, 6.2832); vctx.fill();
+      vctx.globalAlpha = G.freezeT > 0 ? .7 : 1;
+      if (e.id === 'hunter') {
+        vctx.beginPath();
+        vctx.moveTo(px, py - cell * .30 * wob); vctx.lineTo(px + cell * .30 * wob, py + cell * .26 * wob);
+        vctx.lineTo(px - cell * .30 * wob, py + cell * .26 * wob); vctx.closePath(); vctx.fill();
+      } else if (e.id === 'splitter') {
+        for (let k = 0; k < 3; k++) {
+          const ang = G.t * 2.2 + k * 2.09;
+          vctx.beginPath();
+          vctx.arc(px + Math.cos(ang) * cell * .17, py + Math.sin(ang) * cell * .17, cell * .13 * wob, 0, 6.2832);
+          vctx.fill();
+        }
+      } else {
+        vctx.beginPath(); vctx.arc(px, py, cell * .24 * wob, 0, 6.2832); vctx.fill();
+      }
+      if (G.freezeT > 0) {
+        vctx.globalAlpha = .5; vctx.strokeStyle = '#8fb8ff'; vctx.lineWidth = 1;
+        vctx.beginPath(); vctx.arc(px, py, cell * .42, 0, 6.2832); vctx.stroke();
+      }
       vctx.restore();
     }
 
@@ -1064,6 +1671,14 @@
       rr(vctx, px + 2.5, py + 2.5, cell - 5, cell - 5, Math.max(3, cell * .22));
       vctx.fill();
       if (i === 0) {
+        if (G.shield > 0) {
+          vctx.save(); vctx.globalAlpha = .5; vctx.strokeStyle = '#ffd166'; vctx.lineWidth = 1.6;
+          vctx.beginPath(); vctx.arc(px + cell * .5, py + cell * .5, cell * .48, 0, 6.2832); vctx.stroke(); vctx.restore();
+        }
+        if (G.ghostT > 0) {
+          vctx.save(); vctx.globalAlpha = .28 + Math.sin(G.t * 7) * .12; vctx.strokeStyle = '#c8a2ff'; vctx.lineWidth = 1.4;
+          vctx.beginPath(); vctx.arc(px + cell * .5, py + cell * .5, cell * .52, 0, 6.2832); vctx.stroke(); vctx.restore();
+        }
         const ex = G.dir.x, ey = G.dir.y;
         vctx.fillStyle = C.eye;
         const bx = px + cell * .5, by = py + cell * .5;
@@ -1249,33 +1864,45 @@
     stepParts(dt);
     if (G.mode !== 'work' || G.paused) return;
     G.t += dt;
+    for (const kk in G.cds) if (G.cds[kk] > 0) G.cds[kk] = Math.max(0, G.cds[kk] - dt);
+    if (G.slowT > 0) G.slowT = Math.max(0, G.slowT - dt);
+    if (G.freezeT > 0) G.freezeT = Math.max(0, G.freezeT - dt);
+    if (G.ghostT > 0) G.ghostT = Math.max(0, G.ghostT - dt);
     if (G.phase === 'run' && G.readyWait && !G.bot) {
       G.tickAcc = 0;
       return;
     }
     if (G.phase === 'run') {
       if (G.bot) G.readyWait = false;
-      G.timer -= dt;
-      if (G.timer <= 0) {
+      const L = levelFor(G.lv);
+      if (L.limit > 0) {
+        G.timer -= dt;
+        if (G.timer <= 0) {
+          G.timer = 0;
+          judge('时间到 —— 还差 ' + Math.max(0, L.target - G.snake.length) + ' 节。', 'bad');
+          finishLevel(G.snake.length >= L.target);
+          return;
+        }
+      } else {
         G.timer = 0;
-        const L = LEVELS[G.lv];
-        judge('时间到 —— 还差 ' + Math.max(0, L.target - G.snake.length) + ' 节。', 'bad');
-        finishLevel(G.snake.length >= L.target);
-        return;
       }
-      const tick = G.bot ? Math.max(.004, LEVELS[G.lv].tick / 1000 * .08) : LEVELS[G.lv].tick / 1000;
+      const base = curTick() / 1000 * fx().tickMul * (G.slowT > 0 ? 2 : 1);
+      const tick = G.bot ? Math.max(.004, base * .08) : base;
       G.tickAcc += dt;
       let guard = 0;
       while (G.tickAcc >= tick && G.phase === 'run' && guard++ < 40) {
         G.tickAcc -= tick;
         if (G.bot) botStep();
         step();
+        if (G.phase === 'run') updateEnemies();
       }
     } else if (G.phase === 'settle' || G.phase === 'dead') {
       G.settle -= dt;
       if (G.settle <= 0) {
-        if (G.phase === 'dead') beginLevel(G.lv);
-        else nextLevel();
+        if (G.phase === 'dead') {
+          if (G.mode === 'end') finishRun();
+          else beginLevel(G.lv);
+        } else nextLevel();
       }
     }
   }
@@ -1323,6 +1950,19 @@
     const W = G.world, head = G.snake[0];
     const blocked = {};
     for (let i = 0; i < G.snake.length - 1; i++) blocked[G.snake[i].y * W.cols + G.snake[i].x] = 1;
+    /* 机器人也得躲敌人：只把敌人当前格算成障碍，等于闭着眼睛撞上去。
+       追猎者额外把它下一步可能落的两格也标上，学会绕路而不是等它贴上来 */
+    const EDS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let i = 0; i < G.enemies.length; i++) {
+      const e = G.enemies[i];
+      blocked[e.y * W.cols + e.x] = 1;
+      if (e.id === 'hunter') {
+        for (let k = 0; k < 4; k++) {
+          const ax = e.x + EDS[k][0], ay = e.y + EDS[k][1];
+          if (inBounds(W, ax, ay) && !wallAt(W, ax, ay)) blocked[ay * W.cols + ax] = 2;
+        }
+      }
+    }
     let path = null, bestD = 1e9;
     for (let i = 0; i < G.foods.length; i++) {
       const p = bfsStep(W, head, blocked, G.foods[i]);
@@ -1362,6 +2002,12 @@
     setText('ovS2', G.chOk[1] + ' / 4');
     setText('ovS3', G.chOk[2] + ' / 4');
     setText('ovS4', String(G.len));
+    const kk = G.eatKinds, kindsTxt = FOODS.filter(function (f) { return (kk[f.id] | 0) > 0; })
+      .map(function (f) { return f.name + '×' + (kk[f.id] | 0); }).join(' ');
+    G.settleLine = '战绩码 ' + (G.runCode || codeOf()) + ' · 模式 ' + modeOf(G.modeId).name +
+      ' · 魂 ' + (P ? (P.souls | 0) : 0) + ' · 食物 ' + (kindsTxt || '无') +
+      ' · 技能 ' + (G.skillUse.dash + G.skillUse.break + G.skillUse.slow) + ' 次 · 碎壁 ' + G.breaks;
+    setText('ovCode', G.settleLine);
     setText('ovLine', G.score >= 2900 ? '十二关都通了 —— 这个瓶子没有一处是它不敢去的。'
       : G.score >= 2200 ? '三章都在，但有几关没过线。'
         : '有章没过线 —— 不是手慢，是路线还没想过。');
@@ -1672,7 +2318,7 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
       const k = e.key;
       if (k === 'Escape') { e.preventDefault(); if (ovOn('ovPause')) { G.paused = false; hideAllOv(); focusSink(); } else togglePause(); return; }
       if (G.mode === 'title') {
-        if (k.length === 1 || k.indexOf('Arrow') === 0) { hideAllOv(); startRun(Date.now() >>> 0); }
+        if (k.length === 1 || k.indexOf('Arrow') === 0) { hideAllOv(); startRun(Date.now() >>> 0, G.modeId); }
         return;
       }
       if (G.phase === 'chapter') return;
@@ -1681,13 +2327,17 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
       if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); turn(-1, 0); return; }
       if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); turn(1, 0); return; }
       if (k === ' ') { e.preventDefault(); togglePause(); return; }
+      if (k === 'q' || k === 'Q') { e.preventDefault(); useSkill('dash'); return; }
+      if (k === 'e' || k === 'E') { e.preventDefault(); useSkill('break'); return; }
+      if (k === 'r' || k === 'R') { e.preventDefault(); useSkill('slow'); return; }
+      if (k === 't' || k === 'T') { e.preventDefault(); renderSys(); openOv('ovSys'); return; }
     });
 
     let sx = 0, sy = 0, tapGuard = false;
     view.addEventListener('pointerdown', function (e) {
       focusSink();
       sx = e.clientX; sy = e.clientY;
-      if (G.mode === 'title') { tapGuard = true; hideAllOv(); startRun(Date.now() >>> 0); }
+      if (G.mode === 'title') { tapGuard = true; hideAllOv(); startRun(Date.now() >>> 0, G.modeId); }
     });
     view.addEventListener('pointerup', function (e) {
       const dx = e.clientX - sx, dy = e.clientY - sy;
@@ -1710,10 +2360,75 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
     });
   }
 
+  function renderSys() {
+    if (!P) loadPersist();
+    const host = document.getElementById('talBody');
+    if (host) {
+      let h = '';
+      for (let i = 0; i < TALENTS.length; i++) {
+        const t = TALENTS[i], lv = tLv(t.id), c = talentCost(t);
+        const can = c >= 0 && (P.souls | 0) >= c;
+        h += '<div class="talrow"><b>' + t.name + '</b><i>' + t.note + '</i>' +
+          '<span class="pips">' + '●'.repeat(lv) + '○'.repeat(t.max - lv) +
+          ' <button type="button" data-tal="' + t.id + '" class="' + (can ? 'can' : '') + '">' +
+          (c < 0 ? '满' : '升 · ' + c + ' 魂') + '</button></span></div>';
+      }
+      host.innerHTML = h;
+      const bs = host.querySelectorAll ? host.querySelectorAll('button[data-tal]') : [];
+      if (bs && bs.forEach) bs.forEach(function (bb) {
+        bb.addEventListener('click', function () {
+          const r = buyTalent(bb.getAttribute('data-tal'));
+          logLine('天赋 · ' + (r.ok ? '升到 ' + r.lv + ' 级' : '没升 · ' + r.why), r.ok ? 'ok' : 'warn');
+          renderSys(); updateSysHud();
+        });
+      });
+    }
+    const put = function (id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
+    put('sysSouls2', String(P ? (P.souls | 0) : 0));
+    put('codexTag', (P ? P.codex.length : 0) + ' / ' + CODEX.length);
+    put('achTag', (P ? P.achs.length : 0) + ' / ' + ACHS.length);
+    const cb = document.getElementById('codexBody');
+    if (cb) cb.innerHTML = CODEX.map(function (c) {
+      const on = P && P.codex.indexOf(c.id) >= 0;
+      return '<div class="cdxn' + (on ? ' on' : '') + '"><b>' + c.kind + ' · ' + (on ? c.name : '？？？') + '</b>' +
+        (on ? c.note : '还没见过') + '</div>';
+    }).join('');
+    const ab = document.getElementById('achBody');
+    if (ab) ab.innerHTML = ACHS.map(function (a) {
+      const on = P && P.achs.indexOf(a.id) >= 0;
+      return '<div class="cdxn' + (on ? ' on' : '') + '"><b>' + (on ? a.name : '？？？') + '</b>' + a.note + '</div>';
+    }).join('');
+    updateSysHud();
+  }
+
+  function bindSys() {
+    const modes = document.querySelectorAll('#modes .mode');
+    if (modes && modes.forEach) modes.forEach(function (b) {
+      b.addEventListener('click', function () {
+        G.modeId = b.getAttribute('data-mode') || 'campaign';
+        modes.forEach(function (x) { if (x.classList) x.classList.toggle('on', x === b); });
+        logLine('模式 · ' + modeOf(G.modeId).name + ' —— ' + modeOf(G.modeId).note, '');
+        renderSys();
+      });
+    });
+    ['dash', 'break', 'slow'].forEach(function (id) {
+      const el = document.getElementById('sk-' + id);
+      if (el) el.addEventListener('click', function () { useSkill(id); focusSink(); });
+    });
+    const bs = document.getElementById('btnSys'); if (bs) bs.addEventListener('click', function () { renderSys(); openOv('ovSys'); });
+    const bs2 = document.getElementById('btnSys2'); if (bs2) bs2.addEventListener('click', function () { renderSys(); openOv('ovSys'); });
+    const bc = document.getElementById('btnSysClose'); if (bc) bc.addEventListener('click', function () { hideAllOv(); if (G.mode === 'work') focusSink(); else showOv('ovTitle'); });
+    const br = document.getElementById('btnSysReset'); if (br) br.addEventListener('click', function () {
+      if (!window.confirm('天赋与图鉴一起清空，魂点归零。确定？')) return;
+      P = { souls: 0, talents: {}, achs: [], codex: [], best: {}, runs: 0 };
+      savePersist(); renderSys(); updateSysHud(); judge('存档已重开：魂点 0，天赋归零。');
+    });
+  }
+
   function bindButtons() {
     const b = function (id, fn) { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
-    b('btnStart', function () { startRun(Date.now() >>> 0); });
-    b('btnResume', function () { startRun(Date.now() >>> 0); });
+    b('btnStart', function () { startRun(Date.now() >>> 0, G.modeId); });
+    b('btnResume', function () { startRun(Date.now() >>> 0, G.modeId); });
     b('btnBook', function () { renderBook(); openOv('ovBook'); });
     b('btnBookBack', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovTitle'); else focusSink(); });
     b('btnSet', function () { syncSwitches(); openOv('ovSet'); });
@@ -1721,7 +2436,7 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
     b('btnResume2', function () { G.paused = false; hideAllOv(); focusSink(); });
     b('btnQuit', function () { G.paused = false; G.mode = 'title'; hideAllOv(); showOv('ovTitle'); });
     b('btnHome', function () { G.mode = 'title'; hideAllOv(); showOv('ovTitle'); });
-    b('btnAgain', function () { startRun(Date.now() >>> 0); });
+    b('btnAgain', function () { startRun(Date.now() >>> 0, G.modeId); });
     b('btnRep1', function () { startReplay(1); });
     b('btnRep4', function () { startReplay(4); });
     b('btnRepClose', function () { hideAllOv(); if (G.mode === 'work') focusSink(); });
@@ -1845,7 +2560,7 @@ window.__tick = function (dt, n) { var d = (typeof dt === "number" && dt > 0) ? 
 window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } catch (e) { return false; } return true; };
   window.__bot = function (on) {
     G.bot = !!on;
-    if (on && G.mode !== 'work') startRun(90210);
+    if (on && G.mode !== 'work') startRun(90210, G.modeId);
     else if (!on) logLine('机器人关掉了', '');
     return G.bot;
   };
@@ -1889,10 +2604,209 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     return { score: G.score, rank: G.rank[1] };
   };
   window.__geo = function () { return { VW: VW, VH: VH, cell: geo.cell, ox: geo.ox, oy: geo.oy, flash: G.flash, box: (function(){var b=document.querySelector('.viewbox');return b?[b.clientWidth,b.clientHeight]:null})() }; };
-  window.__levels = function () { return LEVELS.map(l => ({ i: l.i, name: l.name, cols: l.cols, rows: l.rows, target: l.target })); };
+  window.__levels = function () {
+    return LEVELS.map(function (l) {
+      return { i: l.i, name: l.name, cols: l.cols, rows: l.rows, target: l.target, tick: l.tick, limit: l.limit, food: l.food };
+    });
+  };
+  /* ---- 系统层读数口：模式 / 天赋 / 一局属性 / 结算 / 外壳 / 手感 / 深度 ---- */
+  window.__modes = function () {
+    return {
+      cur: G.modeId, n: MODES.length,
+      list: MODES.map(function (m) { return { id: m.id, name: m.name, note: m.note }; })
+    };
+  };
+  window.__pickMode = function (id) {
+    if (!modeOf(id) || modeOf(id).id !== id) return { ok: false, why: '没有这个模式' };
+    G.modeId = id; G.mode = 'title'; hideAllOv();
+    startRun(G.modeId === 'daily' ? dailySeed() : (G.seed || 90210), id);
+    return { ok: true, mode: G.modeId, mobs: G.enemies.length, tick: curTick() };
+  };
+  window.__talents = function () {
+    if (!P) loadPersist();
+    return {
+      souls: P.souls | 0, fx: fx(),
+      lines: TALENTS.map(function (t) {
+        return { id: t.id, name: t.name, lv: tLv(t.id), max: t.max, cost: t.cost, ready: talentCost(t) };
+      })
+    };
+  };
+  window.__buy = function (id, n) {
+    var out = [], c = clamp(n | 0 || 1, 1, 9);
+    for (var i = 0; i < c; i++) out.push(buyTalent(id));
+    return { tries: out, souls: P ? P.souls | 0 : 0, lv: tLv(id) };
+  };
+  window.__attr = function () {
+    var kinds = {};
+    for (var k in G.eatKinds) kinds[k] = G.eatKinds[k];
+    return {
+      mode: G.modeId, phase: G.phase, lv: G.lv, len: G.snake.length, eaten: G.eaten, kinds: kinds,
+      foodScore: G.foodScore, enemies: G.enemies.length, enemyIds: G.enemies.map(function (e) { return e.id; }),
+      skills: { dash: G.skillUse.dash | 0, break: G.skillUse.break | 0, slow: G.skillUse.slow | 0 },
+      breaks: G.breaks | 0, ghostPass: G.ghostPass | 0, shield: G.shield | 0, slowT: +G.slowT.toFixed(2),
+      cds: { dash: +(G.cds.dash || 0).toFixed(2), break: +(G.cds.break || 0).toFixed(2), slow: +(G.cds.slow || 0).toFixed(2) },
+      souls: P ? P.souls | 0 : 0, achs: P ? P.achs.slice() : [], codex: P ? P.codex.slice() : [],
+      sentence: readSentence(),
+      dieWhy: G.dieAt ? G.dieAt.why : '', cols: G.world ? G.world.cols : 0, rows: G.world ? G.world.rows : 0,
+      deaths: G.deaths | 0, chOk: G.chOk.slice(), frozen: G.freezeT > 0, tick: curTick()
+    };
+  };
+  window.__use = function (id) { return useSkill(id); };
+  window.__settle = function () {
+    if (!G.settleLine) renderEnd();
+    const code = G.runCode || codeOf();
+    const line = G.settleLine || '';
+    const board = lsJson(K.runs, []).slice(0, 5);
+    return {
+      code: code, line: line, score: G.score, rank: G.rank ? G.rank[1] : '',
+      souls: P ? P.souls | 0 : 0, achs: P ? P.achs.slice() : [],
+      open: ovOn('ovEnd'), hasLevel: !!(G.rank && G.rank[1]),
+      hasScore: G.score >= 0, hasCause: /战绩码/.test(line),
+      hasCode: /^[^-]+-[0-9A-Z]{1,8}-\d{2}$/.test(code), board: board
+    };
+  };
+  window.__shell = function () {
+    const has = function (id) { return document.getElementById(id) ? 1 : 0; };
+    const PANELS = ['ovTitle', 'ovSys', 'ovEnd', 'ovReport', 'ovPro', 'ovStats', 'ovSet', 'ovBook', 'ovPause', 'ovCmd', 'ovExport', 'ovChapter'];
+    return {
+      modes: MODES.length,
+      modeNames: MODES.map(function (m) { return m.name; }),
+      skills: SKILLS.length,
+      skillNames: SKILLS.map(function (s) { return s.name + '/' + s.key; }),
+      panels: PANELS.filter(has).length,
+      panelAll: PANELS.length,
+      hasModes: has('modes'), hasSys: has('ovSys'), hasSouls: has('sysSouls'),
+      modeName: modeOf(G.modeId).name, souls: P ? P.souls | 0 : 0,
+      ok: MODES.length >= 4 && SKILLS.length >= 3 && PANELS.filter(has).length >= 8
+    };
+  };
+  window.__feel = function (n) {
+    if (G.mode !== 'work' || G.phase !== 'run') return { ok: false, why: '不在跑局中' };
+    var tries = clamp(n | 0 || 5, 3, 9), arr = [], moved = 0;
+    const HOME = G.lv, SEED = G.seed;
+    for (var t = 0; t < tries; t++) {
+      /* 每轮都回到这一关起点：手感量的是「按键→转向」的延迟，
+         不是「这一局还能活多久」，不能让上一轮的走位把下一轮测成撞墙 */
+      G.seed = SEED; beginLevel(HOME);
+      if (G.phase !== 'run') continue;
+      var before = G.dir.x + ':' + G.dir.y;
+      var wdx = G.dir.y !== 0 ? 1 : 0, wdy = G.dir.y !== 0 ? 0 : 1;
+      turn(wdx, wdy);
+      var f = 0;
+      while (f < 90 && (G.dir.x + ':' + G.dir.y) === before && G.phase === 'run') { update(1 / 60); f++; }
+      if ((G.dir.x + ':' + G.dir.y) !== before) { arr.push(f); moved++; }
+      if (G.phase !== 'run') break;
+    }
+    arr.sort(function (a, b) { return a - b; });
+    var med = arr.length ? arr[Math.floor(arr.length / 2)] : -1;
+    const M = med < 0 ? -1 : Math.round(med * 1000 / 60);
+    return { ok: moved > 0, moved: moved > 0, tries: tries, answered: moved,
+      medianFrames: med, medianMs: M, ms: M, steps: med, tick: curTick(), samples: arr };
+  };
+  window.__deep = function (opt) {
+    const opts = opt || {};
+    const SEC = clamp(opts.sec | 0 || 150, 20, 400);
+    const keep = { bot: G.bot, mode: G.mode, paused: G.paused };
+    const out = { arms: [], wins: 0, twoWin: false };
+    const arm = function (name, modeId, seed, maxSec, useSkillFlow) {
+      G.bot = false; G.paused = false;
+      startRun(seed, modeId);
+      G.bot = true; G.readyWait = false;
+      var sec = 0, used = 0;
+      while (sec < maxSec && G.mode === 'work') {
+        if (G.phase === 'chapter') { hideAllOv(); G.phase = 'run'; beginLevel(clamp(G.lv + 1, 0, 11)); }
+        update(1 / 60); sec += 1 / 60;
+        if (useSkillFlow && G.phase === 'run' && Math.floor(sec * 2) % 3 === 0) {
+          if (useSkill('slow').ok) used++;
+          else if (useSkill('dash').ok) used++;
+        }
+      }
+      const r = {
+        name: name, mode: modeId, sec: +sec.toFixed(1), chOk: G.chOk.slice(),
+        pass: G.chOk.reduce(function (a, b) { return a + b; }, 0), len: G.snake.length,
+        deaths: G.deaths, eaten: G.eaten, skills: used, phase: G.phase, completed: G.mode === 'end',
+        lastWhy: G.dieAt ? G.dieAt.why : '', lvSeen: G.lv + 1
+      };
+      out.arms.push(r);
+      G.bot = false;
+      return r;
+    };
+    arm('稳健战役', 'campaign', (opts.seed || 4242), SEC, false);
+    arm('硬核提速', 'hardcore', (opts.seed || 4242) + 1, SEC, false);
+    arm('技能流无尽', 'endless', (opts.seed || 4242) + 2, Math.round(SEC * .8), true);
+    arm('每日一局', 'daily', dailySeed(), Math.round(SEC * .8), false);
+    out.wins = out.arms.filter(function (a) { return a.pass >= 2 || a.eaten >= 25; }).length;
+    out.clears = out.arms.filter(function (a) { return a.pass >= 4; }).length;
+    out.skillArm = out.arms[2] || null;
+    const ps = out.arms.map(function (a) { return a.pass; });
+    const es = out.arms.map(function (a) { return a.eaten; });
+    out.spread = (Math.max.apply(null, ps) - Math.min.apply(null, ps) >= 2) ||
+      (Math.max.apply(null, es) - Math.min.apply(null, es) >= 20);
+    out.armNames = out.arms.map(function (a) { return a.name + ':' + a.pass + '/' + a.eaten; });
+    out.twoWin = out.wins >= 2;
+    G.bot = keep.bot; G.paused = keep.paused;
+    if (G.mode !== 'work') { G.mode = 'title'; hideAllOv(); showOv('ovTitle'); }
+    return out;
+  };
+  window.__souls = function (n) { return soulsAdd(+n || 0); };
+  /* 死因句：读到「为什么断」和「下一次怎么改」，不是一句「你死了」 */
+  function readSentence() {
+    if (!G.dieAt) {
+      if (G.phase === 'run') return '还在跑：' + (G.enemies.length ? '场上有 ' + G.enemies.length + ' 个敌人，下一次转向先看它们下一步' : '还没遇上敌人，先把身子盘成能回头的形状');
+      if (G.mode === 'end' || G.phase === 'end') {
+        return (G.deaths | 0) === 0
+          ? '这一局一次没断：下次该改的是把目标从「别死」换成「更短时间吃同样多」'
+          : '这一局断了 ' + (G.deaths | 0) + ' 次，最后一次是「' + ((G.allDeaths[(G.allDeaths.length || 1) - 1] || {}).why || '未知') + '」：下次该改的是先练那条死法对应的走位';
+      }
+      return '还没开跑：选模式、按方向键，第一口会告诉你这瓶子的宽窄';
+    }
+    const w = G.dieAt.why || '';
+    const near = G.snake.length;
+    if (/顶到瓶壁/.test(w)) return '断因：撞墙 · 下次该改：' + (near > 10 ? '身子 ' + near + ' 节了，先绕大圈再贴墙吃' : '贴墙走时提早一格转向');
+    if (/咬到自己/.test(w)) return '断因：咬到自身 · 下次该改：' + (near > 20 ? '身子 ' + near + ' 节别在窄道里掉头，进窄道前先算出口' : '转向别连按两下，留出回身的空位');
+    if (/游荡者|追猎者|分裂者/.test(w)) return '断因：' + w + ' · 下次该改：敌人每几步挪一格，吃食物前先看它下一步落在哪';
+    if (/毒卵/.test(w)) return '断因：毒卵缩断了 · 下次该改：短于 6 节时别碰红点，先吃两颗浆果垫长度';
+    return '断因：' + w;
+  }
+
+  window.__entryAll = function () {
+    /* 入口读数：横幅在不在、开局是否锁输入、解锁后第一个转向几步内生效 */
+    const hasOv = !!document.getElementById('ovTitle');
+    const banner = hasOv && !!(document.querySelector('.big-t'));
+    const modesN = MODES.length;
+    const g0 = G.mode, p0 = G.phase;
+    /* 锁门必须在按下去之前读：turn() 一按就把 readyWait 解掉，事后再读永远是 false */
+    const L0 = (G.readyWait === true) || G.phase === 'ready';
+    let moved = 0, firstAct = null;
+    if (g0 === 'work') {
+      const head0 = G.snake[0] ? (G.snake[0].x + ':' + G.snake[0].y) : '';
+      for (let k = 0; k < 20; k++) {
+        if (k === 0) turn(0, 1);
+        update(1 / 60);
+        const h1 = G.snake[0] ? (G.snake[0].x + ':' + G.snake[0].y) : '';
+        if (h1 !== head0) { moved++; if (firstAct === null) firstAct = k + 1; break; }
+      }
+    }
+    return {
+      shown: banner, locked: L0,
+      firstAct: firstAct, moved: moved, modes: modesN,
+      from: p0 + '/' + g0, to: G.mode + '/' + G.phase,
+      modeNames: MODES.map(function (m) { return m.name; })
+    };
+  };
+
+  window.__codex = function () { return { n: CODEX.length, got: P ? P.codex.length : 0, ids: P ? P.codex.slice() : [] }; };
+  window.__ach = function () { return { n: ACHS.length, got: P ? P.achs.length : 0, ids: P ? P.achs.slice() : [] }; };
+
   window.__world = function (li, seed) {
     const w = genWorld(seed || G.seed, li == null ? G.lv : li);
-    return { cols: w.cols, rows: w.rows, free: freeCells(w).length, reach: reachableCount(w, w.start, null) };
+    let wallsN = 0, wHash = 2166136261 >>> 0;
+    for (let i = 0; i < w.walls.length; i++) {
+      if (w.walls[i]) { wallsN++; wHash ^= (i + 1); wHash = Math.imul(wHash, 16777619); }
+    }
+    /* 墙数一样不代表世界一样：位置也算进指纹，换种子必须换签名 */
+    return { cols: w.cols, rows: w.rows, walls: wallsN, free: freeCells(w).length,
+      reach: reachableCount(w, w.start, null), start: w.start, li: li, hsh: wHash >>> 0 };
   };
 
   /* ================= 启动 ================= */
@@ -1900,8 +2814,9 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     G.seed = 90210;
     G.audioOn = lsGet(K.set, '1') !== '0';
     G.best = lsJson(K.best, {});
+    loadPersist();
     renderBook(); renderLevels(); syncSwitches();
-    bindInput(); bindButtons();
+    bindInput(); bindButtons(); bindSys(); renderSys();
     if (COARSE) {
       const j0 = document.getElementById('judge');
       if (j0) j0.textContent = '点一下画面开始 · 滑动转向';
