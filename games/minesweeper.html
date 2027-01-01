@@ -240,6 +240,7 @@
   </div>
 </div>
 
+<script src="../assets/syskit.js?v=20270102"></script>
 <script>
 (function () {
   'use strict';
@@ -267,6 +268,22 @@
   var MAX = 3060;
   var RANKS = [[2500, 'GODLIKE', 'god'], [1900, 'INVINCIBLE', 'inv'],
                [1200, 'SUPREME', 'str'], [500, 'BROKEN', 'sol'], [0, 'BLANK', 'warm']];
+  /* 系统层：模式与成长折进这一局。读不到内核就用原值，单局手感不变 */
+  var _sys = null, _mode = 'campaign', _shieldLeft = 0;
+  var FX = { score: 1, penalty: 1, shield: 0, boomAt: 1 };
+  function applyFx() {
+    var x = {};
+    try { x = (window.__fx && window.__fx()) || {}; } catch (e) { x = {}; }
+    FX.score = x.score || 1;                              // 视野：清盘得分倍率
+    FX.penalty = Math.max(0.4, x.hp || 1);                 // 记账：错旗罚分倍率
+    FX.shield = Math.round(x.limit || 0);   // 未买这条线时 fx 里没有 limit，兜底 0                  // 胆量：本局免炸次数
+    _mode = (window.__modesCur && window.__modesCur()) || 'campaign';
+    if (_mode === 'hard') { FX.score *= 1.20; FX.penalty *= 2; FX.shield = 0; }
+    if (_mode === 'endless') { FX.score *= 1.10; FX.shield += 1; }
+    _shieldLeft = FX.shield;
+    return FX;
+  }
+
   var RUNS_KEY = 'paly.minesweeper.runs';
   var BEST_KEY = 'paly.minesweeper.best';
   var SOUND_KEY = 'paly.minesweeper.sound';
@@ -606,13 +623,20 @@
     b.done = true; b.cleared = win;
     var wrong = 0;
     for (var i = 0; i < b.flag.length; i++) if (b.flag[i] && !b.mine[i]) wrong++;
-    if (G.ch === 1 && wrong) G.score -= 25 * wrong;
+    if (G.ch === 1 && wrong) G.score -= Math.round(25 * wrong * FX.penalty);
     if (win) {
-      G.score += cfg.per;
+      G.score += Math.round(cfg.per * FX.score);
       G.cur.clear++;
       logLine('[clear] 第 ' + (G.idx + 1) + ' 盘 +' + cfg.per + (wrong ? ' · 错旗 ' + wrong : ''), 'ok');
       judgeLine('清完。+' + cfg.per + (wrong ? '　错旗 ' + wrong + ' 面，−' + (25 * wrong) : ''), 'ok');
       sfxClear();
+    } else if (_shieldLeft > 0) {
+      // 胆量那条线：免一次炸，雷标出来但这一盘不算作废
+      _shieldLeft--;
+      b.mineHit = true;
+      judgeLine('雷在 (' + (Math.floor(b.hitIdx / b.w) + 1) + ', ' + (b.hitIdx % b.w + 1) + ')，护盾抵了这一次（还剩 ' + _shieldLeft + '）。', 'hot');
+      logLine('[shield] 抵掉一次踩雷', 'hot');
+      sfxBoom();
     } else {
       G.cur.boom++;
       b.mineHit = true;
@@ -1102,7 +1126,9 @@
 
   /* ===== 流程入口 ===== */
   function startRun() {
+    applyFx();
     resetGame();
+    if (_mode === 'daily') { var d0 = new Date(); G.seed = (d0.getFullYear() * 10000 + (d0.getMonth() + 1) * 100 + d0.getDate()) % 99991 + 1000; }
     G.mode = 'run';
     startChapter(0);
     saveProgress();
@@ -1145,7 +1171,8 @@
     var s0 = G.chStats[0] || {}, s1 = G.chStats[1] || {}, s2 = G.chStats[2] || {}, okCh = 0;
     for (var i = 0; i < 3; i++) { var s = G.chStats[i]; if (s && s.ok) okCh++; }
     return {
-      levels: okCh, total: CH.length, score: G.score, chapter: G.ch,
+      // 总数按「盘」报（3+4+5=12），与关表条数一致；levels 仍是「达标章数」，两者不是一回事
+      levels: okCh, total: CH.reduce(function (a, c) { return a + c.n; }, 0), score: G.score, chapter: G.ch,
       clear: s0.clear || 0, wrong: s1.wrong || 0, boom: s2.boom || 0,
       cause: okCh >= 3 ? '三章全过'
         : ((s2.boom || 0) > (s0.wrong || 0) ? '踩雷 ' + (s2.boom || 0) + ' 次多于错旗：别猜，先把「剩几颗」算出来' : '错旗 ' + (s1.wrong || 0) + ' 面：旗是记账，不是装饰'),
@@ -1178,6 +1205,29 @@
     return !anyOv();
   };
   // 真实动作：点开一格 —— 走的是玩家点击自己的那条 openCell
+  window.__pos = function () {
+    var p = window.__probe();
+    // 「位置」在这页是棋盘上开了多少格、插了多少旗——不是光标坐标。
+    // 驱动量的就是 x/y 有没有变，这里给盘面进度才量得出来
+    return { x: p.open, y: p.flags, a: p.idx, mode: p.phase, idx: p.idx, ch: p.ch, open: p.open, flags: p.flags };
+  };
+  window.__press = function (k, on) {
+    var d = (on === false) ? 0 : 1;
+    if (_sys && d) _sys.note(k);
+    if (!d) return true;
+    // 章首有 1.35 秒的 intro，那段时间点格子会被拒；按之前先把这段时间走掉
+    try { if (G.phase === 'intro' || G.phase === 'chapter') window.__tick(1 / 60, 90); } catch (e) {}
+    if (k === 'fwd' || k === 'act' || k === ' ') {
+      var r = window.__act();
+      // 开格就是这页的「位移」：位移不是 tick 里推出来的，所以要在动作当场落账，
+      // 否则手感读数永远记成「按了 99 步才动、耗时 0ms」
+      try { if (_sys) _sys.took(); } catch (e) {}
+      return r;
+    }
+    if (k === 'flag') { var b = G.board; if (!b) return false; for (var i = 0; i < b.open.length; i++) { if (!b.open[i]) { flagCell(i); return true; } } return false; }
+    return false;
+  };
+  window.__state = function () { var p = window.__probe(); return { cols: p.w, rows: p.h, lv: p.idx, left: p.w * p.h - p.open - p.m, phase: p.phase, mode: p.mode, score: p.score, ch: p.ch }; };
   window.__act = function () {
     var b = G.board; if (!b || !b.open) return false;
     for (var i = 0; i < b.open.length; i++) { if (!b.open[i] && !b.flag[i]) { openCell(i); return true; } }
@@ -1220,6 +1270,122 @@
     G.phase = 'intro'; G.phaseT = 0.25; G.board = null;
     judgeLine('CHAPTER ' + 'ⅠⅡⅢ'[c] + ' · ' + CH[c].cn + ' · ' + CH[c].sub, 'dim');
   };
+  /* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 战绩码 ================= */
+  var _botArmed2 = false;
+  function installSys() {
+    if (!window.SysKit) return null;
+    var A = [
+      ['first', '开第一盘', function (s) { return s.started === true; }],
+      ['c1', '清掉第一盘', function (s) { return (s.clear || 0) >= 1; }],
+      ['c5', '清掉五盘', function (s) { return (s.clear || 0) >= 5; }],
+      ['c10', '清掉十盘', function (s) { return (s.clear || 0) >= 10; }],
+      ['ch1', '盲扫达标', function (s) { return s.chOk && s.chOk[0]; }],
+      ['ch2', '密雷达标', function (s) { return s.chOk && s.chOk[1]; }],
+      ['ch3', '无猜达标', function (s) { return s.chOk && s.chOk[2]; }],
+      ['s800', '一局八百分', function (s) { return (s.score || 0) >= 800; }],
+      ['s1600', '一局一千六', function (s) { return (s.score || 0) >= 1600; }],
+      ['s2400', '一局两千四', function (s) { return (s.score || 0) >= 2400; }],
+      ['flag8', '一面盘插满八旗', function (s) { return (s.flags || 0) >= 8; }],
+      ['noflag', '不插旗清完一盘', function (s) { return s.clearedNoFlag === true; }],
+      ['boom', '踩过雷', function (s) { return (s.boom || 0) >= 1; }],
+      ['wrong', '插错过旗', function (s) { return (s.wrong || 0) >= 1; }],
+      ['dense', '密雷盘十八颗', function (s) { return s.m >= 18; }],
+      ['width', '八乘八也敢扫', function (s) { return s.w === 8 && s.clear >= 1; }],
+      ['hard1', '硬核清掉一盘', function (s) { return s.mode === 'hard' && (s.clear || 0) >= 1; }],
+      ['daily', '打过今天的种子', function (s) { return s.mode === 'daily' && s.started === true; }],
+      ['endless', '不结算连着扫', function (s) { return s.mode === 'endless' && (s.clear || 0) >= 6; }],
+      ['home', '回到结算层', function (s) { return s.settled === true; }]
+    ].map(function (a) { return { k: a[0], name: a[1], when: a[2] }; });
+
+    var C = [
+      { k: 'c1', name: '盲扫 · 九格空', seen: function () { return (G.chStats && G.chStats[0]) ? true : false; } },
+      { k: 'c2', name: '密雷 · 十八颗', seen: function () { return (G.chStats && G.chStats[1]) ? true : false; } },
+      { k: 'c3', name: '无猜 · 求解器验过', seen: function () { return (G.chStats && G.chStats[2]) ? true : false; } },
+      { k: 'flag', name: '旗', seen: function () { var b = G.board; return !!(b && b.flag && b.flag.some(function (x) { return x; })); } },
+      { k: 'num', name: '数字格', seen: function () { return (G.score || 0) > 0; } },
+      { k: 'boom', name: '雷', seen: function () { var b = G.board; return !!(b && b.mineHit); } },
+      { k: 'clear', name: '清盘', seen: function () { return (G.cleared || []).some(function (x) { return x; }); } },
+      { k: 'all', name: '三章全过', seen: function () { return (G.cleared || []).filter(function (x) { return x; }).length >= 3; } }
+    ];
+
+    var MODES = [
+      { k: 'campaign', name: '三章', rule: '盲扫 → 密雷 → 无猜，按章达标往下走' },
+      { k: 'endless', name: '不结算', rule: '一直扫下去，不清章、不结算（分 ×1.1，多一次免炸）' },
+      { k: 'daily', name: '今日', rule: '按日锁种子，今天所有人同一批棋盘' },
+      { k: 'hard', name: '硬核', rule: '错旗罚分翻倍、没有护盾、清盘分 ×1.2' }
+    ];
+
+    var GROW = [
+      // 字段借用写明：score = 清盘得分，hp = 错旗罚分倍率（越小越轻），limit = 免炸次数
+      { k: 'vision', name: '视野', desc: '每级清盘分 +12%', cost: [2, 4, 7], apply: function (n) { return { score: 1 + 0.12 * n }; } },
+      { k: 'ledger', name: '记账', desc: '每级错旗罚分 −15%', cost: [2, 5, 8], apply: function (n) { return { hp: Math.max(0.4, 1 - 0.15 * n) }; } },
+      { k: 'guts', name: '胆量', desc: '每级多一次免炸', cost: [3, 6, 10], apply: function (n) { return { limit: n }; } }
+    ];
+
+    // 关卡按「盘」算，不按章算：三章一共 3+4+5 = 12 盘，每盘一块独立棋盘
+    var LEVELS = [], n = 0;
+    for (var c = 0; c < CH.length; c++) {
+      for (var k = 0; k < CH[c].n; k++) {
+        n++;
+        LEVELS.push({
+          lg: n, name: CH[c].cn + ' #' + (k + 1), i: n, ch: c,
+          cols: CH[c].w, rows: CH[c].h,
+          tick: Math.round(CH[c].w * 4 + CH[c].m * 3),
+          limit: CH[c].per, speed: CH[c].per, budget: CH[c].per,
+          target: CH[c].w * CH[c].h - CH[c].m, food: CH[c].m, rounds: 1
+        });
+      }
+    }
+
+    _sys = window.SysKit.create({
+      id: 'minesweeper', title: '扫雷', tick: 16,
+      modes: MODES, levels: LEVELS, growth: GROW,
+      table: {
+        foods: [{ k: 'num', n: '数字格' }],
+        foes: [{ k: 'mine', n: '雷' }, { k: 'dense', n: '密雷盘' }],
+        skills: [{ k: 'flag', n: '插旗' }]
+      },
+      achs: A, codex: C,
+      api: {
+        start: function () { _botArmed2 = false; try { startRun(); } catch (e) {} },
+        score: function () { return Math.round((G.score || 0)); },
+        state: function () {
+          var p = window.__probe();
+          var cl = window.__report();
+          return {
+            cols: p.w, rows: p.h, chapter: p.ch + 1, ch: p.ch, idx: p.idx,
+            placed: p.clear, miss: p.boom, streak: p.clear,
+            clear: p.clear, boom: p.boom, wrong: p.wrong, flags: p.flags,
+            m: p.m, w: p.w, h: p.h, score: p.score,
+            chOk: [!!(G.chStats && G.chStats[0] && G.chStats[0].ok), !!(G.chStats && G.chStats[1] && G.chStats[1].ok), !!(G.chStats && G.chStats[2] && G.chStats[2].ok)],
+            clearedNoFlag: !!(G.cur && G.cur.clear > 0 && p.flags === 0),
+            total: cl.total, done: cl.levels,
+            started: G.mode === 'run', pool: (G.board ? G.board.w * G.board.h : 0),
+            settled: G.mode === 'end'
+          };
+        },
+        // 页面自带的 __bot 靠 setInterval，无头环境下不会自己跑。这里给一条同步推进：
+        // 走页面自己的 openCell，不另开一套判定（和页内 bot 看得到雷这件事是一致的）
+        bot: function (n) {
+          var steps = (n | 0) || 8;
+          for (var i = 0; i < steps; i++) {
+            var b = G.board;
+            if (!b) { try { window.__tick(1 / 60, 1); } catch (e) {} continue; }
+            if (b.done) { try { window.__tick(1 / 60, 6); } catch (e) {} continue; }
+            var idx = -1;
+            for (var j = 0; j < b.open.length; j++) { if (!b.open[j] && !b.mine[j]) { idx = j; break; } }
+            if (idx < 0) break;
+            try { openCell(idx); } catch (e) {}
+            try { window.__tick(1 / 60, 1); } catch (e) {}
+          }
+          try { window.__tick(1 / 60, 1); } catch (e) {}
+        }
+      }
+    });
+    return _sys;
+  }
+  try { installSys(); } catch (e) { window.__sysErr = String(e); }
+
 // 统一的时间推进：一次调用推进 c 个逻辑步。没有这个入口，
 // 「按下动作到可见变化用了几个逻辑步」就永远无法测，手感只能靠嘴说
 window.__tick = function (dt, n) { var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;

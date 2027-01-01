@@ -516,6 +516,9 @@
       st.rows = st.rows || 0;
       return st;
     };
+    // 成长折算的正式出口。__attr 返回的是「当前这一局的状态快照」，里面也有 score 字段，
+    // 拿 __attr 当成长包用会把「当前分数」当成「得分倍率」——分数会一路指数放大
+    w.__fx = function () { return self.fx(); };
     w.__deep = function (a, b) { return self.deep(a, b); };
     w.__feel = function () { return self._feel || { ms: null, moved: false }; };
     return true;

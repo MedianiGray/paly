@@ -409,11 +409,8 @@ module.exports = {
   sweep: sysPage('sweep', '清扫', { levelCount: 12, maxOutside: 0.6 }),
 
   // 形状不同：没有关表或关表不是 12 条，页级如实声明，别硬套
-  minesweeper: PROF.page('minesweeper', '扫雷', {
-    levelCount: 3, maxOutside: 0.5, action: '__act()',
-    // 跳关后先进 0.25 秒的章首介绍（intro），那段时间点格子会被拒；先等它过去
-    settle: 30
-  }),
+  // 扫雷：已接系统层内核。关卡按「盘」算——三章一共 12 盘，不按章算（按章算只有 3 条关表，凑不出台阶）
+  minesweeper: sysPage('minesweeper', '扫雷', { levelCount: 12, maxOutside: 0.5, action: '__act()', settle: 30 }),
   reaction: PROF.page('reaction', '反应', { levelCount: 3, maxOutside: 0.5, action: '__act()' }),
   tictactoe: PROF.page('tictactoe', '井字棋', { levelCount: 3, maxOutside: 0.5, action: '__act()' }),
   // 塔防：一屏战场体裁。「世界」这项不按相机位移判，按「格网可数 + 路径贯穿 + 敌人沿路径真在走」判

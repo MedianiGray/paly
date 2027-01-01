@@ -831,7 +831,7 @@
   var FX = { fuelMax: 100, dmgMax: 100, burn: 1, score: 1 };
   function applyFx() {
     var x = {};
-    try { x = (window.__attr && window.__attr()) || {}; } catch (e) { x = {}; }
+    try { x = (window.__fx && window.__fx()) || {}; } catch (e) { x = {}; }
     FX.fuelMax = Math.round(100 * (x.hp || 1));        // 油箱容量
     FX.dmgMax = Math.round(100 * (x.hp || 1));         // 车况容量
     FX.burn = x.dmg || 1;                              // 油耗倍率（越小越省）

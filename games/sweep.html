@@ -683,7 +683,8 @@
   var _sys = null, _mode = 'campaign';
   function applyFx() {
     var fx = {};
-    try { fx = (window.__attr && window.__attr()) || {}; } catch (e) { fx = {}; }
+    // 成长包必须走 __fx；__attr 是「当前局状态快照」，它的 score 是本局分数，不是倍率
+    try { fx = (window.__fx && window.__fx()) || {}; } catch (e) { fx = {}; }
     G.fxScore = fx.score || 1;               // 得分倍率
     G.spd = fx.speed || 1;                   // 移速/转身倍率
     G.dmgMul = fx.dmg || 1;                  // 吃伤害倍率（越小越硬）

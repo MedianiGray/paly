@@ -545,7 +545,7 @@
   var FX = { pad: 1, balls: 0, speed: 1, score: 1 };
   function applyFx() {
     var x = {};
-    try { x = (window.__attr && window.__attr()) || {}; } catch (e) { x = {}; }
+    try { x = (window.__fx && window.__fx()) || {}; } catch (e) { x = {}; }
     FX.pad = 1 + 0.10 * (x.hp ? (x.hp - 1) / 0.15 : 0);   // 板宽：油箱/体魄那条线借 hp 字段
     FX.balls = Math.round((x.limit || 0));
     FX.speed = 1 - 0.04 * (x.speed ? x.speed : 0);
