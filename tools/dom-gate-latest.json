@@ -1,0 +1,494 @@
+[
+ {
+  "page": "games/ascent.html",
+  "state": "PASS",
+  "why": "rite 窗 19 采样（≈760ms），窗内 x/y/timeUsed 三项冻结",
+  "modes": [
+   "rite",
+   "run"
+  ],
+  "rite_ms": 760,
+  "frozen": {
+   "x": true,
+   "y": true,
+   "t": true
+  },
+  "all_still": false,
+  "via": "btnGo"
+ },
+ {
+  "page": "games/breakout.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/btree.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/bytecode.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/cli.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/delay.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/dodge.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/drift.html",
+  "state": "FAIL",
+  "why": "点到开始后 mode 直接进入 run，没有独立的仪式期状态（本页未实现“信号前不可操作”）",
+  "modes": [
+   "run"
+  ],
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": "startBtn"
+ },
+ {
+  "page": "games/dsh.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/eventloop.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/find.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/frames.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/g2048.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/gc.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/gesture.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/gezi.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/git.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/hooks.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/incparse.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/invert.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/jupyter.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/layout.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/lru.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/memory.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/merge.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/minesweeper.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/nginx.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/orbit.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/ownership.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/parallax.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/pg.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/raster.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/react.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/reaction.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/redis.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/sched.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/scrcpy.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/snake.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/ssl.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/sweep.html",
+  "state": "FAIL",
+  "why": "点到开始后 mode 直接进入 run，没有独立的仪式期状态（本页未实现“信号前不可操作”）",
+  "modes": [
+   "run"
+  ],
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": "btnGo"
+ },
+ {
+  "page": "games/tictactoe.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/tower.html",
+  "state": "PASS",
+  "why": "rite 窗 58 采样（≈2320ms），窗内 x/y/timeUsed 三项冻结",
+  "modes": [
+   "rite",
+   "run"
+  ],
+  "rite_ms": 2320,
+  "frozen": {
+   "x": true,
+   "y": true,
+   "t": true
+  },
+  "all_still": null,
+  "via": "btnStart"
+ },
+ {
+  "page": "games/typing.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/vim.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/voice.html",
+  "state": "SKIP",
+  "why": "源码里没有 window.__state()，取样无从下手",
+  "modes": null,
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": null
+ },
+ {
+  "page": "games/waste.html",
+  "state": "FAIL",
+  "why": "点到开始后 mode 直接进入 run，没有独立的仪式期状态（本页未实现“信号前不可操作”）",
+  "modes": [
+   "run"
+  ],
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": "btnGo"
+ },
+ {
+  "page": "games/wild.html",
+  "state": "FAIL",
+  "why": "点到开始后 mode 直接进入 play，没有独立的仪式期状态（本页未实现“信号前不可操作”）",
+  "modes": [
+   "play"
+  ],
+  "rite_ms": 0,
+  "frozen": null,
+  "all_still": null,
+  "via": "btn-start"
+ }
+]
