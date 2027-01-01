@@ -249,3 +249,5 @@
 {"at": "19:04:29", "job": "j024", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
 {"at": "19:04:29", "job": "j024", "role": "策划", "kind": "out", "code": 0, "text": "决议已写回 P5-3（均分 1.5）：0 条场景"}
 {"at": "19:04:31", "job": "j024", "role": "执笔", "kind": "delegate", "code": null, "text": "交出去了：orchestra/outbox/j024-2.md"}
+{"at": "07:50:51", "job": "—", "role": "策划", "kind": "skip", "code": null, "text": "立不了：P5-20 的判赢口径两种管线都接不住（映射行 ≥29，新增六行四问齐且每行第四栏有实跑数，六条探针写进 docs/探针记录.md 与 tools/probe-run.json）"}
+{"at": "07:58:14", "job": "—", "role": "策划", "kind": "skip", "code": null, "text": "立不了：P5-21 的判赢口径两种管线都接不住（映射行 ≥37，八行四问齐且每行有实跑数，八条探针写进 docs/探针记录.md 与 tools/probe-run.json）"}

@@ -1,5 +1,5 @@
 {
- "updated": "19:04:31",
+ "updated": "07:58:14",
  "status": "running",
  "current": null,
  "board": {
@@ -768,22 +768,6 @@
    "at": "02:50:41",
    "job": "j018",
    "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "02:50:41",
-   "job": "j018",
-   "role": "策划",
-   "kind": "fail",
-   "code": 3,
-   "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-025041.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s5.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"
-  },
-  {
-   "at": "02:50:41",
-   "job": "j018",
-   "role": "策划",
    "kind": "human",
    "code": null,
    "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s5.md"
@@ -1083,6 +1067,22 @@
    "kind": "delegate",
    "code": null,
    "text": "交出去了：orchestra/outbox/j024-2.md"
+  },
+  {
+   "at": "07:50:51",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-20 的判赢口径两种管线都接不住（映射行 ≥29，新增六行四问齐且每行第四栏有实跑数，六条探针写进 docs/探针记录.md 与 tools/probe-run.json）"
+  },
+  {
+   "at": "07:58:14",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-21 的判赢口径两种管线都接不住（映射行 ≥37，八行四问齐且每行有实跑数，八条探针写进 docs/探针记录.md 与 tools/probe-run.json）"
   }
  ],
  "seats": {

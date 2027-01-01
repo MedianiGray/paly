@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""十六条零成本探针实跑（不是"我打算跑"，是跑完把数记下来）。
+"""二十二条零成本探针实跑（不是"我打算跑"，是跑完把数记下来）。
 
 对应技术谱三条：
   nanofiber  —— 静电纺丝：给定溶液与电纺参数，算纤维直径量级、比表面积、产量与孔隙率
@@ -553,13 +553,174 @@ def probe_bayes():
                   '只为说明「边际收益递减」的形状，不代表具体点数的等价关系。第一版把「减熵」写成 1−H(post)，把顺序算反了、还用了随机观测序列，'
                   '印出 0.28→0.28→0.99 这种不单调的数，改成对全部 2^n 条序列按概率加权才算对。'}
 
+def probe_fusion():
+    """STILS → 多源融合定位：加权融合到底赢不赢最准那一路。"""
+    rng=np.random.default_rng(41); N=2000
+    uwb=rng.normal(0,0.15,N)                       # UWB 测距，σ=0.15 m
+    wifi=rng.normal(0.50,3.0,N)                    # WiFi RSSI，σ=3 m 且带 0.5 m 系统偏置
+    slam=rng.normal(0,0.40,N)
+    gross=rng.random(N)<0.05                       # 视觉 SLAM 5% 的大跳
+    slam[gross]+=rng.normal(0,5.0,gross.sum())
+    w=np.array([1/0.15**2,1/3.0**2,1/0.40**2]); w=w/w.sum()
+    fused=w[0]*uwb+w[1]*wifi+w[2]*slam
+    mid=np.median(np.vstack([uwb,wifi,slam]),axis=0)     # 三取中位＝稳健估计
+    def rms(e): return float(np.sqrt(np.mean(e**2)))
+    def p95(e): return float(np.percentile(np.abs(e),95))
+    return {'id':'fusion','ok':True,
+        'headline': (f'{N} 次、三路源（UWB σ0.15 m / WiFi σ3 m 带 0.5 m 偏置 / 视觉 SLAM σ0.4 m 叠 5% 大跳）：单源 RMS {rms(uwb):.2f} / {rms(wifi):.2f} / {rms(slam):.2f} m；'
+                     f'逆方差加权融合 RMS **{rms(fused):.2f}** m、95 分位 {p95(fused):.2f} m；三取中位 RMS {rms(mid):.2f} m、95 分位 {p95(mid):.2f} m。'
+                     f'——注意：**简单加权融合反而比最准那一路（{rms(uwb):.2f} m）更差**，它把 12% 的权重给了会跳的视觉，尾巴被拖长；'
+                     '去掉坏源、或改用中位这类稳健估计才赢。多源不等于自动更好。'),
+        'numbers': {'单源RMS_UWB':round(rms(uwb),2),'单源RMS_WiFi':round(rms(wifi),2),'单源RMS_SLAM':round(rms(slam),2),
+                    '加权融合RMS':round(rms(fused),2),'加权融合p95':round(p95(fused),2),
+                    '三取中位RMS':round(rms(mid),2),'三取中位p95':round(p95(mid),2),
+                    '权重':[round(float(x),3) for x in w]},
+        'limits': '一维位置误差、三源独立、大跳是零均值噪声（真实里是持续漂移，不会自己回来）；'
+                  '真融合还要处理时间不同步、坐标系配准与失效检测——那三件才是工程上的主要工作量。'
+                  '本条第一版结论写成"融合把误差压到接近最准那一路"，实测 0.21 > 0.15，是打印出来对不上才改的口径。'}
+
+def probe_multimodal():
+    """情绪光谱 → 多模态融合：三个弱分类器投票，能好到哪去。"""
+    rng=np.random.default_rng(19); N=20000
+    accs=[0.62,0.70,0.58]
+    out={}
+    for rho in (0.0,0.3,0.6):
+        u=rng.standard_normal(N)                 # 共用潜在因子：同一张脸/同一段话难在哪
+        votes=np.zeros(N)
+        for a in accs:
+            z=__import__('math').sqrt(rho)*u+__import__('math').sqrt(1-rho)*rng.standard_normal(N)
+            # 选阈值使单模态错误率 = 1-a
+            t=np.quantile(z, a)
+            votes+=(z<t)                          # 判对=1
+        vote_acc=float(np.mean(votes>=2))
+        single=float(np.mean(votes))/len(accs)
+        out[f'相关{rho}']={'单模态平均准确':round(single,3),'三取二投票准确':round(vote_acc,3)}
+    return {'id':'multimodal','ok':True,
+        'headline': (f'三个弱分类器（各自 62% / 70% / 58%），{N} 次样本，三取二投票：'
+                     f'误差独立时准确率 {out["相关0.0"]["三取二投票准确"]*100:.1f}%，误差相关 0.3 时 {out["相关0.3"]["三取二投票准确"]*100:.1f}%，'
+                     f'相关 0.6 时 {out["相关0.6"]["三取二投票准确"]*100:.1f}%（单模态平均 {out["相关0.6"]["单模态平均准确"]*100:.1f}%）。'
+                     '——多模态的价值全押在"错得不一样"上：误差越相关，投票越白投。这也解释了为什么只看一种信号的"情绪光谱"不可信。'),
+        'numbers': out,
+        'limits': '合成模型：二分类、误差用相关高斯生成、阈值取经验分位保证边际准确率；真实的多模态融合（语音+面部+生理）'
+                  '还要处理模态缺失、时间对齐与标注噪声，且各模态的误差相关性没有现成常数，必须自己测。'}
+
+def probe_esp():
+    """PAAD → 静电除尘：效率式扫一遍，看设备要多大。"""
+    import math
+    def eta(w, sca): return 1-math.exp(-w*sca)
+    rows={}
+    for w in (0.05,0.10,0.13):
+        rows[f'w={w}']={f'SCA={s}':round(eta(w,s),3) for s in (5,10,20,40,80,120)}
+    def sca_for(w, target): return -math.log(1-target)/w
+    Q=100.0                                   # 风量 100 m³/s（约 36 万 m³/h）
+    need=sca_for(0.10,0.99)*Q
+    series=1-(1-eta(0.10,10))**3
+    return {'id':'esp','ok':True,
+        'headline': (f'Deutsch-Anderson（η=1−e^(−w·SCA)），迁移速度 w=0.10 m/s：比集尘面积 5 → 效率 {eta(0.10,5)*100:.0f}%、10 → {eta(0.10,10)*100:.0f}%、'
+                     f'20 → {eta(0.10,20)*100:.0f}%、40 → {eta(0.10,40)*100:.0f}%、80 → {eta(0.10,80)*100:.0f}%。'
+                     f'要 99% 就得 SCA={sca_for(0.10,0.99):.1f} m²/(m³·s⁻¹)：风量 100 m³/s 时集尘面积约 {need:,.0f} m²（三个篮球场）。'
+                     f'三级串联、每级 SCA=10 也只能到 {series*100:.1f}%。——「粒子束净化」在开放大气里不划算的原因就是这个：效率靠面积堆，不是靠束流神迹。'),
+        'numbers': {'效率表':rows,'SCA_99pct':round(sca_for(0.10,0.99),2),
+                    '风量100m3s_需集尘面积':round(need,0),'三级串联_每级SCA10':round(series,3)},
+        'limits': 'Deutsch-Anderson 是理想混合模型，实际有气流分布不均、二次扬尘、比电阻窗口，效率会掉；'
+                  '这里也没算能耗、极板清灰与占地——真要做工程估算，得拿具体粉尘粒径与比电阻去查手册。'}
+
+def probe_tms():
+    """BioMR → TMS 靶向：线圈偏一点，峰值跑多远。"""
+    rng=np.random.default_rng(13); N=5000
+    depth=20.0                      # 靶点在头皮下 20 mm
+    sd_xy=1.5                       # 线圈平移标准差 mm
+    sd_th=1.5                       # 仰角误差标准差 度
+    shift=np.abs(rng.normal(0,sd_xy,N)) + depth*np.tan(np.deg2rad(np.abs(rng.normal(0,sd_th,N))))
+    return {'id':'tms','ok':True,
+        'headline': (f'一阶几何（峰值横移 ≈ 平移量 + 深度×tan(倾角)），靶深 20 mm、线圈平移 σ=1.5 mm、倾角 σ=1.5°，{N} 次蒙特卡洛：'
+                     f'靶点偏移中位数 {np.median(shift):.1f} mm、90 分位 {np.percentile(shift,90):.1f} mm、超过 5 mm 的比例 {np.mean(shift>5)*100:.1f}%、'
+                     f'超过 10 mm 的 {np.mean(shift>10)*100:.1f}%。——**一阶几何算下来容忍度比直觉宽**：σ1.5 mm / 1.5° 这一档基本都能落在 5 mm 内，'
+                     '所以「手扶不稳」不是主要误差源，真正把靶点推歪的是配准误差与颅骨不均匀——这条探针只证前者，别拿它当导航精度的全部。'),
+        'numbers': {'中位数mm':round(float(np.median(shift)),2),'90分位mm':round(float(np.percentile(shift,90)),2),
+                    'P>5mm':round(float(np.mean(shift>5)),3),'P>10mm':round(float(np.mean(shift>10)),3),
+                    '靶深mm':depth,'平移σmm':sd_xy,'倾角σ度':sd_th},
+        'limits': '把 8 字线圈的场峰位移简化成一阶几何（平移 + 深度×tanθ），忽略了颅骨导电率不均、脑沟形态与线圈形状差异；'
+                  '真实 TMS 导航靠逐人 MRI 配准 + 光学跟踪，精度指标也按"距靶点"而不是"峰值位移"定义。'}
+
+def probe_dedup():
+    """跨维物流 → 内容寻址：省的不是重复，是变更。"""
+    import hashlib, subprocess
+    CH=64*1024
+    files=[]
+    for pat in ('docs/*.md','src/*.json','src/*.html','tools/*.py','orchestra/*.py'):
+        files += [f for f in ROOT.glob(pat) if f.is_file()]
+    seen={}; total=0; dup_bytes=0
+    for f in files:
+        b=f.read_bytes(); total+=len(b)
+        for i in range(0,len(b),CH):
+            chunk=b[i:i+CH]
+            h=hashlib.sha256(chunk).hexdigest()
+            if h in seen:
+                dup_bytes+=len(chunk)
+            else:
+                seen[h]=len(chunk)
+    # 真实增量：上一版 index.html 与当前版的块级差异
+    inc={}
+    try:
+        # 找「上一个真改过 index.html 的提交」：docs-only 提交不动页面，HEAD~1 比是 0 块变，没意义
+        revs=subprocess.check_output(['git','rev-list','-n','12','HEAD','--','index.html'],cwd=ROOT).decode().split()
+        new=(ROOT/'index.html').read_bytes()
+        old=None; base=None
+        for rv in revs[1:]:
+            b=subprocess.check_output(['git','show',f'{rv}:index.html'],cwd=ROOT)
+            if b!=new:
+                old, base = b, rv[:7]; break
+        def chunks(b): return [hashlib.sha256(b[i:i+CH]).hexdigest() for i in range(0,len(b),CH)]
+        co, cn = chunks(old), chunks(new)
+        changed=sum(1 for i,h in enumerate(cn) if i>=len(co) or co[i]!=h)
+        inc={'对照提交':base,'旧版字节':len(old),'当前字节':len(new),'总块数':len(cn),
+             '变更块数':changed,'增量占比':round(changed/max(len(cn),1),3)}
+    except Exception as e:
+        inc={'错误':str(e)}
+    return {'id':'dedup','ok':True,
+        'headline': (f'仓库 {len(files)} 个文件、{total:,} B，按 64 KiB 切块算 SHA-256：唯一块 {len(seen)}，重复块只占 {dup_bytes/max(total,1)*100:.1f}%——'
+                     '**这个仓库里内容寻址省不出空间，因为没有重复**。'
+                     f'再拿真正改过页面的 {inc.get("对照提交")} 与现在比：{inc.get("旧版字节",0):,} B → {inc.get("当前字节",0):,} B，'
+                     f'{inc.get("总块数",0)} 块里有 {inc.get("变更块数",0)} 块变了（{inc.get("增量占比",0)*100:.0f}%）。'
+                     '**两个结论都不利于"跨维物流"这个说法**：仓库没重复，单文件构建一改就全变，块级增量几乎省不到东西——'
+                     '内容寻址的收益不在"少存一份"，而在"同一块永远同一地址、能证明两版哪里一样"，这属于可核账，不是省流量。'),
+        'numbers': {'文件数':len(files),'总字节':total,'唯一块':len(seen),
+                    '重复块字节':dup_bytes,'重复率':round(dup_bytes/max(total,1),4),'增量对比':inc},
+        'limits': '块级（固定 64 KiB）对比，不是滚动窗口的内容定义分块（CDC），错位一点就少认出一堆相同内容；'
+                  '也没算加密与去重的冲突——端到端加密后内容不可比，真实系统要用收敛加密或按租户分域这类折中，正文没写这一层。'
+                  '本条第一版把唯一块按固定 64 KiB 算总量，算出"去重后 4.5 MB > 总字节 1.16 MB、可省 0 B"，纯属净重写错，重写后才是真数。'}
+
+def probe_camouflage():
+    """ESS → 多波段伪装：可见光压得住，热红外压不住。"""
+    h=6.62607015e-34; c=2.99792458e8; k=1.380649e-23
+    def L(lam,T): return 2*h*c**2/lam**5/(np.exp(h*c/(lam*k*T))-1)
+    lam=np.linspace(8e-6,14e-6,601)
+    T=300.0
+    I0=np.trapezoid(L(lam,T),lam); I1=np.trapezoid(L(lam,T+0.1),lam)
+    dTh=abs(I1-I0)/I0                    # 0.1 K 的辐射对比度
+    emis=0.02                             # 发射率失配 0.02
+    rows={}
+    for name,dev in (('可见光反射率失配0.02',0.02),('近红外反射率失配0.05',0.05)):
+        rows[name]=round(dev/0.2,3)       # 背景反射率取 0.20 的相对对比度
+    rows['热红外_0.1K']=round(float(dTh),4)
+    rows['热红外_发射率失配0.02等效']=round(emis/0.95,3)
+    return {'id':'camouflage','ok':True,
+        'headline': (f'背景反射率 0.20 时：可见光反射率失配 0.02 → 相对对比度 {rows["可见光反射率失配0.02"]*100:.0f}%；近红外失配 0.05 → {rows["近红外反射率失配0.05"]*100:.0f}%。'
+                     f'热红外这边，300 K 下 0.1 K 温差的辐射对比度只有 {dTh*100:.2f}%，但发射率失配 0.02 就等效 {rows["热红外_发射率失配0.02等效"]*100:.0f}%——'
+                     '三个波段不是一档难度：可见光能靠涂料骗过去，热红外要先解决"和背景一样冷"这个物理问题。'),
+        'numbers': rows,
+        'limits': '可见/近红外的对比度是反射率差的线性换算，没算太阳角、天空漫射与观测几何；热红外用 8–14 µm 积分与 300 K 黑体近似，'
+                  '没算大气透过率、背景自身温差与发射率角度依赖——真实红外伪装要按场景的辐射温差逐项算，不是一条常数。'}
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--check', action='store_true'); a = ap.parse_args()
     t0 = datetime.datetime.now().astimezone()
     results = [probe_nanofiber(), probe_neuromorphic(), probe_resonance(),
                probe_keycore(), probe_observer(), probe_corridor(), probe_starmap(),
                probe_ecg(), probe_buscolor(), probe_audit(), probe_roster(),
-               probe_mem(), probe_gem(), probe_ruler(), probe_across(), probe_bayes()]
+               probe_mem(), probe_gem(), probe_ruler(), probe_across(), probe_bayes(),
+               probe_fusion(), probe_multimodal(), probe_esp(), probe_tms(), probe_dedup(), probe_camouflage()]
     ok = [r for r in results if r.get('ok')]
     print(f'跑完 {len(ok)}/{len(results)} 条探针（{t0.strftime("%Y-%m-%d %H:%M %Z")}，git {git_rev()}）')
     for r in results:

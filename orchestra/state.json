@@ -2772,8 +2772,24 @@
    "kind": "delegate",
    "code": null,
    "text": "交出去了：orchestra/outbox/j024-2.md"
+  },
+  {
+   "at": "07:50:51",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-20 的判赢口径两种管线都接不住（映射行 ≥29，新增六行四问齐且每行第四栏有实跑数，六条探针写进 docs/探针记录.md 与 tools/probe-run.json）"
+  },
+  {
+   "at": "07:58:14",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-21 的判赢口径两种管线都接不住（映射行 ≥37，八行四问齐且每行有实跑数，八条探针写进 docs/探针记录.md 与 tools/probe-run.json）"
   }
  ],
- "updated": "19:04:31",
+ "updated": "07:58:14",
  "started": "2026-12-31T23:58:20"
 }
