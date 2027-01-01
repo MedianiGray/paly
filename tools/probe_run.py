@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""七条零成本探针实跑（不是"我打算跑"，是跑完把数记下来）。
+"""十一条零成本探针实跑（不是"我打算跑"，是跑完把数记下来）。
 
 对应技术谱三条：
   nanofiber  —— 静电纺丝：给定溶液与电纺参数，算纤维直径量级、比表面积、产量与孔隙率
@@ -249,11 +249,163 @@ def probe_starmap():
                   '本条探针第一版写错过：把观测方程写成 x·d=1，解与真值无关，扫 σ 得到一条平线，',
     }
 
+def probe_ecg():
+    """心跳同频 → 心电 R 波触发同步：手快不快不重要，信噪比决定你能不能点在那一下上。
+
+    合成 60 秒单导联心电（RR 带 HRV），按不同信噪比加高斯噪声，用阈值+不应期检 R 峰，
+    同时统计三件事：命中（±160 ms 内点到）、漏检、误检（多出来的峰）。
+    """
+    fs, dur = 250.0, 60.0
+    rng = np.random.default_rng(7)
+    n = int(fs*dur)
+    rr = np.clip(0.80 + 0.04*rng.standard_normal(int(dur/0.8)+8), 0.6, 1.1)
+    beats = np.cumsum(rr); beats = beats[beats < dur-0.5]
+    clean = np.zeros(n)
+    for b in beats:
+        c = int(b*fs)
+        for off, amp, w in ((-0.018, -0.15, 0.010), (0.0, 1.00, 0.009), (0.028, -0.25, 0.012)):
+            cc = c + int(off*fs); lo, hi = max(0, cc-int(4*w*fs)), min(n, cc+int(4*w*fs)+1)
+            xs = (np.arange(lo, hi)-cc)/fs
+            clean[lo:hi] += amp*np.exp(-0.5*(xs/w)**2)
+        ct = c + int(0.28*fs); lo, hi = max(0, ct-int(0.09*fs)), min(n, ct+int(0.09*fs))
+        xs = (np.arange(lo, hi)-ct)/fs
+        clean[lo:hi] += 0.22*np.exp(-0.5*(xs/0.045)**2)
+    base = np.std(clean)
+    rows = {}
+    for snr_db in (20, 10, 5, 0, -5, -10):
+        sigma = base/(10**(snr_db/20))
+        x = clean + sigma*rng.standard_normal(n)
+        thr = 0.55*np.max(x)
+        idx, last = [], -10
+        for i in np.where(x > thr)[0]:
+            if i-last > int(0.30*fs):
+                idx.append(i); last = i
+        idx = np.array(idx)/fs
+        hits, err, used = 0, [], set()
+        for b in beats:
+            if len(idx) == 0: break
+            k = int(np.argmin(np.abs(idx-b)))
+            d = abs(idx[k]-b)
+            if d < 0.16 and k not in used:
+                hits += 1; used.add(k); err.append(d*1000)
+        false_pos = len(idx) - len(used)
+        rows[f'{snr_db}'] = {'命中率': round(hits/len(beats), 3),
+                             '漏检': int(len(beats)-hits), '误检': int(false_pos),
+                             '误差中位数ms': round(float(np.median(err)), 1) if err else None}
+    best, worst = rows['20'], rows['-10']
+    return {'id':'ecg', 'ok': True,
+        'headline': (f'合成心电 {len(beats)} 个 R 峰、60 秒单导联：信噪比 20 dB 时命中 {best["命中率"]*100:.0f}%、'
+                     f'漏检 {best["漏检"]}、误检 {best["误检"]}、误差中位数 {best["误差中位数ms"]} ms；'
+                     f'10 dB 命中 {rows["10"]["命中率"]*100:.0f}%；5 dB 命中 {rows["5"]["命中率"]*100:.0f}%；'
+                     f'0 dB 命中 {rows["0"]["命中率"]*100:.0f}% 且误检 {rows["0"]["误检"]} 次；-5 dB 命中 {worst["命中率"]*100:.0f}%、误检 {worst["误检"]} 次。'
+                     '——噪声一上来，先坏的不是手，是「哪一下算真的」这个判断。'),
+        'numbers': rows,
+        'limits': '合成单导联、白噪声、无基线漂移无肌电无早搏；阈值取全段 0.55×最大值（真实设备用自适应阈值+多导联表决）；'
+                  '误差只反映检峰对齐，不是临床除颤同步指标（真实要求 <60 ms 且靠硬件触发）。'
+                  '本条第一版只报「±160 ms 内命中」，结果 5 dB 反而比 20 dB 更准（误检的峰也落在窗口里），'
+                  '补了误检与漏检两项才看得清——判据少一项就会被自己的数骗。'}
+
+def probe_buscolor():
+    """配线 → 端子色标与线序：同色相接的唯一性，全押在「颜色不重复」上。"""
+    import itertools
+    perm = [2, 0, 3, 1]                      # 右排第 j 只 = 左排第 perm[j] 只的颜色
+    all_perms = list(itertools.permutations(range(4)))
+    def valid(q, left):
+        # 合法 ⟺ 每一对右端子与所接的左端子同色
+        return all(left[q[j]] == left[perm[j]] for j in range(4))
+    left_unique = ['蓝', '黄', '绿', '紫']      # 四种颜色各一只
+    left_dup    = ['蓝', '黄', '蓝', '紫']      # 左排 0 与 2 同色
+    ok_unique = [q for q in all_perms if valid(list(q), left_unique)]
+    ok_dup    = [q for q in all_perms if valid(list(q), left_dup)]
+    survive = sum(1 for q in all_perms if sum(1 for i in range(4) if q[i] != perm[i]) <= 2)
+    return {'id':'buscolor', 'ok': True,
+        'headline': (f'四只端子全排列 {len(all_perms)} 种：颜色各不相同时合法接法只有 {len(ok_unique)} 种（瞎接接对 {1/len(all_perms)*100:.1f}%）；'
+                     f'一旦左排有两只是同色（{left_dup}），合法接法变成 {len(ok_dup)} 种——判据不再唯一，'
+                     f'「同色相接」这套规矩只对「颜色不重复」成立。按「错三次断线」的判据，随机接法有 {survive/len(all_perms)*100:.0f}% 撑得过（错位 ≤2）。'),
+        'numbers': {'排列数': len(all_perms), '颜色全异时合法解': len(ok_unique),
+                    '两只同色时合法解': len(ok_dup), '随机接对概率': round(1/len(all_perms), 4),
+                    '错位≤2的比例': round(survive/len(all_perms), 3),
+                    '左排色（全异）': left_unique, '左排色（同色）': left_dup},
+        'limits': '纯组合计数，没算人眼在暗光下辨色出错率、线缆退色、色盲玩家；'
+                  '真实工程里色标（IEC 60757 / 电信 25 对色标）从不单独承担识别，一定配编号与端子标识——正文里 01–04 的编号才是真靠得住的那一层。'}
+
+def probe_audit():
+    """对账 → 抽样审计 + 本福德定律：五行账只抽一行，八成漏。"""
+    import math
+    rows, k_hits = {}, {}
+    n = 5
+    for k in range(1, n+1):
+        k_hits[str(k)] = round(k/n, 3)
+    # 本福德：真实账目首位数字分布 vs 「凑整数」的假账
+    rng = np.random.default_rng(11)
+    real = np.exp(rng.uniform(np.log(10), np.log(90000), 5000))
+    fake = (rng.integers(10, 400, 5000) * rng.integers(5, 40, 5000)).astype(float)
+    def first_digit(a):
+        d = np.array([int(str(int(x))[0]) for x in a if x >= 1])
+        return np.bincount(d, minlength=10)[1:10] / len(d)
+    ben = np.log10(1 + 1/np.arange(1, 10))
+    def chi2(p):
+        return float(((p-ben)**2/ben).sum()*len(real))
+    chi_real, chi_fake = chi2(first_digit(real)), chi2(first_digit(fake))
+    return {'id':'audit', 'ok': True,
+        'headline': (f'五行账只抽一行，检出率只有 {k_hits["1"]*100:.0f}%（全查才 100%）——'
+                     f'「账对不上就先别交」这句话的成本在这儿：漏检不是运气，是抽样比例。'
+                     f'再拿本福德定律扫 5000 笔：真实量级分布的首位卡方 {chi_real:.1f}，人为「数量×整数单价」凑出来的账卡方 {chi_fake:.1f}'
+                     f'（首位 1 的真实比例 {ben[0]*100:.1f}%，凑整账里只有 {first_digit(fake)[0]*100:.1f}%）——凑整的账，首位分布先露。'),
+        'numbers': {'五行账抽 k 行检出率': k_hits, '真实账首位卡方': round(chi_real, 2),
+                    '凑整账首位卡方': round(chi_fake, 2),
+                    '首位1真实比例': round(float(ben[0]), 4), '首位1凑整比例': round(float(first_digit(fake)[0]), 4)},
+        'limits': '检出率是「错的那行被抽到」的纯组合概率，不含人工复核的二次发现；'
+                  '本福德的卡方这里只作相对比较（样本 5000、自由度 8，没查临界表），凑整账用的是「整数×整数」这种最粗暴的造法，'
+                  '真实舞弊会更像真账——所以它只能当「值得看一眼」的信号，不能当证据。'}
+
+def probe_roster():
+    """排班 → 约束满足：三条规矩把 104 万种排法砍到多少。"""
+    import itertools
+    PEOPLE, DAYS, SHIFTS = 4, 5, 2
+    total = PEOPLE ** (DAYS*SHIFTS)
+    def feasible(grid, boss_no_night=True, night_cap=2):
+        for d in range(DAYS):
+            if grid[d][0] == grid[d][1]:
+                return False
+            if boss_no_night and grid[d][1] == 3:
+                return False
+        night = [0]*PEOPLE
+        for d in range(DAYS):
+            night[grid[d][1]] += 1
+        return max(night) <= night_cap
+    cnt_dayonly, cnt_all, cnt_noboss, cnt_cap3 = 0, 0, 0, 0
+    # 4^10 = 1,048,576，直接穷举（约几秒）
+    for flat in itertools.product(range(PEOPLE), repeat=DAYS*SHIFTS):
+        g = [[flat[2*d], flat[2*d+1]] for d in range(DAYS)]
+        if any(g[d][0] == g[d][1] for d in range(DAYS)):
+            continue
+        cnt_dayonly += 1
+        night = [0]*PEOPLE
+        for d in range(DAYS):
+            night[g[d][1]] += 1
+        if max(night) <= 2:
+            cnt_all += 1
+            if all(g[d][1] != 3 for d in range(DAYS)):
+                cnt_noboss += 1
+        if max(night) <= 3 and all(g[d][1] != 3 for d in range(DAYS)):
+            cnt_cap3 += 1
+    return {'id':'roster', 'ok': True,
+        'headline': (f'{PEOPLE} 人 × {DAYS} 天 × {SHIFTS} 班，共 {total:,} 种排法：只加「同一天不连班」剩 {cnt_dayonly:,} 种，'
+                     f'再加「每人夜班不超两回」剩 {cnt_all:,} 种，最后加「店长不上夜」剩 {cnt_noboss:,} 种——'
+                     f'三条规矩把空间砍到原来的 {cnt_noboss/total*100:.3f}%。把夜班上限放宽到 3 回，解数变成 {cnt_cap3} 种。'),
+        'numbers': {'排法总数': total, '只加同天不连班': cnt_dayonly, '同天不连班+夜班≤2': cnt_all,
+                    '再加店长不上夜（正文口径）': cnt_noboss, '夜班上限放宽到3': cnt_cap3,
+                    '可行率': round(cnt_noboss/total, 6)},
+        'limits': '只穷举了这一组规模；真实护士排班（NSP）还要算连续工作日、休息间隔、技能匹配、个人偏好，规模一大就得用整数规划或列生成，'
+                  '这里的结论只是「小表能手工排、规矩越硬解越少」，不能当排班软件的替身。'}
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--check', action='store_true'); a = ap.parse_args()
     t0 = datetime.datetime.now().astimezone()
     results = [probe_nanofiber(), probe_neuromorphic(), probe_resonance(),
-               probe_keycore(), probe_observer(), probe_corridor(), probe_starmap()]
+               probe_keycore(), probe_observer(), probe_corridor(), probe_starmap(),
+               probe_ecg(), probe_buscolor(), probe_audit(), probe_roster()]
     ok = [r for r in results if r.get('ok')]
     print(f'跑完 {len(ok)}/{len(results)} 条探针（{t0.strftime("%Y-%m-%d %H:%M %Z")}，git {git_rev()}）')
     for r in results:
