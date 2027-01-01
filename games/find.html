@@ -531,6 +531,7 @@
   </div>
 </div>
 
+<script src="../assets/syskit.js?v=20270103"></script>
 <script>
 'use strict';
 /* ================= 基础 ================= */
@@ -581,6 +582,8 @@ const rankOf = s => RANKS.find(r=>s>=r[0]) || RANKS[RANKS.length-1];
 /* ================= 状态 ================= */
 const G = {
   mode:'title', lv:0, phase:'idle', paused:false, t:0, lvT:0,
+  // 系统层三个落点：货架速度、干扰率、命数。页面公式不改，只在这三处取值
+  vfx:{ slow:1, decoy:1, lives:0, score:1 },
   score:0, lives:3, livesMax:3, hits:0, miss:0, combo:0, bestCombo:0, totalHits:0, totalMiss:0, totalWrong:0,
   cards:[], parts:[], spawnAt:0, seed:41819, rate:1, bot:false, botHold:false,
   task:null, done:{}, chOk:{0:0,1:0,2:0}, flash:0, shake:0, inv:0,
@@ -663,7 +666,7 @@ function makeCard(lane, force){
     lic = G.task.lic==='免署名' ? 'CC0' : (G.task.lic==='可商用' ? 'MIT' : F_C[Math.floor(rnd()*3)]);
   }else{
     const roll = rnd();
-    if(roll < L.decoy){
+    if(roll < L.decoy * G.vfx.decoy){
       // 近义陷阱：贴着任务单，但改一个要素
       tags = G.task.req.slice();
       const mode = Math.floor(rnd()*3);
@@ -687,7 +690,26 @@ function makeCard(lane, force){
 }
 
 /* ================= 开始 / 关卡 ================= */
+function applyVfx(){
+  var x = {};
+  try { x = (window.__fx && window.__fx()) || {}; } catch(e){ x = {}; }
+  var bk = x.byKey || {};
+  G.vfx.slow = x.limit && x.limit > 0 ? 1 / x.limit : 1;   // 「脚力」：带子慢下来
+  G.vfx.decoy = 1 - 0.10 * (bk.eye || 0);                   // 「眼力」：干扰率每级降一成
+  G.vfx.lives = Math.round(x.shield || 0);                  // 「底气」：多一条命
+  G.vfx.score = x.score || 1;
+  var m = '';
+  try { m = (window.__modesCur && window.__modesCur()) || ''; } catch(e){ m = ''; }
+  if (m === 'hard')  { G.vfx.decoy = Math.min(1, G.vfx.decoy * 1.2); G.vfx.lives -= 1; }
+  if (m === 'endless') { G.vfx.decoy = Math.min(1, G.vfx.decoy * 1.1); }
+  return G.vfx;
+}
+
 function startRun(seed){
+  applyVfx();
+  var _m = '';
+  try { _m = (window.__modesCur && window.__modesCur()) || ''; } catch(e){ _m = ''; }
+  if (_m === 'daily') { var d0 = new Date(); seed = 20260000 + d0.getMonth() * 100 + d0.getDate(); }
   G.seed = seed || G.seed || 41819;
   G.score = 0; G.done = {}; G.chOk = {0:0,1:0,2:0}; G.bestCombo = 0; G.totalHits = 0; G.totalMiss = 0; G.totalWrong = 0;
   G.hitsByLane = [0,0,0]; G.events = [];
@@ -696,7 +718,7 @@ function startRun(seed){
 }
 function beginLevel(i){
   G.lv = i; G.lvT = 0; G.t = 0; G.hits = 0; G.miss = 0; G.combo = 0;
-  G.lives = G.livesMax; G.inv = 0; G.cards = []; G.parts = []; G.spawnAt = 0; G.spawnAcc = 0; G.botAcc = 0;
+  G.livesMax = Math.max(1, 3 + G.vfx.lives); G.lives = G.livesMax; G.inv = 0; G.cards = []; G.parts = []; G.spawnAt = 0; G.spawnAcc = 0; G.botAcc = 0;
   G.task = buildTask(i);
   G.rnd = mulberry(hashSeed('find:'+G.seed+':shelf:'+LEVELS[i].i));
   G.cardSeq = 0;
@@ -729,7 +751,7 @@ function remaining(){ return Math.max(0, LEVELS[G.lv].goal - G.hits); }
 function stepPhysics(dt){
   const L = LEVELS[G.lv];
   G.lvT += dt; G.t = (G.t||0) + dt;
-  const sp = L.speed * VW * dt;
+  const sp = L.speed * G.vfx.slow * VW * dt;
   for(let i=G.cards.length-1;i>=0;i--){
     const c = G.cards[i];
     c.x -= sp;
@@ -1435,7 +1457,8 @@ document.getElementById('cmd').addEventListener('keydown', e=>{
 window.__tick = function (dt, n) {
   var d = (typeof dt === 'number' && dt > 0) ? dt : 1 / 60;
   var c = (n | 0) > 0 ? (n | 0) : 1;
-  for (var i = 0; i < c; i++) { stepPhysics(d); stepParts(d); }
+  // 托管必须跟物理同一步走：以前只在 rAF 的 loop() 里调，无头推帧等于没开
+  for (var i = 0; i < c; i++) { stepPhysics(d); stepParts(d); if (G.bot) botStep(d); }
   return c;
 };
 // 探针/截图的唯一入口：把当前这一屏真画一次
@@ -1524,7 +1547,7 @@ window.__report = () => {
 window.__pro = () => { renderPro(); return true; };
 window.__plan = () => { renderPro(); return true; };
 window.__replay = () => { startReplay(); return (G.mode==='replay'); };
-window.__forceEnd = () => {
+window.__fillAll = () => {
   for(let i=0;i<12;i++) if(!G.done[i]) G.done[i]={goal:LEVELS[i].goal, hits:LEVELS[i].goal, miss:0, hitLives:0, pass:true, lanes:[1,1,1], synthetic:true};
   G.chOk={0:4,1:4,2:4};
   G.totalHits = Object.keys(G.done).reduce((a,k)=>a+(G.done[k].hits||0),0);
@@ -1534,6 +1557,101 @@ window.__forceEnd = () => {
 };
 window.__chapter = (c,ok) => { if(typeof ok==='number') G.chOk[c]=ok; chapterEnd(c); return true; };
 window.__md = () => exportMd();
+
+/* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 战绩码 ================= */
+const F_MODES = [
+  { k:'campaign', name:'十二关', rule:'三章十二关，交货就对下一关' },
+  { k:'hard',     name:'硬核',   rule:'少一条命、干扰率抬两成（分 ×1.25）', mult:1.25 },
+  { k:'endless',  name:'不结算', rule:'章末不弹卡，货架一直走（分 ×1.15）', mult:1.15 },
+  { k:'daily',    name:'今日',   rule:'按日锁种子，今天所有人拣同一批货' }
+];
+const F_GROW = [
+  { k:'leg',  name:'脚力', desc:'货架每级慢 7%', cost:[3,6,10], add:[1,2,3], apply:function(n){ return { limit:1+0.07*n }; } },
+  { k:'eye',  name:'眼力', desc:'干扰卡每级少一成', cost:[3,6,10], add:[1,2,3], apply:function(){ return {}; } },
+  { k:'nerve',name:'底气', desc:'多一条命，两级多两条', cost:[4,8], add:[1,2], apply:function(n){ return { shield:n }; } }
+];
+const F_ACHS = [
+  { k:'first',  name:'拣中第一张', when:function(s){ return (s.hits||0)>=1; } },
+  { k:'goal1',  name:'交成一单',   when:function(s){ return (s.done||0)>=1; } },
+  { k:'combo8', name:'连拣八张',   when:function(s){ return (s.combo||0)>=8; } },
+  { k:'ch1',    name:'一章交齐',   when:function(s){ return (s.ch0||0)>=4; } },
+  { k:'ch2',    name:'二章交齐',   when:function(s){ return (s.ch1||0)>=4; } },
+  { k:'ch3',    name:'三章交齐',   when:function(s){ return (s.ch2||0)>=4; } },
+  { k:'s1500',  name:'一局千五分', when:function(s){ return (s.score||0)>=1500; } },
+  { k:'lic',    name:'许可关也过', when:function(s){ return (s.lv||0)>=8; } },
+  { k:'clean',  name:'一关没挨',   when:function(s){ return s.cleanLv===true; } }
+];
+const F_CODEX = [
+  { k:'t1', name:'一标签单', seen:function(s){ return (s.need||0)>=1; } },
+  { k:'t2', name:'两标签单', seen:function(s){ return (s.need||0)>=2; } },
+  { k:'t3', name:'三标签单', seen:function(s){ return (s.need||0)>=3; } },
+  { k:'lic1',name:'要许可',  seen:function(s){ return !!s.lic; } },
+  { k:'lic2',name:'只要免署名', seen:function(s){ return s.lic==='免署名'; } },
+  { k:'d60', name:'干扰过六成', seen:function(s){ return (s.decoy||0)>=0.60; } }
+];
+
+let _sys = null;
+function installSys(){
+  if(!window.SysKit) return null;
+  _sys = window.SysKit.create({
+    id:'find', title:'拣货 · 对任务单', tick:16,
+    modes: F_MODES,
+    // 张力档 = 货架速度 × 每张卡要对的标签数（每秒真正要判的量），不是把关号排一遍
+    levels: LEVELS.map(function(l){ return { lg:l.i, speed:+(l.speed*l.need).toFixed(3), need:l.need, lic:l.lic, decoy:l.decoy, goal:l.goal }; }),
+    growth: F_GROW,
+    table: { skills:[{k:'pick',n:'拣货'}], foods:[], foes:[] },
+    achs: F_ACHS, codex: F_CODEX,
+    why: {
+      foe: '点错 = 只看标签没看许可。下次先看任务单要什么许可，再看标签对不对。',
+      miss: '漏货 = 眼睛跟着最顺眼的那张走。下次盯最靠出口的卡，先处理快到底的。',
+      time: '时间走完 = 前段挑得太细。下次先扫一遍三排，认准了再伸手。',
+      wall: '串单 = 近义标签贴着正确的卡走。下次三个标签逐个对，别看到两个就点。',
+      quit: '自己收了 = 这局不成账。下次先交完一章，章赏比零碎分实在。',
+      clean: '一关没挨 = 这批货你已经认出规律了。下次换硬核，把干扰抬两成。'
+    },
+    api: {
+      start: function(){ try { startRun(G.seed || 41819); } catch(e){} },
+      score: function(){ return (G.score|0) + (G.hits|0)*10; },
+      state: function(){
+        var L = LEVELS[G.lv] || LEVELS[0];
+        return { phase:G.phase, lv:G.lv+1, ch:L.ch, hits:G.hits|0, miss:G.miss|0, combo:G.bestCombo|0,
+          done:Object.keys(G.done||{}).length, ch0:G.chOk[0]|0, ch1:G.chOk[1]|0, ch2:G.chOk[2]|0,
+          need:L.need, lic:L.lic, decoy:L.decoy, cleanLv:(G.done[G.lv] ? G.done[G.lv].hitLives===0 && G.done[G.lv].pass : false) };
+      },
+      dbg: function(){ return { phase:G.phase, lv:G.lv+1, hits:G.hits|0, miss:G.miss|0, lives:G.lives, cards:G.cards.length, left:remaining(), bot:!!G.bot,
+        cand:G.cards.filter(function(c){ return cardMatch(c) && !c.hitDone; }).length, task:taskText() }; },
+      // 推帧 + 把「过关等 1.2 秒的 setTimeout」替掉：无头下定时器不跑，关卡会卡在 levelclear
+      bot: function(n){
+        if(!window.__findBotArmed){ window.__bot(1); window.__findBotArmed = true; }
+        window.__tick(1/60, (n|0)||8);
+        if(G.phase === 'levelclear'){ try { nextLevel(); } catch(e){} }
+        else if(G.phase === 'levelfail'){ try { finishRun(); } catch(e){} }
+      }
+    }
+  });
+  window._sysRef = _sys;
+  if(window.__levels) _sys.open();
+  return _sys;
+}
+
+// 位置读数：拣了几张、漏了几张，点对一张 x 就变
+window.__pos = function(){ return { x:(G.hits|0)*100 + (G.miss|0), y:(G.lives|0)*10 + G.lv, a:G.lv, mode:G.phase, lv:G.lv, hits:G.hits|0, miss:G.miss|0 }; };
+// 语义按键：fwd 点最靠出口的那张正确卡（走玩家点击用的同一个 tapCard）
+window.__press = function(k){
+  if(k !== 'fwd' && k !== 'act') return false;
+  if(G.mode !== 'work' || G.phase !== 'play') return false;
+  var cand = (G.cards||[]).filter(function(c){ return cardMatch(c) && !c.hitDone; });
+  if(!cand.length) return false;
+  var pick = cand.reduce(function(a,b){ return a.x < b.x ? a : b; }, cand[0]);
+  if(pick.x < 0) return false;
+  return tapCard(pick.x + CARD_W/2, geo.cardY[pick.lane] + CARD_H/2);
+};
+window.__state = function(){
+  return { mode:G.mode === 'work' ? 'play' : (G.mode === 'end' ? 'end' : 'idle'), phase:G.phase, lv:G.lv+1,
+    hits:G.hits|0, miss:G.miss|0, score:(G.score|0) + (G.hits|0)*10 };
+};
+try { installSys(); } catch(e){ window.__sysErr = String(e); }
+
 window.__json = () => exportJson();
 
 /* ================= 启动 ================= */

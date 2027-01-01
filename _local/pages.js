@@ -474,12 +474,8 @@ module.exports = {
     }
   },
 
-  find: PROF.page('find', '寻技', {
-    maxOutside: 0.6,
-    // 点一张「已经判成匹配」的卡：卡面坐标来自本页 __geo，不用猜
-    action: '(function(){var g=__geo();var cs=__cards().filter(function(c){return c.m});'
-      + 'if(!cs.length)return false;var c=cs[0];return __tap(c.x+8,g.cardY[c.lane]+g.CARD_H*0.5)})()'
-  }),
+  // 拣货：已接系统层内核，十二关三章。张力档 = 货架速度 × 每张要对的标签数
+  find: sysPage('find', '拣货', { levelCount: 12, maxOutside: 0.6, action: '__press("fwd")' }),
   // 荒野：开放世界，没有关卡序号；关表报的是八个信标，动作语义是「踩一脚油门」
   // 荒野：已接系统层内核，八段（八个信标），台阶在末段陡升
   waste: sysPage('waste', '荒野', { levelCount: 8, maxOutside: 0.7, ovId: 'ov' }),
