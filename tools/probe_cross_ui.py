@@ -20,6 +20,9 @@ CASES = [
     ('cx1', 'bailing', 'mingyan', ['person:mingyan'], '用的都是同一招'),
     ('mx1', 'mingyan', 'xiaoman', ['person:xiaoman'], '谁也不肯把话写全'),
     ('gx1', 'mingyan', 'xiaoman', ['event:memory_seen'], '两个人共有的怯'),
+    ('mv1', 'mingyan', 'wuzi',   ['person:wuzi'],           '不让任何一个人能单独进自己那扇门'),
+    ('wv2', 'wuzi',   'xiaoman', ['person:xiaoman'],        '两个人都只让纸看不见'),
+    ('nv1', 'wuzi',   'xiaoman', ['person:xiaoman'],        '把人情记成账'),
 ]
 
 

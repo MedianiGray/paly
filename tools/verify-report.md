@@ -1,9 +1,9 @@
 # 心渊密钥 · 验证报告
 
-- 节点 314 · 结局 20 · 角色 4
+- 节点 317 · 结局 20 · 角色 4
 - 结构检查：通过
 - 随机周目 20000 次：失败 0 次，命中结局 20 种
-- 世界层：状态键 57 · 读状态（门槛 wreq）9 · 读状态（正文 wtext）42 · 回访 8 · 交叉 10
+- 世界层：状态键 57 · 读状态（门槛 wreq）9 · 读状态（正文 wtext）42 · 回访 8 · 交叉 13
 - 探针实跑：7 条（docs/探针记录.md）
 - 技术谱：10 条 · 已挂正文 10 条 · 待执笔 0 条（分母不扣：无）· 覆盖节点 22
 - 被观测：recall 16 条 / 14 个节点
@@ -12,40 +12,40 @@
 |---|---|---|
 | 序章 · 密钥觉醒 | 16 | 5257 |
 | 第一章 · 滴速与毫升 | 48 | 10906 |
-| 第二章 · 赤金牢笼 | 38 | 8026 |
-| 第三章 · 规矩与余量 | 51 | 10592 |
+| 第二章 · 赤金牢笼 | 39 | 8178 |
+| 第三章 · 规矩与余量 | 53 | 10879 |
 | 间章 · 对峙（三号监察室） | 28 | 6405 |
 | 第四章 · 命运观测者 | 53 | 10374 |
 | 终章 · 星轨尽头 | 31 | 5685 |
 | 结局 | 20 | 12580 |
 | 第五章 · 心渊回廊 | 29 | 6434 |
-| **合计** | **314** | **76259** |
+| **合计** | **317** | **76698** |
 - 章间短信：4 条 · 16 档文案（按关系阶段切换）
 
 ## 定向可达性
 
 | 目标结局 | 实际走到 | 结果 | 步数 |
 |---|---|---|---|
-| e_bailing_trust | e_bailing_trust | OK | 256 |
-| e_bailing_desire | e_bailing_desire | OK | 250 |
-| e_mingyan_guard | e_mingyan_guard | OK | 251 |
-| e_mingyan_desire | e_mingyan_desire | OK | 251 |
-| e_wuzi_trust | e_wuzi_trust | OK | 250 |
-| e_wuzi_desire | e_wuzi_desire | OK | 250 |
-| e_xiaoman_guard | e_xiaoman_guard | OK | 250 |
-| e_xiaoman_desire | e_xiaoman_desire | OK | 250 |
-| e_symphony | e_symphony | OK | 255 |
-| e_absorb | e_absorb | OK | 249 |
-| e_alone | e_alone | OK | 250 |
-| e_gamble | e_gamble | OK | 250 |
-| e_chaos | e_chaos | OK | 249 |
-| e_symbiote | e_symbiote | OK | 249 |
-| e_observer | e_observer | OK | 249 |
-| e_heir | e_heir | OK | 254 |
-| e_cb_bailing | e_cb_bailing | OK | 249 |
-| e_cb_mingyan | e_cb_mingyan | OK | 250 |
-| e_cb_wuzi | e_cb_wuzi | OK | 249 |
-| e_cb_xiaoman | e_cb_xiaoman | OK | 249 |
+| e_bailing_trust | e_bailing_trust | OK | 258 |
+| e_bailing_desire | e_bailing_desire | OK | 252 |
+| e_mingyan_guard | e_mingyan_guard | OK | 253 |
+| e_mingyan_desire | e_mingyan_desire | OK | 253 |
+| e_wuzi_trust | e_wuzi_trust | OK | 252 |
+| e_wuzi_desire | e_wuzi_desire | OK | 252 |
+| e_xiaoman_guard | e_xiaoman_guard | OK | 252 |
+| e_xiaoman_desire | e_xiaoman_desire | OK | 252 |
+| e_symphony | e_symphony | OK | 257 |
+| e_absorb | e_absorb | OK | 251 |
+| e_alone | e_alone | OK | 252 |
+| e_gamble | e_gamble | OK | 252 |
+| e_chaos | e_chaos | OK | 251 |
+| e_symbiote | e_symbiote | OK | 251 |
+| e_observer | e_observer | OK | 251 |
+| e_heir | e_heir | OK | 257 |
+| e_cb_bailing | e_cb_bailing | OK | 251 |
+| e_cb_mingyan | e_cb_mingyan | OK | 252 |
+| e_cb_wuzi | e_cb_wuzi | OK | 251 |
+| e_cb_xiaoman | e_cb_xiaoman | OK | 251 |
 
 ## 随机周目结局分布（20000 次）
 

@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T04:10:07+08:00",
+ "updated": "2027-01-02T04:57:49+08:00",
  "stage": "P5 世界层 · 跨周目回访",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1399,6 +1399,20 @@
     "min": 13
    },
    "est": "1 轮",
+   "closed": true
+  },
+  {
+   "id": "P5-13",
+   "title": "技术映射条目 10 → 14（四条伪科技换成可核的四问）",
+   "why": "跨角色事件补满后水位最低项是技术映射 10/14（71%）；技术谱十张卡已挂满正文，映射表却只登记十条，等于有卡没账",
+   "done": "技术映射条目 ≥14（evolve 口径 mapping_rows），且每条四问齐（玩法/真路线/差在哪/零成本探针）",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['mapping_rows'];print(f'技术映射 {n}/14');sys.exit(0 if n>=14 else 3)\"",
+   "metric": {
+    "name": "mapping_rows",
+    "label": "技术映射条目",
+    "min": 14
+   },
+   "est": "1 轮",
    "closed": false
   }
  ],
@@ -1658,6 +1672,18 @@
    "at": "2027-01-02T04:10:07+08:00",
    "id": "P5-11",
    "note": "314 节点 / 76 259 字 / 抉择 260（21 处三条路岔口 +63）/ verify 20000 ALL PASS / probe_p511 八节点三条选项全渲染+第三条真走得通"
+  },
+  {
+   "at": "2027-01-02T04:57:42+08:00",
+   "id": "P5-12",
+   "beat": "P5-12",
+   "title": "跨角色事件 10 → 13（三场并排反应，别再只写医疗部）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cross_events'];print(f'跨角色事件 {n}/13');sys.exit(0 if n>=13 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T04:57:49+08:00",
+   "id": "P5-12",
+   "note": "317 节点 / 76 698 字 / 交叉 13（金库 mv1、档案室 wv2、面馆 nv1）/ verify 20000 ALL PASS / probe_world 交叉 13 声明 13 念出 / probe_cross_ui 六条三态全 PASS"
   }
  ],
  "user_note": ""
