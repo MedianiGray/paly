@@ -1,6 +1,6 @@
 # 心渊密钥 · 验证报告
 
-- 节点 317 · 结局 20 · 角色 4
+- 节点 319 · 结局 20 · 角色 4
 - 结构检查：通过
 - 随机周目 20000 次：失败 0 次，命中结局 20 种
 - 世界层：状态键 57 · 读状态（门槛 wreq）9 · 读状态（正文 wtext）42 · 回访 8 · 交叉 13
@@ -15,37 +15,37 @@
 | 第二章 · 赤金牢笼 | 39 | 8178 |
 | 第三章 · 规矩与余量 | 53 | 10879 |
 | 间章 · 对峙（三号监察室） | 28 | 6405 |
-| 第四章 · 命运观测者 | 53 | 10374 |
+| 第四章 · 命运观测者 | 54 | 10585 |
 | 终章 · 星轨尽头 | 31 | 5685 |
 | 结局 | 20 | 12580 |
-| 第五章 · 心渊回廊 | 29 | 6434 |
-| **合计** | **317** | **76698** |
+| 第五章 · 心渊回廊 | 30 | 6646 |
+| **合计** | **319** | **77121** |
 - 章间短信：4 条 · 16 档文案（按关系阶段切换）
 
 ## 定向可达性
 
 | 目标结局 | 实际走到 | 结果 | 步数 |
 |---|---|---|---|
-| e_bailing_trust | e_bailing_trust | OK | 258 |
-| e_bailing_desire | e_bailing_desire | OK | 252 |
-| e_mingyan_guard | e_mingyan_guard | OK | 253 |
-| e_mingyan_desire | e_mingyan_desire | OK | 253 |
-| e_wuzi_trust | e_wuzi_trust | OK | 252 |
-| e_wuzi_desire | e_wuzi_desire | OK | 252 |
-| e_xiaoman_guard | e_xiaoman_guard | OK | 252 |
-| e_xiaoman_desire | e_xiaoman_desire | OK | 252 |
-| e_symphony | e_symphony | OK | 257 |
-| e_absorb | e_absorb | OK | 251 |
-| e_alone | e_alone | OK | 252 |
-| e_gamble | e_gamble | OK | 252 |
-| e_chaos | e_chaos | OK | 251 |
-| e_symbiote | e_symbiote | OK | 251 |
-| e_observer | e_observer | OK | 251 |
-| e_heir | e_heir | OK | 257 |
-| e_cb_bailing | e_cb_bailing | OK | 251 |
-| e_cb_mingyan | e_cb_mingyan | OK | 252 |
-| e_cb_wuzi | e_cb_wuzi | OK | 251 |
-| e_cb_xiaoman | e_cb_xiaoman | OK | 251 |
+| e_bailing_trust | e_bailing_trust | OK | 260 |
+| e_bailing_desire | e_bailing_desire | OK | 254 |
+| e_mingyan_guard | e_mingyan_guard | OK | 255 |
+| e_mingyan_desire | e_mingyan_desire | OK | 255 |
+| e_wuzi_trust | e_wuzi_trust | OK | 254 |
+| e_wuzi_desire | e_wuzi_desire | OK | 254 |
+| e_xiaoman_guard | e_xiaoman_guard | OK | 254 |
+| e_xiaoman_desire | e_xiaoman_desire | OK | 254 |
+| e_symphony | e_symphony | OK | 259 |
+| e_absorb | e_absorb | OK | 253 |
+| e_alone | e_alone | OK | 254 |
+| e_gamble | e_gamble | OK | 254 |
+| e_chaos | e_chaos | OK | 253 |
+| e_symbiote | e_symbiote | OK | 253 |
+| e_observer | e_observer | OK | 253 |
+| e_heir | e_heir | OK | 259 |
+| e_cb_bailing | e_cb_bailing | OK | 253 |
+| e_cb_mingyan | e_cb_mingyan | OK | 254 |
+| e_cb_wuzi | e_cb_wuzi | OK | 253 |
+| e_cb_xiaoman | e_cb_xiaoman | OK | 253 |
 
 ## 随机周目结局分布（20000 次）
 

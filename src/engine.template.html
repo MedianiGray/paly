@@ -2454,6 +2454,183 @@ const GAMES = {
         }
       };
     }
+  },
+
+  /* 量尺：把读数落进允差带——缝越往里越窄，手也越得稳 */
+  ruler: {
+    start(nd){
+      const bands = [
+        { k:'第一层 · 三指宽', c:11.00, tol:1.20 },
+        { k:'第二层 · 一指宽', c:9.00,  tol:0.70 },
+        { k:'第三层 · 一线宽', c:3.00,  tol:0.35 }
+      ];
+      const X0=.13, X1=.91, MAX=15;
+      const st = { bands, i:0, wrong:0, done:false, flash:0, last:null };
+      st.mmOf = px => (px - X0) / (X1 - X0) * MAX;
+      st.xOf  = mm => X0 + mm / MAX * (X1 - X0);
+      mini.state = st;
+      $('miniScore').textContent = '0 / 3';
+      $('miniFoot').textContent = '点尺面上没有刻字的地方读数：读数落进淡绿色的允差带就算量准，超差两次就得从头量。';
+      mcv.onclick = e=>{
+        if (st.done) return;
+        const r = mcv.getBoundingClientRect();
+        const mm = st.mmOf((e.clientX - r.left) / r.width);
+        if (mm < 0 || mm > MAX) return;
+        st.last = mm;
+        const b = st.bands[st.i];
+        if (Math.abs(mm - b.c) <= b.tol){
+          st.i++; st.flash = 1;
+          $('miniScore').textContent = st.i + ' / 3';
+          if (st.i >= 3){ st.done = true; setTimeout(()=>miniEnd(true), 320); }
+        } else {
+          st.wrong++; st.flash = -1;
+          $('miniScore').textContent = '超差 ' + st.wrong + ' / 2';
+          if (st.wrong >= 2){ st.done = true; setTimeout(()=>miniEnd(false), 380); }
+        }
+      };
+      mini.draw = (t)=>{
+        const c = mctx; c.clearRect(0,0,MW,MH);
+        const pulse = 1 + Math.sin((t||0)/520)*0.06;
+        c.fillStyle = '#06080c'; c.fillRect(0,0,MW,MH);
+        const y0 = MH*0.50, h = MH*0.24;
+        c.fillStyle = 'rgba(196,206,220,.10)';
+        c.fillRect(MW*X0-8, y0-14, MW*(X1-X0)+16, h+28);
+        c.strokeStyle = 'rgba(150,170,195,.35)'; c.lineWidth = 1;
+        c.strokeRect(MW*X0-8, y0-14, MW*(X1-X0)+16, h+28);
+        const b = st.bands[Math.min(st.i, 2)];
+        const bx0 = MW*st.xOf(b.c - b.tol), bx1 = MW*st.xOf(b.c + b.tol);
+        c.fillStyle = 'rgba(126,224,168,.22)';
+        c.fillRect(bx0, y0, Math.max(2.5, bx1-bx0), h);
+        c.strokeStyle = 'rgba(126,224,168,.55)'; c.lineWidth = 1.2;
+        c.strokeRect(bx0, y0, Math.max(2.5, bx1-bx0), h);
+        for (let k=0; k<=MAX*2; k++){
+          const mm = k/2, x = MW*st.xOf(mm);
+          const isInt = Math.abs(mm - Math.round(mm)) < 1e-6;
+          const isFive = isInt && Math.abs(Math.round(mm) % 5) === 0;
+          const len = isFive ? h*0.44 : (isInt ? h*0.28 : h*0.15);
+          c.strokeStyle = isFive ? 'rgba(232,240,250,.85)' : 'rgba(190,205,225,.55)';
+          c.lineWidth = isFive ? 1.6 : 1;
+          c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y0+len); c.stroke();
+          if (isInt){
+            c.fillStyle = 'rgba(214,226,240,.82)'; c.font = '10px sans-serif';
+            c.fillText(String(Math.round(mm)), x-3, y0+h+13);
+          }
+        }
+        if (st.last !== null){
+          const lx = MW*st.xOf(st.last);
+          c.strokeStyle = 'rgba(255,215,110,.9)'; c.lineWidth = 2;
+          c.beginPath(); c.moveTo(lx, y0-10); c.lineTo(lx, y0+h+6); c.stroke();
+          c.fillStyle = 'rgba(255,215,110,.95)'; c.font = 'bold 11px sans-serif';
+          c.fillText(st.last.toFixed(2)+' mm', Math.min(MW*.72, lx+6), y0-18);
+        }
+        c.fillStyle = 'rgba(200,214,232,.9)'; c.font = 'bold 13px sans-serif';
+        c.fillText('门缝 · ' + b.k, MW*X0-6, MH*0.30);
+        c.fillStyle = 'rgba(160,180,200,.6)'; c.font = '11px sans-serif';
+        c.fillText('0–15 mm · 每小格 0.5 mm', MW*X0-6, MH*0.365);
+        st.bands.forEach((_, k)=>{
+          c.beginPath(); c.arc(MW*X0 + k*18, MH*0.90, 4.5*pulse, 0, 6.28);
+          c.fillStyle = k < st.i ? '#7ee0a8' : 'rgba(150,170,195,.35)'; c.fill();
+        });
+        if (st.flash !== 0){
+          c.fillStyle = st.flash>0?'rgba(126,224,168,.10)':'rgba(255,110,110,.16)';
+          c.fillRect(0,0,MW,MH); st.flash *= .9; if (Math.abs(st.flash)<.02) st.flash = 0;
+        }
+      };
+    }
+  },
+
+  /* 排班：五天两班四个人，规矩三条——不连班、店长不上夜、每人夜班不超两回 */
+  roster: {
+    start(nd){
+      const P = ['小满','阿珍','阿豪','店长'];
+      const COL = ['#7fd3ff','#ffd76e','#7ee0a8','#c9a6ff'];
+      const DAYS = ['周一','周二','周三','周四','周五'];
+      const st = { P, COL, DAYS, g: DAYS.map(()=>[0,0]), wrong:0, done:false, flash:0 };
+      st.checks = ()=>{
+        let a = true, b = true, c0 = true;
+        st.g.forEach(d=>{ if (d[0] === d[1]) a = false; });
+        st.g.forEach(d=>{ if (d[1] === 3) b = false; });
+        const night = [0,0,0,0]; st.g.forEach(d=>{ night[d[1]]++; });
+        if (night.some(v=>v>2)) c0 = false;
+        return { a, b, c: c0 };
+      };
+      st.cellX = i => MW*(0.15 + i*0.163);
+      st.cellY = r => MH*(0.32 + r*0.175);
+      st.chX = MW*0.32, st.chY = MH*0.845, st.chW = MW*0.36, st.chH = MH*0.085;
+      mini.state = st;
+      $('miniScore').textContent = '0 / 3 条';
+      $('miniFoot').textContent = '点格子换人：上一排早班、下一排夜班。三条规矩都过，再点「交表」。';
+      mcv.onclick = e=>{
+        if (st.done) return;
+        const r = mcv.getBoundingClientRect();
+        const px = (e.clientX-r.left)/r.width, py = (e.clientY-r.top)/r.height;
+        if (py*MH > st.chY && py*MH < st.chY + st.chH && px*MW > st.chX && px*MW < st.chX + st.chW){
+          const k = st.checks();
+          const n = [k.a,k.b,k.c].filter(Boolean).length;
+          if (n === 3){ st.done = true; st.flash = 1; $('miniScore').textContent = '3 / 3 条'; setTimeout(()=>miniEnd(true), 380); }
+          else {
+            st.wrong++; st.flash = -1;
+            $('miniScore').textContent = n + ' / 3 条 · 退回 ' + st.wrong;
+            if (st.wrong >= 2){ st.done = true; setTimeout(()=>miniEnd(false), 420); }
+          }
+          return;
+        }
+        const i = Math.round((px*MW - st.cellX(0))/(MW*0.163));
+        const row = Math.round((py*MH - st.cellY(0))/(MH*0.175));
+        if (i < 0 || i > 4 || row < 0 || row > 1) return;
+        const cx = st.cellX(i), cy = st.cellY(row);
+        if (Math.abs(px*MW - cx) > MW*0.075 || Math.abs(py*MH - cy) > MH*0.10) return;
+        st.g[i][row] = (st.g[i][row] + 1) % 4;
+        st.flash = .35;
+        const k = st.checks();
+        $('miniScore').textContent = [k.a,k.b,k.c].filter(Boolean).length + ' / 3 条';
+      };
+      mini.draw = (t)=>{
+        const c = mctx; c.clearRect(0,0,MW,MH);
+        const pulse = 1 + Math.sin((t||0)/560)*0.05;
+        c.fillStyle = '#080a0e'; c.fillRect(0,0,MW,MH);
+        c.fillStyle = 'rgba(200,214,232,.92)'; c.font = 'bold 13px sans-serif';
+        c.fillText('班表 · 五天两班四个人', MW*0.07, MH*0.155);
+        c.textAlign = 'center';
+        st.DAYS.forEach((d,i)=>{
+          c.fillStyle = 'rgba(170,190,210,.75)'; c.font = '11px sans-serif';
+          c.fillText(d, st.cellX(i), MH*0.235);
+        });
+        c.textAlign = 'left';
+        ['早班','夜班'].forEach((s,r)=>{
+          c.fillStyle = 'rgba(170,190,210,.72)'; c.font = '11px sans-serif';
+          c.fillText(s, MW*0.045, st.cellY(r)+4);
+        });
+        st.g.forEach((day,i)=>day.forEach((who,r)=>{
+          const x = st.cellX(i), y = st.cellY(r), w = MW*0.132, h = MH*0.125;
+          c.fillStyle = 'rgba(20,26,36,.94)';
+          c.fillRect(x-w/2, y-h/2, w, h);
+          c.strokeStyle = 'rgba(120,160,200,.34)'; c.lineWidth = 1;
+          c.strokeRect(x-w/2, y-h/2, w, h);
+          c.fillStyle = st.COL[who]; c.font = 'bold 12px sans-serif'; c.textAlign = 'center';
+          c.fillText(st.P[who], x, y+4);
+          c.textAlign = 'left';
+        }));
+        const k = st.checks();
+        const rules = [['同一人不连早晚班', k.a], ['店长只上早班', k.b], ['每人夜班不超两回', k.c]];
+        rules.forEach((rl, i)=>{
+          c.fillStyle = rl[1] ? 'rgba(126,224,168,.85)' : 'rgba(255,150,150,.8)';
+          c.font = '11px sans-serif';
+          c.fillText((rl[1]?'✓ ':'· ')+rl[0], MW*0.07, MH*(0.665 + i*0.05));
+        });
+        c.fillStyle = 'rgba(127,211,255,.14)';
+        c.fillRect(st.chX, st.chY, st.chW, st.chH);
+        c.strokeStyle = 'rgba(127,211,255,.5)'; c.lineWidth = 1.2;
+        c.strokeRect(st.chX, st.chY, st.chW, st.chH);
+        c.fillStyle = 'rgba(220,234,247,.92)'; c.font = 'bold 13px sans-serif'; c.textAlign = 'center';
+        c.fillText('交 表', st.chX + st.chW/2, st.chY + st.chH*0.68);
+        c.textAlign = 'left';
+        if (st.flash !== 0){
+          c.fillStyle = st.flash>0?'rgba(126,224,168,.12)':'rgba(255,110,110,.16)';
+          c.fillRect(0,0,MW,MH); st.flash *= .9; if (Math.abs(st.flash)<.02) st.flash = 0;
+        }
+      };
+    }
   }
 };
 

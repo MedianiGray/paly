@@ -301,6 +301,37 @@ def stage_rules_check(path='src/engine.template.html'):
             errs.append(f'STAGE.{who}: 最高档没绑世界键（会变成白送的称呼）')
     return errs
 
+def engine_syntax_check(path='src/engine.template.html'):
+    """引擎 JS 语法闸门：把最大的 <script> 抽出来交 node --check。
+
+    2027-01-02 真踩过：往 GAMES 里加一条小游戏时漏了一个逗号，整段脚本挂掉，
+    页面白屏，可 build.py 照旧"built ... bytes=530594"，一个字都不报。
+    这种坏只有开浏览器才看得见——所以把语法检查提到这一层：不开浏览器也能拦住。
+    """
+    import re, shutil, subprocess, tempfile
+    if not shutil.which('node'):
+        return []          # 没装 node 就跳过，不假装查过（报告里这一行会缺）
+    try:
+        html = io.open(path, encoding='utf-8').read()
+    except OSError:
+        return [f'读不到引擎 {path}']
+    blocks = re.findall(r'<script[^>]*>(.*?)</script>', html, re.S)
+    if not blocks:
+        return ['引擎里没有 <script>']
+    js = max(blocks, key=len)
+    with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as f:
+        f.write(js); name = f.name
+    try:
+        r = subprocess.run(['node', '--check', name], capture_output=True, text=True)
+    finally:
+        pathlib.Path(name).unlink(missing_ok=True)
+    if r.returncode != 0:
+        lines = [x.strip() for x in (r.stderr or '').strip().splitlines() if x.strip()]
+        pick = [x for x in lines if 'SyntaxError' in x or 'ReferenceError' in x]
+        detail = pick[0] if pick else (lines[0] if lines else '未知错误')
+        return ['引擎 JS 语法不过（node --check）：' + detail]
+    return []
+
 def tech_checks(story, reach):
     """技术谱：每条四问齐、来源可核、挂载节点真实可达；引擎真的把四问渲染出来。"""
     errs = []
@@ -550,6 +581,7 @@ def main():
     story = load()
     errs, reach, ends = structural_checks(story)
     errs += stage_rules_check()
+    errs += engine_syntax_check()
     errs += tech_checks(story, reach)
     out = []
     out.append('# 心渊密钥 · 验证报告\n')

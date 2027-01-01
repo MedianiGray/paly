@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T05:13:13+08:00",
+ "updated": "2027-01-02T06:19:14+08:00",
  "stage": "P5 世界层 · 跨周目回访",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1427,6 +1427,20 @@
     "min": 8
    },
    "est": "1 轮",
+   "closed": true
+  },
+  {
+   "id": "P5-15",
+   "title": "跨角色事件 13 → 17（四条新并排反应，落在此前没交叉过的场地）",
+   "why": "小游戏补满后水位最低项是跨角色事件 13/17（76%）；现有六条已覆盖金库/档案室/面馆/医疗部等，还差天台、熔炉、拍卖场、旧城区这类\"各有各的手艺\"的场地",
+   "done": "跨角色事件 ≥17（evolve 口径 cross_events），每条都有 min 门与共同经历门，且浏览器三态实测（正例/信任不够/没共同经历）",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cross_events'];print(f'跨角色事件 {n}/17');sys.exit(0 if n>=17 else 3)\"",
+   "metric": {
+    "name": "cross_events",
+    "label": "跨角色事件",
+    "min": 17
+   },
+   "est": "1 轮",
    "closed": false
   }
  ],
@@ -1710,6 +1724,18 @@
    "at": "2027-01-02T05:13:13+08:00",
    "id": "P5-13",
    "note": "技术映射 10→14（密钥核/观测者/回廊/星轨，四问+实跑数）、probe_run 七条全跑、蓝图 L4 追平 / 节点 317 / 76 698 字 / verify 20000 ALL PASS"
+  },
+  {
+   "at": "2027-01-02T06:18:54+08:00",
+   "id": "P5-14",
+   "beat": "P5-14",
+   "title": "小游戏机制 6 → 8（新增两种：量尺 / 排班）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['game_types'];print(f'小游戏机制 {n}/8');sys.exit(0 if n>=8 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T06:19:14+08:00",
+   "id": "P5-14",
+   "note": "小游戏 6→8（ruler 量尺 / roster 排班 入引擎 GAMES，探针四态全 PASS）、verify 加 node --check 语法闸门、319 节点 / 77 121 字 / 530 594 B"
   }
  ],
  "user_note": ""
