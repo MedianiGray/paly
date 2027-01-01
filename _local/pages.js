@@ -404,7 +404,8 @@ module.exports = {
   typing: sysPage('typing', '打字', { levelCount: 12, maxOutside: 0.5, action: '__press("fwd")', live: { colors: 26, by: 'cdp-live typing --wait 2600' } }),
   // 声纹王座：已接系统层内核，十二关（三章）。张力档 = 带速 × 情绪要求
   voice: sysPage('voice', '声纹王座', { levelCount: 12, maxOutside: 0.5, action: '__press("fwd")' }),
-  drift: PROF.page('drift', '漂流', { maxOutside: 0.5, action: '__act()' }),
+  // 漂移：已接系统层内核，十二关三章。张力档 = 极速 / 路面宽（越快越窄越难）
+  drift: sysPage('drift', '漂移', { levelCount: 12, maxOutside: 0.5, action: '__press("fwd")' }),
   // 清场：已接系统层内核，用通用声明。关表 12 条（3 层 × 4 关），台阶跨层 +0.25
   sweep: sysPage('sweep', '清扫', { levelCount: 12, maxOutside: 0.6 }),
 

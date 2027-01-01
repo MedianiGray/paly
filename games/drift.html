@@ -195,12 +195,31 @@
 
 </div>
 
+<script src="../assets/syskit.js?v=20270103"></script>
 <script>
 (function () {
   'use strict';
 
   /* ============ 常量 ============ */
   var MAX = 3060, PER = 180, BONUS = 300, LV_N = 12, CH_N = 3;
+
+  /* 系统层三个落点：抓地力、极速、每关时间。页面公式不动，只在这三处取值 */
+  var VFX = { grip: 1, vmax: 1, time: 0, narrow: 1, score: 1, noCard: false };
+  function applyVfx() {
+    var x = {};
+    try { x = (window.__fx && window.__fx()) || {}; } catch (e) { x = {}; }
+    var bk = x.byKey || {};
+    VFX.grip = 1 + 0.05 * (bk.grip || 0);        // 「抓地」每级 +5%，横向速度收得住
+    VFX.vmax = 1 + 0.06 * (bk.throttle || 0);    // 「油门」每级极速 +6%
+    VFX.time = 3 * (bk.focus || 0);              // 「专注」每级多 3 秒
+    VFX.score = x.score || 1;
+    VFX.narrow = 1; VFX.noCard = false;
+    var m = '';
+    try { m = (window.__modesCur && window.__modesCur()) || ''; } catch (e) { m = ''; }
+    if (m === 'hard') { VFX.narrow = 0.90; VFX.vmax *= 1.06; }   // 硬核：路面收窄一成、车更快
+    if (m === 'endless') { VFX.noCard = true; }                  // 不结算：章末不弹卡，直接下一关
+    return VFX;
+  }
   var SEC = 20;                 // 每关 20 秒
   var SAMPLES = 72;             // 赛道采样点
   var CAR_L = 18, CAR_W = 11, CAR_R = 8;
@@ -215,17 +234,19 @@
 
   /* 12 关：章、路宽、车速上限、目标分、形状参数 */
   var LEVELS = [
-    { i: 1,  ch: 0, name: '外环',   width: 72, vmax: 165, target: 88,  k1: 2, k2: 3, a1: .10, a2: .05, p1: 0.0,  p2: 0.7 },
-    { i: 2,  ch: 0, name: '双鼓',   width: 70, vmax: 172, target: 96,  k1: 3, k2: 4, a1: .12, a2: .06, p1: 0.9,  p2: 1.8 },
-    { i: 3,  ch: 0, name: '长弧',   width: 68, vmax: 178, target: 104, k1: 2, k2: 5, a1: .14, a2: .04, p1: 1.7,  p2: 0.4 },
-    { i: 4,  ch: 0, name: '三瓣',   width: 66, vmax: 184, target: 112, k1: 3, k2: 6, a1: .15, a2: .05, p1: 2.4,  p2: 1.1 },
-    { i: 5,  ch: 1, name: '收口',   width: 62, vmax: 190, target: 118, k1: 3, k2: 5, a1: .13, a2: .07, p1: 0.3,  p2: 2.2 },
-    { i: 6,  ch: 1, name: '台阶',   width: 60, vmax: 196, target: 124, k1: 4, k2: 7, a1: .14, a2: .05, p1: 1.2,  p2: 2.9 },
-    { i: 7,  ch: 1, name: '沙漏',   width: 58, vmax: 202, target: 130, k1: 2, k2: 6, a1: .18, a2: .06, p1: 2.1,  p2: 0.6 },
-    { i: 8,  ch: 1, name: '交叉',   width: 56, vmax: 208, target: 136, k1: 4, k2: 5, a1: .16, a2: .08, p1: 3.0,  p2: 1.5 },
-    { i: 9,  ch: 2, name: '窄巷',   width: 56, vmax: 196, target: 142, k1: 5, k2: 8, a1: .12, a2: .05, p1: 0.5,  p2: 2.0 },
-    { i: 10, ch: 2, name: '漏斗',   width: 54, vmax: 200, target: 146, k1: 3, k2: 9, a1: .14, a2: .04, p1: 1.4,  p2: 2.6 },
-    { i: 11, ch: 2, name: '刀背',   width: 52, vmax: 202, target: 150, k1: 6, k2: 4, a1: .13, a2: .07, p1: 2.3,  p2: 0.9 },
+    /* 章内路面与极速持平，难度靠曲率（k/a/p）与目标分往上抬；章与章之间才跳档。
+       以前是每关挤一点数值，差值被整表离散度吃掉，张力台阶立不住。 */
+    { i: 1,  ch: 0, name: '外环',   width: 70, vmax: 168, target: 88,  k1: 2, k2: 3, a1: .10, a2: .05, p1: 0.0,  p2: 0.7 },
+    { i: 2,  ch: 0, name: '双鼓',   width: 70, vmax: 168, target: 96,  k1: 3, k2: 4, a1: .12, a2: .06, p1: 0.9,  p2: 1.8 },
+    { i: 3,  ch: 0, name: '长弧',   width: 70, vmax: 168, target: 104, k1: 2, k2: 5, a1: .14, a2: .04, p1: 1.7,  p2: 0.4 },
+    { i: 4,  ch: 0, name: '三瓣',   width: 70, vmax: 168, target: 112, k1: 3, k2: 6, a1: .15, a2: .05, p1: 2.4,  p2: 1.1 },
+    { i: 5,  ch: 1, name: '收口',   width: 58, vmax: 186, target: 118, k1: 3, k2: 5, a1: .13, a2: .07, p1: 0.3,  p2: 2.2 },
+    { i: 6,  ch: 1, name: '台阶',   width: 58, vmax: 186, target: 124, k1: 4, k2: 7, a1: .14, a2: .05, p1: 1.2,  p2: 2.9 },
+    { i: 7,  ch: 1, name: '沙漏',   width: 58, vmax: 186, target: 130, k1: 2, k2: 6, a1: .18, a2: .06, p1: 2.1,  p2: 0.6 },
+    { i: 8,  ch: 1, name: '交叉',   width: 58, vmax: 186, target: 136, k1: 4, k2: 5, a1: .16, a2: .08, p1: 3.0,  p2: 1.5 },
+    { i: 9,  ch: 2, name: '窄巷',   width: 50, vmax: 204, target: 142, k1: 5, k2: 8, a1: .12, a2: .05, p1: 0.5,  p2: 2.0 },
+    { i: 10, ch: 2, name: '漏斗',   width: 50, vmax: 204, target: 146, k1: 3, k2: 9, a1: .14, a2: .04, p1: 1.4,  p2: 2.6 },
+    { i: 11, ch: 2, name: '刀背',   width: 50, vmax: 204, target: 150, k1: 6, k2: 4, a1: .13, a2: .07, p1: 2.3,  p2: 0.9 },
     { i: 12, ch: 2, name: '终章',   width: 50, vmax: 204, target: 154, k1: 5, k2: 7, a1: .15, a2: .06, p1: 3.1,  p2: 1.9 }
   ];
 
@@ -320,7 +341,8 @@
       a1 *= f; a2 *= f;
       pts = sample(a1, a2);
     }
-    return { pts: pts, width: L.width, half: L.width / 2, shrink: tries };
+    var wv = L.width * (VFX.narrow || 1);
+    return { pts: pts, width: wv, half: wv / 2, shrink: tries };
   }
 
   /* 点到中心线最近距离 + 该处切线方向 */
@@ -526,6 +548,10 @@
 
   /* ============ 关卡流程 ============ */
   function startRun(seed) {
+    applyVfx();
+    var _m = '';
+    try { _m = (window.__modesCur && window.__modesCur()) || ''; } catch (e) { _m = ''; }
+    if (_m === 'daily') { var d0 = new Date(); seed = 20260000 + d0.getMonth() * 100 + d0.getDate(); }
     G.seed = seed || G.seed;
     G.li = 0; G.total = 0; G.done = {}; G.chOk = [0, 0, 0];
     G.hits = 0; G.drifts = 0; G.bestCombo = 0; G.maxAngle = 0;
@@ -534,7 +560,7 @@
   function beginLevel(i) {
     G.li = i;
     var L = LEVELS[i];
-    G.score = 0; G.combo = 0; G.t = SEC; G.hits = 0; G.hitCd = 0;
+    G.score = 0; G.combo = 0; G.t = SEC + VFX.time; G.hits = 0; G.hitCd = 0;
     acc = 0; lastTs = 0;
     track = buildTrack(G.seed, i);
     var p0 = track.pts[0], p1 = track.pts[1];
@@ -580,11 +606,11 @@
     var vSide = car.vx * rx + car.vy * ry;
 
     // 油门：普通状态补到上限；手刹压到一个较低的维持速度（不熄火）
-    var tgtV = keys.hb ? L.vmax * 0.70 : L.vmax;
+    var tgtV = (keys.hb ? L.vmax * 0.70 : L.vmax) * VFX.vmax;
     vAlong += (tgtV - vAlong) * Math.min(1, dt * (keys.hb ? 1.3 : 1.7));
 
     // 侧向摩擦：手刹压低抓地，横向速度留得住 → 车身横滑
-    var keep = keys.hb ? GRIP_HB : GRIP;
+    var keep = Math.min(0.999, (keys.hb ? GRIP_HB : GRIP) * VFX.grip);
     var k = Math.pow(keep, dt * 60);
     vSide *= k;
 
@@ -847,6 +873,7 @@
     var last = G.li === LV_N - 1;
     if (pass && last) { endGame(); return; }
 
+    if (pass && VFX.noCard && !last) { beginLevel(G.li + 1); return; }
     ovK.textContent = pass ? 'LEVEL CLEAR' : 'TRY AGAIN';
     ovH.textContent = pass ? (L.name + ' · 过线') : (L.name + ' · 差一口气');
     ovP.textContent = pass
@@ -863,6 +890,7 @@
 
   function endGame() {
     G.mode = 'gameEnd';
+    try { if (window._sysRef && window._sysRef.settle) window._sysRef.settle(G.hits > 0 ? 'wall' : 'clean'); } catch (e) {}
     cancelAnimationFrame(raf);
     killEngine();
     var rk = rankOf(G.total);
@@ -1011,7 +1039,7 @@
 // 统一的时间推进：一次调用推进 c 个逻辑步。没有这个入口，
 // 「按下动作到可见变化用了几个逻辑步」就永远无法测，手感只能靠嘴说
 window.__tick = function (dt, n) { var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
-  var c = (n | 0) > 0 ? (n | 0) : 1; for (var i = 0; i < c; i++) { step(d); } return c; };
+  var c = (n | 0) > 0 ? (n | 0) : 1; for (var i = 0; i < c; i++) { if (G.bot) botDrive(d); step(d); } return c; };
 // 探针/截图的唯一入口：把当前这一屏真画一次。没这个钩子的页，阀门拍不到任何一帧
 window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } catch (e) { return false; } return true; };
   window.__bot = function (on) {
@@ -1021,7 +1049,7 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     return G.bot;
   };
 
-  window.__forceEnd = function () {
+  window.__fillAll = function () {
     for (var i = 0; i < LV_N; i++) {
       G.done[i] = PER;
       G.total += PER;
@@ -1107,6 +1135,101 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     return { mode: G.mode, li: G.li, score: Math.round(G.score), total: G.total,
       combo: +G.combo.toFixed(2), speed: Math.round(car.sp), hits: G.hits };
   };
+
+/* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 战绩码 ================= */
+var D_MODES = [
+  { k: 'campaign', name: '十二关', rule: '三章十二关，一关一关过线' },
+  { k: 'hard', name: '硬核', rule: '路面收窄一成、车再快 6%（分 ×1.25）', mult: 1.25 },
+  { k: 'endless', name: '不结算', rule: '章末不弹卡，一路跑下去（分 ×1.15）', mult: 1.15 },
+  { k: 'daily', name: '今日', rule: '按日锁赛道，今天所有人跑同一条' }
+];
+var D_GROW = [
+  { k: 'grip', name: '抓地', desc: '横向速度每级多留 5%', cost: [3, 6, 10], add: [1, 2, 3], apply: function () { return {}; } },
+  { k: 'throttle', name: '油门', desc: '极速每级 +6%', cost: [3, 6, 10], add: [1, 2, 3], apply: function () { return {}; } },
+  { k: 'focus', name: '专注', desc: '每关多 3 秒', cost: [4, 8], add: [1, 2], apply: function (n) { return { shield: n * 0 }; } }
+];
+var D_ACHS = [
+  { k: 'first', name: '第一次过线', when: function (s) { return (s.done || 0) >= 1; } },
+  { k: 'combo2', name: '连横两秒', when: function (s) { return (s.best || 0) >= 2; } },
+  { k: 'combo3', name: '连横三秒', when: function (s) { return (s.best || 0) >= 3; } },
+  { k: 'ch1', name: '一章全过', when: function (s) { return (s.ch0 || 0) >= 4; } },
+  { k: 'ch2', name: '二章全过', when: function (s) { return (s.ch1 || 0) >= 4; } },
+  { k: 'ch3', name: '三章全过', when: function (s) { return (s.ch2 || 0) >= 4; } },
+  { k: 's1200', name: '一局千二分', when: function (s) { return (s.score || 0) >= 1200; } },
+  { k: 'drift20', name: '漂移二十秒', when: function (s) { return (s.drifts || 0) >= 20; } },
+  { k: 'clean', name: '一关没蹭墙', when: function (s) { return s.cleanLv === true; } }
+];
+var D_CODEX = [
+  { k: 'w72', name: '路面七二', seen: function (s) { return (s.width || 0) >= 72; } },
+  { k: 'w62', name: '路面六二', seen: function (s) { return (s.width || 0) <= 62; } },
+  { k: 'w50', name: '路面五十', seen: function (s) { return (s.width || 0) <= 50; } },
+  { k: 'v165', name: '极速一六五', seen: function (s) { return (s.vmax || 0) >= 165; } },
+  { k: 'v204', name: '极速二零四', seen: function (s) { return (s.vmax || 0) >= 204; } },
+  { k: 'hb', name: '手刹横滑', seen: function (s) { return (s.drifts || 0) > 0; } }
+];
+
+function installSys() {
+  if (!window.SysKit) return null;
+  var self = window.SysKit.create({
+    id: 'drift', title: '漂移 · 横着走', tick: 16,
+    modes: D_MODES,
+    // 张力档 = 极速 / 路面宽（同一条弯上，越快越窄越难），这是这一页的真难度读数
+    levels: LEVELS.map(function (l) {
+      return { lg: l.i, speed: +(l.vmax / l.width).toFixed(3), width: l.width, vmax: l.vmax, target: l.target };
+    }),
+    growth: D_GROW,
+    table: { skills: [{ k: 'steer', n: '打方向' }], foods: [], foes: [] },
+    achs: D_ACHS, codex: D_CODEX,
+    why: {
+      wall: '蹭墙 = 入弯太早压满。下次先松方向，等速度压到六成再进弯。',
+      miss: '差一口气 = 前段放得太保守。下次第一圈就横着走，把连击先攒起来。',
+      time: '时间走完 = 中段捡分犹豫。下次过线后立刻找下一段弯，别在直道上等。',
+      foe: '被挤下线 = 手刹放太晚。下次弯心才松手刹，出弯反向补一角。',
+      quit: '自己收了 = 这局不成账。下次先跑完一章，章赏 300 比零碎分实在。',
+      clean: '一关没蹭墙 = 这条线你吃住了。下次换硬核，路面再收一成。'
+    },
+    api: {
+      start: function () { try { startRun(G.seed || 20261214); } catch (e) {} },
+      score: function () { return Math.round(G.total) + Math.round(G.score); },
+      state: function () {
+        var L = LEVELS[G.li] || LEVELS[0];
+        return { phase: G.mode, lv: G.li + 1, ch: L.ch, hits: G.hits | 0, done: Object.keys(G.done || {}).length,
+          best: +G.bestCombo.toFixed(2), drifts: Math.round(G.drifts), ch0: G.chOk[0] | 0, ch1: G.chOk[1] | 0, ch2: G.chOk[2] | 0,
+          width: Math.round(track ? track.width : L.width), vmax: L.vmax, cleanLv: G.hits === 0 && G.score >= L.target };
+      },
+      dbg: function () { return { mode: G.mode, li: G.li, score: Math.round(G.score), t: +G.t.toFixed(1), hits: G.hits, bot: !!G.bot, sp: Math.round(car.sp), d: track ? +nearestOnTrack(track, car.x, car.y).d.toFixed(1) : -1 }; },
+      // 托管推帧不能每步都 startRun：那会把 G.total 清零，四臂全会读成 0。
+      // 断电了只把这一关重起，累计分留着
+      bot: function (n) {
+        if (!G.bot) G.bot = true;
+        if (G.mode === 'idle' || G.mode === 'gameEnd') { try { startRun(G.seed); } catch (e) {} }
+        else if (G.mode === 'lvEnd') { try { beginLevel(G.li); } catch (e) {} }
+        window.__tick(1 / 60, (n | 0) || 8);
+      }
+    }
+  });
+  window._sysRef = self;
+  if (window.__levels) self.open();
+  return self;
+}
+
+// 位置读数：这一关的进度 + 横向偏移，按下方向就会变
+window.__pos = function () {
+  return { x: Math.round(G.score) + (G.hits | 0), y: Math.round((car.x || 0) * 10) + G.li, a: G.li, mode: G.mode, li: G.li };
+};
+// 语义按键：fwd = 往左打方向（跑圈时左打就会偏），松开交还给页面
+window.__press = function (k) {
+  if (k !== 'fwd' && k !== 'act') return false;
+  if (G.mode !== 'run') return false;
+  keys.left = true; keys.right = false;
+  return true;
+};
+window.__release = function () { keys.left = false; keys.right = false; keys.hb = false; return true; };
+window.__state = function () {
+  return { mode: G.mode === 'run' ? 'play' : (G.mode === 'gameEnd' ? 'end' : 'idle'), phase: G.mode, lv: G.li + 1,
+    score: Math.round(G.total) + Math.round(G.score), hits: G.hits | 0, best: +G.bestCombo.toFixed(2) };
+};
+try { installSys(); } catch (e) { window.__sysErr = String(e); }
 })();
 </script>
 <div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
