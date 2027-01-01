@@ -73,10 +73,10 @@
   },
   "revisit_nodes": {
    "label": "回访节点",
-   "target": 10,
-   "step": 2,
+   "target": 13,
+   "step": 3,
    "unit": "个",
-   "note": "2027-01-02 8/8 达标，按 serve_rule 上调一档（vx1–vx6 六组十二节点）"
+   "note": "2027-01-02 10/10 达标（vx7 金库 / vx8 雨棚两组，八组十六节点全双侧实测），按 serve_rule 上调一档"
   },
   "cross_events": {
    "label": "跨角色事件",
