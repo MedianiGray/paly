@@ -205,13 +205,14 @@
   };
 
   // ---- 死因句：不是「你死了」，是「断在哪、下次该改什么」 ----
+  // 每条都必须带「下次…」：失败可读要的是改法，不是判决书
   var WHY_TIP = {
     wall: '撞墙 = 路线没留余量。下次提前一格拐。',
-    self: '咬到自己 = 回拐太急。拐完先直行一格再转。',
-    foe: '被单位咬断 = 没算它的步频。它比你快就别贴着走。',
-    poison: '吃到烂东西 = 只看颜色不看形状。带刺的先绕。',
-    time: '超时 = 前段太保守。开场十秒要敢压速度。',
-    miss: '漏了目标 = 眼睛跟着自己跑。盯场上的下一处，不是身后。',
+    self: '咬到自己 = 回拐太急。下次拐完先直行一格再转。',
+    foe: '被单位咬断 = 没算它的步频。下次它比你快就别贴着走。',
+    poison: '吃到烂东西 = 只看颜色不看形状。下次带刺的先绕。',
+    time: '超时 = 前段太保守。下次开场十秒就敢压速度。',
+    miss: '漏了目标 = 眼睛跟着自己跑。下次盯场上的下一处，不是身后。',
     quit: '主动收了 = 这局不划算。下次开局先看目标线，够线就收、不够再赌一把。',
     clean: '一个都没错 = 这一章的节奏你已经吃住了。下次换硬核，把余量压掉。'
   };
@@ -476,6 +477,14 @@
         got: self.codex.filter(function (c) { return self.db.codex[c.k]; }).length,
         total: self.codex.length
       };
+    };
+    // 判死统一入口：页面在「这一局结束」处只调这一个，cause 是死因键。
+    // 有它，任何页的结算都能被外部催一次（反证也才有地方下手）
+    w.__forceEnd = function (cause, fresh) {
+      try {
+        if (fresh) { self.settled = false; self._settle = null; }
+        return self.settle(cause || 'quit');
+      } catch (e) { return null; }
     };
     w.__settle = function () {
       var s = self._settle || null;
