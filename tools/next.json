@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2027-01-01T18:57:20+08:00",
- "stage": "P4 世界层 · 跨角色",
+ "updated": "2027-01-01T19:04:48+08:00",
+ "stage": "P5 世界层 · 跨周目",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
   {
@@ -834,7 +834,335 @@
     "min": 6
    },
    "est": "2 轮",
-   "closed": false
+   "closed": true,
+   "scenes": [
+    {
+     "id": "vx1",
+     "variant": "vx1b",
+     "after": "c7",
+     "ch": "第一章",
+     "place": "med",
+     "min": 2,
+     "what": "医疗部的值班台抽屉第二次拉开：第一次是空的，第二次里面多了一叠只写了时间点的便签，最上面那张墨还没干。",
+     "kw": [
+      "滴",
+      "毫升",
+      "支"
+     ]
+    },
+    {
+     "id": "vx2",
+     "variant": "vx2b",
+     "after": "m4c",
+     "ch": "第二章",
+     "place": "forge",
+     "min": 2,
+     "what": "兵工厂老车间第二次进去：第一次机器停着，第二次地面的油渍上有新的鞋印，一直走到那台盖着防雨布的机器前。",
+     "kw": [
+      "钱",
+      "账",
+      "吨"
+     ]
+    },
+    {
+     "id": "vx3",
+     "variant": "vx3b",
+     "after": "w5a",
+     "ch": "第三章",
+     "place": "archive",
+     "min": 2,
+     "what": "档案室的登记本第二次翻开：上回最后一行是空号，这回那行被人补上了名字，字迹和前面的不是同一支笔。",
+     "kw": [
+      "编号",
+      "格",
+      "规矩"
+     ]
+    },
+    {
+     "id": "vx4",
+     "variant": "vx4b",
+     "after": "x3f",
+     "ch": "第四章",
+     "place": "store",
+     "min": 2,
+     "what": "便利店的收银台第二次走近：上一回抽屉里只有一本账，这回多了一把扣着的铜锁，锁孔里塞着一小团纸。",
+     "kw": [
+      "涂黑",
+      "折",
+      "划掉"
+     ]
+    }
+   ],
+   "council": {
+    "meeting": "20270101-190012",
+    "at": "2027-01-01T19:00:12+08:00",
+    "verdict": "通过",
+    "avg": 2.0,
+    "scenes": [
+     {
+      "id": "vx1",
+      "variant": "vx1b",
+      "after": "c7",
+      "ch": "第一章",
+      "place": "med",
+      "min": 2,
+      "what": "医疗部的值班台抽屉第二次拉开：第一次是空的，第二次里面多了一叠只写了时间点的便签，最上面那张墨还没干。",
+      "kw": [
+       "滴",
+       "毫升",
+       "支"
+      ]
+     },
+     {
+      "id": "vx2",
+      "variant": "vx2b",
+      "after": "m4c",
+      "ch": "第二章",
+      "place": "forge",
+      "min": 2,
+      "what": "兵工厂老车间第二次进去：第一次机器停着，第二次地面的油渍上有新的鞋印，一直走到那台盖着防雨布的机器前。",
+      "kw": [
+       "钱",
+       "账",
+       "吨"
+      ]
+     },
+     {
+      "id": "vx3",
+      "variant": "vx3b",
+      "after": "w5a",
+      "ch": "第三章",
+      "place": "archive",
+      "min": 2,
+      "what": "档案室的登记本第二次翻开：上回最后一行是空号，这回那行被人补上了名字，字迹和前面的不是同一支笔。",
+      "kw": [
+       "编号",
+       "格",
+       "规矩"
+      ]
+     },
+     {
+      "id": "vx4",
+      "variant": "vx4b",
+      "after": "x3f",
+      "ch": "第四章",
+      "place": "store",
+      "min": 2,
+      "what": "便利店的收银台第二次走近：上一回抽屉里只有一本账，这回多了一把扣着的铜锁，锁孔里塞着一小团纸。",
+      "kw": [
+       "涂黑",
+       "折",
+       "划掉"
+      ]
+     }
+    ],
+    "constraints": [
+     "尺子跟宿主章走，不新造",
+     "只插单出边点，不改既有分支",
+     "每场两人的 trust 门槛 min 由场景自己写死"
+    ]
+   }
+  },
+  {
+   "id": "P5-1",
+   "title": "正文级读世界 wtext 30 → 40 句（世界不只拦路，还要会说话）",
+   "why": "wtext 是「世界记得住、也说得出」的那一半；40 句才够每章都有几句只在某些经历后才出现的话",
+   "done": "wtext 声明句数 ≥40，且 probe_world 的正文读世界探针「真的念出来」等于声明数",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import json,pathlib,subprocess;o=subprocess.run([sys.executable,'tools/probe_world.py'],capture_output=True,text=True).stdout;import re;m=re.search(r'声明 (\\d+) 句，真的念出来 (\\d+) 句',o);n,d2=map(int,m.groups());print(f'wtext {d2}/{n} 句念出（需 ≥40 且全念出）');sys.exit(0 if n>=40 and n==d2 else 3)\"",
+   "metric": {
+    "name": "wtext",
+    "label": "正文级读世界句数",
+    "min": 40
+   },
+   "est": "2 轮",
+   "closed": true,
+   "council": {
+    "meeting": "20270101-190322",
+    "at": "2027-01-01T19:03:22+08:00",
+    "verdict": "通过",
+    "avg": 1.5,
+    "scenes": [],
+    "constraints": [
+     "尺子跟宿主章走，不新造",
+     "只插单出边点，不改既有分支",
+     "每场两人的 trust 门槛 min 由场景自己写死"
+    ]
+   }
+  },
+  {
+   "id": "P5-2",
+   "title": "正文级读世界 wtext 42 → 50 句（世界要会说更细的话）",
+   "why": "42 句已过上一档；再补 8 句，让「世界补一句」落到更细的经历上，而不是只看大事件",
+   "done": "wtext 声明句数 ≥50，且每句都在至少一种玩法里被真的念出来",
+   "cmd": "python3 -c \"import sys,subprocess,re;sys.path.insert(0,'tools');o=subprocess.run([sys.executable,'tools/probe_world.py'],capture_output=True,text=True).stdout;m=re.search(r'声明 (\\d+) 句，真的念出来 (\\d+) 句',o);n,k=map(int,m.groups());print(f'wtext {k}/{n}');sys.exit(0 if n>=50 and n==k else 3)\"",
+   "metric": {
+    "name": "wtext",
+    "label": "正文级读世界句数",
+    "min": 50
+   },
+   "scenes": [
+    {
+     "id": "wt1",
+     "after": "vx1",
+     "ch": "第一章",
+     "place": "med",
+     "what": "医疗部值班台：如果这局听过白泠讲「三次对上算同步」，正文末尾补一句她对某次不同步的记法。",
+     "kw": [
+      "滴",
+      "毫升",
+      "支"
+     ]
+    },
+    {
+     "id": "wt2",
+     "after": "vx2",
+     "ch": "第二章",
+     "place": "forge",
+     "what": "老车间冲床前：如果已拿到星图，补一句她数的划痕里少了一年的原因。",
+     "kw": [
+      "钱",
+      "账",
+      "吨"
+     ]
+    },
+    {
+     "id": "wt3",
+     "after": "vx3",
+     "ch": "第三章",
+     "place": "archive",
+     "what": "档案室登记本：如果见过雾子的旧照片，补一句她为什么把最后一行留空。",
+     "kw": [
+      "编号",
+      "格",
+      "规矩"
+     ]
+    },
+    {
+     "id": "wt4",
+     "after": "vx4",
+     "ch": "第四章",
+     "place": "store",
+     "what": "便利店铁盒：如果拿过糖纸，补一句她数盒里东西时的顺序。",
+     "kw": [
+      "涂黑",
+      "折",
+      "划掉"
+     ]
+    },
+    {
+     "id": "wt5",
+     "after": "gx1",
+     "ch": "第五章",
+     "place": "corridor",
+     "what": "回廊光前：如果来过两层以上，补一句门缝宽窄和她说的话对不上。",
+     "kw": [
+      "层",
+      "门缝",
+      "步"
+     ]
+    }
+   ],
+   "est": "2 轮",
+   "closed": true,
+   "council": {
+    "meeting": "20270101-190349",
+    "at": "2027-01-01T19:03:49+08:00",
+    "verdict": "通过",
+    "avg": 1.5,
+    "scenes": [
+     {
+      "id": "wt1",
+      "after": "vx1",
+      "ch": "第一章",
+      "place": "med",
+      "what": "医疗部值班台：如果这局听过白泠讲「三次对上算同步」，正文末尾补一句她对某次不同步的记法。",
+      "kw": [
+       "滴",
+       "毫升",
+       "支"
+      ]
+     },
+     {
+      "id": "wt2",
+      "after": "vx2",
+      "ch": "第二章",
+      "place": "forge",
+      "what": "老车间冲床前：如果已拿到星图，补一句她数的划痕里少了一年的原因。",
+      "kw": [
+       "钱",
+       "账",
+       "吨"
+      ]
+     },
+     {
+      "id": "wt3",
+      "after": "vx3",
+      "ch": "第三章",
+      "place": "archive",
+      "what": "档案室登记本：如果见过雾子的旧照片，补一句她为什么把最后一行留空。",
+      "kw": [
+       "编号",
+       "格",
+       "规矩"
+      ]
+     },
+     {
+      "id": "wt4",
+      "after": "vx4",
+      "ch": "第四章",
+      "place": "store",
+      "what": "便利店铁盒：如果拿过糖纸，补一句她数盒里东西时的顺序。",
+      "kw": [
+       "涂黑",
+       "折",
+       "划掉"
+      ]
+     },
+     {
+      "id": "wt5",
+      "after": "gx1",
+      "ch": "第五章",
+      "place": "corridor",
+      "what": "回廊光前：如果来过两层以上，补一句门缝宽窄和她说的话对不上。",
+      "kw": [
+       "层",
+       "门缝",
+       "步"
+      ]
+     }
+    ],
+    "constraints": [
+     "尺子跟宿主章走，不新造",
+     "只插单出边点，不改既有分支",
+     "每场两人的 trust 门槛 min 由场景自己写死"
+    ]
+   }
+  },
+  {
+   "id": "P5-3",
+   "title": "被观测 recall 11 → 16 条（别人记得你说过什么）",
+   "why": "水位 69%：recall 是「世界记得你」里唯一的横向记忆，现在只有 9 个节点挂着",
+   "done": "recall 条目 ≥16 条，且 probe_recall 全绿",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['recall_items'];print(f'recall {n}/16');sys.exit(0 if n>=16 else 3)\"",
+   "metric": {
+    "name": "recall_items",
+    "label": "被观测条目",
+    "min": 16
+   },
+   "est": "2 轮",
+   "closed": true,
+   "council": {
+    "meeting": "20270101-190429",
+    "at": "2027-01-01T19:04:29+08:00",
+    "verdict": "通过",
+    "avg": 1.5,
+    "scenes": [],
+    "constraints": [
+     "尺子跟宿主章走，不新造",
+     "只插单出边点，不改既有分支",
+     "每场两人的 trust 门槛 min 由场景自己写死"
+    ]
+   }
   }
  ],
  "blocked": [],
@@ -989,6 +1317,39 @@
    "at": "2027-01-01T18:57:20+08:00",
    "id": "P4-1",
    "note": "236 节点 / 63820 字；跨角色事件 2→8（cx1/mx1/wx1/xx1/tx1/gx1），cross 新增 w 事件门（引擎+verify+探针三处同步），新增⑤交叉探针与浏览器正反例实测"
+  },
+  {
+   "at": "2027-01-01T19:02:57+08:00",
+   "id": "P4-2",
+   "beat": "P4-2",
+   "title": "回访节点 2 → 6（同一个地方，第二次去要不一样）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['revisit_nodes'];print(f'回访节点 {n}/6');sys.exit(0 if n>=6 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-01T19:02:57+08:00",
+   "id": "P4-2",
+   "note": "244 节点 / 65240 字；回访 2→6，新增 revisit.across（跨周目到访账 + 开局基线快照），四组 8 节点，浏览器正反例实测"
+  },
+  {
+   "at": "2027-01-01T19:03:22+08:00",
+   "id": "P5-1",
+   "beat": "P5-1",
+   "title": "正文级读世界 wtext 30 → 40 句（世界不只拦路，还要会说话）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import json,pathlib,subprocess;o=subprocess.run([sys.executable,'tools/probe_world.py'],capture_output=True,text=True).stdout;import re;m=re.search(r'声明 (\\d+) 句，真的念出来 (\\d+) 句',o);n,d2=map(int,m.groups());print(f'wtext {d2}/{n} 句念出（需 ≥40 且全念出）');sys.exit(0 if n>=40 and n==d2 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-01T19:04:07+08:00",
+   "id": "P5-2",
+   "beat": "P5-2",
+   "title": "正文级读世界 wtext 42 → 50 句（世界要会说更细的话）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys,subprocess,re;sys.path.insert(0,'tools');o=subprocess.run([sys.executable,'tools/probe_world.py'],capture_output=True,text=True).stdout;m=re.search(r'声明 (\\d+) 句，真的念出来 (\\d+) 句',o);n,k=map(int,m.groups());print(f'wtext {k}/{n}');sys.exit(0 if n>=50 and n==k else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-01T19:04:48+08:00",
+   "id": "P5-3",
+   "beat": "P5-3",
+   "title": "被观测 recall 11 → 16 条（别人记得你说过什么）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['recall_items'];print(f'recall {n}/16');sys.exit(0 if n>=16 else 3)\"` 退出码 0）"
   }
  ],
  "user_note": ""

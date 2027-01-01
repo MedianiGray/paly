@@ -1,0 +1,165 @@
+{
+ "id": "20270101-190342",
+ "at": "2027-01-01T19:03:42+08:00",
+ "tick": "P5-2",
+ "mode": "metric",
+ "judge": {
+  "name": "wtext",
+  "label": "正文级读世界句数",
+  "min": 50,
+  "cur": null
+ },
+ "proposal": {
+  "scenes": [
+   {
+    "id": "wt1",
+    "after": "vx1",
+    "ch": "第一章",
+    "place": "med",
+    "what": "医疗部值班台：如果这局听过白泠讲「三次对上算同步」，正文末尾补一句她对某次不同步的记法。",
+    "kw": [
+     "滴",
+     "毫升",
+     "支"
+    ]
+   },
+   {
+    "id": "wt2",
+    "after": "vx2",
+    "ch": "第二章",
+    "place": "forge",
+    "what": "老车间冲床前：如果已拿到星图，补一句她数的划痕里少了一年的原因。",
+    "kw": [
+     "钱",
+     "账",
+     "吨"
+    ]
+   },
+   {
+    "id": "wt3",
+    "after": "vx3",
+    "ch": "第三章",
+    "place": "archive",
+    "what": "档案室登记本：如果见过雾子的旧照片，补一句她为什么把最后一行留空。",
+    "kw": [
+     "编号",
+     "格",
+     "规矩"
+    ]
+   },
+   {
+    "id": "wt4",
+    "after": "vx4",
+    "ch": "第四章",
+    "place": "store",
+    "what": "便利店铁盒：如果拿过糖纸，补一句她数盒里东西时的顺序。",
+    "kw": [
+     "涂黑",
+     "折",
+     "划掉"
+    ]
+   },
+   {
+    "id": "wt5",
+    "after": "gx1",
+    "ch": "第五章",
+    "place": "corridor",
+    "what": "回廊光前：如果来过两层以上，补一句门缝宽窄和她说的话对不上。",
+    "kw": [
+     "层",
+     "门缝",
+     "步"
+    ]
+   }
+  ]
+ },
+ "checks": {
+  "id_unique": true,
+  "slot_ok": true,
+  "pair_ok": false,
+  "min_ok": true,
+  "host_ruler": true,
+  "balanced": true,
+  "enough": false
+ },
+ "scores": [
+  1,
+  2,
+  0,
+  1
+ ],
+ "avg": 1.0,
+ "verdict": "搁置",
+ "msgs": [
+  {
+   "round": 1,
+   "seat": "A",
+   "name": "作者席",
+   "kind": "speech",
+   "at": "19:03:42",
+   "text": "这一棒的判赢是「正文级读世界句数 ≥ 50」，现在 None，缺口 50 条。我交 5 场，插位选了单出边的点，场景名：wt1、wt2、wt3、wt4、wt5"
+  },
+  {
+   "round": 1,
+   "seat": "B",
+   "name": "读者席",
+   "kind": "speech",
+   "at": "19:03:42",
+   "text": "读者席：这六场不是同一把尺子的复制——第一章用「滴」；第二章用「钱」；第三章用「编号」，尺子跟着宿主章走，不新造。"
+  },
+  {
+   "round": 1,
+   "seat": "C",
+   "name": "编辑席",
+   "kind": "speech",
+   "at": "19:03:42",
+   "text": "编辑席：插位全是单出边点、id 不撞既有节点、每场都写了两人的 min。"
+  },
+  {
+   "round": 1,
+   "seat": "D",
+   "name": "账房席",
+   "kind": "speech",
+   "at": "19:03:42",
+   "text": "账房席：正文级读世界句数 现值 None 是从 evolve.metrics() 现算的，不是 self-report；场次不够补缺口（差 45 场）。四个角色都有人参与。"
+  },
+  {
+   "round": 2,
+   "seat": "A",
+   "name": "作者席",
+   "kind": "vote",
+   "at": "19:03:42",
+   "text": "（表决）1 分"
+  },
+  {
+   "round": 2,
+   "seat": "B",
+   "name": "读者席",
+   "kind": "vote",
+   "at": "19:03:42",
+   "text": "（表决）2 分"
+  },
+  {
+   "round": 2,
+   "seat": "C",
+   "name": "编辑席",
+   "kind": "vote",
+   "at": "19:03:42",
+   "text": "（表决）0 分"
+  },
+  {
+   "round": 2,
+   "seat": "D",
+   "name": "账房席",
+   "kind": "vote",
+   "at": "19:03:42",
+   "text": "（表决）1 分"
+  }
+ ],
+ "decision": {
+  "tick": "P5-2",
+  "verdict": "搁置",
+  "avg": 1.0,
+  "scenes": []
+ }
+}

@@ -83,6 +83,13 @@
    "target": 16,
    "step": 4,
    "unit": "条"
+  },
+  "wtext_sentences": {
+   "label": "正文级读世界句数",
+   "target": 50,
+   "step": 10,
+   "unit": "句",
+   "note": "2027-01-01 实测 42 句已过 40，按 serve_rule 上调一档"
   }
  },
  "manual": {

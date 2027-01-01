@@ -121,7 +121,14 @@ def metric_value(name):
     spec = importlib.util.spec_from_file_location('evolve_m', ROOT / 'tools' / 'evolve.py')
     mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
     met, _ = mod.metrics()
-    return met.get(name)
+    if name in met:
+        return met[name]
+    if name == 'wtext':       # 正文级读世界：按节点上真写的句子数算，不按节点数算
+        nodes = {}
+        for fn in ('story.part1.json', 'story.part2.json'):
+            nodes.update(json.loads((ROOT / 'src' / fn).read_text(encoding='utf-8')).get('nodes') or {})
+        return sum(len(nd.get('wtext') or []) for nd in nodes.values())
+    return None
 
 def _single_out(nodes, nid):
     nd = nodes.get(nid) or {}
@@ -150,18 +157,34 @@ def metric_meeting(tick, nodes, quiet=False):
     # 六条布尔检查，每席只判自己那一域
     ids = [x['id'] for x in scenes]
     checks = {}
+    places = {}
+    for fn in ('story.part1.json', 'story.part2.json'):
+        places.update(json.loads((ROOT / 'src' / fn).read_text(encoding='utf-8')).get('meta', {}).get('places') or {})
     checks['id_unique'] = len(ids) == len(set(ids)) and all(i not in nodes for i in ids)
     checks['slot_ok'] = all(_single_out(nodes, x.get('after', '')) for x in scenes)
-    checks['pair_ok'] = all(x.get('a') in chars and x.get('b') in chars and x['a'] != x['b'] for x in scenes)
-    checks['min_ok'] = all(1 <= int(x.get('min', 6)) <= 8 for x in scenes)
+    if judge['name'] == 'revisit_nodes':      # 回访棒：不比两人 trust，比"这个地点有没有第二次的样子"
+        checks['pair_ok'] = all(x.get('place') in places and x.get('variant') and x['variant'] not in nodes
+                                for x in scenes)
+    elif scenes and 'a' in scenes[0]:
+        checks['pair_ok'] = all(x.get('a') in chars and x.get('b') in chars and x['a'] != x['b'] for x in scenes)
+    else:
+        checks['pair_ok'] = True      # 不是跨角色棒：这一项不适用，别拿不适用的项扣分
+    checks['min_ok'] = all(1 <= int(x.get('min', 6) if judge['name'] != 'revisit_nodes' else x.get('min', 2)) <= 8 for x in scenes)
     checks['host_ruler'] = all(x.get('ch') in rulers and x.get('kw') and
                                not (set(x['kw']) & set(sum((r.get('kw') or [] for k, r in rulers.items() if k != x.get('ch')), [])))
                                for x in scenes)
     seen = {}
     for x in scenes:
-        for c in (x.get('a'), x.get('b')):
+        keys = (x.get('a'), x.get('b')) if ('a' in x and 'b' in x) else (x.get('place') or x.get('id'),)
+        for c in keys:
             seen[c] = seen.get(c, 0) + 1
-    checks['balanced'] = bool(scenes) and set(seen) == set(chars) and max(seen.values()) <= 4
+    has_pair = bool(scenes) and ('a' in scenes[0] and 'b' in scenes[0])
+    if judge['name'] == 'revisit_nodes':     # 回访棒：地点要各是一处，不能四场都回到同一个卫生间
+        checks['balanced'] = bool(scenes) and len(seen) == len(scenes)
+    elif has_pair:                            # 跨角色棒：四个角色都得有人参与
+        checks['balanced'] = bool(scenes) and set(seen) == set(chars) and max(seen.values()) <= 4
+    else:                                     # 其他指标棒：场次不许重号即可（没有"谁参与"这回事）
+        checks['balanced'] = bool(scenes) and len(set(ids)) == len(scenes)
     plan_need = judge['min'] - (cur or 0)
     checks['enough'] = len(scenes) >= plan_need
     say(SEATS[0], f"这一棒的判赢是「{judge['label']} ≥ {judge['min']}」，现在 {cur}，缺口 {plan_need} 条。" +
@@ -215,13 +238,15 @@ def metric_meeting(tick, nodes, quiet=False):
                                                ensure_ascii=False, indent=1), encoding='utf-8')
     if not quiet:
         print('\n'.join(lines))
-    return rec
+    return rec if verdict == '通过' else {'mode': 'metric', 'verdict': verdict, 'tick': tick['id']}
 
 
 def apply_metric_decision(rec):
     d = json.loads(NEXT.read_text(encoding='utf-8'))
     it = next((x for x in d['items'] if x['id'] == rec['tick']), None)
     if not it:
+        return None
+    if rec['verdict'] != '通过':      # 搁置＝没有决议：不许把会开成橡皮章
         return None
     it['council'] = {'meeting': rec['id'], 'at': rec['at'], 'verdict': rec['verdict'], 'avg': rec['avg'],
                      'scenes': rec['decision']['scenes'],

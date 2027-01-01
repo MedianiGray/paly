@@ -619,8 +619,10 @@ document.addEventListener('pointerdown', function once(){
 function freshState(){
   const chars = {};
   for (const k in CHARS) chars[k] = { trust:0, desire:0, guard:0 };
+  let base = {};
+  try{ const m = loadMeta(); base = Object.assign({}, m.visits || {}); }catch(e){}
   return { id: STORY.meta.start, chars, flags:{}, world:{}, hist:[], focus:null,
-           rewinds:3, t0:Date.now(), version:1 };
+           baseVisits: base, rewinds:3, t0:Date.now(), version:1 };
 }
 function loadMeta(){
   try{ return JSON.parse(localStorage.getItem(META_KEY)) || {}; }catch(e){ return {}; }
@@ -1646,11 +1648,20 @@ function goto(id){
   const nd = NODES[id];
   if (!nd){ console.warn('missing node', id); return; }
   /* 世界层：先过门槛，再判回访，最后才写入——顺序反了，计数器会把第一次当成第二次 */
-  if (nd.revisit && nd.place && wget('visit:' + nd.place) >= (nd.revisit.min || 2)){ goto(nd.revisit.n); return; }
+  if (nd.revisit && nd.place){
+    /* 跨周目账只算「这一局开始之前」的到访：否则本局刚进过一次，基线就被自己抬高了 */
+    const pv = (S.baseVisits && S.baseVisits[nd.place]) || 0;
+    const enoughSession = wget('visit:' + nd.place) >= (nd.revisit.min || 2);
+    const enoughAcross  = nd.revisit.across ? (pv >= nd.revisit.across) : false;   // 上一周目来过几次
+    if (enoughSession || enoughAcross){ goto(nd.revisit.n); return; }
+  }
   if (nd.wreq && !wtest(nd.wreq)){ goto(nd.wfail); return; }
   if (nd.wset) wapply(nd.wset);
   if (typing){ clearInterval(typing); typing=null; }
   S.id = id; node = nd;
+  if (nd.place && nd.type !== 'ending'){
+    try{ const m = loadMeta(); m.visits = m.visits || {}; m.visits[nd.place] = (m.visits[nd.place] || 0) + 1; saveMeta(m); }catch(e){}
+  }
   if (nd.bg && nd.bg !== bgKey){ bgKey = nd.bg; }
   setTheme(nd.c);
   musScene(sceneFor(nd), nd.c || (nd.type === 'ending' ? 'none' : null));

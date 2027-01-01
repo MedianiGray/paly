@@ -27,11 +27,13 @@ def load():
     }
 
 class Game:
-    def __init__(self, story, chars=None, flags=None, focus=None):
+    def __init__(self, story, chars=None, flags=None, focus=None, prev_visits=None):
         self.story = story
         self.chars = chars or {k: {d: 0 for d in DIMS} for k in story['characters']}
         self.flags = flags or set()
         self.world = {}
+        self.prev_visits = dict(prev_visits or {})      # 上周目到访账（跨周目回访用）
+        self.visits = {}
         self.on_node = None      # 探针钩子：(game, node_id, node) -> None
         self.focus = focus
 
@@ -129,7 +131,10 @@ class Game:
             if nd is None:
                 raise KeyError('dangling node: ' + str(sid))
             path.append(sid)
-            if nd.get('revisit') and nd.get('place') and self.wget('visit:' + nd['place']) >= nd['revisit'].get('min', 2):
+            rv = nd.get('revisit')
+            ok_session = bool(rv and nd.get('place')) and self.wget('visit:' + nd['place']) >= rv.get('min', 2)
+            ok_across = bool(rv and rv.get('across')) and self.prev_visits.get(nd['place'], 0) >= rv['across']
+            if rv and nd.get('place') and (ok_session or ok_across):
                 sid = nd['revisit']['n']; continue
             if nd.get('wreq') and not self.wtest(nd['wreq']):
                 sid = nd['wfail']; continue

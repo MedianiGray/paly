@@ -1,5 +1,5 @@
 {
- "updated": "03:15:06",
+ "updated": "19:04:31",
  "status": "running",
  "current": null,
  "board": {
@@ -59,6 +59,60 @@
      "orchestra/outbox/j020-2.md"
     ],
     "note": "待产出：orchestra/outbox/j020-2.md"
+   },
+   {
+    "id": "j024",
+    "type": "expand",
+    "title": "P5-3 · 被观测 recall 11 → 16",
+    "params": {
+     "tick": "P5-3"
+    },
+    "cursor": 1,
+    "attempts": 0,
+    "status": "waiting",
+    "created": "19:04:26",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [
+     "orchestra/outbox/j024-2.md"
+    ],
+    "note": "待产出：orchestra/outbox/j024-2.md"
    }
   ],
   "review": [],
@@ -711,46 +765,6 @@
  },
  "journal": [
   {
-   "at": "02:09:06",
-   "job": "j016",
-   "role": "记账",
-   "kind": "out",
-   "code": 0,
-   "text": "下一棒：P2-7-s4 结局加厚（10 节点 / 3200 字）"
-  },
-  {
-   "at": "02:09:07",
-   "job": "j016",
-   "role": "—",
-   "kind": "done",
-   "code": null,
-   "text": "收工：P2-7-s3 · 第三章加厚（10 节点 / 3200 字）"
-  },
-  {
-   "at": "02:50:39",
-   "job": "—",
-   "role": "策划",
-   "kind": "auto",
-   "code": null,
-   "text": "板空了，自己立活：P2-7-s5 终章加厚（10 节点 / 3200 字）（管线 expand）"
-  },
-  {
-   "at": "02:50:39",
-   "job": "j018",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P2-7-s5 · 终章加厚（10 节点 / 3200 字）（管线 expand，6 步）"
-  },
-  {
-   "at": "02:50:39",
-   "job": "j018",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-7-s5 · 终章加厚（10 节点 / 3200 字）"
-  },
-  {
    "at": "02:50:41",
    "job": "j018",
    "role": "策划",
@@ -1029,6 +1043,46 @@
    "kind": "human",
    "code": null,
    "text": "卡在只有本人能过的门：需要另一条管线"
+  },
+  {
+   "at": "19:04:26",
+   "job": "j024",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P5-3 · 被观测 recall 11 → 16（管线 expand，6 步）"
+  },
+  {
+   "at": "19:04:28",
+   "job": "j024",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P5-3 · 被观测 recall 11 → 16"
+  },
+  {
+   "at": "19:04:29",
+   "job": "j024",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "19:04:29",
+   "job": "j024",
+   "role": "策划",
+   "kind": "out",
+   "code": 0,
+   "text": "决议已写回 P5-3（均分 1.5）：0 条场景"
+  },
+  {
+   "at": "19:04:31",
+   "job": "j024",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j024-2.md"
   }
  ],
  "seats": {
@@ -1066,7 +1120,7 @@
  "counts": {
   "todo": 0,
   "doing": 0,
-  "waiting": 1,
+  "waiting": 2,
   "review": 0,
   "done": 6,
   "blocked": 6

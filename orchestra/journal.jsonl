@@ -244,3 +244,8 @@
 {"at": "03:15:06", "job": "j023", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
 {"at": "03:15:06", "job": "j023", "role": "策划", "kind": "fail", "code": 2, "text": "这一棒的口径不是节点/字数：独立章 8 节点 ≥4000 字，接在第一章后，verify 全绿——需要另一条管线，本会不开这一棒"}
 {"at": "03:15:06", "job": "j023", "role": "策划", "kind": "human", "code": null, "text": "卡在只有本人能过的门：需要另一条管线"}
+{"at": "19:04:26", "job": "j024", "role": "—", "kind": "task", "code": null, "text": "投活：P5-3 · 被观测 recall 11 → 16（管线 expand，6 步）"}
+{"at": "19:04:28", "job": "j024", "role": "—", "kind": "start", "code": null, "text": "开工：P5-3 · 被观测 recall 11 → 16"}
+{"at": "19:04:29", "job": "j024", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
+{"at": "19:04:29", "job": "j024", "role": "策划", "kind": "out", "code": 0, "text": "决议已写回 P5-3（均分 1.5）：0 条场景"}
+{"at": "19:04:31", "job": "j024", "role": "执笔", "kind": "delegate", "code": null, "text": "交出去了：orchestra/outbox/j024-2.md"}

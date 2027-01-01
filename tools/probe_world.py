@@ -26,10 +26,10 @@ class Last(v.GreedyPicker):
 class Rand(v.RandomPicker):
     def deduce(self, nd): return self.rng.random() < .5
 
-def run(story, picker, n=1):
+def run(story, picker, n=1, prev_visits=None):
     hit, worlds, spoken, crossed = set(), [], set(), set()
     for _ in range(n):
-        g = v.Game(story)
+        g = v.Game(story, prev_visits=prev_visits)
         def on_node(game, nid, nd):
             # 正文级读世界：这一句到底会不会真的被念出来
             for i, r in enumerate(nd.get('wtext') or []):
@@ -85,16 +85,29 @@ def main():
         if nid in ('r_med', 'r_store'): variants.add(nid)
     rng = random.Random(7)
     hits, fired_all, spoken_all, crossed_all = {}, set(), set(), set()
+    prev_visits = {}
     for name, picker, n in (('首选项', First({}), 1), ('末选项', Last({}), 1),
                             ('随机', Rand(rng), 300),
                             ('全员信任', First({(k, 'trust'): 3 for k in story['characters']}), 1)):
-        hit, worlds, spoken, crossed = run(story, picker, n)
+        hit, worlds, spoken, crossed = run(story, picker, n, prev_visits=prev_visits)
         spoken_all |= spoken
         crossed_all |= crossed
         hits[name] = hit
         wk = set().union(*[set(w) for w in worlds]) if worlds else set()
         fired_all |= wk
+        for w_ in worlds:
+            for k, val in w_.items():
+                if k.startswith('visit:'):
+                    prev_visits[k.split(':', 1)[1]] = max(prev_visits.get(k.split(':', 1)[1], 0), int(val))
         print(f'{name}：走到 {len(hit)} 个节点，世界键 {len(wk)} 个')
+    # 二周目：带着上周目的到访账再走一遍——跨周目回访（revisit.across）只有这一轮才认得出来
+    # 二周目用「全员信任」那条路线，它走到的点最多，才看得出哪些变体真能亮
+    hit2, worlds2, spoken2, crossed2 = run(story, First({(k, 'trust'): 3 for k in story['characters']}), 1, prev_visits=prev_visits)
+    hits['二周目'] = hit2
+    spoken_all |= spoken2
+    crossed_all |= crossed2
+    fired_all |= set().union(*[set(w) for w in worlds2]) if worlds2 else set()
+    print(f'二周目（带 {len(prev_visits)} 处上周目到访账）：走到 {len(hit2)} 个节点')
     print('\n变体节点探针（✓ = 至少一种玩法真的走进去过）')
     dead = []
     for nid in sorted(variants):
