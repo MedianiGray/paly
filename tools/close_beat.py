@@ -154,6 +154,9 @@ def main():
         return 0
 
     done = cur.get('done', '')
+    # 指标棒（next.json 带 metric）不能走事件池：它的数只有一条命令能算（2027-01-01 P4-1 误判成事件池）
+    if cur.get('metric'):
+        return close_cmd_beat(cur, d, dry)
     # 探针棒写的是「probe_run ≥5 条」，别被事件池口径的「≥N 条」抢走（2027-01-01：P3-5-b 被误判成事件池）
     if cur.get('cmd') and re.search(r'探针|probe', cur.get('title', '') + done + cur['cmd']):
         return close_cmd_beat(cur, d, dry)

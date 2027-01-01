@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""跨角色事件（cross）浏览器实测：并排反应到底会不会被念出来。
+
+三类用例，每类都要在真实引擎里跑：
+  ① 正例：两人 trust ≥ min 且事件门成立 → 那句并排反应必须出现；
+  ② 反例（信任不够）：只把 trust 降到 min-1 → 那句必须消失；
+  ③ 反例（没共同经历）：trust 够、事件门不成立 → 那句必须消失。
+只做正例等于没验，因为"永远显示"和"永不显示"在正例里都算过。
+
+用法：python3 tools/probe_cross_ui.py [--check]
+"""
+import argparse, hashlib, pathlib, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+BUILD = ROOT / 'index.html'
+SHOT = ROOT / 'docs' / 'screens'
+
+CASES = [
+    ('cx1', 'bailing', 'mingyan', ['person:mingyan'], '用的都是同一招'),
+    ('mx1', 'mingyan', 'xiaoman', ['person:xiaoman'], '谁也不肯把话写全'),
+    ('gx1', 'mingyan', 'xiaoman', ['event:memory_seen'], '两个人共有的怯'),
+]
+
+
+def fingerprint():
+    b = BUILD.read_bytes()
+    return len(b), hashlib.sha256(b).hexdigest()[:12]
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('--check', action='store_true'); a = ap.parse_args()
+    from playwright.sync_api import sync_playwright
+    nbytes, sha = fingerprint()
+    ok = True
+    with sync_playwright() as p:
+        br = p.chromium.launch(executable_path='/usr/local/bin/chromium', args=['--no-sandbox'])
+        pg = br.new_page(viewport={'width': 390, 'height': 844})
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(BUILD.resolve().as_uri()); pg.wait_for_timeout(900)
+        pg.click('#btnNew'); pg.wait_for_timeout(500)
+
+        def show(nid, trusts, world):
+            pg.evaluate("""([n,t,w])=>{
+                for (const k in S.chars) { S.chars[k].trust=0; S.chars[k].desire=0; S.chars[k].guard=0; }
+                for (const k in t) S.chars[k].trust=t[k];
+                S.world=Object.assign({}, w);
+                S.id=n; goto(n);
+            }""", [nid, trusts, world])
+            pg.wait_for_timeout(260)
+            return pg.eval_on_selector('#text', 'e=>e.dataset.full||e.textContent||""')
+
+        for nid, ca, cb, gate, want in CASES:
+            good = {ca: 8, cb: 8}
+            world = {k: 1 for k in gate}
+            # ① 正例
+            txt = show(nid, good, world)
+            hit = want in txt
+            # ② 信任不够
+            low = {ca: 0, cb: 0}
+            txt2 = show(nid, low, world)
+            gone_trust = want not in txt2
+            # ③ 没共同经历
+            txt3 = show(nid, good, {})
+            gone_gate = want not in txt3
+            over = pg.evaluate("()=>Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)-390")
+            passed = hit and gone_trust and gone_gate and over <= 0
+            ok = ok and passed
+            print(f"{'PASS ' if passed else 'FAIL '}{nid}: 正例出现={hit} 信任不够消失={gone_trust} 没共同经历消失={gone_gate} 溢出={over}px")
+            if not a.check and nid in ('cx1', 'gx1'):
+                show(nid, good, world)
+                pg.screenshot(path=str(SHOT / f'cross-{nid}-{sha}.png'))
+        print(f'pageerror {len(errs)} · build {nbytes} B / {sha}')
+        ok = ok and not errs
+        br.close()
+    print('判定：' + ('PASS' if ok else 'FAIL'))
+    return 0 if ok else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

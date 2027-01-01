@@ -1,6 +1,6 @@
 {
  "version": "v4.0",
- "updated": "2026-12-31",
+ "updated": "2027-01-01",
  "serve_rule": "向上法则：目标不是定稿。任何指标达到目标值，必须当场把目标上调一档（增幅不低于 25%），并在 docs/水位.md 的『上调日志』留一条记录。不允许把目标锁死，也不允许把已达标的指标从表里删掉——达标只意味着门槛该抬高。",
  "stale_days": 90,
  "targets": {
@@ -60,9 +60,10 @@
   },
   "world_refs": {
    "label": "读世界状态的节点",
-   "target": 30,
+   "target": 8,
    "step": 8,
-   "unit": "个"
+   "unit": "个",
+   "note": "口径已改（蓝图 §三 两档）：门槛型 wreq ≥8 不得下降；正文型 wtext ≥30 节点另计，不塞进这一项"
   },
   "revisit_nodes": {
    "label": "回访节点",
@@ -72,9 +73,10 @@
   },
   "cross_events": {
    "label": "跨角色事件",
-   "target": 8,
+   "target": 10,
    "step": 3,
-   "unit": "个"
+   "unit": "个",
+   "note": "2027-01-01 首次达标（8/8），按 serve_rule 上调一档到 10；下一档是「每条被两个角色都看见」而不是只加条数"
   },
   "recall_items": {
    "label": "被观测（recall）条目",

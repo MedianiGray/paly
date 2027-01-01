@@ -27,7 +27,7 @@ class Rand(v.RandomPicker):
     def deduce(self, nd): return self.rng.random() < .5
 
 def run(story, picker, n=1):
-    hit, worlds, spoken = set(), [], set()
+    hit, worlds, spoken, crossed = set(), [], set(), set()
     for _ in range(n):
         g = v.Game(story)
         def on_node(game, nid, nd):
@@ -35,11 +35,20 @@ def run(story, picker, n=1):
             for i, r in enumerate(nd.get('wtext') or []):
                 if game.wtest(game_req(r.get('w') or [])):
                     spoken.add(f'{nid}#{i}')
+            # 交叉探针：两人的 trust 都到 min，这段并排反应才会念出来
+            cr = nd.get('cross')
+            if cr:
+                ca = (game.chars.get(cr.get('a')) or {}).get('trust', 0)
+                cb = (game.chars.get(cr.get('b')) or {}).get('trust', 0)
+                gate = cr.get('w') or []
+                gok = all(game.wtest({k: True}) for k in gate)
+                if ca >= (cr.get('min') or 6) and cb >= (cr.get('min') or 6) and gok:
+                    crossed.add(nid)
         g.on_node = on_node
         try: e, path = g.play(picker, True)
         except Exception: continue
         hit.update(path); worlds.append(dict(g.world))
-    return hit, worlds, spoken
+    return hit, worlds, spoken, crossed
 
 
 def game_req(keys):
@@ -75,12 +84,13 @@ def main():
             if nd.get('revisit', {}).get('n'): variants.add(nd['revisit']['n'])
         if nid in ('r_med', 'r_store'): variants.add(nid)
     rng = random.Random(7)
-    hits, fired_all, spoken_all = {}, set(), set()
+    hits, fired_all, spoken_all, crossed_all = {}, set(), set(), set()
     for name, picker, n in (('首选项', First({}), 1), ('末选项', Last({}), 1),
                             ('随机', Rand(rng), 300),
                             ('全员信任', First({(k, 'trust'): 3 for k in story['characters']}), 1)):
-        hit, worlds, spoken = run(story, picker, n)
+        hit, worlds, spoken, crossed = run(story, picker, n)
         spoken_all |= spoken
+        crossed_all |= crossed
         hits[name] = hit
         wk = set().union(*[set(w) for w in worlds]) if worlds else set()
         fired_all |= wk
@@ -114,6 +124,17 @@ def main():
         dead.append('wtext-silent')
     else:
         print('  每一句都在至少一种玩法里出现过 —— 没有写了却永远不亮的话')
+
+    # ⑤ 交叉探针：cross 写了，两人的 trust 门槛到底有没有同时越过
+    all_c = [(nid, nd['cross']) for nid, nd in story['nodes'].items() if nd.get('cross')]
+    silent_c = [(nid, cr) for nid, cr in all_c if nid not in crossed_all]
+    print(f"\n交叉探针：声明 {len(all_c)} 条并排反应，真的念出来 {len(all_c)-len(silent_c)} 条")
+    if silent_c:
+        for nid, cr in silent_c:
+            print(f'  {nid} 未念出（{cr.get("a")}+{cr.get("b")} 需各 ≥{cr.get("min")}）')
+        dead.append('cross-silent')
+    else:
+        print('  每一段并排反应都在至少一种玩法里真的出现过 —— 不是写给自己看的')
 
     print('\n死内容：' + ('无' if not dead else ', '.join(dead)))
 

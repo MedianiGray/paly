@@ -869,7 +869,9 @@ function crossText(nd){
   const a = S.chars[cr.a], b = S.chars[cr.b];
   if (!a || !b) return '';
   const m = cr.min || 6;
-  return (a.trust >= m && b.trust >= m) ? (cr.t || '') : '';
+  if (a.trust < m || b.trust < m) return '';
+  if (cr.w && cr.w.length && !cr.w.every(k => wtest({[k]: true}))) return '';   // 并排反应也要"共同经历过"
+  return cr.t || '';
 }
 function renderRegion(nd){
   const box = $('regionCard'); if (!box) return;
