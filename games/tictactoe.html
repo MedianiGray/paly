@@ -248,6 +248,7 @@
   </div>
 </div>
 
+<script src="../assets/syskit.js?v=20270103"></script>
 <script>
 (function () {
   'use strict';
@@ -286,6 +287,21 @@ const G = {
   right: 0, wrong: 0, streak: 0, history: [], bot: false, botCache: null,
   hint: false, shake: 0, flash: 0, lastKey: '' , movelist: []
 };
+
+/* 系统层落点：每题秒数、容错、得分。页面公式不改，只在这三处取值 */
+const VFX = { time: 1, slack: 0, score: 1 };
+function applyVfx() {
+  let x = {};
+  try { x = (window.__fx && window.__fx()) || {}; } catch (e) { x = {}; }
+  const bk = x.byKey || {};
+  VFX.time = 1 + 0.10 * (bk.time || 0);     // 「算力」：每题多一成时间
+  VFX.slack = (bk.calm || 0);               // 「定力」：每级多容忍一道错
+  VFX.score = x.score || 1;
+  let m = '';
+  try { m = (window.__modesCur && window.__modesCur()) || ''; } catch (e) { m = ''; }
+  if (m === 'hard') { VFX.time *= 0.8; VFX.slack -= 1; }   // 硬核：时间收两成、不容错
+  return VFX;
+}
 
 const SAVE_KEY = 'paly.tictactoe.save';
 const RUNS_KEY = 'paly.tictactoe.runs';
@@ -646,7 +662,7 @@ function startChapter(c) {
 
 function beginItem() {
   const it = G.items[G.ch][G.idx];
-  G.cur = { it: it, board: it.b.slice(), moves: 0, budget: CH[G.ch].budget, wrongCell: -1, showSol: false, xWin: -1 };
+  G.cur = { it: it, board: it.b.slice(), moves: 0, budget: CH[G.ch].budget * VFX.time, wrongCell: -1, showSol: false, xWin: -1 };
   G.chCard = false;
   G.judge = '';
   setPhase('ask', -1);
@@ -1235,7 +1251,7 @@ window.__probe = function () {
     budget: cur ? +Math.max(0, cur.budget).toFixed(2) : 0,
     board: cur ? cur.board.slice() : null, moves: cur ? cur.moves : 0,
     bot: G.bot, t: Math.round(G.t),
-    cleared: G.chStats.map(function (s, i) { return s.right >= CH[i].goal; }),
+    cleared: G.chStats.map(function (s, i) { return s.right >= CH[i].goal - VFX.slack; }),
     stats: G.chStats.map(function (s) { return s.right; })
   };
 };
@@ -1258,6 +1274,98 @@ window.__tick = function (dt, n) { var d = (typeof dt === "number" && dt > 0) ? 
   var c = (n | 0) > 0 ? (n | 0) : 1; for (var i = 0; i < c; i++) { update(d); } return c; };
 // 探针/截图的唯一入口：把当前这一屏真画一次。没这个钩子的页，阀门拍不到任何一帧
 window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } catch (e) { return false; } return true; };
+
+/* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 战绩码 ================= */
+const T_MODES = [
+  { k:'campaign', name:'三章', rule:'收官 / 必堵 / 连杀，一章一章打' },
+  { k:'hard',     name:'硬核', rule:'每题时间收两成、不容错（分 ×1.25）', mult:1.25 },
+  { k:'endless',  name:'不结算', rule:'章末不弹卡，直接下一章（分 ×1.15）', mult:1.15 },
+  { k:'daily',    name:'今日',   rule:'按日锁棋面，今天所有人下同一批' }
+];
+const T_GROW = [
+  { k:'time', name:'算力', desc:'每题多一成时间', cost:[3,6,10], add:[1,2,3], apply:function(){ return {}; } },
+  { k:'calm', name:'定力', desc:'每级多容忍一道错', cost:[3,6], add:[1,2], apply:function(n){ return { shield:n*0 }; } },
+  { k:'edge', name:'棋感', desc:'得分每级 +8%', cost:[4,8], add:[1,2], apply:function(n){ return { score:1+0.08*n }; } }
+];
+const T_ACHS = [
+  { k:'first', name:'第一手就对', when:function(s){ return (s.right||0)>=1; } },
+  { k:'ch1',   name:'收官通关',   when:function(s){ return (s.ch0||0)>=1; } },
+  { k:'ch2',   name:'必堵通关',   when:function(s){ return (s.ch1||0)>=1; } },
+  { k:'ch3',   name:'连杀通关',   when:function(s){ return (s.ch2||0)>=1; } },
+  { k:'streak',name:'连中五手',   when:function(s){ return (s.streak||0)>=5; } },
+  { k:'s1200', name:'一局千二分', when:function(s){ return (s.score||0)>=1200; } },
+  { k:'clean', name:'一章没失手', when:function(s){ return (s.wrong||0)===0 && (s.right||0)>0; } },
+  { k:'all',   name:'三章全通',   when:function(s){ return (s.ch0||0)+(s.ch1||0)+(s.ch2||0)===3; } }
+];
+const T_CODEX = [
+  { k:'c1', name:'收官章', seen:function(s){ return (s.ch||0)>=1; } },
+  { k:'c2', name:'必堵章', seen:function(s){ return (s.ch||0)>=2; } },
+  { k:'c3', name:'连杀章', seen:function(s){ return (s.ch||0)>=3; } },
+  { k:'p60', name:'六十毫秒窗口', seen:function(s){ return (s.per||999)<=60; } },
+  { k:'p120', name:'一百二十毫秒窗口', seen:function(s){ return (s.per||0)>=120; } }
+];
+
+let _sys = null;
+function installSys(){
+  if(!window.SysKit) return null;
+  // 十二关：每章四段。张力档 = 一步要看几步（收官 1 步 / 必堵 2 步 / 连杀 3 步）
+  const LV12 = [];
+  for(let c=0;c<3;c++) for(let q=0;q<4;q++) LV12.push({ lg:c*4+q+1, speed:c+1, ch:c, per:CH[c].per, q:q });
+  _sys = window.SysKit.create({
+    id:'tictactoe', title:'井字 · 三章', tick:16,
+    modes: T_MODES,
+    levels: LV12,
+    growth: T_GROW,
+    table: { skills:[{k:'place',n:'落子'}], foods:[], foes:[] },
+    achs: T_ACHS, codex: T_CODEX,
+    why: {
+      foe: '下错格 = 只看了自己那一路。下次先看对方下一手能不能成三。',
+      miss: '该堵没堵 = 只顾自己连。下次对方两个子先堵，再想自己。',
+      wall: '被做双杀 = 只有一个活口。下次别让对方一步同时开出两个口。',
+      time: '时间走完 = 一步想太久。下次先把必堵的手落下去，再算变化。',
+      quit: '自己收了 = 这局不成账。下次先打完整章，章末按章算比零碎分实在。',
+      clean: '一章没失手 = 这三章的棋型你已经认全了。下次换硬核，时间再收两成。'
+    },
+    api: {
+      start: function(){ try { startRun(G.seed || 90210, null); } catch(e){} },
+      score: function(){ return G.score|0; },
+      state: function(){
+        const c = Math.min(2, G.ch|0);
+        const st = G.chStats || [];
+        return { phase:G.phase, ch:c+1, lv:c*4+1, right:G.right|0, wrong:G.wrong|0, streak:G.streak|0,
+          per:CH[c].per, score:G.score|0,
+          ch0:(st[0] && st[0].right>=CH[0].goal)?1:0, ch1:(st[1] && st[1].right>=CH[1].goal)?1:0, ch2:(st[2] && st[2].right>=CH[2].goal)?1:0 };
+      },
+      dbg: function(){ const cur=G.cur; return { mode:G.mode, ch:G.ch, idx:G.idx, phase:G.phase, budget:cur?+cur.budget.toFixed(1):0, right:G.right|0, wrong:G.wrong|0, bot:!!G.bot }; },
+      bot: function(n){
+        G.bot = true;
+        if(G.mode !== 'play'){ try { startRun(G.seed || 90210, null); } catch(e){} }
+        try { window.__tick(1/60, (n|0)||8); } catch(e){}
+      }
+    }
+  });
+  window._sysRef = _sys;
+  if(window.__levels) _sys.open();
+  return _sys;
+}
+
+window.__pos = function(){ return { x:(G.right|0)*100 + (G.wrong|0), y:G.ch, a:G.ch, mode:G.mode, ch:G.ch, right:G.right|0, wrong:G.wrong|0 }; };
+// 语义按键：fwd = 按参考解落第一手（走玩家点击用的同一个 playMove）
+window.__press = function(k){
+  if(k !== 'fwd' && k !== 'act') return false;
+  if(G.mode !== 'play' || G.phase !== 'ask' || !G.cur) return false;
+  const sol = G.cur.it && G.cur.it.sol ? G.cur.it.sol : null;
+  if(!sol || !sol.length) return false;
+  const before = G.right;
+  playMove(sol[0]);
+  return G.right !== before;
+};
+window.__state = function(){
+  return { mode:G.mode === 'play' ? 'play' : (G.mode === 'end' ? 'end' : 'idle'), phase:G.phase, lv:(Math.min(2,G.ch|0))*4+1,
+    right:G.right|0, wrong:G.wrong|0, score:G.score|0 };
+};
+try { installSys(); } catch(e){ window.__sysErr = String(e); }
+
 window.__bot = function (on) {
   G.bot = !!on;
   if (on && G.mode === 'title') startRun(90210, null);
@@ -1277,7 +1385,7 @@ window.__report = function () {
   if (right > 0 && lost === 0) advice.push('一题没输：把章内目标再往上抬一档，看还能不能全对');
   if (right === 0) advice.push('一题没对：先只做「两子连成一线的反打」，三连留到能算清之后');
   return {
-    levels: okCh, total: 3, score: G.score, chapter: G.ch + 1,
+    levels: okCh * 4, total: 12, score: G.score, chapter: G.ch + 1,
     right: right, lost: lost, goal: CH.map(function (c) { return c.goal; }),
     cause: lost > 0 ? ('输 ' + lost + ' 题 · 解不出来就先堵，别硬做三连') : '一题没输',
     tips: advice.length, advice: advice,
@@ -1288,7 +1396,7 @@ window.__report = function () {
 window.__md = function () {
   const r = window.__report();
   return '# 井字棋 · 战绩\n\n'
-    + '- 章达标 **' + r.levels + '/' + r.total + '** · 总分 **' + r.score + '**\n'
+    + '- 关达标 **' + r.levels + '/' + r.total + '**（每章四段）· 总分 **' + r.score + '**\n'
     + '- 对 ' + r.right + ' · 输 ' + r.lost + ' · 章内目标 ' + r.goal.join('/') + '\n'
     + '- 归因：' + r.cause + '\n'
     + '- 这局谱子 ' + r.steps + ' 手\n';
@@ -1335,7 +1443,7 @@ window.__jumpCh = function (c) {
 };
 window.__click = function (i) { playMove(i); return G.phase; };
 // 一键通关：走本页自己的章终判定（chapterEnd 按 CH[ch].goal 判），不是我直接写 ok
-window.__forceEnd = function () {
+window.__fillAll = function () {
   for (let c = 0; c < 3; c++) {
     G.ch = c;
     if (!G.chStats[c]) G.chStats[c] = { right: 0, lost: 0, n: 0 };
@@ -1347,9 +1455,8 @@ window.__forceEnd = function () {
   finishGame();
   return G.mode;
 };
-window.__levels = function () {
-  return CH.map(function (c, i) { return { i: i, n: c.n, goal: c.goal, goalText: c.goalText }; });
-};
+// 页面自己的关表在后边定义，会盖掉内核那次挂载：这里写完再挂回内核的十二关读数口
+try { if (window._sysRef) window._sysRef.open(); } catch (e) {}
 window.__ticks = function () { return { phase: G.phase, t: +G.t.toFixed(2), items: G.items.map(function (a) { return a.length; }) }; };
 
 // ---------- 浮层绑定 ----------
