@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T04:57:49+08:00",
+ "updated": "2027-01-02T05:13:13+08:00",
  "stage": "P5 世界层 · 跨周目回访",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1413,6 +1413,20 @@
     "min": 14
    },
    "est": "1 轮",
+   "closed": true
+  },
+  {
+   "id": "P5-14",
+   "title": "小游戏机制 6 → 8（新增两种：量尺 / 排班）",
+   "why": "技术映射补满后水位最低项是小游戏 6/8（75%）；现有六种里\"心跳/星图/记忆\"都偏感知，\"量尺/排班\"属于按规矩推算，正好对上雾子与账房",
+   "done": "小游戏种类 ≥8（evolve 口径 game_types），且两种新玩法各有浏览器正负两态实测",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['game_types'];print(f'小游戏机制 {n}/8');sys.exit(0 if n>=8 else 3)\"",
+   "metric": {
+    "name": "game_types",
+    "label": "小游戏机制",
+    "min": 8
+   },
+   "est": "1 轮",
    "closed": false
   }
  ],
@@ -1684,6 +1698,18 @@
    "at": "2027-01-02T04:57:49+08:00",
    "id": "P5-12",
    "note": "317 节点 / 76 698 字 / 交叉 13（金库 mv1、档案室 wv2、面馆 nv1）/ verify 20000 ALL PASS / probe_world 交叉 13 声明 13 念出 / probe_cross_ui 六条三态全 PASS"
+  },
+  {
+   "at": "2027-01-02T05:13:07+08:00",
+   "id": "P5-13",
+   "beat": "P5-13",
+   "title": "技术映射条目 10 → 14（四条伪科技换成可核的四问）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['mapping_rows'];print(f'技术映射 {n}/14');sys.exit(0 if n>=14 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T05:13:13+08:00",
+   "id": "P5-13",
+   "note": "技术映射 10→14（密钥核/观测者/回廊/星轨，四问+实跑数）、probe_run 七条全跑、蓝图 L4 追平 / 节点 317 / 76 698 字 / verify 20000 ALL PASS"
   }
  ],
  "user_note": ""
