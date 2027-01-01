@@ -15,7 +15,12 @@
   t('feelHook', function () { return __feel(); });
 
   // 开场锁：开局那一秒里「真按一下」不该有位移；仪式走完之后同一按键必须立刻动
-  t('jump0', function () { return __jump ? __jump(0, 0) : null; });   // 真开一局（起跑仪式随之开始）
+  // 开局入口各页不同：有关卡表的用 __jump，单局的用 __startRun。驱动两边都试，别硬套一个
+  t('jump0', function () {
+    if (typeof __jump === 'function') return __jump(0, 0);
+    if (typeof __startRun === 'function') return __startRun();
+    return null;
+  });
   t('pos0', function () { return __pos ? __pos() : null; });
   t('pressLocked', function () { return __press ? __press('fwd') : null; });
   t('tickLocked', function () { return __tick(1 / 60, 6); });
@@ -32,7 +37,11 @@
 
   // 手感：按一下，几步之内真位移
   t('pickFeel', function () { return __pickMode('campaign'); });
-  t('jumpFeel', function () { return __jump ? __jump(0, 0) : null; });
+  t('jumpFeel', function () {
+    if (typeof __jump === 'function') return __jump(0, 0);
+    if (typeof __startRun === 'function') return __startRun();
+    return null;
+  });
   t('warmFeel', function () { return __tick(1 / 60, 90); });
   t('feelProbe', function () {
     var p0 = __pos ? __pos() : null;

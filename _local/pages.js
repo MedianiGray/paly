@@ -482,10 +482,8 @@ module.exports = {
       + 'if(!cs.length)return false;var c=cs[0];return __tap(c.x+8,g.cardY[c.lane]+g.CARD_H*0.5)})()'
   }),
   // 荒野：开放世界，没有关卡序号；关表报的是八个信标，动作语义是「踩一脚油门」
-  waste: PROF.page('waste', '荒野', {
-    levelCount: null, maxOutside: 0.7, ovId: 'ov',
-    action: '(function(){__step(1,1,0,0);return true})()'
-  }),
+  // 荒野：已接系统层内核，八段（八个信标），台阶在末段陡升
+  waste: sysPage('waste', '荒野', { levelCount: 8, maxOutside: 0.7, ovId: 'ov' }),
 
   // ---- 知识演示 22 页：体裁不同，判据换成同一件事的另一种量法 ----
   // 它们名字承诺的是「把某个机制讲明白并且能动」，不是「一屏一个世界」。

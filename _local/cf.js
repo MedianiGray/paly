@@ -169,8 +169,12 @@ const SYS_BRK = {
     + 'var a=(r&&r.arms)||[];if(!a.length)return{arms:[]};'
     + 'var flat=a.map(function(){return Object.assign({},a[0])});return {arms:flat}};return 1})()',
   // 开局相位谎报成「已经在跑」，并且把位置钩子钉死（按了也不动）——开场锁与手感都必须判红
+  // 判据读的是内核的 __entryAll，所以必须把它也打掉：只钉 __pos/__state 的话，
+  // entry 判据根本不看位置，破坏后照样绿（waste 就是这么暴露出来的）
   entry: '(function(){var P=window.__pos;window.__pos=function(){var o=(P&&P())||{};o.x=0;o.y=0;o.mode="run";o.rite=0;return o};'
-    + 'var S=window.__state;window.__state=function(){var o=(S&&S())||{};o.mode="run";o.phase="run";return o};return 1})()',
+    + 'var S=window.__state;window.__state=function(){var o=(S&&S())||{};o.mode="run";o.phase="run";return o};'
+    + 'var E=window.__entryAll;if(typeof E==="function"){window.__entryAll=function(){var o=(E()||{});o.shown=false;o.locked=false;o.firstAct=null;o.moved=99;return o}}'
+    + 'return 1})()',
   feel: '(function(){var P=window.__pos;window.__pos=function(){var o=(P&&P())||{};o.x=0;o.y=0;return o};return 1})()',
   // 结算与失败可读：把「按死因收一次」这条路废掉
   settle: '(function(){window.__forceEnd=function(){return null};return 1})()',
@@ -186,6 +190,12 @@ const SYS_BRK = {
 function brkFor(key, hook, own) {
   // 只有「这个钩子是内核开的」才用内核那套破坏；页面自己也有同名钩子时仍走原逻辑，
   // 否则老页（snake 等自带 __settle/__feel）会被打偏，判据反而变自欺
+  // 位置/手感/结算这三类，破坏的是「钩子返回的内容」而不是「钩子在哪定义的」：
+  // 页面自带的 __pos/__feel/__forceEnd 也返回同样的东西，一律走语义破坏，否则钉死位置打不到、判据照样绿
+  // 六项判据的破坏语义与「钩子归谁」无关：打的是钩子返回的内容。
+  // 这里不再按 own 分流——按 own 分流会让页面自带同名钩子的页永远破坏不到（entry 自欺就是这么来的）
+  const SEMANTIC_ANYWAY = { entry: 1, feel: 1, settle: 1, readable: 1, depth: 1, tension: 1 };
+  if (SYS_BRK[key] && SEMANTIC_ANYWAY[key]) return SYS_BRK[key];
   if (SYS_HOOKS.has(hook) && SYS_BRK[key] && !own) return SYS_BRK[key];
   if (key === 'world') return BRK.world;      // 抹画布之外，连页面的世界读数口一起打
   if (key === 'polish') return BLANK_CANVAS;

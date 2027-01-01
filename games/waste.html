@@ -261,6 +261,7 @@
     本页不联网取任何资源；每一格地、每一条胎痕、引擎的每一个谐波，都是打开这一页之后现算出来的。
   </p>
 </div>
+<script src="../assets/syskit.js?v=20270102"></script>
 <script>
 
 (function () {
@@ -762,7 +763,7 @@
 
     // 油耗
     var burn = (thr > 0 ? CAR.fuelRate * thr : CAR.idleRate) * (1 + Math.abs(vf) / CAR.maxSpd * 0.55);
-    G.fuel = clamp(G.fuel - burn * dt, 0, 100);
+    G.fuel = clamp(G.fuel - burn * FX.burn * dt, 0, FX.fuelMax);
 
     // 地形颠簸伤
     if (B.dmg > 0 && spd > 60) {
@@ -807,6 +808,15 @@
       if (dist(c.x, c.y, b.x, b.y) < 66) {
         b.lit = true;
         G.lit++;
+        if (_sys) {
+          // 只推进层号，不调 nextLevel：nextLevel 会回调 api.start → startRun → 整局重置，
+          // 等于点亮一个信标就把这一趟清空（自检「开到信标会点亮」会立刻抓出来）
+          try {
+            _sys.mark('beacon');
+            _sys.fxScore = FX.score || 1;
+            _sys.level = Math.min(_sys.maxLv(), (G.lit || 1));
+          } catch (e) { window.__sysErr = String(e); }
+        }
         G.score += SCORE.perBeacon;
         sfx('beacon');
         spawnSpark(b.x, b.y, '#e8a34a', 26);
@@ -816,7 +826,24 @@
   }
 
   /* ---------- 开局 ---------- */
+  // 系统层：模式与成长折进这一趟的参数。读不到内核就退回原值，单局体验不变
+  var _sys = null, _mode = 'campaign';
+  var FX = { fuelMax: 100, dmgMax: 100, burn: 1, score: 1 };
+  function applyFx() {
+    var x = {};
+    try { x = (window.__attr && window.__attr()) || {}; } catch (e) { x = {}; }
+    FX.fuelMax = Math.round(100 * (x.hp || 1));        // 油箱容量
+    FX.dmgMax = Math.round(100 * (x.hp || 1));         // 车况容量
+    FX.burn = x.dmg || 1;                              // 油耗倍率（越小越省）
+    FX.score = x.score || 1;
+    _mode = (window.__modesCur && window.__modesCur()) || 'campaign';
+    if (_mode === 'hard') { FX.burn *= 1.3; FX.dmgMax = Math.round(FX.dmgMax * 0.8); }
+    if (_mode === 'endless') FX.score *= 1.15;
+    return FX;
+  }
+
   function startRun() {
+    applyFx();
     BIOME_CACHE = Object.create(null); CACHE_N = 0;
     OBS_CACHE = Object.create(null);
     // 验收要「重开回同一状态」才能把分叉归因给按键：锁了种子就按锁的来，
@@ -827,10 +854,12 @@
     G.t = 0;
     G.started = 1;
     G.car = { x: 0, y: 0, a: -Math.PI / 2, vx: 0, vy: 0, steer: 0, slip: 0, bob: 0, roll: 0 };
-    G.fuel = 100;
-    G.dmg = 100;
+    G.fuel = FX.fuelMax;
+    G.dmg = FX.dmgMax;
     G.odo = 0;
     G.score = 0;
+    if (_mode === 'daily') { var d0 = new Date(); G.lockSeed = (d0.getFullYear() * 10000 + (d0.getMonth() + 1) * 100 + d0.getDate()) % 99991; G.seed = G.lockSeed; }
+    if (_sys) { _sys.alive = true; _sys.settled = false; _sys._settle = null; _sys.level = 1; }
     G.lit = 0;
     G.dayT = 0.30;
     G.stormT = 0;
@@ -850,6 +879,7 @@
 
   function finishRun(home) {
     G.mode = 'win';
+    if (_sys) { try { _sys.fxScore = FX.score || 1; window.__forceEnd(home ? 'clean' : 'quit'); } catch (e) { window.__sysErr = String(e); } }
     var pts = G.score;
     if (home) {
       pts += SCORE.homeBonus;
@@ -868,6 +898,13 @@
   function failRun(why) {
     G.mode = 'over';
     G.lastFail = why;
+    if (_sys) {
+      try {
+        _sys.fxScore = FX.score || 1;
+        var k = (why === 'fuel' || why === 'dry') ? 'time' : (why === 'dmg' || why === 'crash') ? 'wall' : 'foe';
+        window.__forceEnd(k);
+      } catch (e) { window.__sysErr = String(e); }
+    }
     pushRun(G.score, G.lit, G.odo, G.dmg);
     writeSave();
     sfx('fail');
@@ -1991,6 +2028,16 @@
     };
   };
 
+  window.__pos = function () { var s = window.__state(); return { x: s.x, y: s.y, a: s.a, mode: s.mode, fuel: s.fuel, dmg: s.dmg, lit: s.lit }; };
+  // 统一按键入口：探针/反证靠它真按一下。没有这一行，手感与开场锁只能靠嘴说
+  window.__press = function (k, on) {
+    // 探针按的是语义键（fwd/back/left/right/fire），本页负责翻成自己的物理键
+    var AL = { fwd: 'w', back: 's', left: 'a', right: 'd', fire: ' ' };
+    var kk = AL[k] || k;
+    if (on !== false && _sys) _sys.note(kk);
+    keys[kk] = (on === false) ? 0 : 1;
+    return true;
+  };
   window.__beacons = function () {
     return G.bcn.map(function (b) {
       return { i: b.i, x: b.x, y: b.y, lit: b.lit, d: +dist(b.x, b.y, G.car.x, G.car.y).toFixed(1) };
@@ -2162,6 +2209,7 @@
     for (var i = 0; i < c; i++) {
       var inp = readInput();
       stepCar(d, inp.thr, inp.br, inp.st);
+      if (_sys) _sys.took();
       G.t += d; stepParts(d); tryPickups();
       G.dayT = (G.dayT + d / SKY.dayLen) % 1;
     }
@@ -2493,7 +2541,110 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);
   } else {
-    boot();
+    /* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 结算码 / 外壳 ================= */
+  var _botArmed = false;
+  function installSys() {
+    if (!window.SysKit) return null;
+    var A = [
+      ['first', '把车开出车库', function (s) { return (s.placed || 0) >= 0 && s.started; }],
+      ['b1', '点亮第一个信标', function (s) { return (s.picked && s.picked.beacon >= 1) || false; }],
+      ['b3', '三个信标', function (s) { return (s.picked && s.picked.beacon >= 3) || false; }],
+      ['b8', '八个全亮', function (s) { return (s.picked && s.picked.beacon >= 8) || false; }],
+      ['km1', '开过一公里', function (s) { return (s.odo || 0) >= 1000; }],
+      ['km3', '开过三公里', function (s) { return (s.odo || 0) >= 3000; }],
+      ['km6', '开过六公里', function (s) { return (s.odo || 0) >= 6000; }],
+      ['bio3', '见过三种地貌', function (s) { return (s.bio || 0) >= 3; }],
+      ['bio6', '见过全部地貌', function (s) { return (s.bio || 0) >= 6; }],
+      ['storm', '沙暴里开过', function (s) { return (s.stormKm || 0) > 300; }],
+      ['night', '天黑还在跑', function (s) { return (s.dayT || 0) <= 0.12; }],
+      ['s1000', '单局 1000 分', function (s) { return (s.score || 0) >= 1000; }],
+      ['s3000', '单局 3000 分', function (s) { return (s.score || 0) >= 3000; }],
+      ['s6000', '单局 6000 分', function (s) { return (s.score || 0) >= 6000; }],
+      ['lowfuel', '油见底还开', function (s) { return (s.fuel || 100) <= 3; }],
+      ['scrap', '车况见底', function (s) { return (s.dmg || 100) <= 10; }],
+      ['crash1', '第一次撞坏', function (s) { return (s.miss || 0) >= 1; }],
+      ['crash5', '撞了五次', function (s) { return (s.miss || 0) >= 5; }],
+      ['home', '干干净净回库', function (s) { return s.home === true; }],
+      ['hard1', '硬核点亮一个', function (s) { return s.mode === 'hard' && ((s.picked && s.picked.beacon) || 0) >= 1; }]
+    ].map(function (a) { return { k: a[0], name: a[1], when: a[2] }; });
+
+    var C = BIOS.map(function (b) {
+      return { k: 'bio:' + b.id, name: b.name, seen: function (s) { return !!(G.bioSeen && G.bioSeen[b.id]); } };
+    }).concat([
+      { k: 'can', name: '油桶', seen: function () { return (G.cans || []).some(function (c) { return true; }); } },
+      { k: 'beacon', name: '信标', seen: function () { return (G.lit || 0) >= 1; } }
+    ]);
+
+    var MODES = [
+      { k: 'campaign', name: '回家', rule: '八个信标点亮，开回车库结算' },
+      { k: 'endless', name: '不回家', rule: '不结算，油尽即止，看能开多远（分更高）' },
+      { k: 'daily', name: '每日', rule: '按日锁地图种子，今天所有人同一片荒野' },
+      { k: 'hard', name: '硬核', rule: '油耗 ×1.3、车况上限 −20%' }
+    ];
+
+    var GROW = [
+      // 字段借用写清楚：hp = 油箱与车况容量，dmg = 消耗倍率（越小越省），score = 得分倍率
+      { k: 'tank', name: '油箱', desc: '每级容量 +15%', cost: [2, 4, 7], apply: function (n) { return { hp: 1 + 0.15 * n }; } },
+      { k: 'eco', name: '省油', desc: '每级油耗 −12%', cost: [3, 6, 10], apply: function (n) { return { dmg: Math.max(0.6, 1 - 0.12 * n) }; } },
+      { k: 'luck', name: '路感', desc: '每级得分 +10%', cost: [2, 5, 9], apply: function (n) { return { score: 1 + 0.10 * n }; } }
+    ];
+
+    // 八个信标就是八段：前七段平缓渐难，最后一段（第八个信标）难度陡升——夜里加全程沙暴，这是它的玩法事实
+    var LEVELS = [];
+    for (var i = 0; i < 8; i++) {
+      LEVELS.push({
+        lg: i + 1,
+        name: '信标 ' + (i + 1),
+        speed: (i === 7 ? 3.2 : 0.9 + 0.35 * Math.floor(i / 2)),
+        limit: 2 + Math.floor(i / 3),
+        rounds: 1,
+        i: i + 1
+      });
+    }
+
+    _sys = window.SysKit.create({
+      id: 'waste', title: '荒野', tick: 16,
+      modes: MODES, levels: LEVELS, growth: GROW,
+      table: {
+        foods: [{ k: 'can', n: '油桶' }],
+        foes: [{ k: 'storm', n: '沙暴' }, { k: 'rock', n: '乱石' }],
+        skills: [{ k: 'brake', n: '刹车' }, { k: 'night', n: '夜行' }]
+      },
+      achs: A, codex: C,
+      api: {
+        start: function () { _botArmed = false; startRun(); },
+        // 这页的总分在结算时才汇总；深度四臂要跑中读数，所以按「里程 + 信标」实时估
+        score: function () {
+          var live = (G.odo || 0) / 1000 * 450 + (G.lit || 0) * 400 + (G.score || 0);
+          return Math.round(live * (FX.score || 1));
+        },
+        state: function () {
+          var bio = 0, k;
+          for (k in G.bioSeen) if (G.bioSeen.hasOwnProperty(k)) bio++;
+          return {
+            cols: 96, rows: 56, chapter: G.lit + 1, ch: G.lit,
+            placed: G.lit || 0, miss: G.crashes || 0,
+            streak: G.lit || 0, odo: Math.round(G.odo || 0), bio: bio,
+            fuel: Math.round(G.fuel || 0), dmg: Math.round(G.dmg || 0),
+            stormKm: Math.round((G.stormKm || 0) * 1000), dayT: G.dayT,
+            home: G.mode === 'win' && G.lastHome === true,
+            started: !!G.started, pool: (G.bcn || []).length,
+            settled: G.mode === 'over' || G.mode === 'win'
+          };
+        },
+        bot: function (n) {
+          // 走真 update（含拾取、信标检测、耗损），只算物理的话四臂永远 0 分
+          if (!_botArmed) { try { window.__bot(1); } catch (e) {} _botArmed = true; }
+          try { window.__tick(1 / 60, (n | 0) || 8); } catch (e) {}
+        }
+      }
+    });
+    return _sys;
+  }
+
+  try { installSys(); } catch (e) { window.__sysErr = String(e); }
+
+  boot();
   }
 
 })();
