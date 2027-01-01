@@ -1766,9 +1766,9 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
 
     var MODES = [
       { k: 'campaign', name: '十二格', rule: '十二关按章推进，合到目标就过' },
-      { k: 'endless', name: '不封顶', rule: '不结算不封顶，一直合下去（分 ×1.1）' },
+      { k: 'endless', name: '不封顶', rule: '不结算不封顶，一直合下去（分 ×1.1）', mult: 1.1 },
       { k: 'daily', name: '今日', rule: '按日锁种子，今天所有人同一副牌' },
-      { k: 'hard', name: '硬核', rule: '每关少八步、出 4 更少、分 ×1.2' }
+      { k: 'hard', name: '硬核', rule: '每关少八步、出 4 更少、分 ×1.2', mult: 1.2 }
     ];
 
     var GROW = [
@@ -1798,7 +1798,8 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
       },
       achs: A, codex: C,
       api: {
-        start: function () { try { window.__jump(1); } catch (e) {} },
+        // 走 startRun 而不是 __jump：__jump 只换关、不重算 FX，四臂切模式后参数留在第一臂
+        start: function () { try { startRun(G.seed || 12345); } catch (e) {} },
         score: function () { return Math.round((G.score || 0)); },
         state: function () {
           return {

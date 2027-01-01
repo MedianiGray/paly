@@ -527,6 +527,7 @@
   </div>
 </div>
 
+<script src="../assets/syskit.js?v=20270102"></script>
 <script>
 (function () {
   'use strict';
@@ -674,7 +675,7 @@
     G.player.w = Math.round(Math.min(VW, VH) * .034);
     G.player.h = Math.max(6, Math.round(Math.min(VW, VH) * .017));
     G.player.y = geo.laneY;
-    G.player.speed = Math.min(VW, VH) * 2.1;
+    G.player.speed = Math.min(VW, VH) * 2.1 * FX.move;
     if (G.player.x === 0) G.player.x = VW / 2;
   }
 
@@ -682,7 +683,26 @@
   function rankOf(s) { for (let i = 0; i < RANKS.length; i++) if (s >= RANKS[i][0]) return RANKS[i]; return RANKS[RANKS.length - 1]; }
   function remaining() { return Math.max(0, LEVELS[G.lv].dur - G.lvT); }
 
+  // 系统层成长与模式的落点：速度、落速倍率、多出来的命。页面自己的公式不改，
+  // 只在开局把这三个数按买到的档位与当前模式算出来。
+  const FX = { move: 1, fall: 1, lives: 0 };
+  function applyFx() {
+    var x = {};
+    try { x = (window.__fx && window.__fx()) || {}; } catch (e) { x = {}; }
+    FX.move = x.speed || 1;          // 「腰力」：横移速度
+    FX.fall = x.limit ? 1 / x.limit : 1; // 「眼力」：闸落得慢一点（limit>1 就是慢）
+    FX.lives = Math.round(x.shield || 0); // 「护心」：多一条命
+    var m = '';
+    try { m = (window.__modesCur && window.__modesCur()) || ''; } catch (e) { m = ''; }
+    if (m === 'hard') { FX.fall *= 1.15; FX.lives -= 1; }
+    if (m === 'endless') { FX.fall *= 0.94; }
+    return FX;
+  }
   function startRun(seed) {
+    applyFx();
+    var m = '';
+    try { m = (window.__modesCur && window.__modesCur()) || ''; } catch (e) { m = ''; }
+    if (m === 'daily') { var d0 = new Date(); seed = (d0.getFullYear() * 10000 + (d0.getMonth() + 1) * 100 + d0.getDate()) % 99991; }
     G.mode = 'work'; G.phase = 'ready'; G.seed = seed >>> 0; G.t = 0;
     G.score = 0; G.done = {}; G.chOk = [0, 0, 0]; G.rank = null; G.paused = false;
     G.parts = []; G.bestCombo = 0; G.hits = []; G.rec = [];
@@ -695,7 +715,8 @@
     hideAllOv();
     G.lv = i; G.ch = L.ch; G.phase = 'run'; G.settle = 0; G.lvT = 0;
     G.dodged = 0; G.combo = 0; G.beamN = 0; G.spawn = 0;
-    G.lives = 3; G.livesMax = 3; G.inv = 0; G.flash = 0; G.hits = [];
+    G.livesMax = Math.max(1, 3 + FX.lives); G.lives = G.livesMax;
+    G.fallMul = FX.fall; G.inv = 0; G.flash = 0; G.hits = [];
     G.rec = []; G.recEvery = 0; G.rate = G.bot ? 6 : 1; G.acc = 0;
     computeGeometry();
     G.beams = buildRain(i);
@@ -806,7 +827,7 @@
       sfx.spawn();
     }
 
-    const fallSp = VH * L.fall;
+    const fallSp = VH * L.fall * (G.fallMul || 1);
     for (let i = 0; i < G.beams.length; i++) {
       const bm = G.beams[i];
       if (!bm.active || bm.dead) continue;
@@ -1710,6 +1731,118 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
   };
   window.__chapter = function (c, ok) { if (typeof ok === 'number') G.chOk[c] = ok; chapterEnd(c); return { ch: c, ok: G.chOk[c] }; };
   window.__levels = function () { return LEVELS.map(l => ({ i: l.i, name: l.name, ch: l.ch, dur: l.dur, fall: l.fall, gap: l.gap, every: l.every })); };
+
+  /* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 战绩码 ================= */
+  // 关卡表的「威胁档」：章内每关加一点，章末直接跳档——闸的密度（every）也是这么掉的
+  const THREAT = [1.00, 1.02, 1.04, 1.06, 1.60, 1.62, 1.64, 1.66, 2.20, 2.22, 2.24, 2.26];
+  const MODES = [
+    { k: 'campaign', name: '十二关', rule: '三章十二关，一关一条命从头数' },
+    { k: 'hard', name: '硬核', rule: '少一条命、闸快一成五，分 ×1.25', mult: 1.25 },
+    { k: 'endless', name: '不结算', rule: '章末不弹卡，闸慢一点但一直往下压（分 ×1.15）', mult: 1.15 },
+    { k: 'daily', name: '今日', rule: '按日锁种子，今天所有人同一场雨' }
+  ];
+  const GROW = [
+    { k: 'waist', name: '腰力', desc: '横移速度每级 +6%', cost: [3, 6, 10], add: [1, 2, 3], apply: function (n) { return { speed: 1 + 0.06 * n }; } },
+    { k: 'eye', name: '眼力', desc: '闸落得慢一点（每级 −7%）', cost: [3, 6, 10], add: [1, 2, 3], apply: function (n) { return { limit: 1 + 0.07 * n }; } },
+    { k: 'heart', name: '护心', desc: '多一条命，三级多两条', cost: [4, 8], add: [1, 2], apply: function (n) { return { shield: n }; } }
+  ];
+  const SYS_ACHS = [
+    { k: 'first', name: '躲开第一道', when: function (s) { return (s.dodged || 0) >= 1; } },
+    { k: 'd30', name: '一关躲过三十道', when: function (s) { return (s.dodged || 0) >= 30; } },
+    { k: 'ch1', name: '站完第一章', when: function (s) { return (s.chOk1 || 0) >= 4; } },
+    { k: 'ch2', name: '站完第二章', when: function (s) { return (s.chOk2 || 0) >= 4; } },
+    { k: 'ch3', name: '站完第三章', when: function (s) { return (s.chOk3 || 0) >= 4; } },
+    { k: 's900', name: '一局九百分', when: function (s) { return (s.score || 0) >= 900; } },
+    { k: 'noHit', name: '一关一下没挨', when: function (s) { return s.clean === true; } },
+    { k: 'combo20', name: '连躲二十道', when: function (s) { return (s.bestCombo || 0) >= 20; } },
+    { k: 'allCh', name: '三章全站住', when: function (s) { return (s.chOk1 || 0) >= 4 && (s.chOk2 || 0) >= 4 && (s.chOk3 || 0) >= 4; } }
+  ];
+  // 图鉴：三章的闸型与缝型，看到就记一条（真条件，不是摆设）
+  const SYS_CODEX = [
+    { k: 'gap30', name: '三成宽的缝', seen: function (s) { return (s.gap || 9) <= 0.30; } },
+    { k: 'gap20', name: '两成宽的缝', seen: function (s) { return (s.gap || 9) <= 0.20; } },
+    { k: 'gap16', name: '一成六的缝', seen: function (s) { return (s.gap || 9) <= 0.16; } },
+    { k: 'fast1', name: '一秒一道', seen: function (s) { return (s.every || 9) <= 1.0; } },
+    { k: 'fast05', name: '一秒两道', seen: function (s) { return (s.every || 9) <= 0.55; } },
+    { k: 'fast04', name: '一秒两档半', seen: function (s) { return (s.every || 9) <= 0.46; } }
+  ];
+
+  let _sys = null;
+  function installSys() {
+    if (!window.SysKit) return null;
+    _sys = window.SysKit.create({
+      id: 'dodge', title: '闪身', tick: 16,
+      modes: MODES,
+      levels: LEVELS.map(function (l, i) {
+        return { lg: l.i, speed: THREAT[i], fall: l.fall, gap: l.gap, every: l.every, dur: l.dur };
+      }),
+      growth: GROW,
+      table: { skills: [{ k: 'dash', n: '横移' }], foods: [], foes: [] },
+      achs: SYS_ACHS, codex: SYS_CODEX,
+      // 闪身自己的死因句：三条能真发生的断法，每条都给「下次改什么」
+      why: {
+        foe: '被闸压住 = 站位贴着闸边，缝没对准。下次盯的是这一道的缝宽，不是闸本身。',
+        wall: '缝隙判断差半格 = 冲过头。下次先把人停进缝里，再等闸过去。',
+        time: '没站满时长 = 前段太保守。下次开场十秒就敢往缝里冲。',
+        miss: '漏掉一道 = 眼睛只盯最近的一道。下次同时看下面两道，挑缝宽的去。',
+        quit: '自己收了 = 这局不划算。下次先看还差几关能拿章末加成，够线就冲。',
+        clean: '一下没挨 = 这一章的闸型你已经吃住了。下次换硬核，把命压到一条。'
+      },
+      api: {
+        start: function () { try { startRun(G.seed || 41819); } catch (e) {} },
+        score: function () { return G.score | 0; },
+        state: function () {
+          return {
+            phase: G.phase, lv: G.lv, ch: G.ch, lives: G.lives, dodged: G.dodged,
+            bestCombo: G.bestCombo || 0, gap: LEVELS[G.lv] ? LEVELS[G.lv].gap : 9,
+            every: LEVELS[G.lv] ? LEVELS[G.lv].every : 9, fall: LEVELS[G.lv] ? LEVELS[G.lv].fall : 9,
+            chOk1: G.chOk[0], chOk2: G.chOk[1], chOk3: G.chOk[2],
+            clean: !!(G.done[G.lv] && G.done[G.lv].hit === 0)
+          };
+        },
+        // 断点的「头」也要用这一页的话：闪身不是被咬断，是被闸压住
+        why: function (k) { return ({ foe: '被闸压住', wall: '冲过缝半格', time: '没站满时长', miss: '漏掉一道', quit: '自己收了', clean: '一下没挨' })[k] || ''; },
+        dbg: function () { return { phase: G.phase, lv: G.lv, lives: G.lives, dodged: G.dodged, t: +(+G.lvT || 0).toFixed(1), bot: !!G.bot, x: Math.round(G.player.x) }; },
+        bot: function (n) {
+          // 托管开一次就够：__bot 会自己开局；之后只推时间
+          if (!window.__dodgeBotArmed) { try { window.__bot(1); } catch (e) {} window.__dodgeBotArmed = true; }
+          try { window.__tick(1 / 60, (n | 0) || 8); } catch (e) {}
+        }
+      }
+    });
+    if (window.__levels) _sys.open();   // 页面自己也定义了 __levels，必须重挂一次读数口
+    return _sys;
+  }
+
+  // 位置读数：横坐标 + 命数 + 关号。按下横移时 x 会动，手感才有东西可测
+  window.__pos = function () { return { x: Math.round(G.player.x * 100) / 100, y: G.lives * 100 + G.lv, a: 0, mode: G.phase, lv: G.lv }; };
+  // 语义按键：左右是横移，fwd 是往缝里冲（朝最近的缝）
+  window.__press = function (k) {
+    var half = G.player.w / 2, lo = geo.pad + half, hi = geo.pad + geo.railW - half, mid = (lo + hi) / 2;
+    if (k === 'left') G.player.target = lo;
+    else if (k === 'right') G.player.target = hi;
+    else if (k === 'fwd' || k === 'up' || k === 'jump' || k === 'act') {
+      // 冲进最近那道闸的缝：读得到闸就奔缝，读不到就往对面跑
+      var best = null;
+      for (var i = 0; i < G.beams.length; i++) {
+        var b = G.beams[i];
+        if (!b.active || b.dead || b.passed) continue;
+        if (best === null || b.y > best.y) best = b;
+      }
+      if (best) G.player.target = VW * best.gapX + VW * best.gapW / 2;
+      else G.player.target = (G.player.x <= mid ? hi : lo);
+    } else if (k === 'back' || k === 'down') G.player.target = mid;
+    else return false;
+    G.player.target = clamp(G.player.target, lo, hi);
+    return true;
+  };
+  // mode 用外壳的语言（play/idle/end）：判据读的是「结算之后还能不能回到能玩的状态」
+  window.__state = function () {
+    return { mode: G.mode === 'work' ? 'play' : (G.mode === 'end' ? 'end' : 'idle'), phase: G.phase, lv: G.lv, lives: G.lives, dodged: G.dodged, score: G.score | 0 };
+  };
+
+  try { installSys(); } catch (e) { window.__sysErr = String(e); }
+
   window.__geo = function () { return { VW: VW, VH: VH, pad: geo.pad, railW: geo.railW, laneY: geo.laneY, groundY: geo.groundY, beamH: geo.beamH }; };
   window.__rain = function () { return G.beams.map(b => ({ t: Math.round(b.t * 100) / 100, gapX: Math.round(b.gapX * 1000) / 1000, gapW: Math.round(b.gapW * 1000) / 1000, active: !!b.active, passed: !!b.passed, dead: !!b.dead })); };
   window.__dbg = function () { return { lv: G.lv, phase: G.phase, paused: G.paused, bot: G.bot, rate: G.rate, px: Math.round(G.player.x), lives: G.lives, inv: Math.round(G.inv * 100) / 100, t: Math.round(G.lvT * 100) / 100, beams: G.beams.filter(b => b.active && !b.dead).length, fps: G.fps }; };

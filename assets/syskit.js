@@ -86,8 +86,14 @@
     self.cfg = cfg;
     self.id = cfg.id || 'sys';
     self.title = cfg.title || self.id;
+    // 归一化不能丢字段：早先这里只手抄 k/name/rule/desc，把页面声明的 mult 悄悄扔了，
+    // 于是「模式倍率」看着写对了、算分时一律 ×1。现在原样带过来，再补默认值。
     self.modes = (cfg.modes || [{ k: 'campaign', name: '闯关', rule: '一关一命' }]).map(function (m, i) {
-      return { k: m.k, name: m.name || m.k, rule: m.rule || '', desc: m.desc || '', idx: i };
+      var o = {};
+      for (var k in m) o[k] = m[k];
+      o.k = m.k; o.name = m.name || m.k; o.rule = m.rule || ''; o.desc = m.desc || ''; o.idx = i;
+      if (typeof o.mult !== 'number') o.mult = 1;
+      return o;
     });
     self.levels = cfg.levels || [];
     self.growth = (cfg.growth || []).map(function (g) {
@@ -97,6 +103,7 @@
     self.achs = (cfg.achs || []).map(function (a) { return { k: a.k, name: a.name || a.k, when: a.when || function () { return false; } }; });
     self.codex = (cfg.codex || []).map(function (c) { return { k: c.k, name: c.name || c.k, seen: c.seen || function () { return false; } }; });
     self.api = cfg.api || {};
+    self.whyMap = cfg.why || {};
 
     self.db = load(self.id);
     self.mode = self.modes[0].k;
@@ -108,6 +115,13 @@
     self.pickedThisRun = {};
     self.log = [];
   }
+
+  // 模式倍率：模式自己声明 mult，内核在唯一一处乘进分数。
+  // 页面不必各自把倍率抠进自己的算分公式——那正是「四条模式跑成一个数」的来源。
+  Sys.prototype.mult = function () {
+    var m = this.modeObj() || {};
+    return (typeof m.mult === 'number' && m.mult > 0) ? m.mult : 1;
+  };
 
   Sys.prototype.modeObj = function () {
     for (var i = 0; i < this.modes.length; i++) if (this.modes[i].k === this.mode) return this.modes[i];
@@ -190,7 +204,7 @@
 
   Sys.prototype.score = function () {
     var s = this.api.score ? (this.api.score() || 0) : 0;
-    return Math.round(s * this.fx().score);
+    return Math.round(s * this.fx().score * this.mult());
   };
 
   Sys.prototype.state = function () {
@@ -216,8 +230,11 @@
     quit: '主动收了 = 这局不划算。下次开局先看目标线，够线就收、不够再赌一把。',
     clean: '一个都没错 = 这一章的节奏你已经吃住了。下次换硬核，把余量压掉。'
   };
+  // 页面可以给一份自己的死因句（cfg.why）：闸压住、漏缝、超时，各说各的改法。
+  // 没给就走通用表——通用表里那些「撞墙」「咬到自己」本来就不是每一页都成立。
   Sys.prototype.sentence = function (whyKey, raw) {
-    var tip = WHY_TIP[whyKey] || WHY_TIP.quit;
+    var own = (this.whyMap || {})[whyKey];
+    var tip = own || WHY_TIP[whyKey] || WHY_TIP.quit;
     var head = raw || (this.api.why ? this.api.why(whyKey) : '');
     if (!head) head = ({ wall: '撞在墙上', self: '绕回自己身上', foe: '被单位咬断', poison: '吃了不该吃的', time: '时间走完', miss: '目标漏掉', quit: '自己收了' })[whyKey] || '这一局结束';
     return head + ' —— ' + tip + '（第 ' + this.level + ' 段，' + this.modeName() + '）';
@@ -338,15 +355,20 @@
       this.begin(mode);
       var guard = 0;
       var usedSkill = 0;
+      var err = '';
       while (this.alive && guard < steps) {
-        if (bot) { try { bot(perStep); } catch (e) { break; } }
+        if (bot) { try { bot(perStep); } catch (e) { err = String(e && e.message || e).slice(0, 120); break; } }
         guard++;
         if (this.api.skill && this.api.skill()) usedSkill++;
       }
       var sc = this.score();
+      // 诊断口：页面愿意的话给一份「这一臂跑完时的现场」，四臂为 0 时才能说清卡在哪一道锁
+      var dbg = null;
+      if (this.api.dbg) { try { dbg = this.api.dbg(); } catch (e) { dbg = { err: String(e).slice(0, 80) }; } }
       arms.push({
         mode: mode, name: this.modeName(), steps: guard, level: this.level,
-        score: sc, used: usedSkill, cleared: this.level >= this.maxLv()
+        score: sc, mult: this.mult(), used: usedSkill, cleared: this.level >= this.maxLv(),
+        err: err, dbg: dbg
       });
     }
     var scores = arms.map(function (a) { return a.score; });
@@ -519,6 +541,7 @@
     // 成长折算的正式出口。__attr 返回的是「当前这一局的状态快照」，里面也有 score 字段，
     // 拿 __attr 当成长包用会把「当前分数」当成「得分倍率」——分数会一路指数放大
     w.__fx = function () { return self.fx(); };
+    w.__mult = function () { return self.mult(); };
     w.__deep = function (a, b) { return self.deep(a, b); };
     w.__feel = function () { return self._feel || { ms: null, moved: false }; };
     return true;

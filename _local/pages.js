@@ -68,7 +68,7 @@ function sysPage(page, title, opts, base) {
         const d = b.driveResult || {};
         const a = Array.isArray(d.arms) ? d.arms : [];
         const e = (d.errs || []).filter((x) => /^arms/.test(x));
-        return '四臂 ' + a.map((z) => z.mode + ':L' + z.level + '/' + z.score).join(' ') + (e.length ? ' 〔' + e[0].slice(0, 90) + '〕' : '');
+        return '四臂 ' + a.map((z) => z.mode + ':L' + z.level + '/' + z.score + '·步' + (z.steps | 0) + '·×' + (z.mult || 1) + (z.err ? ' ⚠' + z.err : '') + (z.dbg && !(z.score | 0) ? '「' + Object.keys(z.dbg).filter((k) => typeof z.dbg[k] !== 'object').map((k) => k + ':' + z.dbg[k]).join(',') + '」' : '')).join(' ') + (e.length ? ' 〔' + e[0].slice(0, 90) + '〕' : '');
       }
     },
     settle: {
@@ -130,7 +130,7 @@ function sysPage(page, title, opts, base) {
         const fv = flat.map((z) => (z.level || 0) * 1000 + (z.score || 0));
         return live && !(Math.max.apply(null, fv) - Math.min.apply(null, fv) > 0);
       },
-      detail: (x, b) => '真四臂 ' + ((Array.isArray((b.driveResult || {}).arms) ? b.driveResult.arms : [])).map((z) => z.mode + ':L' + z.level).join(' ') + ' → 压平后差值 0'
+      detail: (x, b) => '真四臂 ' + ((Array.isArray((b.driveResult || {}).arms) ? b.driveResult.arms : [])).map((z) => z.mode + ':L' + z.level + '/' + (z.score | 0) + (z.err ? ' ⚠' + z.err : '')).join(' ') + ' → 压平后差值 0'
     },
     {
       drive: SYS_DRIVE,
@@ -237,11 +237,8 @@ module.exports = {
   // 声明了 action 的页才能验手感；没声明就如实记「未证」，不借别页的证据
   // 拆墙：已接系统层内核，十二堵（三章），台阶在 budget 与章末球速
   breakout: sysPage('breakout', '拆墙', { levelCount: 12, maxOutside: 0.5, action: '__launch()' }),
-  dodge: PROF.page('dodge', '闪身', {
-    maxOutside: 0.75,
-    // tap 收的是归一化坐标（0..1），不是像素；不传坐标等于点空
-    action: '__tap(0.5,0.5)'
-  }),
+  // 闪身：已接系统层内核，十二关（三章），威胁档章内递增、章末跳档
+  dodge: sysPage('dodge', '闪身', { levelCount: 12, maxOutside: 0.75, action: '__press("fwd")' }),
   // 数字牢：已接系统层内核，十二关（四格、到 2048 那一档）
   g2048: sysPage('g2048', '数字牢', { levelCount: 12, maxOutside: 0.5, action: '__move("L")' }),
   // 覆牌：已接系统层内核，十二关（三章）

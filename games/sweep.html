@@ -2332,9 +2332,9 @@ window.__draw = function (t) { try { render(typeof t === "number" ? t : 1.0); } 
 
     var MODES = [
       { k: 'campaign', name: '闯关', rule: '三层十二关，一命到底' },
-      { k: 'endless', name: '无尽', rule: '清完就往下推，不回血，看能走多深' },
+      { k: 'endless', name: '无尽', rule: '清完就往下推，不回血，看能走多深', mult: 1.15 },
       { k: 'daily', name: '每日', rule: '按日锁种子，地图今天都一样' },
-      { k: 'hard', name: '硬核', rule: '敌人更快、你更脆，分更高' }
+      { k: 'hard', name: '硬核', rule: '敌人更快、你更脆，分更高', mult: 1.25 }
     ];
 
     var GROW = [
@@ -2381,7 +2381,10 @@ window.__draw = function (t) { try { render(typeof t === "number" ? t : 1.0); } 
             pool: 0, settled: G.mode === 'over' || G.mode === 'win'
           };
         },
+        dbg: function () { return { mode: G.mode, score: G.score | 0, ch: G.ch, li: G.lv ? G.lv.li : null, t: +(+G.t || 0).toFixed(1), kills: G.kills | 0, shots: G.shots | 0, hp: G.hp, armed: !!_botArmed, bot: !!G.bot }; },
         bot: function (n) {
+          // 每一臂都要重新把页面自己的托管打开：第一臂开过之后 _botArmed 一直为真，
+          // 后面三臂就再也没人推画面了——四臂会跑成 120/0/0/0
           if (!_botArmed) { try { window.__bot(1); } catch (e) {} _botArmed = true; }
           try { window.__tick(1 / 60, (n | 0) || 8); } catch (e) {}
         }

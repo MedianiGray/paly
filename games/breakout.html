@@ -1934,9 +1934,9 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
 
     var MODES = [
       { k: 'campaign', name: '拆到底', rule: '十二堵按章推进，拆净就走下一堵' },
-      { k: 'endless', name: '不设底', rule: '不结算，砖墙只增不减，看能撑多久（分 ×1.1）' },
+      { k: 'endless', name: '不设底', rule: '不结算，砖墙只增不减，看能撑多久（分 ×1.1）', mult: 1.1 },
       { k: 'daily', name: '今日', rule: '按日锁种子，今天所有人同一张墙' },
-      { k: 'hard', name: '硬核', rule: '球速 ×1.1、每堵少一发' }
+      { k: 'hard', name: '硬核', rule: '球速 ×1.1、每堵少一发', mult: 1.15 }
     ];
 
     var GROW = [
@@ -1967,7 +1967,8 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
       },
       achs: A, codex: C,
       api: {
-        start: function () { _botArmed = false; try { window.__jump(1); } catch (e) {} },
+        // 走 startRun 而不是 __jump：__jump 只换关、不重算 FX，四臂切模式后参数留在第一臂
+        start: function () { try { startRun(G.seed || 12345); } catch (e) {} },
         score: function () {
           var live = (G.broken || 0) * 9 + (G.chOk || []).reduce(function (a, b) { return a + b * 50; }, 0) + (G.score || 0) * 0.2;
           return Math.round(live * (FX.score || 1));

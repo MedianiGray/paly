@@ -1310,9 +1310,9 @@
 
     var MODES = [
       { k: 'campaign', name: '三章', rule: '盲扫 → 密雷 → 无猜，按章达标往下走' },
-      { k: 'endless', name: '不结算', rule: '一直扫下去，不清章、不结算（分 ×1.1，多一次免炸）' },
+      { k: 'endless', name: '不结算', rule: '一直扫下去，不清章、不结算（分 ×1.1，多一次免炸）', mult: 1.1 },
       { k: 'daily', name: '今日', rule: '按日锁种子，今天所有人同一批棋盘' },
-      { k: 'hard', name: '硬核', rule: '错旗罚分翻倍、没有护盾、清盘分 ×1.2' }
+      { k: 'hard', name: '硬核', rule: '错旗罚分翻倍、没有护盾、清盘分 ×1.2', mult: 1.2 }
     ];
 
     var GROW = [

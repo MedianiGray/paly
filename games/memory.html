@@ -686,6 +686,9 @@
     G.score = 0; G.done = {}; G.chOk = [0, 0, 0]; G.rank = null;
     G.path = []; G.allMiss = []; G.parts = []; G.misses = 0; G.bestStreak = 0;
     G.paused = false;
+    // 上一局结束时留下的锁必须在这里摘掉：不然新的一局相位已经是 run，
+    // 手却还锁着，四臂里除第一臂以外全跑成 0
+    G.locked = false; G.closed = 0; G.sel = []; G.hold = [];
     hideAllOv(); beginLevel(0);
     logLine('开局 · 种子 ' + G.seed + ' · 12 关', 'ok');
   }
@@ -1761,9 +1764,9 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
 
     var MODES = [
       { k: 'campaign', name: '三章', rule: '十二关按章推进，收住就走下一关' },
-      { k: 'endless', name: '不结算', rule: '不结算地一直翻（分 ×1.1）' },
+      { k: 'endless', name: '不结算', rule: '不结算地一直翻（分 ×1.1）', mult: 1.1 },
       { k: 'daily', name: '今日', rule: '按日锁种子，今天所有人同一副牌' },
-      { k: 'hard', name: '硬核', rule: '预览减半、每关少两手、分 ×1.25' }
+      { k: 'hard', name: '硬核', rule: '预览减半、每关少两手、分 ×1.25', mult: 1.25 }
     ];
 
     var GROW = [
@@ -1818,6 +1821,8 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
           };
         },
         // 页面自带的 bot 靠 rAF；这里用页面自己的 flip()，一路翻下去
+        // 四臂为 0 时要说清卡在哪道锁：相位、出场动画、预览、手数、选中张数
+        dbg: function () { return { phase: G.phase, appear: +G.appear.toFixed(2), peek: +G.peekLeft.toFixed(2), used: G.used, sel: (G.sel || []).length, locked: !!G.locked, paused: G.paused, mode: G.mode, bot: !!G.bot, kb: (G.kb && G.kb.size) || 0 }; },
         bot: function (n) {
           var steps = (n | 0) || 8;
           for (var i = 0; i < steps; i++) {
@@ -1841,7 +1846,12 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
 
   // 位置与按键：这页的「位置」是已配对数与已翻手数
   // 翻一张牌，盘面就变了（手数与已配对数都要进位置读数）
-  window.__pos = function () { var m = matchedCount(); return { x: m * 100 + G.used, y: G.closed || 0, a: G.lv, mode: G.phase, lv: G.lv, matched: m, used: G.used }; };
+  // 位置读数要认「翻开一张」这种单步动作：只盯「配成几对」的话，按下第一张时位置不动，
+  // 手感判据会判成「按了没反应」。选中张数也算进位置。
+  window.__pos = function () {
+    var m = matchedCount(), sel = (G.sel || []).length, hold = (G.hold || []).length;
+    return { x: m * 1000 + G.used * 10 + sel, y: hold * 10 + (G.closed > 0 ? 1 : 0), a: G.lv, mode: G.phase, lv: G.lv, matched: m, used: G.used, sel: sel };
+  };
   window.__press = function (k, on) {
     var d = (on === false) ? 0 : 1;
     if (_sys && d) _sys.note(k);
