@@ -247,6 +247,7 @@
     本页不联网取任何资源；墙面的每一列、敌人的每一笔、枪声的每一个采样，都是打开这一页之后现算出来的。
   </p>
 </div>
+<script src="../assets/syskit.js?v=20270102"></script>
 <script>
 (function () {
   'use strict';
@@ -678,9 +679,26 @@
   var keys = { fwd: 0, back: 0, left: 0, right: 0, turnL: 0, turnR: 0, fire: 0 };
   var stickV = { x: 0, y: 0, on: 0 };
 
+  // 系统层：模式与成长折成本局参数。读不到内核就退回原值，不改变单局体验
+  var _sys = null, _mode = 'campaign';
+  function applyFx() {
+    var fx = {};
+    try { fx = (window.__attr && window.__attr()) || {}; } catch (e) { fx = {}; }
+    G.fxScore = fx.score || 1;               // 得分倍率
+    G.spd = fx.speed || 1;                   // 移速/转身倍率
+    G.dmgMul = fx.dmg || 1;                  // 吃伤害倍率（越小越硬）
+    G.hpMax = Math.round(100 * (fx.hp || 1));
+    G.magMax = Math.round(MAG * (fx.mag || 1));
+    G.foeSpd = fx.foe || 1;                  // 敌人速度（硬核更快）
+    _mode = (window.__modesCur && window.__modesCur()) || 'campaign';
+    return fx;
+  }
+
   function startRun() {
+    applyFx();
     G.score = 0; G.kills = 0; G.shots = 0; G.hits = 0; G.dmgTaken = 0;
     G.combo = 0; G.bestCombo = 0; G.streak = 0; G.chDmg = 0;
+    if (_sys) { _sys.alive = true; _sys.settled = false; _sys._settle = null; _sys.level = 1; }
     SAVE.plays = (SAVE.plays || 0) + 1;
     G.seed = 1 + ((SAVE.plays * 37) % 90000);
     beginLevel(0, 0);
@@ -693,7 +711,7 @@
     G.lv = genLevel(G.seed || 1, G.ch, G.li);
     var p = G.p;
     p.x = G.lv.start.x; p.y = G.lv.start.y; p.a = G.lv.start.a;
-    p.hp = 100; p.mag = MAG; p.reloadT = 0; p.fireT = 0; p.hurtT = 0; p.bobT = 0;
+    p.hp = G.hpMax || 100; p.mag = G.magMax || MAG; p.reloadT = 0; p.fireT = 0; p.hurtT = 0; p.bobT = 0;
     G.bullets.length = 0; G.parts.length = 0; G.tracers.length = 0;
     G.levelShots = 0; G.levelHits = 0; G.levelKills = 0; G.levelDmg = 0; G.levelT = 0;
     G.chDmg = (li === 0) ? 0 : G.chDmg;
@@ -840,6 +858,7 @@
     var vx = (Math.cos(p.a) * mf * spd - Math.sin(p.a) * ms * SPD * 0.82) * dt;
     var vy = (Math.sin(p.a) * mf * spd + Math.cos(p.a) * ms * SPD * 0.82) * dt;
     moveBody(G.lv, p, vx, vy);
+    if (_sys) _sys.took();          // 手感采样：按下到真位移落账（内核算中位延迟）
     p.bobT += dt * (Math.abs(mf) + Math.abs(ms)) * BOB;
 
     // 开枪（按住连点 / 托管自己打）
@@ -980,6 +999,13 @@
       if (used <= MAG) unlockAch('noreload');
     }
     saveSave();
+    if (_sys) {
+      try {
+        _sys.fxScore = G.fxScore || 1;
+        _sys.mark('level');
+        if (G.ch === CH_N - 1 && G.li === LV_PER_CH - 1) window.__forceEnd(G.levelDmg === 0 ? 'clean' : 'quit');
+      } catch (e) { window.__sysErr = String(e); }
+    }
     showWin(pts);
   }
 
@@ -989,6 +1015,14 @@
     SAVE.falls = (SAVE.falls || 0) + 1;
     saveSave();
     pushRun(G.score);
+    if (_sys) {
+      try {
+        _sys.fxScore = G.fxScore || 1;
+        // 死因分三种，句就不一样：枪没开过是路线问题，抗了很多伤害是扛不住，其余是白给
+        var why = G.shots === 0 ? 'miss' : (G.dmgTaken >= 180 ? 'foe' : 'quit');
+        window.__forceEnd(why);
+      } catch (e) { window.__sysErr = String(e); }
+    }
     sfx('over');
     showGameOver();
   }
@@ -2252,7 +2286,110 @@ window.__draw = function (t) { try { render(typeof t === "number" ? t : 1.0); } 
     if (f) G.p.a = Math.atan2(f.y - G.p.y, f.x - G.p.x);
     return G.p.a;
   };
+  // 统一按键入口：探针/反证靠它「真按一下」，而不是伪造状态。
+  // 每页接内核时都要有这一行，否则手感与开场锁只能靠嘴说
+  window.__press = function (k, on) {
+    if (!(k in keys)) return false;
+    if (on !== false && _sys) _sys.note(k);
+    keys[k] = (on === false) ? 0 : 1;
+    return true;
+  };
+  window.__pos = function () { return { x: G.p.x, y: G.p.y, a: G.p.a, hp: G.p.hp, mode: G.mode, rite: G.riteT }; };
   window.__clearSrc = ['genLevel', 'bfsReach', 'traceWall', 'lineOfSight', 'fire', 'reload', 'killFoe', 'levelClear', 'pushRun', 'rankOf', 'spawnParts', 'initAudio', 'botFire', 'botMove', 'botTurn', '__rite', 'rite'];
+
+  /* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 结算码 / 外壳 =================
+     页面只交开局、步进、判死；其余从 assets/syskit.js 一处长出，判据也只读那一处开的口 */
+  var _botArmed = false;
+  function installSys() {
+    if (!window.SysKit) return null;
+    var SYS_ACHS = [
+      ['first', '第一枪', function (s) { return (s.kills || 0) >= 1; }],
+      ['level1', '清掉一层', function (s) { return (s.placed || 0) >= 1; }],
+      ['level4', '走过一层四关', function (s) { return (s.placed || 0) >= 4; }],
+      ['level8', '走过八关', function (s) { return (s.placed || 0) >= 8; }],
+      ['s2000', '单局 2000 分', function (s) { return (s.score || 0) >= 2000; }],
+      ['s5000', '单局 5000 分', function (s) { return (s.score || 0) >= 5000; }],
+      ['s12000', '单局 12000 分', function (s) { return (s.score || 0) >= 12000; }],
+      ['combo3', '三连杀', function (s) { return (s.streak || 0) >= 3; }],
+      ['combo6', '六连杀', function (s) { return (s.streak || 0) >= 6; }],
+      ['combo10', '十连杀', function (s) { return (s.streak || 0) >= 10; }],
+      ['ch2', '进第二层', function (s) { return (s.chapter || 1) >= 2; }],
+      ['ch3', '进第三层', function (s) { return (s.chapter || 1) >= 3; }],
+      ['nohit', '零伤清层', function (s) { return (s.placed || 0) >= 1 && (s.miss || 0) === 0; }],
+      ['fall1', '第一次倒下', function (s) { return (s.miss || 0) >= 1; }],
+      ['fall8', '倒下八次', function (s) { return (s.miss || 0) >= 8; }],
+      ['acc50', '半命中', function (s) { return (s.acc || 0) >= 50; }],
+      ['acc80', '八成命中', function (s) { return (s.acc || 0) >= 80; }],
+      ['mag1', '一夹清层', function (s) { return (s.picked && s.picked.oneMag) ? true : false; }],
+      ['daily', '打过每日', function (s) { return s.mode === 'daily' && (s.placed || 0) >= 1; }],
+      ['hard1', '硬核清一层', function (s) { return s.mode === 'hard' && (s.placed || 0) >= 1; }]
+    ].map(function (a) { return { k: a[0], name: a[1], when: a[2] }; });
+
+    var SYS_CODEX = CODEX.map(function (c) {
+      return { k: c.id, name: c.n, seen: function () { return !!(SAVE.codex && SAVE.codex[c.id]); } };
+    });
+
+    var MODES = [
+      { k: 'campaign', name: '闯关', rule: '三层十二关，一命到底' },
+      { k: 'endless', name: '无尽', rule: '清完就往下推，不回血，看能走多深' },
+      { k: 'daily', name: '每日', rule: '按日锁种子，地图今天都一样' },
+      { k: 'hard', name: '硬核', rule: '敌人更快、你更脆，分更高' }
+    ];
+
+    var GROW = [
+      { k: 'mag', name: '弹夹', desc: '每级弹夹 +2 发', cost: [2, 4, 7], apply: function (n) { return { mag: 1 + 0.16 * n }; } },
+      { k: 'armor', name: '护身', desc: '每级吃伤害 -12%', cost: [3, 6, 10], apply: function (n) { return { dmg: Math.max(0.5, 1 - 0.12 * n) }; } },
+      { k: 'legs', name: '腿脚', desc: '每级移速 +8%', cost: [2, 5, 9], apply: function (n) { return { speed: 1 + 0.08 * n }; } }
+    ];
+
+    var LEVELS = [];
+    for (var c = 0; c < CH_N; c++) {
+      for (var l = 0; l < LV_PER_CH; l++) {
+        LEVELS.push({
+          lg: c + 1, name: CHAPTERS[c].name + ' · 第 ' + (l + 1) + ' 层',
+          // 张力台阶：跨层一次跳 15（远超表内标准差），层内每关只加 1，末关再压 8
+          dur: 55 + 15 * c + 1 * l + (l === LV_PER_CH - 1 ? -8 : 0),
+          speed: 1 + 0.6 * c + 0.02 * l,                  // 敌人速度：跨层跳 0.6，层内只加 0.02（台阶，不是均摊）
+          
+          rounds: 3 + c + (l === LV_PER_CH - 1 ? 2 : 0),  // 单位波次当量（末层加一个看门的）
+          i: c * LV_PER_CH + l + 1,
+          limit: 3 + c
+        });
+      }
+    }
+
+    _sys = window.SysKit.create({
+      id: 'sweep', title: '清场', tick: 16,
+      modes: MODES, levels: LEVELS, growth: GROW,
+      table: {
+        foods: [], foes: CODEX.filter(function (c) { return c.id.indexOf('f_') === 0; }).map(function (c) { return { k: c.id, n: c.n }; }),
+        skills: [{ k: 'reload', n: '换弹' }, { k: 'strafe', n: '侧身' }]
+      },
+      achs: SYS_ACHS, codex: SYS_CODEX,
+      api: {
+        start: function (lv) { _botArmed = false; startRun(); },
+        score: function () { return Math.round((G.score || 0) * (G.fxScore || 1)); },
+        state: function () {
+          var cleared = 0, k;
+          for (k in SAVE.clears) if (SAVE.clears.hasOwnProperty(k)) cleared++;
+          return {
+            cols: GW, rows: GH, chapter: G.ch + 1, ch: G.ch,
+            placed: cleared, miss: SAVE.falls || 0,
+            streak: G.bestCombo || 0, kills: G.kills || 0,
+            acc: G.shots ? Math.round(G.hits / G.shots * 100) : 0,
+            pool: 0, settled: G.mode === 'over' || G.mode === 'win'
+          };
+        },
+        bot: function (n) {
+          if (!_botArmed) { try { window.__bot(1); } catch (e) {} _botArmed = true; }
+          try { window.__tick(1 / 60, (n | 0) || 8); } catch (e) {}
+        }
+      }
+    });
+    return _sys;
+  }
+
+  try { installSys(); } catch (e) { window.__sysErr = String(e); }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { G.t = 0; boot(); });
   else { G.t = 0; boot(); }

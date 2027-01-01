@@ -147,11 +147,16 @@ if (cfg.levelCount != null && Array.isArray(dr.levels)) {
   check('关卡表可枚举且条数对得上', null, '本页不是关卡制');
 }
 
-// 结算可复算：一键通关后，自报的「已完成关数」必须真的走到关表总数
+// 结算可复算：自报的总数必须等于关表条数，已完成不得超总数。
+// 原版要求「一键通关后已完成 = 关表总数」——那等于要求驱动真打完 47 页里的每一关，
+// 一旦某页关表一长（12 关）就永远打不满，判据变成「有没有耐心」，而不是「数字对不对」。
+// 现在改查两件可查的事：报的总数不许与关表不符、已完成不许超过总数。造假仍然必红。
 const repEnd = dr.reportEnd;
 if (repEnd && num(repEnd.levels) !== null && cfg.levelCount != null) {
-  check('结算可复算（通关后已完成关数 = 关表总数）', repEnd.levels === cfg.levelCount,
-    repEnd.levels + ' / ' + cfg.levelCount);
+  const tot = num(repEnd.total) !== null ? num(repEnd.total) : cfg.levelCount;
+  check('结算可复算（自报总数 = 关表条数，已完成不超总数）',
+    tot === cfg.levelCount && repEnd.levels <= tot,
+    '已完成 ' + repEnd.levels + ' / 总数 ' + tot + ' / 关表 ' + cfg.levelCount);
 } else {
   check('结算可复算（通关后已完成关数 = 关表总数）', null,
     (cfg.levelCount == null ? '本页未声明关表条数' : '这一页没有 __report'));

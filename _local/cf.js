@@ -116,14 +116,21 @@ const HOOKS_OF = {
 };
 
 function hookNames(file) {
-  const set = new Set();
-  const grab = (text) => {
-    const re = /window\.(__[A-Za-z0-9_]+)\s*=/g;
+  const set = new Set();       // 页面自有（严格 window.__X）
+  const all = new Set();       // 加上外链里内核开的（别名 w.__X）
+  // 页面自己的源码只认 window.__X（严格）；引入的内核脚本额外认别名（w.__settle = ...）。
+  // 为什么分开：对全站一律放宽，会让本来靠 window.__X 定位的老页选到别的钩子，
+  // 破坏打偏、判据照样绿——自欺反而更多。这一条是量出来的，不是猜的。
+  const grab = (text, loose) => {
+    const re = loose
+      ? /[A-Za-z_$][\w$.]*\.(__[A-Za-z0-9_]+)\s*=/g
+      : /window\.(__[A-Za-z0-9_]+)\s*=/g;
     let m; while ((m = re.exec(text))) set.add(m[1]);
   };
   try {
     const full = path.join(ROOT, file);
-    grab(fs.readFileSync(full, 'utf8'));
+    grab(fs.readFileSync(full, 'utf8'), false);
+    for (const x of set) all.add(x);
     // 页面引入的内核脚本里也开着钩子（syskit 的 __settle/__shell/__modes…）。
     // 只扫页面源码会把「内核开的读数口」当成不存在，反证于是无处可打，
     // 判据看着绿、其实是自欺——所以外链脚本要一起扫。
@@ -132,10 +139,17 @@ function hookNames(file) {
     const html = fs.readFileSync(full, 'utf8');
     while ((m2 = re2.exec(html))) {
       const p2 = path.resolve(path.dirname(full), m2[1].split('?')[0].split('#')[0]);
-      if (fs.existsSync(p2)) grab(fs.readFileSync(p2, 'utf8'));
+      if (fs.existsSync(p2)) { const before = new Set(all); grabMore(fs.readFileSync(p2, 'utf8'), all); }
     }
   } catch (e) { }
-  return set;
+  all.own = set;          // 页面自有集合挂上去：破坏要不要走内核那套，取决于这个
+  return all;
+}
+
+// 外链脚本：只加进 all（不打进页面自有集合），避免把老页的破坏目标换掉
+function grabMore(text, target) {
+  const re = /[A-Za-z_$][\w$.]*\.(__[A-Za-z0-9_]+)\s*=/g;
+  let m; while ((m = re.exec(text))) target.add(m[1]);
 }
 
 function pickHook(key, set) {
@@ -143,8 +157,36 @@ function pickHook(key, set) {
   return null;
 }
 
+// 内核（assets/syskit.js）开的钩子有固定语义，破坏要按语义打，不能靠「数值清零」——
+// 比如 __deep 返回的是 arms 数组，清零数值对它毫无作用，判据会照样绿（自欺）。
+const SYS_HOOKS = new Set(['__modes', '__modesCur', '__pickMode', '__talents', '__buy', '__souls',
+  '__ach', '__codex', '__settle', '__forceEnd', '__shell', '__levels', '__attr', '__deep',
+  '__feel', '__state', '__pos', '__press', '__jump', '__bot', '__tick', '__draw', '__report', '__entryAll']);
+
+const SYS_BRK = {
+  // 四臂压平：四种模式返回同一份推进 —— 深度判据不许再成立
+  depth: '(function(){var D=window.__deep;window.__deep=function(){var r=D&&D();'
+    + 'var a=(r&&r.arms)||[];if(!a.length)return{arms:[]};'
+    + 'var flat=a.map(function(){return Object.assign({},a[0])});return {arms:flat}};return 1})()',
+  // 开局相位谎报成「已经在跑」，并且把位置钩子钉死（按了也不动）——开场锁与手感都必须判红
+  entry: '(function(){var P=window.__pos;window.__pos=function(){var o=(P&&P())||{};o.x=0;o.y=0;o.mode="run";o.rite=0;return o};'
+    + 'var S=window.__state;window.__state=function(){var o=(S&&S())||{};o.mode="run";o.phase="run";return o};return 1})()',
+  feel: '(function(){var P=window.__pos;window.__pos=function(){var o=(P&&P())||{};o.x=0;o.y=0;return o};return 1})()',
+  // 结算与失败可读：把「按死因收一次」这条路废掉
+  settle: '(function(){window.__forceEnd=function(){return null};return 1})()',
+  readable: '(function(){window.__forceEnd=function(){return null};return 1})()',
+  shell: '(function(){window.__shell=function(){return {ok:false,modes:0,panels:0,growth:0,achs:0,codex:0}};return 1})()',
+  // 张力：把关表复制成同一关
+  tension: '(function(){var L=window.__levels&&window.__levels();if(!L||!L.length)return "noLevels";'
+    + 'var one=L[0],out=[];for(var i=0;i<L.length;i++)out.push(Object.assign({},one));'
+    + 'window.__levels=function(){return out};return 1})()'
+};
+
 // 破坏脚本按「这一页真实存在的钩子名」生成；拿不到钩子就返回 null，由调用方记「不可及」
-function brkFor(key, hook) {
+function brkFor(key, hook, own) {
+  // 只有「这个钩子是内核开的」才用内核那套破坏；页面自己也有同名钩子时仍走原逻辑，
+  // 否则老页（snake 等自带 __settle/__feel）会被打偏，判据反而变自欺
+  if (SYS_HOOKS.has(hook) && SYS_BRK[key] && !own) return SYS_BRK[key];
   if (key === 'world') return BRK.world;      // 抹画布之外，连页面的世界读数口一起打
   if (key === 'polish') return BLANK_CANVAS;
   if (!hook) return null;
@@ -280,8 +322,10 @@ for (const name of names) {
     // 这里原来把 proven 跳过，等于把最该打的项放过去了。
     // 演示档的判据不是同一套量法，破坏要用它自己的那套；
     // 游戏页按这一页真实存在的钩子名生成破坏，拿不到钩子就如实记「不可及」
-    const hook = pickHook(key, namesOf(name));
-    const brk = (isDemo && BRK_DEMO[key]) ? BRK_DEMO[key] : brkFor(key, hook);
+    const names = namesOf(name);
+    const hook = pickHook(key, names);
+    const own = !!(names.own && names.own.has(hook));
+    const brk = (isDemo && BRK_DEMO[key]) ? BRK_DEMO[key] : brkFor(key, hook, own);
     if (!brk) {
       rec[key] = 'na(不可及)';
       rows.push({ page: name, key, verdict: 'na', why: '本页没有这条判据赖以成立的钩子（' + (HOOKS_OF[key] || []).join(' / ') + '），反证做不了' });
