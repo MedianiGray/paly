@@ -9,6 +9,25 @@ const PAGES = require('./pages.js');
 let GATE = {};
 try { (JSON.parse(fs.readFileSync(path.join(__dirname, 'gate-all.json'), 'utf8')) || []).forEach((r) => { if (r && r.page && r.detail) GATE[r.page] = r.detail; }); } catch (e) {}
 
+// 接线锚点：每页要动的那三处——开局、步进、判死（有存档的再加存档）。
+// 给出真实行号，下一轮照行号下手，不靠翻页找。
+function anchorsOf(text) {
+  const lines = String(text).split('\n');
+  const find = (res) => {
+    for (let i = 0; i < lines.length; i++) for (const re of res) if (re.test(lines[i])) return i + 1;
+    return 0;
+  };
+  const def = (name) => new RegExp('(function\\s+' + name + '\\b|(const|let|var)\\s+' + name + '\\s*=[^=])');
+  return {
+    start: find([def('start'), def('newGame'), def('newRound'), def('reset'), def('begin'), def('init'),
+      def('setup'), def('boot'), def('startGame'), def('build'), def('seed')]),
+    step: find([/requestAnimationFrame/, def('tick'), def('loop'), def('step'), def('update'), def('draw')]),
+    over: find([def('over'), def('gameOver'), def('end'), def('dead'), def('lose'), def('finish'), def('settle'),
+      def('win'), def('result'), def('done'), /over\s*=\s*true/, /state\s*=\s*['"]over/]),
+    store: find([/localStorage\.setItem/])
+  };
+}
+
 function dataRows(t, name) {
   const m = new RegExp(name + '\\s*=\\s*\\[').exec(t);
   if (!m) return 0;
@@ -53,6 +72,7 @@ function scan(name, cfg) {
   if (o.genre === 'demo' && !has(/__param|param|slider|input type="range"/)) lack.push('参数台');
   if (o.genre === 'demo' && !has(/challenge|挑战|目标/)) lack.push('挑战关');
   o.lack = lack;
+  o.anchors = anchorsOf(t);
   o.done = o.syskit;              // 引入内核就算接上；钩子由内核开，不在页面源码里
   return o;
 }
@@ -78,12 +98,13 @@ out.push('');
 const done = rows.filter((r) => r.done).length;
 out.push('**' + rows.length + ' 页里已接内核 ' + done + ' 页**（接上 = 模式/成长/成就/图鉴/结算码/外壳由 `assets/syskit.js` 一处长出，页面只提供开局、步进、判死、画一帧）。');
 out.push('');
-out.push('| 页 | 体裁 | 关/章 | 成就 | 图鉴 | 模式 | 成长 | 存档键 | 行数 | 已接内核 | 还缺 |');
-out.push('|---|---|---|---|---|---|---|---|---|---|---|');
+out.push('| 页 | 体裁 | 关/章 | 成就 | 图鉴 | 模式 | 成长 | 存档键 | 行数 | 已接内核 | 还缺 | 锚点 开局/步进/判死 |');
+out.push('|---|---|---|---|---|---|---|---|---|---|---|---|');
 for (const r of rows) {
   const lc = (r.levels || r.chapters) ? (CN(r.levels) + (r.chapters ? '章' + r.chapters : '')) : '—';
   out.push('| ' + [r.page, r.genre, lc, CN(r.achs), CN(r.codex), CN(r.modes), CN(r.growth), r.keys, r.lines,
-    r.done ? '✓' : '—', r.lack.length ? r.lack.join('·') : '骨架齐'].join(' | ') + ' |');
+    r.done ? '✓' : '—', r.lack.length ? r.lack.join('·') : '骨架齐',
+    (r.anchors ? [r.anchors.start, r.anchors.step, r.anchors.over].join('/') : '—')].join(' | ') + ' |');
 }
 out.push('');
 out.push('## 两类体裁，两套填法（不混）');
@@ -91,6 +112,23 @@ out.push('');
 out.push('**游戏页**：页面提供开局/步进/判死，内核长出四模式、三条成长线、内容表、成就图鉴、战绩码与榜。');
 out.push('');
 out.push('**技术演示页**：不是把演示改成游戏，是把机制做成能干预的实验台——参数台（改一个量）、挑战关（给定目标完成）、记录复盘（每次干预的后果按时间轴留下）。娱乐承载技术认知，名字说什么就做什么。');
+out.push('');
+const hit = { start: 0, step: 0, over: 0 };
+for (const r of rows) { for (const k of ['start', 'step', 'over']) if (r.anchors && r.anchors[k]) hit[k]++; }
+out.push('锚点自动定位命中：步进 **' + hit.step + '/' + rows.length + '** · 判死 **' + hit.over + '/' + rows.length
+  + '** · 开局 **' + hit.start + '/' + rows.length + '**（`—` 表示没自动认出来，下一轮人工看一眼，不算缺）。');
+out.push('');
+out.push('## 接线只要三处胶水（照锚点行号下手）');
+out.push('');
+out.push('```js');
+out.push('// ① 开局：把内核的模式与成长折进这一局的参数');
+out.push("var _mode = window.__modesCur ? window.__modesCur() : 'campaign';");
+out.push("var _fx = window.__attr ? window.__attr() : null;   // {speed, limit, shield, score}");
+out.push('// ② 步进：速度/时限乘 _fx，超时按 _fx.limit 判');
+out.push('// ③ 判死：调 __settle(cause) 出战绩码，并把 G.miss 当死因喂进去');
+out.push('```');
+out.push('');
+out.push('读不到的页先补作用域桥（`__paint` / `__advance`），否则任何自动探针都抽不动它——`eventloop` 就是卡在这。');
 out.push('');
 out.push('## 已经接上的样板');
 out.push('');
