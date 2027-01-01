@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-01T19:25:46+08:00",
+ "updated": "2027-01-01T20:14:10+08:00",
  "stage": "P5 世界层 · 条件分支",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1290,7 +1290,34 @@
     "min": 20
    },
    "est": "1 轮",
-   "closed": false
+   "closed": true,
+   "council": {
+    "meeting": "20270101-201039",
+    "at": "2027-01-01T20:10:39+08:00",
+    "verdict": "通过",
+    "avg": 1.75,
+    "scenes": [],
+    "constraints": [
+     "尺子跟宿主章走，不新造",
+     "只插单出边点，不改既有分支",
+     "每场两人的 trust 门槛 min 由场景自己写死"
+    ]
+   },
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/20');sys.exit(0 if n>=20 else 3)\""
+  },
+  {
+   "id": "P5-7",
+   "title": "条件分支 20 → 30（判赢门槛按蓝图 40 抬，不再自定低线）",
+   "why": "P5-6 我自己的 min 定在 20，而 targets 要 40，干完仍是 50%；这一棒把线抬到 30，剩下 10 留给下一棒",
+   "done": "条件分支 ≥30",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/30');sys.exit(0 if n>=30 else 3)\"",
+   "metric": {
+    "name": "cond_choices",
+    "label": "条件分支",
+    "min": 30
+   },
+   "est": "1 轮",
+   "closed": true
   }
  ],
  "blocked": [],
@@ -1492,6 +1519,20 @@
    "beat": "P5-5",
    "title": "正文字数 65 358 → 68 000（第四章与间章各补一段）",
    "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['words'];print(f'字数 {n}/68000');sys.exit(0 if n>=68000 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-01T20:10:52+08:00",
+   "id": "P5-6",
+   "beat": "P5-6",
+   "title": "条件分支 15 → 20（新节点带 if 门，不改既有分支）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/20');sys.exit(0 if n>=20 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-01T20:14:10+08:00",
+   "id": "P5-7",
+   "beat": "P5-7",
+   "title": "条件分支 20 → 30（判赢门槛按蓝图 40 抬，不再自定低线）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/30');sys.exit(0 if n>=30 else 3)\"` 退出码 0）"
   }
  ],
  "user_note": ""

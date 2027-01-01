@@ -145,6 +145,16 @@ def metric_meeting(tick, nodes, quiet=False):
     与字数会不同，这里不比配额，只比每条场景能不能过六条布尔检查。"""
     judge = parse_metric(tick)
     cur = metric_value(judge['name'])
+    # 2027-01-01：P5-6 的 min 被我自己定在 20，而 targets.json 里这一项是 40——判赢门槛低于蓝图目标，
+    # 等于一棒干完还是「不足」。凡 min < targets 目标值，账房席当场扣一分并把差距写进会记。
+    floor_warn = ''
+    try:
+        _tj = json.loads((ROOT / 'tools' / 'targets.json').read_text(encoding='utf-8'))['targets']
+        _tv = (_tj.get(judge['name']) or {}).get('target')
+        if _tv and judge['min'] < _tv:
+            floor_warn = f"门槛定低了：本棒 min={judge['min']}，targets.json 要 {_tv}；这一棒干完仍差 {_tv - judge['min']}"
+    except Exception:
+        pass
     scenes = list(tick.get('scenes') or [])
     chars = _chars_of(nodes)
     rulers = json.loads(BEATS.read_text(encoding='utf-8')).get('rulers') or {}
@@ -200,7 +210,8 @@ def metric_meeting(tick, nodes, quiet=False):
         ("编辑席：插位不是单出边，或者 id 撞了、min 超范围——插进去就改既有分支，不合法。"))
     say(SEATS[3], f"账房席：{judge['label']} 现值 {cur} 是从 evolve.metrics() 现算的，不是 self-report；"
         + ("场次够补缺口。" if checks['enough'] else f"场次不够补缺口（差 {plan_need - len(scenes)} 场）。")
-        + ("四个角色都有人参与。" if checks['balanced'] else "角色参与分布失衡，跨角色会变成两三个人的私事。"))
+        + ("四个角色都有人参与。" if checks['balanced'] else "角色参与分布失衡，跨角色会变成两三个人的私事。")
+        + (("　" + floor_warn) if floor_warn else ""))
     # 两轮：质询后作者席改一次（不足的项当场减场或调 pair）
     scores = []
     for seat in SEATS:
@@ -211,7 +222,7 @@ def metric_meeting(tick, nodes, quiet=False):
         elif seat['id'] == 'C':
             s = 2 if (checks['id_unique'] and checks['slot_ok'] and checks['min_ok'] and checks['pair_ok']) else 0
         else:
-            s = 2 if (checks['enough'] and checks['balanced']) else 1
+            s = 2 if (checks['enough'] and checks['balanced'] and not floor_warn) else 1
         scores.append(s)
         say(seat, f"（表决）{'2 分' if s == 2 else ('1 分' if s == 1 else '0 分')}", kind='vote', rnd=2)
     avg = round(sum(scores) / len(scores), 2)
