@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2027-01-01T20:15:52+08:00",
- "stage": "P5 世界层 · 条件分支",
+ "updated": "2027-01-01T20:18:53+08:00",
+ "stage": "P5 世界层 · 跨周目回访",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
   {
@@ -1331,6 +1331,20 @@
     "min": 40
    },
    "est": "1 轮",
+   "closed": true
+  },
+  {
+   "id": "P5-9",
+   "title": "跨周目回访 6 → 8（两处新地方各写一对，二周目要变样）",
+   "why": "条件分支补满后，水位最低项变成回访 6/8（75%）；周目记忆是目前只有四组的地方单薄",
+   "done": "回访节点 ≥8 且 probe_world 二周目变样",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['revisit_nodes'];print(f'回访节点 {n}/8');sys.exit(0 if n>=8 else 3)\"",
+   "metric": {
+    "name": "revisit_nodes",
+    "label": "跨周目回访",
+    "min": 8
+   },
+   "est": "1 轮",
    "closed": false
   }
  ],
@@ -1547,6 +1561,13 @@
    "beat": "P5-7",
    "title": "条件分支 20 → 30（判赢门槛按蓝图 40 抬，不再自定低线）",
    "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/30');sys.exit(0 if n>=30 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-01T20:18:29+08:00",
+   "id": "P5-8",
+   "beat": "P5-8",
+   "title": "条件分支 30 → 40（把蓝图这条线补满）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/40');sys.exit(0 if n>=40 else 3)\"` 退出码 0）"
   }
  ],
  "user_note": ""

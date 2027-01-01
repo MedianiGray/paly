@@ -8,6 +8,11 @@ import argparse, hashlib, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUILD = ROOT / 'index.html'; SHOT = ROOT / 'docs' / 'screens'
 NODES = [
+    ('c2g', {}, '同一型不能一起挂'),
+    ('m2g', {}, '备用格不能空着放钱'),
+    ('k3g', {}, '刮过的能用三个月'),
+    ('x1m', {}, '坏了也在运行'),
+    ('g2g', {}, '底下是空的'),
     ('c1g', {}, '急字管先做'),
     ('m1g', {}, '09 号被人拿走了'),
     ('w1g', {}, '借条没写还的日期'),

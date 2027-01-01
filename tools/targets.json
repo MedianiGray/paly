@@ -26,9 +26,10 @@
   },
   "cond_choices": {
    "label": "条件分支",
-   "target": 40,
+   "target": 50,
    "step": 10,
-   "unit": "个"
+   "unit": "个",
+   "note": "2027-01-01 40/40 达标，按 serve_rule 上调一档"
   },
   "obs": {
    "label": "观测者注释",
