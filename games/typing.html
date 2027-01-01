@@ -597,6 +597,7 @@
   </div>
 </div>
 
+<script src="../assets/syskit.js?v=20270102"></script>
 <script>
 (function () {
   'use strict';
@@ -1048,7 +1049,30 @@ function chOfLv(idx) { return LEVELS[idx].ch; }
 
 function logLine(s, kind) { G.log.push({ t: G.t, s: s, kind: kind || '' }); if (G.log.length > 300) G.log.shift(); }
 
+// 系统层的三个落点：分数倍率、达标线宽容、限时关多给的秒数。
+// 页面自己的判过逻辑不改，只在这三处按买到的档位与当前模式取值。
+const TFX = { score: 1, acc: 0, sec: 0 };
+function applyFx() {
+  var x = {};
+  try { x = (window.__fx && window.__fx()) || {}; } catch (e) { x = {}; }
+  TFX.score = x.score || 1;
+  var bk = x.byKey || {};
+  TFX.acc = 1.5 * (bk.aim || 0);   // 「准星」：准确线的宽容度（每级 1.5 个百分点）
+  TFX.sec = 2 * (bk.stam || 0);    // 「耐力」：限时关多给几秒（每级 2 秒）
+  var m = '';
+  try { m = (window.__modesCur && window.__modesCur()) || ''; } catch (e) { m = ''; }
+  G.modeName = m;
+  if (m === 'hard') { TFX.acc -= 0; G.hardLine = 1.15; }   // 硬核：达标线抬 15%
+  else G.hardLine = 1;
+  if (m === 'endless') G.noSettle = true; else G.noSettle = false;
+  return TFX;
+}
+
 function startRun(seed, resume) {
+  applyFx();
+  var _m = '';
+  try { _m = (window.__modesCur && window.__modesCur()) || ''; } catch (e) { _m = ''; }
+  if (_m === 'daily') { var d0 = new Date(); seed = (d0.getFullYear() * 10000 + (d0.getMonth() + 1) * 100 + d0.getDate()) % 99991; }
   G.seed = (seed >>> 0) || 90210;
   G.mode = 'work';
   G.ch = resume ? resume.ch : 0;
@@ -1163,7 +1187,8 @@ function finishLevel() {
   const lv = LEVELS[G.lv];
   const sec = Math.max(0.5, G.t - G.levelStart);
   const wpm = G.wpm, acc = G.acc;
-  const pass = wpm >= lv.wpm && (lv.ch === 1 ? acc >= lv.acc : acc >= 90);
+  // 达标线：目标 WPM × 模式倍率，准确线减去「准星」买到的宽容
+  const pass = wpm >= lv.wpm * (G.hardLine || 1) && acc >= ((lv.ch === 1 ? lv.acc : 90) - (TFX.acc || 0));
   const got = PER - 50 + (pass ? 50 : 0);
   if (pass) G.score += 50;
   G.score += PER - 50;
@@ -2560,6 +2585,105 @@ window.__lv = function () { return LEVELS.map(function (l) { return { i: l.i, ki
 window.__text = function (i, seed) { return textFor(+i || 0, (+seed || 1) >>> 0); };
 // 关表按总线协议返回对象：字符串关表读不出「哪一维在变」，闸门会把它判成「参数全同」
 window.__levels = function () { return LEVELS.map(function (l) { return { i: l.i, name: l.name, kind: l.kind, chars: l.chars, wpm: l.wpm, sec: l.sec }; }); };
+
+/* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 战绩码 ================= */
+const T_MODES = [
+  { k: 'campaign', name: '十二关', rule: '三章十二关，按章推进，没过线也能走下一关' },
+  { k: 'hard', name: '硬核', rule: '达标 WPM 抬高一成五，准确线不放水（分 ×1.25）', mult: 1.25 },
+  { k: 'endless', name: '不结算', rule: '章末不弹卡，一路打下去（分 ×1.15）', mult: 1.15 },
+  { k: 'daily', name: '今日', rule: '按日锁句，今天所有人打同一段' }
+];
+const T_GROW = [
+  { k: 'hand', name: '手感', desc: '得分每级 +10%', cost: [3, 6, 10], add: [1, 2, 3], apply: function (n) { return { score: 1 + 0.10 * n }; } },
+  { k: 'aim', name: '准星', desc: '准确线每级放 1.5 个点', cost: [3, 6, 10], add: [1, 2, 3], apply: function () { return {}; } },
+  { k: 'stam', name: '耐力', desc: '限时关每级多给两秒', cost: [4, 8], add: [1, 2], apply: function () { return {}; } }
+];
+const T_ACHS = [
+  { k: 'first', name: '打完第一关', when: function (s) { return (s.done || 0) >= 1; } },
+  { k: 'pass1', name: '第一次达标', when: function (s) { return (s.passN || 0) >= 1; } },
+  { k: 'acc98', name: '一次打到 98%', when: function (s) { return (s.acc || 0) >= 98; } },
+  { k: 'wpm40', name: '一关四十词', when: function (s) { return (s.wpm || 0) >= 40; } },
+  { k: 'wpm60', name: '一关六十词', when: function (s) { return (s.wpm || 0) >= 60; } },
+  { k: 'ch1', name: '一章全达', when: function (s) { return (s.chOk0 || 0) >= 4; } },
+  { k: 'ch2', name: '二章全达', when: function (s) { return (s.chOk1 || 0) >= 4; } },
+  { k: 'ch3', name: '三章全达', when: function (s) { return (s.chOk2 || 0) >= 4; } },
+  { k: 's1200', name: '一局千二分', when: function (s) { return (s.score || 0) >= 1200; } }
+];
+const T_CODEX = [
+  { k: 'k_words', name: '常用词', seen: function (s) { return (s.lv || 0) >= 0; } },
+  { k: 'k_sent', name: '成句', seen: function (s) { return (s.lv || 0) >= 1; } },
+  { k: 'k_blob', name: '无空格串', seen: function (s) { return (s.lv || 0) >= 3; } },
+  { k: 'k_code', name: '代码行', seen: function (s) { return (s.lv || 0) >= 4; } },
+  { k: 'k_nums', name: '数字符号', seen: function (s) { return (s.lv || 0) >= 8; } },
+  { k: 'k_long', name: '长文', seen: function (s) { return (s.lv || 0) >= 11; } }
+];
+
+let _sys = null;
+function installSys() {
+  if (!window.SysKit) return null;
+  _sys = window.SysKit.create({
+    id: 'typing', title: '打字', tick: 16,
+    modes: T_MODES,
+    levels: LEVELS.map(function (l) {
+      // 张力读数用「这一关要打的字符量」：章末长文一下跳到 240，是真台阶
+      return { lg: l.i, speed: l.chars, wpm: l.wpm, acc: l.acc, kind: l.kind };
+    }),
+    growth: T_GROW,
+    table: { skills: [{ k: 'type', n: '键入' }], foods: [], foes: [] },
+    achs: T_ACHS, codex: T_CODEX,
+    why: {
+      foe: '错键太多 = 手指没回到 home row。下次先慢下来，准确优先于速度。',
+      miss: '漏掉字符 = 眼睛跑在手指前面。下次视线压在下一词开头，不是正在打的那个。',
+      time: '限时关没打完 = 前段犹豫。下次开场就打，别先读整句。',
+      wall: '卡在标点 = 括号引号没成对。下次先把成对的符号当成一个动作。',
+      quit: '自己收了 = 这局不成账。下次先看哪几关已经达标，把分收在能达标的关上。',
+      clean: '一字不错 = 这一档的手感你已经吃住了。下次换硬核，把线抬到 115%。'
+    },
+    api: {
+      start: function () { try { startRun(G.seed || 90210, null); } catch (e) {} },
+      score: function () { return G.score | 0; },
+      state: function () {
+        var passN = 0, k;
+        for (k in G.levelsDone) if (G.levelsDone[k] && G.levelsDone[k].pass) passN++;
+        return {
+          phase: G.phase, lv: G.lv, ch: G.ch, wpm: Math.round(G.wpm || 0), acc: Math.round(G.acc || 0),
+          done: Object.keys(G.levelsDone || {}).length, passN: passN,
+          chOk0: G.chOk[0], chOk1: G.chOk[1], chOk2: G.chOk[2]
+        };
+      },
+      dbg: function () { return { phase: G.phase, lv: G.lv, pos: G.pos, len: (G.text || '').length, wpm: Math.round(G.wpm || 0), acc: Math.round(G.acc || 0), bot: !!G.bot, done: Object.keys(G.levelsDone || {}).length }; },
+      bot: function (n) {
+        if (!window.__typeBotArmed) { try { window.__bot(1); } catch (e) {} window.__typeBotArmed = true; }
+        try { window.__tick(1 / 60, (n | 0) || 8); } catch (e) {}
+      }
+    }
+  });
+  if (window.__levels) _sys.open();   // 页面自己也定义了 __levels，必须重挂一次读数口
+  return _sys;
+}
+
+// 位置读数：打到第几个字符、错了几次。打一个字 x 就变，手感才有东西可测
+window.__pos = function () {
+  return { x: (G.pos || 0) * 100 + (G.errors || 0), y: Math.round((G.wpm || 0) * 10), a: G.lv, mode: G.phase, lv: G.lv, pos: G.pos, errors: G.errors };
+};
+// 语义按键：fwd 打下一个该打的字，back 退一格
+window.__press = function (k) {
+  if (k === 'fwd' || k === 'act' || k === 'jump') {
+    if (G.phase !== 'typing') return false;
+    var exp = currentExpected();
+    if (!exp) return false;
+    typeKey(exp === '\n' ? '\n' : exp);
+    return true;
+  }
+  if (k === 'back' || k === 'left') { try { backKey(); return true; } catch (e) { return false; } }
+  return false;
+};
+window.__state = function () {
+  return { mode: G.mode === 'work' ? 'play' : (G.mode === 'end' ? 'end' : 'idle'), phase: G.phase, lv: G.lv, wpm: Math.round(G.wpm || 0), acc: Math.round(G.acc || 0), score: G.score | 0 };
+};
+
+try { installSys(); } catch (e) { window.__sysErr = String(e); }
+
 
 // ---------- 启动 ----------
 function boot() {

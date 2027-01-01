@@ -400,7 +400,8 @@ module.exports = {
       }
     }
   },
-  typing: PROF.page('typing', '打字冲刺', { maxOutside: 0.5, action: '__type("a")', live: { colors: 26, by: 'cdp-live typing --wait 2600' } }),
+  // 打字：已接系统层内核，十二关（三章）。张力档用「这一关要打的字符量」——章末长文跳到 240
+  typing: sysPage('typing', '打字', { levelCount: 12, maxOutside: 0.5, action: '__press("fwd")', live: { colors: 26, by: 'cdp-live typing --wait 2600' } }),
   voice: PROF.page('voice', '声纹王座', {
     maxOutside: 0.5,
     // 点一张卡：优先点当前能接的，接不上就点第一张（玩家点错也会立刻扣血，

@@ -89,7 +89,12 @@
   t('ach', function () { return __ach(); });
   t('codex', function () { return __codex(); });
   t('report', function () { return __report ? __report() : null; });
-  t('reenter', function () { __pickMode('campaign'); return __state(); });
+  // 回开局不是「点一下模式就算回来了」：真要能回到可玩，得把这一局重新起起来
+  t('reenter', function () {
+    __pickMode('campaign');
+    try { if (typeof __jump === 'function') __jump(1); } catch (e) {}
+    return __state();
+  });
 
   // 收尾：真画一帧
   t('drew', function () { return __draw(1); });
