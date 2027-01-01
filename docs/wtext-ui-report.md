@@ -1,6 +1,6 @@
 # 正文级读世界（wtext）浏览器实测
 
-- build 指纹：415655 B / sha256 16f045e05c81
+- build 指纹：420099 B / sha256 84186635bb28
 - 用例：5 条 + 1 条对照（状态清零必须消失）
 
 - PASS `c4` world={'event:memory_seen': 1} → 「你刚才看完了那段记忆」（反向句 `你提前断开了共振` 泄漏：False）
@@ -13,6 +13,6 @@
 - JS 错误：0
 - 判定：PASS
 
-截图（同一指纹）：`wtext-ui-16f045e05c81.png`
+截图（同一指纹）：`wtext-ui-84186635bb28.png`
 
 复跑：`python3 tools/build.py --assets local --out index.html && python3 tools/probe_wtext_ui.py`

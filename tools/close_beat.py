@@ -65,7 +65,9 @@ def close_event_beat(cur, d, need, dry):
     print(('关棒：' if met else '未达标：') + f"{cur['id']} {cur['title']} —— 事件池声明 {n}（需 {need}）、亮过 {lit}、死事件 {dark}、死内容 {dead_txt}")
     if dry:
         return 0
-    ev_ok, ev_txt = evidence_gate(name)      # 结构够了不算完，还要证据够
+    tbl = rows()
+    nm = pick(tbl, cur.get('title', ''))[0] or pick(tbl, cur.get('done', ''))[0]
+    ev_ok, ev_txt = evidence_gate(nm or '合计')   # 结构够了不算完，还要证据够（章名取 title，2027-01-01 修 name 未定义）
     if met and not ev_ok:
         print(f"证据不足，不签字：{cur['id']} {cur['title']} —— {ev_txt}")
         if not dry:
@@ -152,6 +154,9 @@ def main():
         return 0
 
     done = cur.get('done', '')
+    # 探针棒写的是「probe_run ≥5 条」，别被事件池口径的「≥N 条」抢走（2027-01-01：P3-5-b 被误判成事件池）
+    if cur.get('cmd') and re.search(r'探针|probe', cur.get('title', '') + done + cur['cmd']):
+        return close_cmd_beat(cur, d, dry)
     need_ev = [int(x) for x in re.findall(r'≥\s*(\d+)\s*条', done)]
     if need_ev and not re.search(r'节点\s*≥\s*\d+|正文\s*≥\s*\d+', done):
         return close_event_beat(cur, d, need_ev[0], dry)
