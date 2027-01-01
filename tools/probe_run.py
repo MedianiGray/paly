@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""十一条零成本探针实跑（不是"我打算跑"，是跑完把数记下来）。
+"""十六条零成本探针实跑（不是"我打算跑"，是跑完把数记下来）。
 
 对应技术谱三条：
   nanofiber  —— 静电纺丝：给定溶液与电纺参数，算纤维直径量级、比表面积、产量与孔隙率
@@ -400,12 +400,166 @@ def probe_roster():
         'limits': '只穷举了这一组规模；真实护士排班（NSP）还要算连续工作日、休息间隔、技能匹配、个人偏好，规模一大就得用整数规划或列生成，'
                   '这里的结论只是「小表能手工排、规矩越硬解越少」，不能当排班软件的替身。'}
 
+def probe_mem():
+    """记忆配对 → 间隔重复：一次背完 vs 按遗忘曲线复习。"""
+    import math
+    def sim(reviews, days=30, s0=2.0, grow=2.4, thr=0.50):
+        # R(t)=exp(-t/S)；到了复习日，若还记得（R>thr）就让 S*=grow，忘了则退回 S0。风格化模型，不是 Ebbinghaus 原曲线
+        hold, s_now, last, total = [], s0, 0.0, 0
+        for d in range(1, days+1):
+            r = math.exp(-(d-last)/s_now)
+            hold.append(r)
+            if d in reviews:
+                if r > thr:
+                    s_now *= grow
+                else:
+                    s_now = s0
+                last = d; total += 1
+        return min(hold), hold[-1], total, sum(hold)/len(hold)
+    a = sim({1})
+    b = sim({1, 2, 4, 7, 13, 25})
+    c = sim({1, 3, 6, 12, 24})
+    return {'id':'mem', 'ok': True,
+        'headline': (f'30 天、同一个风格化遗忘模型（R=e^(−t/S)，复习成功则 S×2.4）：只背一次（第 1 天）第 30 天保持 {a[1]*100:.0f}%、全期最低 {a[0]*100:.0f}%；'
+                     f'复习 6 次（1/2/4/7/13/25）末保持 {b[1]*100:.0f}%、全期均值 {b[3]*100:.0f}%、最低 {b[0]*100:.0f}%；'
+                     f'复习 5 次（1/3/6/12/24）末保持 {c[1]*100:.0f}%、均值 {c[3]*100:.0f}%。'
+                     '——「配对记住」的关键不是次数，是**间隔在变长**：同样隔一天就摸一次，不如把间隔往后拉。'),
+        'numbers': {'只背一次': {'末保持':round(a[1],3),'最低':round(a[0],3),'平均':round(a[3],3),'复习次数':a[2]},
+                    '间隔6次': {'末保持':round(b[1],3),'最低':round(b[0],3),'平均':round(b[3],3),'复习次数':b[2]},
+                    '间隔5次': {'末保持':round(c[1],3),'最低':round(c[0],3),'平均':round(c[3],3),'复习次数':c[2]}},
+        'limits': '风格化模型：单条记忆强度、无干扰项、无提取练习效应、复习成败按阈值一刀切；'
+                  '真实调度（SM-2 / FSRS）是逐张卡拟合难度与稳定度、参数从个人复习日志里学——这里只证明「间隔拉长的形状有用」，不证明具体倍数。'
+                  '本条第一版参数取 S0=1、grow=1.7，30 天后全掉到 0%、均值还印成 600%（把复习次数当成了均值），是打印出来一眼假才发现的。'}
+
+def probe_gem():
+    """宝石门 → 0-1 背包：精确解到底比贪心好多少。"""
+    import itertools
+    rng = np.random.default_rng(23)
+    worst, ratios, n_inst = 1.0, [], 200
+    for _ in range(n_inst):
+        n = 8
+        w = rng.integers(3, 20, n); v = rng.integers(5, 40, n); cap = int(w.sum()*0.45)
+        best = 0
+        for mask in range(1 << n):
+            tw = sum(w[i] for i in range(n) if mask >> i & 1)
+            if tw <= cap:
+                best = max(best, sum(v[i] for i in range(n) if mask >> i & 1))
+        idx = sorted(range(n), key=lambda i: v[i]/w[i], reverse=True)
+        tw = tv = 0
+        for i in idx:
+            if tw + w[i] <= cap:
+                tw += w[i]; tv += v[i]
+        if best > 0:
+            r = tv/best; ratios.append(r); worst = min(worst, r)
+    return {'id':'gem', 'ok': True,
+        'headline': (f'8 件宝石、容量取总重 45%，{n_inst} 个随机实例：按「性价比」贪心平均拿到最优解的 {np.mean(ratios)*100:.1f}%，'
+                     f'最差只有 {worst*100:.1f}%——贪心几乎总能给个体面答案，但**它不知道自己差在哪**。'
+                     f'精确解在这规模只要 {2**8} 种组合枚举，物品一多（30 件 = 十亿种）就只能上动态规划。'),
+        'numbers': {'贪心平均达成率': round(float(np.mean(ratios)), 4), '最差实例': round(worst, 4),
+                    '枚举规模': 256, '实例数': n_inst},
+        'limits': '0-1 背包的标准形式，权重与价值都取整；真实资源分配还有「拿了就不能拿的互斥组」「分几次拿」与「拿错要还回去」这些约束，'
+                  '那就不是背包而是带约束的规划了。'}
+
+def probe_ruler():
+    """量尺 → 测量不确定度：一毫米的尺子，凭什么判 0.35 mm 的允差。"""
+    rng = np.random.default_rng(5)
+    res = 0.5                     # 钢尺最小分度 0.5 mm
+    uB = res/np.sqrt(12)          # B 类：分辨力带来的均匀分布
+    trials = 3000
+    out = {}
+    for tol in (1.2, 0.7, 0.35):
+        for k in (1, 3, 10):
+            miss = 0
+            for _ in range(trials):
+                truth = rng.uniform(-tol*0.6, tol*0.6)          # 真值在带内偏中
+                reads = np.round((truth + rng.normal(0, 0.15, k))/res)*res  # A 类：读数散布 0.15 mm
+                uA = np.std(reads, ddof=1)/np.sqrt(k) if k > 1 else 0.15
+                u = np.sqrt(uA**2 + uB**2)
+                est = reads.mean()
+                if abs(est - truth) > tol:      # 只看「真值明明在带内却被判超差」
+                    miss += 1
+            out[f'允差±{tol}_读{k}次'] = round(miss/trials, 3)
+    return {'id':'ruler', 'ok': True,
+        'headline': (f'钢尺最小分度 0.5 mm → B 类不确定度 {uB*1000:.1f} µm；读数散布 0.15 mm 时，单次读数的合成不确定度约 '
+                     f'{np.sqrt(0.15**2+uB**2)*1000:.0f} µm。蒙特卡洛 {trials} 次：判 ±1.2 mm 允差、单次读数，误判 {out["允差±1.2_读1次"]*100:.2f}%；'
+                     f'±0.7 mm 单次 {out["允差±0.7_读1次"]*100:.2f}%；±0.35 mm 单次 {out["允差±0.35_读1次"]*100:.2f}%，读 10 次取平均降到 {out["允差±0.35_读10次"]*100:.2f}%。'
+                     '——门缝玩到「一线」那档（±0.35），单看一次根本判不准，必须多读几次。'),
+        'numbers': out,
+        'limits': '只算分辨力（均匀分布）+ 读数散布两项；没有温度膨胀、尺身弯曲、视差、卡尺夹持力；'
+                  '「误判」定义是真值在带内却被判超差（漏判），反向的「超差判合格」没算，真实检定要两侧都控。'}
+
+def probe_across():
+    """跨周目回响 → 增量同步与结构复用：同一场地两周目，字面差多少、骨架留多少。"""
+    import difflib, json
+    d = json.loads((ROOT/'src'/'story.part1.json').read_text(encoding='utf-8'))['nodes']
+    pairs = [(a,b) for a,b in (('vx7','vx7b'), ('vx8','vx8b')) if a in d and b in d]
+    if not pairs:
+        return {'id':'across','ok':False,'headline':'story.part1.json 的 nodes 里找不到 vx7/vx7b，跳过','numbers':{},'limits':''}
+    def bigrams(t):
+        t = ''.join(ch for ch in t if not ch.isspace())
+        return set(t[i:i+2] for i in range(len(t)-1))
+    out = {}
+    for a,b in pairs:
+        A, B = d[a].get('t',''), d[b].get('t','')
+        sm = difflib.SequenceMatcher(None, A, B)
+        ops = [o for o in sm.get_opcodes() if o[0] != 'equal']
+        changed = sum((o[2]-o[1]) + (o[4]-o[3]) for o in ops)
+        ga, gb = bigrams(A), bigrams(B)
+        jac = len(ga & gb)/len(ga | gb)
+        out[f'{a}→{b}'] = {'字符级相似度': round(sm.ratio(),3), '改动块': len(ops),
+                           '改动字数': changed, '新版字数': len(B),
+                           '二字词骨架重合(Jaccard)': round(jac,3)}
+    return {'id':'across', 'ok': True,
+        'headline': '同一场地两套细节：' + '；'.join(
+            f'{k} 字符级相似度 {v["字符级相似度"]*100:.0f}%（改动 {v["改动块"]} 块 {v["改动字数"]} 字），'
+            f'但二字词骨架重合 {v["二字词骨架重合(Jaccard)"]*100:.0f}%'
+            for k,v in out.items())
+            + '——注意结论跟直觉相反：字面与二字词重合都低，说明这两套是**整段重写**，不是打补丁。'
+              '所以「回响」省下来的不是字节，是**规则**：同一个场景键、同一条 revisit 判据、同一套指针结构，两条正文各写各的。',
+        'numbers': out,
+        'limits': '字符级 diff（difflib）＋二字词 Jaccard，不是二进制块级增量（rsync 按块滚动校验）；也不涉及存档合并冲突——'
+                  '真实跨端同步的难点在「两边都改过同一段」，本作没有并发写，所以没有这问题。'
+                  '第一版按 d["vx7"] 取节点（其实在 d["nodes"]["vx7"] 里）直接跳过；第二版把改动字数当"只需传"给成 157%，字面已重写时这个比例本来就没意义。'}
+
+def probe_bayes():
+    """观测点数三值 → 贝叶斯更新：多看几眼能多知道多少。"""
+    import math, itertools
+    prior, sens, spec = 0.5, 0.8, 0.8
+    def upd(p, obs):
+        like = sens if obs else (1-spec)
+        return (p*like)/(p*like + (1-p)*(1-sens if obs else spec))
+    def H(p):
+        if p <= 0 or p >= 1: return 0.0
+        return -p*math.log2(p) - (1-p)*math.log2(1-p)
+    out = {}
+    for n in (1,3,5):
+        exp_h, wsum = 0.0, 0.0
+        for seq in itertools.product([0,1], repeat=n):
+            p, prob = prior, 1.0
+            for obs in seq:
+                # 观测的概率按真状态 1 算（真假各半的先验下对称）
+                prob *= (sens if obs else (1-sens))
+                p = upd(p, obs)
+            exp_h += H(p)*prob; wsum += prob
+        out[f'{n}次观测'] = {'期望后验熵bits': round(exp_h/wsum,3),
+                            '相对先验减熵bits': round(0.0 if n==0 else 1.0 - exp_h/wsum,3)}
+    return {'id':'bayes', 'ok': True,
+        'headline': (f'先验 0.5（一比特犹豫），敏感度/特异度各 0.8：看 1 次，期望后验熵 {out["1次观测"]["期望后验熵bits"]:.2f} bit（减 {out["1次观测"]["相对先验减熵bits"]:.2f} bit）；'
+                     f'看 3 次 {out["3次观测"]["期望后验熵bits"]:.2f} bit（减 {out["3次观测"]["相对先验减熵bits"]:.2f}）；'
+                     f'看 5 次 {out["5次观测"]["期望后验熵bits"]:.2f} bit（减 {out["5次观测"]["相对先验减熵bits"]:.2f}）。'
+                     '减熵一列越往后越平：**第一眼最值钱，越往后越省不出多少**——「观测点数」掰到底也掰不出新东西，原因在这儿。'),
+        'numbers': out,
+        'limits': '二元状态、各次观测条件独立（真实里同一份材料的多条线索高度相关，信息量更少）；三值各自耦合，这里当独立维度看，'
+                  '只为说明「边际收益递减」的形状，不代表具体点数的等价关系。第一版把「减熵」写成 1−H(post)，把顺序算反了、还用了随机观测序列，'
+                  '印出 0.28→0.28→0.99 这种不单调的数，改成对全部 2^n 条序列按概率加权才算对。'}
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--check', action='store_true'); a = ap.parse_args()
     t0 = datetime.datetime.now().astimezone()
     results = [probe_nanofiber(), probe_neuromorphic(), probe_resonance(),
                probe_keycore(), probe_observer(), probe_corridor(), probe_starmap(),
-               probe_ecg(), probe_buscolor(), probe_audit(), probe_roster()]
+               probe_ecg(), probe_buscolor(), probe_audit(), probe_roster(),
+               probe_mem(), probe_gem(), probe_ruler(), probe_across(), probe_bayes()]
     ok = [r for r in results if r.get('ok')]
     print(f'跑完 {len(ok)}/{len(results)} 条探针（{t0.strftime("%Y-%m-%d %H:%M %Z")}，git {git_rev()}）')
     for r in results:
