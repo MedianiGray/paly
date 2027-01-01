@@ -1,0 +1,27 @@
+name: gate
+
+# CHECK.md 七条可查层的机器口。判的是"有没有新增欠账"，不是"一夜之间全达标"。
+# 规则：baseline 只许减不许增；修好后必须从 baseline 删掉，否则 STALE 出红。
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 七条可查层 + 地板
+        run: python3 tools/gate.py
+      - name: 明细（失败时也打出来）
+        if: always()
+        run: python3 tools/gate.py --list | tail -40

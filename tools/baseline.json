@@ -1,0 +1,152 @@
+{
+ "check_version": "CHECK v1.0",
+ "note": "已知欠账：每条都是\"某项目在某条款上暂未达标\"。只许减不许增；修好后须从这里删掉，否则 gate 报陈旧条目。",
+ "known": [
+  {
+   "file": "breakout.html",
+   "clauses": [
+    "2"
+   ]
+  },
+  {
+   "file": "btree.html",
+   "clauses": [
+    "1"
+   ]
+  },
+  {
+   "file": "bytecode.html",
+   "clauses": [
+    "1"
+   ]
+  },
+  {
+   "file": "cli.html",
+   "clauses": [
+    "2"
+   ]
+  },
+  {
+   "file": "dodge.html",
+   "clauses": [
+    "2"
+   ]
+  },
+  {
+   "file": "dsh.html",
+   "clauses": [
+    "2"
+   ]
+  },
+  {
+   "file": "find.html",
+   "clauses": [
+    "1"
+   ]
+  },
+  {
+   "file": "frames.html",
+   "clauses": [
+    "1"
+   ]
+  },
+  {
+   "file": "g2048.html",
+   "clauses": [
+    "2"
+   ]
+  },
+  {
+   "file": "gezi.html",
+   "clauses": [
+    "2"
+   ]
+  },
+  {
+   "file": "memory.html",
+   "clauses": [
+    "2"
+   ]
+  },
+  {
+   "file": "minesweeper.html",
+   "clauses": [
+    "1"
+   ]
+  },
+  {
+   "file": "nginx.html",
+   "clauses": [
+    "1"
+   ]
+  },
+  {
+   "file": "orbit.html",
+   "clauses": [
+    "1"
+   ]
+  },
+  {
+   "file": "pg.html",
+   "clauses": [
+    "1"
+   ]
+  },
+  {
+   "file": "react.html",
+   "clauses": [
+    "2"
+   ]
+  },
+  {
+   "file": "scrcpy.html",
+   "clauses": [
+    "2"
+   ]
+  },
+  {
+   "file": "snake.html",
+   "clauses": [
+    "2"
+   ]
+  },
+  {
+   "file": "ssl.html",
+   "clauses": [
+    "1"
+   ]
+  },
+  {
+   "file": "tictactoe.html",
+   "clauses": [
+    "1"
+   ]
+  },
+  {
+   "file": "vim.html",
+   "clauses": [
+    "1"
+   ]
+  },
+  {
+   "file": "voice.html",
+   "clauses": [
+    "1",
+    "2"
+   ]
+  },
+  {
+   "file": "waste.html",
+   "clauses": [
+    "3"
+   ]
+  },
+  {
+   "file": "wild.html",
+   "clauses": [
+    "3",
+    "6"
+   ]
+  }
+ ]
+}
