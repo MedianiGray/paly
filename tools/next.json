@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T03:37:56+08:00",
+ "updated": "2027-01-02T03:44:33+08:00",
  "stage": "P5 世界层 · 跨周目回访",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1371,6 +1371,20 @@
     "min": 6
    },
    "est": "1 轮",
+   "closed": true
+  },
+  {
+   "id": "P5-11",
+   "title": "抉择 197 → 260（第四条线：同一件事的第四种做法）",
+   "why": "小游戏 6/6 补满后，水位最低项换成抉择 197/260（76%）；现有岔口多是\"做/不做\"，缺\"多做第三种做法\"的密度",
+   "done": "抉择 ≥260（evolve 口径 choices），且新增选项每条都回原链路、只挂旗标",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['choices'];print(f'抉择 {n}/260');sys.exit(0 if n>=260 else 3)\"",
+   "metric": {
+    "name": "choices",
+    "label": "抉择",
+    "min": 260
+   },
+   "est": "2 轮",
    "closed": false
   }
  ],
@@ -1606,6 +1620,18 @@
    "at": "2027-01-02T03:37:56+08:00",
    "id": "P5-9",
    "note": "291 节点 / 73 746 字 / 回访 8（六组十二节点，vx5 面馆+vx6 军械间 新开）/ verify 20000 ALL PASS / across 探针六组双侧全 PASS"
+  },
+  {
+   "at": "2027-01-02T03:44:28+08:00",
+   "id": "P5-10",
+   "beat": "P5-10",
+   "title": "小游戏机制 4 → 6（接线 / 对账 两种新玩法）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['game_types'];print(f'小游戏机制 {n}/6');sys.exit(0 if n>=6 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T03:44:33+08:00",
+   "id": "P5-10",
+   "note": "293 节点 / 74 021 字 / 小游戏 6 种（新增 wire 配线 + ledger 对账）/ verify 20000 ALL PASS / probe_p510 四态全 PASS"
   }
  ],
  "user_note": ""

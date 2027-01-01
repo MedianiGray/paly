@@ -45,9 +45,10 @@
   },
   "game_types": {
    "label": "小游戏机制",
-   "target": 6,
+   "target": 8,
    "step": 2,
-   "unit": "种"
+   "unit": "种",
+   "note": "2027-01-02 6/6 达标（新增 wire 配线 / ledger 对账），按 serve_rule 上调一档"
   },
   "mapping_rows": {
    "label": "技术映射条目",

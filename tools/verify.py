@@ -229,6 +229,21 @@ def recall_stats(story):
             nodes += 1; items += len(rs)
     return items, nodes
 
+def _engine_games():
+    """引擎 GAMES 表里真实存在的 kind。
+    2027-01-02：原先这里手写四个 kind，新增 wire / ledger 时闸门报"未知小游戏"——
+    白名单手维护，等于让校验去追引擎。改成从 src/engine.template.html 现读，闸门只认引擎。"""
+    import re as _re
+    try:
+        src = (SRC/'engine.template.html').read_text(encoding='utf-8')
+    except OSError:
+        return {'heartbeat', 'gem', 'star', 'mem'}
+    m = _re.search(r'const GAMES = \{(.*?)\n\};', src, _re.S)
+    return set(_re.findall(r'^  ([A-Za-z_][\w]*): \{', m.group(1), _re.M)) if m else {'heartbeat', 'gem', 'star', 'mem'}
+
+
+ENGINE_GAMES = _engine_games()
+
 NARRATIVE = ('t', 'n', 'c', 'ex', 'lines')
 def chapter_stats(story):
     """按 ch 字段分章统计：节点数 / 正文（与水位同一把尺子）"""
@@ -394,8 +409,8 @@ def structural_checks(story):
         if t == 'ending' and nd.get('n'):
             errs.append(f'{nid}: 结局节点不应有出口')
         if t == 'minigame':
-            if nd.get('game') not in ('heartbeat', 'gem', 'star', 'mem'):
-                errs.append(f'{nid}: 未知小游戏 {nd.get("game")}')
+            if nd.get('game') not in ENGINE_GAMES:
+                errs.append(f'{nid}: 未知小游戏 {nd.get("game")}（引擎 GAMES 里没有这个 kind）')
         if t == 'deduce':
             if not (isinstance(nd.get('answer'), int) and 0 <= nd['answer'] < len(nd.get('lines', []))):
                 errs.append(f'{nid}: deduce answer 越界')
