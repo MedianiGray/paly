@@ -31,7 +31,11 @@ function sysPage(page, title, opts, base) {
   const tensionOf = (b) => {
     const L = Array.isArray((b.driveResult || {}).levels) ? b.driveResult.levels : [];
     const vals = L.map((z) => (typeof z.speed === 'number' ? z.speed : z.limit)).filter((v) => typeof v === 'number');
-    if (vals.length < 5) return { ok: false, why: '关表条数不够（' + vals.length + '）' };
+    if (vals.length < 5) {
+      // 不足也要给出可读的原因，否则读数是 undefined——「量表断了」会被当成「台阶塌了」
+      const d0 = b.driveResult || {};
+      return { ok: false, why: '关表条数不够（' + vals.length + '）', detail: '读数口只拿到 ' + vals.length + ' 条' + (d0.errs && d0.errs.length ? (' · 驱动吞掉的错误：' + d0.errs.slice(0, 2).join(' ; ')) : '') };
+    }
     const n = vals.length;
     const mean = vals.reduce((a, c) => a + c, 0) / n;
     const sd = Math.sqrt(vals.reduce((a, c) => a + (c - mean) * (c - mean), 0) / n);
@@ -328,8 +332,10 @@ module.exports = {
           return !!(g && g.ok);
         },
         read: (b) => {
-          const g = PROF.stepGaps((b.driveResult || {}).levels);
-          if (!g) return 'n/a';
+          const dr = (b.driveResult || {});
+          const g = PROF.stepGaps(dr.levels);
+          // 读不到就说读不到，并把驱动吞掉的错误原文带回来——不然「量表断了」和「台阶塌了」分不清
+          if (!g) return '读数口断线：' + (dr.levels ? ('关表 ' + dr.levels.length + ' 条，数字维不足') : ('__levels() 未采到' + (dr.errs && dr.errs.length ? (' · ' + dr.errs.join(' ; ')) : '')));
           return g.ok ? ('成立：' + g.steps.filter((x) => x.pass).map((x) => x.key + ' 跳 ' + x.maxGap + ' > sd ' + x.sd + ' / ' + x.uniq + ' 档').join(' · '))
                       : '不成立（某维 maxGap 未超过 sd 或没跨档）';
         }
