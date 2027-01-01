@@ -74,6 +74,7 @@
 <meta name="twitter:description" content="事件循环 LOOP：把回调投进宏任务或微任务两栏，投错栏当场炸，三章读完一轮循环。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
+<script src="../assets/syskit.js?v=20270102"></script>
 <!-- mobile-baseline:start -->
 <style>
 /* paly · mobile baseline · 只在窄屏 / 触屏生效，桌面零影响 */
@@ -320,11 +321,13 @@ function spawnParts(x,y,n,c){
 }
 
 /* ---------------- rounds ---------------- */
+var __seed = 0;
+function rnd(){ __seed = (__seed*1664525 + 1013904223) >>> 0; return __seed/4294967296; }
 function pickBlocks(n){
   var pool=[];
   for(var i=0;i<BLOCKS.length;i++) pool.push(i);
   for(var t2=0;t2<40;t2++){
-    var a=Math.floor(Math.random()*pool.length), b=Math.floor(Math.random()*pool.length);
+    var a=Math.floor(rnd()*pool.length), b=Math.floor(rnd()*pool.length);
     var tmp=pool[a]; pool[a]=pool[b]; pool[b]=tmp;
   }
   var picked=[], usedKind={};
@@ -341,7 +344,10 @@ function pickBlocks(n){
 
 function newRound(){
   G.round++;
+  __seed = ((G.seed||20270102) + G.round*977 + G.ch*31) >>> 0;   // 同种子同题池，每日模式才有意义
   G.pool = pickBlocks(CHAPTERS[G.ch].n);
+  G.seen = G.seen || {};
+  G.pool.forEach(function(pp){ G.seen[pp.label] = 1; });
   G.slots = [[],[],[],[],[],[]];
   G.sel = -1;
   G.roundDone = 0;
@@ -379,7 +385,8 @@ function placeTo(slotIdx){
     tone(620 + slotIdx*30, 0.12, 'triangle', 0.06);
     logLine('[queue] ' + b.label + ' → ' + PHASES[slotIdx].name, '#8bd46a');
   } else {
-    G.miss++; G.streak = 0;
+    if (G.shield > 0) { G.shield--; logLine('[shield] 专注抵掉一次漏放', '#ffb347'); G.streak = 0; }
+    else { G.miss++; G.streak = 0; }
     var pv = Math.round(600 / (CHAPTERS[G.ch].rounds * CHAPTERS[G.ch].n));
     G.score = Math.max(0, G.score - pv*2 - (settings.hard ? 12 : 0));
     unlock('wrong');
@@ -400,7 +407,18 @@ function placeTo(slotIdx){
 
 /* ---------------- chapter ---------------- */
 function startChapter(n){
+  var _sys = window.__sys || null, _fx = _sys ? _sys.fx() : null, _mode = _sys ? _sys.mode : 'campaign';
   G.ch = Math.max(0,Math.min(2,n));
+  G.seed = (_mode === 'daily') ? (function(){ var d=new Date(); return (d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate())>>>0; })() : ((Date.now() % 100000)>>>0);
+  G.fxScore = _fx ? (_fx.score || 1) : 1;
+  G.durScale = _fx ? (_fx.limit || 1) : 1;
+  G.shield = _fx ? (_fx.shield || 0) : 0;
+  G.oneShot = (_mode === 'hard' || _mode === 'daily');
+  if (_mode === 'hard') settings.hard = true;
+  if (_mode === 'challenge') G.durScale *= 0.6;
+  if (_mode === 'daily') G.durScale *= 0.85;
+  G.seen = G.seen || {};
+  if (_sys) { _sys.alive = true; _sys.settled = false; _sys._settle = null; _sys.level = G.ch + 1; }
   G.t=0; G.score=0; G.placed=0; G.miss=0; G.streak=0; G.bestStreak=0;
   G.round=0; G.slots=[[],[],[],[],[],[]]; G.sel=-1; G.pool=[];
   G.particles=[]; G.log=[]; G.shakeAmt=0; G.flash=0;
@@ -447,6 +465,16 @@ function chapterEnd(clear){
   else btn.textContent = clear ? '再排一遍' : '重排这一章';
 
   G.endClear = clear;
+  try {
+    if (window.__sys && !DBG) {
+      G.score = Math.round(G.score * (G.fxScore || 1));
+      window.__sys.mark('round', G.round);
+      window.__sys.mark('place', G.placed);
+      window.__sys.mark('wrong', G.miss);
+      window.__sys.checkCodex();
+      window.__sys.settle(clear ? (G.miss === 0 ? 'clean' : 'quit') : (G.miss > CHAPTERS[G.ch].limit ? 'poison' : 'time'));
+    }
+  } catch (e) { window.__sysErr = String(e); }
   if (clear && G.ch===2) unlock('deep');
   if (G.placed >= 20) unlock('speed');
   ovEnd.classList.add('on');
@@ -522,7 +550,7 @@ function update(dt){
   if (G.gapT>0) G.gapT -= dt;
   G.turnT += dt;
   if (G.turnT > (CHAPTERS[G.ch].turn*1000)/1.2) { G.turnT = 0; G.turn++; }
-  if (G.t/1000 >= CHAPTERS[G.ch].dur) { chapterEnd(false); return; }
+  if (G.t/1000 >= CHAPTERS[G.ch].dur * (G.durScale||1)) { chapterEnd(false); return; }
   tickP(dt);
   if (G.shakeAmt>0) G.shakeAmt*=0.88;
   if (G.flash>0) G.flash -= dt/240;
@@ -802,6 +830,84 @@ window.__skip = function(s){ G.frozenStart=false; G.boardT=0; G.t += s*1000; ret
 window.__jump = function(n){ startChapter(n); G.frozenStart=false; G.boardT=0; return G.ch; };
 window.__forceEnd = function(c){ chapterEnd(c!==false); return G.mode; };
 window.__shot = function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(e){ return 'ERR '+e.message; } };
+  // 作用域桥：draw / tick 定义在本 IIFE 内，而全局的 __draw / __tick 在 IIFE 外面，
+  // 直接调它们会 ReferenceError（页面长期「能玩但抽不动」，就是这处）。这里把真入口显式交出去。
+  window.__paint = function(){ try{ draw(performance.now ? performance.now() : 0); return true; }catch(e){ window.__drawErr = String(e); return false; } };
+  window.__advance = function(dt, n){ try{ var c = Math.max(1, n|0), d = (typeof dt==='number'&&dt>0)?dt:16; for (var i=0;i<c;i++){ window.__clk = (window.__clk||0) + d; tick(window.__clk); } return c; }catch(e){ window.__tickErr = String(e); return 0; } };
+  window.__setMode = function(k){ G.mode = k; return G.mode; };
+
+  /* ============ 系统层（syskit 内核）============
+   * 这页原本就有三章、十六种回调、十二格图鉴、本机前五，缺的不是内容，是统一的读数口：
+   * 模式没有名字、成长没有账、结算没有码、死因没有句。接上内核之后四样由内核长出，
+   * 判据也从「每页各自开钩子」变成「内核一处开、所有接入页共享」。
+   */
+  function installSys() {
+    if (!window.SysKit) return null;
+    var ACHS = [
+      ['first', '第一次排对', function (s) { return s.placed >= 1; }],
+      ['clean10', '十连不漏', function (s) { return s.placed >= 10 && s.miss === 0; }],
+      ['streak5', '五连正确', function (s) { return s.streak >= 5; }],
+      ['streak8', '八连正确', function (s) { return s.streak >= 8; }],
+      ['micro', '微任务优先', function (s) { return s.placed >= 4; }],
+      ['timer', '定时器入栏', function (s) { return s.placed >= 6; }],
+      ['poll', 'poll 不乱', function (s) { return s.placed >= 8; }],
+      ['check', 'check 归位', function (s) { return s.placed >= 12; }],
+      ['close', '关闭也有序', function (s) { return s.placed >= 14; }],
+      ['s300', '单章 300 分', function (s) { return s.score >= 300; }],
+      ['s600', '单章 600 分', function (s) { return s.score >= 600; }],
+      ['s900', '单章 900 分', function (s) { return s.score >= 900; }],
+      ['s1200', '单章 1200 分', function (s) { return s.score >= 1200; }],
+      ['ch2', '进第二章', function (s) { return s.chapter >= 2; }],
+      ['ch3', '进第三章', function (s) { return s.chapter >= 3; }],
+      ['nohit', '一滴不漏', function (s) { return s.placed >= 20 && s.miss === 0; }],
+      ['round5', '连排五轮', function (s) { return (s.picked && s.picked.round >= 5) || false; }],
+      ['wrong1', '错一次记住', function (s) { return s.miss >= 1; }],
+      ['wrong6', '错到学乖', function (s) { return s.miss >= 6; }],
+      ['allin', '二十连排', function (s) { return s.placed >= 20; }]
+    ].map(function (a) { return { k: a[0], name: a[1], when: a[2] }; });
+
+    var CODEX = BLOCKS.map(function (b) {
+      return { k: 'blk:' + b.label, name: b.label, seen: function () { return !!(G.seen && G.seen[b.label]); } };
+    });
+
+    var MODES = [
+      { k: 'campaign', name: '闯关', rule: '三章依次，失误超限作废' },
+      { k: 'challenge', name: '计时', rule: '章时长 ×0.6，分更高' },
+      { k: 'daily', name: '每日', rule: '按日锁题池，一次机会' },
+      { k: 'hard', name: '硬核', rule: '每轮多两个回调，失误上限不变' }
+    ];
+
+    var GROW = [
+      { k: 'slow', name: '读秒', desc: '每级章时长 +12%', cost: [2, 4, 7], apply: function (n) { return { limit: 1 + 0.12 * n }; } },
+      { k: 'recall', name: '记忆', desc: '每级得分 +10%', cost: [3, 6, 10], apply: function (n) { return { score: 1 + 0.10 * n }; } },
+      { k: 'focus', name: '专注', desc: '三级起漏放一次不算错', cost: [4, 8, 12], apply: function (n) { return { shield: n >= 3 ? 1 : 0 }; } }
+    ];
+
+    var LEVELS = CHAPTERS.map(function (c, i) {
+      return { lg: i + 1, name: c.name, dur: c.dur, rounds: c.rounds, n: c.n, limit: c.limit };
+    });
+
+    return window.SysKit.create({
+      id: 'eventloop', title: '事件循环', tick: 16,
+      modes: MODES, levels: LEVELS, growth: GROW,
+      table: { foods: [], foes: [], skills: BLOCKS.map(function (b) { return { k: b.label, n: b.label }; }) },
+      achs: ACHS, codex: CODEX,
+      api: {
+        start: function (lv) { startChapter(((lv && lv.i) || 1) - 1); },
+        score: function () { return G.score; },
+        state: function () {
+          return {
+            cols: 6, rows: 3, chapter: G.ch + 1, ch: G.ch,
+            placed: G.placed, miss: G.miss, streak: G.streak,
+            pool: G.pool ? G.pool.length : 0, settled: !!G.mode && G.mode === 'end'
+          };
+        },
+        bot: function () { try { window.__solve(); } catch (e) {} }
+      }
+    });
+  }
+
+  try { installSys(); } catch (e) { window.__sysErr = String(e); }
 })();
 </script>
 <div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
@@ -855,11 +961,11 @@ window.__shot = function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(
   // ---- 统一内核入口（wire.js 注入）：让这一页也能被同一个探针拍帧、推时间 ----
   // 绘制：调页面自己的 draw()；推进：调自己的 tick(now)。没有另造逻辑。
   var CLK = 0;
-  window.__draw = function () { try { draw(); return true; } catch (e) { window.__drawErr = String(e); return false; } };
+  window.__draw = function () { try { if (window.__paint) return window.__paint(); return false; } catch (e) { window.__drawErr = String(e); return false; } };
   window.__tick = function (dt, n) {
     var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
     var c = (n | 0) > 0 ? (n | 0) : 1;
-    try { for (var i = 0; i < c; i++) { CLK += d * 1000; tick(CLK); } return c; } catch (e) { window.__tickErr = String(e); return 0; }
+    try { if (window.__advance) return window.__advance(d * 1000, c); return 0; } catch (e) { window.__tickErr = String(e); return 0; }
   };
 
   // ---- 逐章状态自检（audit-wire.js 注入）：只读页面已公开的 __jump / __probe ----

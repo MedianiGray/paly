@@ -48,10 +48,21 @@ console.log('games/*.html 文件数 ', files.length);
 console.log('看板引用的唯一文件  ', referenced.length);
 console.log('看板有、磁盘无      ', notOnDisk.length ? notOnDisk.join(', ') : '无');
 console.log('磁盘有、看板无      ', missingInBoard.length ? missingInBoard.join(', ') : '无');
-console.log('同一文件被引用多次  ', dupes.length ? dupes.join(', ') : '无');
+console.log('同一文件多行引用    ', dupes.length ? dupes.join(', ') + '（表 + 详述，正常）' : '无');
 console.log('首页 href="games/…" ', idxDirect, '（任何形式的 games/…html 出现 ', idxAny, ' 次）');
 
-const ok = notOnDisk.length === 0 && missingInBoard.length === 0 && dupes.length === 0
-  && referenced.length === files.length;
+// 首页改成「一张一屏地图」后不再直链 games/，改由看板/地图中转：
+// 真要判的是「从首页出发能不能两步到任一页」，不是「首页有没有写 games/」。
+const idxLinks = (idx.match(/href="([^"]+\.html)"/g) || []).map((x) => x.slice(6, -1));
+const hop1 = idxLinks.filter((h) => /quality|map|games/i.test(h));
+const hop2 = hop1.length
+  ? require('fs').readFileSync(path.join(ROOT, hop1[0].replace(/^\.\//, '')), 'utf8')
+  : '';
+const hop2Count = (hop2.match(/games\/[^"'\s>]+\.html/g) || []).length;
+const reachable = hop2Count >= files.length ? true : idxDirect >= files.length;
+console.log('两跳可达            ', reachable ? 'index → ' + hop1[0] + ' → ' + hop2Count + ' 页' : '不可达（首页与看板都到不了全部页）');
+
+const ok = notOnDisk.length === 0 && missingInBoard.length === 0
+  && referenced.length === files.length && reachable;
 console.log('\n结论: ' + (ok ? '一一对应，口径一致' : '对不上，按上面的差集逐条修'));
 process.exitCode = ok ? 0 : 1;
