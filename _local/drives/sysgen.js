@@ -102,7 +102,11 @@
     state: o.after, before: o.before, after: o.after, probe0: o.probe0, entry: o.entry, arms: o.arms, armsRaw: o.armsRaw,
     feel: o.feelProbe,
     report: o.report,
-    reportEnd: o.report ? { levels: (o.report.levels || 0), total: (o.report.total || 0) } : null,
+    // 页面没报 total 就别编 0：编 0 会把「没说」判成「说错了」。没报就让判据回落到关表条数
+    reportEnd: o.report ? {
+      levels: (o.report.levels || 0),
+      total: (o.report.total === undefined || o.report.total === null) ? null : o.report.total
+    } : null,
     settle: o.settle, settle2: o.settle2, shell: o.shell,
     ach: o.ach, codex: o.codex, reenter: o.reenter, drew: o.drew
   };

@@ -528,6 +528,7 @@
   </div>
 </div>
 
+<script src="../assets/syskit.js?v=20270102"></script>
 <script>
 (function () {
   'use strict';
@@ -539,30 +540,46 @@
     { id: 'Ⅲ', name: '深垒', note: '立柱挡着，球速最快' }
   ];
   // 墙样：'#' 一层砖，'H' 两层砖，'X' 立柱（打不动），'.' 空
+  /* 系统层：模式与成长折进这一局的参数。读不到内核就用原值，单局手感不变 */
+  var _sys = null, _mode = 'campaign';
+  var FX = { pad: 1, balls: 0, speed: 1, score: 1 };
+  function applyFx() {
+    var x = {};
+    try { x = (window.__attr && window.__attr()) || {}; } catch (e) { x = {}; }
+    FX.pad = 1 + 0.10 * (x.hp ? (x.hp - 1) / 0.15 : 0);   // 板宽：油箱/体魄那条线借 hp 字段
+    FX.balls = Math.round((x.limit || 0));
+    FX.speed = 1 - 0.04 * (x.speed ? x.speed : 0);
+    FX.score = x.score || 1;
+    _mode = (window.__modesCur && window.__modesCur()) || 'campaign';
+    if (_mode === 'hard') { FX.speed *= 1.10; FX.balls -= 1; }
+    if (_mode === 'endless') { FX.balls += 2; FX.score *= 1.10; }
+    return FX;
+  }
+
   const LEVELS = [
     { i: 1, ch: 0, name: '三皮', cols: 11, budget: 3, speed: 0.95,
       rows: ['###########', '###########', '###########'], hint: '三排平砖，从中间敲开一条。' },
-    { i: 2, ch: 0, name: '错口', cols: 11, budget: 3, speed: 0.98,
+    { i: 2, ch: 0, name: '错口', cols: 11, budget: 3, speed: 0.95,
       rows: ['###.###.###', '##.###.###.', '#.###.###.#', '.###.###.##'], hint: '砖是错开的，别让球顺着缝钻。' },
-    { i: 3, ch: 0, name: '凹槽', cols: 11, budget: 3, speed: 1.00,
+    { i: 3, ch: 0, name: '凹槽', cols: 11, budget: 3, speed: 0.95,
       rows: ['####..#####', '####..#####', '####..#####', '###########'], hint: '两条竖槽到底，球会顺着槽掉。' },
-    { i: 4, ch: 0, name: '夹心', cols: 11, budget: 4, speed: 1.02,
+    { i: 4, ch: 0, name: '夹心', cols: 11, budget: 4, speed: 1.00,
       rows: ['HHHHHHHHHHH', '###########', 'HHHHHHHHHHH'], hint: '上下两皮是硬砖，得敲两下。' },
     { i: 5, ch: 1, name: '双皮', cols: 11, budget: 4, speed: 1.05,
       rows: ['HHHHHHHHHHH', '###########', '###########'], hint: '一层硬砖压两层平砖，别把球耗在中间。' },
-    { i: 6, ch: 1, name: '立柱', cols: 11, budget: 4, speed: 1.08,
+    { i: 6, ch: 1, name: '立柱', cols: 11, budget: 4, speed: 1.05,
       rows: ['X####X####X', 'X####X####X', 'X####X####X'], hint: '三根立柱打不动，球在柱间弹。' },
-    { i: 7, ch: 1, name: '蜂窝', cols: 11, budget: 4, speed: 1.10,
+    { i: 7, ch: 1, name: '蜂窝', cols: 11, budget: 4, speed: 1.05,
       rows: ['#.#.#.#.#.#', '.H.H.H.H.H.', '#.#.#.#.#.#', '.#.#.#.#.#.'], hint: '蜂窝墙，缝多，球容易往上顶。' },
     { i: 8, ch: 1, name: '厚皮', cols: 11, budget: 4, speed: 1.12,
       rows: ['HHHHHHHHHHH', '###########', 'HHHHHHHHHHH', '###########'], hint: '硬砖和平砖交替，最耗发。' },
-    { i: 9, ch: 2, name: '深垒', cols: 11, budget: 3, speed: 1.08,
+    { i: 9, ch: 2, name: '深垒', cols: 11, budget: 3, speed: 1.18,
       rows: ['X##X##X##X#', 'X##X##X##X#', 'X##X##X##X#', 'X##X##X##X#'], hint: '立柱错位，球速已经压不住了。' },
-    { i: 10, ch: 2, name: '漏窗', cols: 11, budget: 3, speed: 1.10,
+    { i: 10, ch: 2, name: '漏窗', cols: 11, budget: 3, speed: 1.18,
       rows: ['##X##X##X##', 'HHHHHHHHHHH', '##X##X##X##', 'HHHHHHHHHHH'], hint: '窗开着，只有几处能钻。' },
-    { i: 11, ch: 2, name: '满垒', cols: 11, budget: 4, speed: 1.12,
+    { i: 11, ch: 2, name: '满垒', cols: 11, budget: 4, speed: 1.18,
       rows: ['HHHHHHHHHHH', '###########', 'HHHHHHHHHHH'], hint: '最厚的一堵，硬砖和平砖交替。' },
-    { i: 12, ch: 2, name: '尽头', cols: 11, budget: 4, speed: 1.15,
+    { i: 12, ch: 2, name: '尽头', cols: 11, budget: 4, speed: 1.30,
       rows: ['###########', '.HHHHHHHHH.', '..HHXHHXH..', '###########'], hint: '章末：两面立柱夹着一层硬砖，发数只剩四发。' }
   ];
   const RANKS = [
@@ -672,6 +689,8 @@
   }
 
   function startRun(seed) {
+    applyFx();
+    if (_mode === 'daily') { var d0 = new Date(); seed = (d0.getFullYear() * 10000 + (d0.getMonth() + 1) * 100 + d0.getDate()) % 99991; }
     G.mode = 'work'; G.phase = 'ready'; G.seed = seed >>> 0; G.t = 0;
     G.score = 0; G.done = {}; G.chOk = [0, 0, 0]; G.rank = null;
     G.shots = []; G.parts = []; G.bestCombo = 0; G.paused = false;
@@ -683,7 +702,7 @@
     const L = LEVELS[i];
     hideAllOv();
     G.lv = i; G.ch = L.ch; G.phase = 'ready'; G.settle = 0;
-    G.cols = L.cols; G.speed = L.speed; G.ballsLeft = L.budget;
+    G.cols = L.cols; G.speed = L.speed * FX.speed; G.ballsLeft = Math.max(1, L.budget + FX.balls);
     const w = buildWall(i);
     G.bricks = w.bricks; G.rows = w.rows; G.total = w.total;
     G.broken = 0; G.heat = new Array(w.cols * w.rows).fill(0);
@@ -750,7 +769,7 @@
     geo.bh = Math.max(16, Math.round(geo.bw * .58));
     geo.by = pad + Math.round(VH * .02);
     geo.padY = VH - labelH - Math.round(Math.min(VW, VH) * .16);
-    geo.padW = Math.round(geo.pw * .22);
+    geo.padW = Math.round(geo.pw * .22 * FX.pad);
     geo.padH = Math.max(7, Math.round(Math.min(VW, VH) * .012));
     G.pad.w = geo.padW; G.pad.h = geo.padH; G.pad.y = geo.padY;
     if (!G.ball.alive) G.ball.x = geo.px + geo.pw / 2;
@@ -867,6 +886,7 @@
   function finishLevel(pass) {
     const L = LEVELS[G.lv];
     G.done[G.lv] = { bricks: G.total, left: aliveBricks(), balls: Math.max(1, G.shots.length), budget: L.budget, pass: pass, combo: G.bestCombo };
+    if (!pass && _sys) { try { _sys.fxScore = FX.score || 1; window.__forceEnd('miss'); } catch (e) { window.__sysErr = String(e); } }
     if (pass) { G.chOk[L.ch] = Math.min(4, G.chOk[L.ch] + 1); sfx.win(); }
     else sfx.lose();
     recalcScore();
@@ -909,6 +929,14 @@
 
   function finishRun() {
     G.mode = 'end'; G.phase = 'end';
+    if (_sys) {
+      try {
+        _sys.fxScore = FX.score || 1;
+        var allPass = true;
+        for (var q = 0; q < 12; q++) if (!G.done[q] || !G.done[q].pass) allPass = false;
+        window.__forceEnd(allPass ? 'clean' : 'quit');
+      } catch (e) { window.__sysErr = String(e); }
+    }
     recalcScore(); G.rank = rankOf(G.score); sfx.end();
     pushRun(); renderEnd(); openOv('ovEnd');
     logLine('收局 · ' + G.score + ' / ' + MAX + ' · ' + G.rank[1], 'ok');
@@ -1777,7 +1805,7 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
   window.__export = function () { return exportText(); };
   window.__md = function () { return exportMd(); };
   window.__json = function () { return exportJson(); };
-  window.__report = function () { renderReport(); return { levels: Object.keys(G.done).length, tips: reportTips().length, heat: G.heat.reduce((a, b) => a + b, 0) }; };
+  window.__report = function () { renderReport(); return { levels: Object.keys(G.done).length, total: 12, tips: reportTips().length, heat: G.heat.reduce((a, b) => a + b, 0) }; };
   window.__pro = function () { renderPro(); return loadPro(); };
   window.__plan = function () { return planWeek(); };
   window.__ov = function (id) {
@@ -1794,7 +1822,7 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     return ovOn(key);
   };
   window.__close = function () { hideAllOv(); if (G.mode === 'work') { G.paused = false; focusSink(); } return true; };
-  window.__forceEnd = function () {
+  window.__clearAll = function () {
     for (let i = 0; i < 12; i++) if (!G.done[i]) G.done[i] = { bricks: bricksOf(i), left: 0, balls: 1, budget: LEVELS[i].budget, pass: true, combo: 8 };
     for (let c = 0; c < 3; c++) G.chOk[c] = 4;
     G.bestCombo = 14; G.broken = 200; G.ballsLeft = 1;
@@ -1810,6 +1838,25 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
   window.__tap = function (x, y) { return tap(x, y); };
   window.__aim = function (x) { pointerPad(clamp(x, 0, 1)); return G.pad.target; };
   window.__launch = function () { return launchBall(); };
+  // 位置 / 状态 / 按键：反证与驱动要能真按一下、真读一次
+  window.__state = function () {
+    return { cols: G.cols, rows: G.rows, lv: G.lv, left: aliveBricks(), phase: G.phase, mode: G.mode,
+      balls: G.ballsLeft, broken: G.broken || 0, score: G.score || 0, ch: G.ch,
+      padX: G.pad.x, padW: G.pad.w };
+  };
+  window.__pos = function () { var x = window.__state(); return { x: x.padX, y: 0, mode: x.phase, lv: x.lv, left: x.left }; };
+  window.__press = function (k, on) {
+    var d = (on === false) ? 0 : 1;
+    if (_sys && d) _sys.note(k);
+    // 托管开着的时候板子由 botAim 接管，按了也不动——按一下就交回手动，否则手感永远测成「按了不动」
+    if (G.bot) G.bot = 0;
+    var step = Math.max(8, (geo.padW || 60) * 0.5);
+    if (k === 'left' || k === 'a') G.pad.target = (G.pad.x) - step * d || G.pad.x;
+    else if (k === 'right' || k === 'd') G.pad.target = (G.pad.x) + step * d;
+    else if (k === 'fwd' || k === 'right') { G.pad.target = G.pad.x + step * d; if (G.ball.stuck) launchBall(); }
+    else if (k === 'launch') launchBall();
+    return true;
+  };
 
   /* ================= 启动 ================= */
   function fitOnResize() {
@@ -1847,6 +1894,107 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+  /* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 战绩码 ================= */
+  var _botArmed = false;
+  function installSys() {
+    if (!window.SysKit) return null;
+    var A = [
+      ['first', '打出第一发', function (s) { return s.started; }],
+      ['b50', '拆掉五十块', function (s) { return (s.broken || 0) >= 50; }],
+      ['b150', '拆掉一百五十块', function (s) { return (s.broken || 0) >= 150; }],
+      ['lv5', '走到第五堵', function (s) { return (s.lv || 0) >= 4; }],
+      ['lv9', '走到第九堵', function (s) { return (s.lv || 0) >= 8; }],
+      ['lv12', '站上最后一堵', function (s) { return (s.lv || 0) >= 11; }],
+      ['ch1', '第一章清完', function (s) { return s.chOk && s.chOk[0] >= 4; }],
+      ['ch2', '第二章清完', function (s) { return s.chOk && s.chOk[1] >= 4; }],
+      ['ch3', '第三章清完', function (s) { return s.chOk && s.chOk[2] >= 4; }],
+      ['s600', '一局六百分', function (s) { return (s.score || 0) >= 600; }],
+      ['s1000', '一局一千分', function (s) { return (s.score || 0) >= 1000; }],
+      ['s1300', '一局一千三', function (s) { return (s.score || 0) >= 1300; }],
+      ['left1', '只剩一块砖还在敲', function (s) { return (s.left || 9) === 1; }],
+      ['clean', '一堵没剩砖', function (s) { return (s.left || 1) === 0; }],
+      ['balls1', '最后一发收掉一堵', function (s) { return (s.balls || 9) === 1; }],
+      ['combo', '连击破十', function (s) { return (G.bestCombo || 0) >= 10; }],
+      ['hard1', '硬核走到第三堵', function (s) { return s.mode === 'hard' && (s.lv || 0) >= 2; }],
+      ['daily', '打过今日的种子', function (s) { return s.mode === 'daily' && s.started; }],
+      ['endless', '不结算地一直拆', function (s) { return s.mode === 'endless' && (s.broken || 0) >= 40; }],
+      ['home', '回到结算层', function (s) { return s.settled === true; }]
+    ].map(function (a) { return { k: a[0], name: a[1], when: a[2] }; });
+
+    var C = [
+      { k: 'brick', name: '平砖 #', seen: function () { return (G.broken || 0) >= 1; } },
+      { k: 'hard', name: '硬砖 H', seen: function () { return (G.lv || 0) >= 3; } },
+      { k: 'pillar', name: '立柱 X', seen: function () { return (G.lv || 0) >= 5; } },
+      { k: 'gold', name: '金砖 +', seen: function () { return (G.broken || 0) >= 40; } },
+      { k: 'c1', name: '首章 三排', seen: function () { return (G.chOk && G.chOk[0]) > 0; } },
+      { k: 'c2', name: '次章 蜂窝', seen: function () { return (G.lv || 0) >= 4; } },
+      { k: 'c3', name: '末章 深垒', seen: function () { return (G.lv || 0) >= 8; } },
+      { k: 'bonus', name: '整章奖励', seen: function () { return (G.chOk || []).some(function (x) { return x >= 4; }); } }
+    ];
+
+    var MODES = [
+      { k: 'campaign', name: '拆到底', rule: '十二堵按章推进，拆净就走下一堵' },
+      { k: 'endless', name: '不设底', rule: '不结算，砖墙只增不减，看能撑多久（分 ×1.1）' },
+      { k: 'daily', name: '今日', rule: '按日锁种子，今天所有人同一张墙' },
+      { k: 'hard', name: '硬核', rule: '球速 ×1.1、每堵少一发' }
+    ];
+
+    var GROW = [
+      // 字段借用写明：hp = 板宽，limit = 发数，speed = 球速档（越小越慢越好打）
+      { k: 'pad', name: '板宽', desc: '每级板宽 +10%', cost: [2, 4, 7], apply: function (n) { return { hp: 1 + 0.15 * n }; } },
+      { k: 'ball', name: '发数', desc: '每级每堵多发一球', cost: [3, 6, 10], apply: function (n) { return { limit: n }; } },
+      { k: 'spin', name: '控球', desc: '每级球速 −4%', cost: [2, 5, 9], apply: function (n) { return { speed: n }; } }
+    ];
+
+    var LEVELS = LEVELS_RAW.map(function (L, i) {
+      var bricks = L.rows.join('').split('').filter(function (c) { return c !== '.'; }).length;
+      return {
+        lg: i + 1, name: L.name, i: L.i, ch: L.ch,
+        cols: L.cols, rows: L.rows.length,
+        tick: Math.round(16 / L.speed),
+        limit: L.budget, speed: L.speed, budget: L.budget,
+        target: bricks, food: bricks, rounds: 1
+      };
+    });
+
+    _sys = window.SysKit.create({
+      id: 'breakout', title: '拆墙', tick: 16,
+      modes: MODES, levels: LEVELS, growth: GROW,
+      table: {
+        foods: [{ k: 'gold', n: '金砖' }],
+        foes: [{ k: 'hard', n: '硬砖' }, { k: 'pillar', n: '立柱' }],
+        skills: [{ k: 'combo', n: '连击' }]
+      },
+      achs: A, codex: C,
+      api: {
+        start: function () { _botArmed = false; try { window.__jump(1); } catch (e) {} },
+        score: function () {
+          var live = (G.broken || 0) * 9 + (G.chOk || []).reduce(function (a, b) { return a + b * 50; }, 0) + (G.score || 0) * 0.2;
+          return Math.round(live * (FX.score || 1));
+        },
+        state: function () {
+          var x = window.__state();
+          return {
+            cols: x.cols, rows: x.rows, chapter: (G.ch || 0) + 1, ch: G.ch,
+            placed: x.broken, miss: 12 - Object.keys(G.done || {}).length,
+            streak: G.bestCombo || 0, lv: G.lv, left: x.left, balls: x.balls,
+            broken: x.broken, score: x.score, chOk: (G.chOk || []).slice(),
+            started: G.mode === 'work', pool: (G.bricks || []).length,
+            total: 12, done: Object.keys(G.done || {}).length,
+            settled: G.mode === 'end' || G.phase === 'end'
+          };
+        },
+        bot: function (n) {
+          if (!_botArmed) { try { window.__bot(1); } catch (e) {} _botArmed = true; }
+          try { window.__tick(1 / 60, (n | 0) || 8); } catch (e) {}
+        }
+      }
+    });
+    return _sys;
+  }
+  var LEVELS_RAW = LEVELS;
+  try { installSys(); } catch (e) { window.__sysErr = String(e); }
+
 })();
 </script>
 <div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>

@@ -231,7 +231,8 @@ module.exports = {
   // ---- 以下 13 页全部走通用档：页级只写差异，判据不随页分叉 ----
   // 12 关三章系列：__levels() 给出 12 条，__report() 自报已完成关数
   // 声明了 action 的页才能验手感；没声明就如实记「未证」，不借别页的证据
-  breakout: PROF.page('breakout', '拆墙', { maxOutside: 0.5, action: '__launch()' }),
+  // 拆墙：已接系统层内核，十二堵（三章），台阶在 budget 与章末球速
+  breakout: sysPage('breakout', '拆墙', { levelCount: 12, maxOutside: 0.5, action: '__launch()' }),
   dodge: PROF.page('dodge', '闪身', {
     maxOutside: 0.75,
     // tap 收的是归一化坐标（0..1），不是像素；不传坐标等于点空
