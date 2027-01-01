@@ -543,6 +543,7 @@
   </div>
 </div>
 
+<script src="../assets/syskit.js?v=20270102"></script>
 <script>
 'use strict';
 /* ================= 基础 ================= */
@@ -736,7 +737,7 @@ function makeBlock(lane, force){
     base = s.base; tone = s.tone; mood = s.mood;
   }else{
     const roll = rnd();
-    if(k>=0 && roll < L.decoy){
+    if(k>=0 && roll < L.decoy * VFX.decoy){
       const s = G.line[k];
       const mode = Math.floor(rnd()*3);
       if(mode===0){
@@ -764,8 +765,31 @@ function makeBlock(lane, force){
 }
 
 /* ================= 开始 / 关卡 ================= */
+// 系统层的三个落点：传送带速度、干扰率、命数。页面公式不改，只在这三处取值
+const VFX = { slow: 1, decoy: 1, lives: 0, score: 1 };
+function applyVfx(){
+  var x = {};
+  try { x = (window.__fx && window.__fx()) || {}; } catch(e){ x = {}; }
+  var bk = x.byKey || {};
+  VFX.slow = x.limit && x.limit > 0 ? 1 / x.limit : 1;   // 「手速」：带子慢下来（limit>1 即更慢）
+  VFX.decoy = 1 - 0.10 * (bk.eye || 0);                    // 「眼力」：干扰率每级降 10%
+  VFX.lives = Math.round(x.shield || 0);                   // 「心稳」：多一条命
+  VFX.score = x.score || 1;
+  var m = '';
+  try { m = (window.__modesCur && window.__modesCur()) || ''; } catch(e){ m = ''; }
+  G.hardLine = (m === 'hard') ? 1 : 0;
+  if (m === 'hard') { VFX.decoy = Math.min(1, VFX.decoy * 1.2); VFX.lives -= 1; }
+  if (m === 'endless') { VFX.decoy = Math.min(1, VFX.decoy * 1.1); }
+  return VFX;
+}
+
 function startRun(seed){
   G.seed = seed || G.seed || 70117;
+  applyVfx();
+  var _m = '';
+  try { _m = (window.__modesCur && window.__modesCur()) || ''; } catch(e){ _m = ''; }
+  if (_m === 'daily') { var d0 = new Date(); seed = (d0.getFullYear() * 10000 + (d0.getMonth() + 1) * 100 + d0.getDate()) % 99991; }
+  G.seed = seed || G.seed;
   G.score = 0; G.done = {}; G.chOk = {0:0,1:0,2:0}; G.bestCombo = 0; G.gt = 0;
   G.totalHits = 0; G.totalMiss = 0; G.totalWrong = 0;
   G.hitsByLane = [0,0,0]; G.events = [];
@@ -774,7 +798,7 @@ function startRun(seed){
 }
 function beginLevel(i){
   G.lv = i; G.lvT = 0; G.t = 0; G.hits = 0; G.miss = 0; G.combo = 0;
-  G.lives = G.livesMax; G.inv = 0; G.blocks = []; G.parts = [];
+  G.livesMax = Math.max(1, 3 + VFX.lives); G.lives = G.livesMax; G.inv = 0; G.blocks = []; G.parts = [];
   G.spawnAcc = 0; G.botAcc = 0; G.paused = false;
   G.line = buildLine(i);
   G.rnd = mulberry(hashSeed('voice:'+G.seed+':belt:'+LEVELS[i].i));
@@ -796,7 +820,7 @@ function remaining(){ return G.line.filter(s=>s.state==='open').length; }
 function stepPhysics(dt){
   const L = LEVELS[G.lv];
   G.lvT += dt; G.t = (G.t||0) + dt; G.gt += dt;
-  const sp = L.speed * VW * dt;
+  const sp = L.speed * VFX.slow * VW * dt;
   for(let i=G.blocks.length-1;i>=0;i--){
     const b = G.blocks[i];
     b.x -= sp;
@@ -1594,7 +1618,8 @@ window.__ov = function(id){ openOv(id); return true; };
 // 统一的时间推进：一次调用推进 c 个逻辑步。没有这个入口，
 // 「按下动作到可见变化用了几个逻辑步」就永远无法测，手感只能靠嘴说
 window.__tick = function (dt, n) { var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
-  var c = (n | 0) > 0 ? (n | 0) : 1; for (var i = 0; i < c; i++) { stepPhysics(d); stepParts(d); } return c; };
+  // 托管必须跟物理同一步走：以前只在 rAF 的 loop() 里调 botStep，无头推帧时托管等于没开
+  var c = (n | 0) > 0 ? (n | 0) : 1; for (var i = 0; i < c; i++) { stepPhysics(d); stepParts(d); if (G.bot) botStep(d); } return c; };
 // 探针/截图的唯一入口：把当前这一屏真画一次。没这个钩子的页，阀门拍不到任何一帧
 window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } catch (e) { return false; } return true; };
 window.__bot = function(on){ G.bot = !!on; G.rate = on ? 4 : 1; return G.bot; };
@@ -1602,6 +1627,102 @@ window.__tap = function(x,y){ return tapBlock(x,y); };
 window.__blocks = function(){ return G.blocks.map(function(b){ return { x:Math.round(b.x), lane:b.lane, label:b.label, tone:b.tone, mood:b.mood, ok:blockOk(b) }; }); };
 window.__line = function(){ return G.line.map(function(s){ return { label:s.label, tone:s.tone, mood:s.mood, state:s.state }; }); };
 window.__levels = function(){ return LEVELS.map(function(l){ return Object.assign({}, l); }); };
+
+/* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 战绩码 ================= */
+const V_MODES = [
+  { k: 'campaign', name: '十二关', rule: '三章十二关，一句拼齐就往下走' },
+  { k: 'hard', name: '硬核', rule: '少一条命、干扰率抬两成（分 ×1.25）', mult: 1.25 },
+  { k: 'endless', name: '不结算', rule: '章末不弹卡，带子一直转（分 ×1.15）', mult: 1.15 },
+  { k: 'daily', name: '今日', rule: '按日锁种子，今天所有人拼同一句' }
+];
+const V_GROW = [
+  { k: 'hand', name: '手速', desc: '传送带每级慢 7%', cost: [3, 6, 10], add: [1, 2, 3], apply: function (n) { return { limit: 1 + 0.07 * n }; } },
+  { k: 'eye', name: '眼力', desc: '干扰块每级少一成', cost: [3, 6, 10], add: [1, 2, 3], apply: function () { return {}; } },
+  { k: 'calm', name: '心稳', desc: '多一条命，两级多两条', cost: [4, 8], add: [1, 2], apply: function (n) { return { shield: n }; } }
+];
+const V_ACHS = [
+  { k: 'first', name: '拼齐第一块', when: function (s) { return (s.hits || 0) >= 1; } },
+  { k: 'line1', name: '拼成一句', when: function (s) { return (s.done || 0) >= 1; } },
+  { k: 'combo5', name: '连拼五块', when: function (s) { return (s.combo || 0) >= 5; } },
+  { k: 'ch1', name: '一章全拼', when: function (s) { return (s.chOk0 || 0) >= 4; } },
+  { k: 'ch2', name: '二章全拼', when: function (s) { return (s.chOk1 || 0) >= 4; } },
+  { k: 'ch3', name: '三章全拼', when: function (s) { return (s.chOk2 || 0) >= 4; } },
+  { k: 's1500', name: '一局千五分', when: function (s) { return (s.score || 0) >= 1500; } },
+  { k: 'mood', name: '情绪也对上', when: function (s) { return (s.lv || 0) >= 8; } },
+  { k: 'clean', name: '一关没漏', when: function (s) { return s.clean === true; } }
+];
+const V_CODEX = [
+  { k: 'm0', name: '不带情绪', seen: function (s) { return (s.lv || 0) >= 0; } },
+  { k: 'm1', name: '要判情绪', seen: function (s) { return (s.lv || 0) >= 8; } },
+  { k: 'd46', name: '干扰过四成', seen: function (s) { return (s.decoy || 0) >= 0.46; } },
+  { k: 'd70', name: '干扰过七成', seen: function (s) { return (s.decoy || 0) >= 0.70; } },
+  { k: 'd84', name: '干扰八成四', seen: function (s) { return (s.decoy || 0) >= 0.84; } },
+  { k: 'n7', name: '七块一句', seen: function (s) { return (s.n || 0) >= 7; } }
+];
+
+let _sys = null;
+function installSys(){
+  if(!window.SysKit) return null;
+  _sys = window.SysKit.create({
+    id:'voice', title:'声纹王座', tick:16,
+    modes: V_MODES,
+    // 张力档 = 带速 × 情绪要求（第三章要同时判情绪，实际难度就是这两个相乘），不是随便排的序
+    levels: LEVELS.map(function(l){
+      return { lg:l.i, speed:+(l.speed * (l.mood ? 1.4 : 1)).toFixed(3), every:l.every, decoy:l.decoy, n:l.n, mood:l.mood };
+    }),
+    growth: V_GROW,
+    table: { skills:[{k:'tap', n:'拼块'}], foods:[], foes:[] },
+    achs: V_ACHS, codex: V_CODEX,
+    why: {
+      foe: '拼错块 = 只看音没看调。下次先认调，再伸手。',
+      miss: '漏块 = 眼睛追着带子跑。下次盯的是台词下一块缺什么，不是带子上有什么。',
+      time: '时间走完 = 前段犹豫。下次开场就拼第一块，别先读整句。',
+      wall: '串了块 = 三声道同时送时手跟着最像的那块走了。下次先按台词顺序认，再挑。',
+      quit: '自己收了 = 这局不成账。下次先看哪几关能拿章赏，把分收在有章赏的章里。',
+      clean: '整句拼齐 = 这一档的声调你已经吃住了。下次换硬核，把干扰抬两成。'
+    },
+    api: {
+      start: function(){ try { startRun(G.seed || 70117); } catch(e){} },
+      score: function(){ return G.score | 0; },
+      state: function(){
+        return { phase: G.phase, lv: G.lv, ch: LEVELS[G.lv] ? LEVELS[G.lv].ch : 0, hits: G.hits | 0, miss: G.miss | 0,
+                 combo: G.bestCombo | 0, done: Object.keys(G.done || {}).length,
+                 chOk0: G.chOk[0] || 0, chOk1: G.chOk[1] || 0, chOk2: G.chOk[2] || 0,
+                 decoy: LEVELS[G.lv] ? LEVELS[G.lv].decoy : 0, n: LEVELS[G.lv] ? LEVELS[G.lv].n : 0,
+                 clean: !!(G.done[G.lv] && G.done[G.lv].miss === 0) };
+      },
+      dbg: function(){ return { phase:G.phase, t:+G.lvT.toFixed(1), hits:G.hits|0, miss:G.miss|0, lives:G.lives, blocks:G.blocks.length, left:remaining(), bot:!!G.bot,
+        cand:(G.blocks||[]).filter(blockOk).length, need:needSlot(), wrong:G.totalWrong|0, done:Object.keys(G.done||{}).length }; },
+      bot: function(n){
+        if(!window.__voiceBotArmed){ try { window.__bot(1); } catch(e){} window.__voiceBotArmed = true; }
+        try { window.__tick(1/60, (n|0) || 8); } catch(e){}
+      }
+    }
+  });
+  if(window.__levels) _sys.open();   // 页面自己也定义了 __levels，必须重挂一次读数口
+  return _sys;
+}
+
+// 位置读数：拼上几块、漏了几块。点对一块 x 就变
+window.__pos = function(){
+  return { x:(G.hits|0)*100 + (G.miss|0), y:(G.lives|0)*10 + G.lv, a:G.lv, mode:G.phase, lv:G.lv, hits:G.hits|0, miss:G.miss|0 };
+};
+// 语义按键：fwd 点最靠左的那个正确块（走玩家点击用的同一个 tapBlock）
+window.__press = function(k){
+  if(k !== 'fwd' && k !== 'act' && k !== 'jump') return false;
+  if(G.mode !== 'work' || G.phase !== 'play') return false;
+  var cand = (G.blocks || []).filter(blockOk);
+  if(!cand.length) return false;
+  var pick = cand.reduce(function(a,b){ return a.x < b.x ? a : b; }, cand[0]);
+  if(pick.x < 0) return false;
+  return tapBlock(pick.x + CARD_W / 2, geo.blockY[pick.lane] + CARD_H / 2);
+};
+window.__state = function(){
+  return { mode: G.mode === 'work' ? 'play' : (G.mode === 'end' ? 'end' : 'idle'), phase: G.phase, lv: G.lv, hits: G.hits | 0, miss: G.miss | 0, score: G.score | 0 };
+};
+
+try { installSys(); } catch(e){ window.__sysErr = String(e); }
+
 window.__geo = function(){ return { VW:VW, VH:VH, top:geo.top, laneH:geo.laneH, groundY:geo.groundY, blockY:geo.blockY, CARD_W:CARD_W, CARD_H:CARD_H }; };
 window.__audit = function(){
   const bad = []; let total = 0;
@@ -1671,7 +1792,12 @@ window.__seekReplay = function(t){
   draw(); drawReplay();
   return +G.replayT.toFixed(2);
 };
-window.__forceEnd = function(){
+// 这一版只是「把十二关都算成拼成」的填充调试口，不是判死入口。
+// 名字必须让给内核的 __forceEnd（它是唯一判死触发口），否则结算永远是空的。
+window.__fillAll = function(){
+  return window.__fillAllRun ? window.__fillAllRun() : true;
+};
+window.__fillAllRun = function(){
   for(let i=0;i<12;i++) if(!G.done[i]) G.done[i] = { goal:LEVELS[i].n, hits:LEVELS[i].n, miss:0, hitLives:0, pass:true, lanes:[1,1,1], synthetic:true };
   G.chOk = {0:4,1:4,2:4};
   G.totalHits = Object.keys(G.done).reduce(function(a,k){ return a+(G.done[k].hits||0); },0);

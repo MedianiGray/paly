@@ -402,14 +402,8 @@ module.exports = {
   },
   // 打字：已接系统层内核，十二关（三章）。张力档用「这一关要打的字符量」——章末长文跳到 240
   typing: sysPage('typing', '打字', { levelCount: 12, maxOutside: 0.5, action: '__press("fwd")', live: { colors: 26, by: 'cdp-live typing --wait 2600' } }),
-  voice: PROF.page('voice', '声纹王座', {
-    maxOutside: 0.5,
-    // 点一张卡：优先点当前能接的，接不上就点第一张（玩家点错也会立刻扣血，
-    // 局面一样会变，不拿「点对了」当动作生效的前提）
-    action: '(function(){var g=__geo();var bs=__blocks();if(!bs.length)return false;'
-      + 'var ok=bs.filter(function(b){return b.ok});var b=ok.length?ok[0]:bs[0];'
-      + 'return __tap(b.x+g.CARD_W*0.5,g.blockY[b.lane]+g.CARD_H*0.5)})()'
-  }),
+  // 声纹王座：已接系统层内核，十二关（三章）。张力档 = 带速 × 情绪要求
+  voice: sysPage('voice', '声纹王座', { levelCount: 12, maxOutside: 0.5, action: '__press("fwd")' }),
   drift: PROF.page('drift', '漂流', { maxOutside: 0.5, action: '__act()' }),
   // 清场：已接系统层内核，用通用声明。关表 12 条（3 层 × 4 关），台阶跨层 +0.25
   sweep: sysPage('sweep', '清扫', { levelCount: 12, maxOutside: 0.6 }),
