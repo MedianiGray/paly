@@ -23,6 +23,10 @@ CASES = [
     ('mv1', 'mingyan', 'wuzi',   ['person:wuzi'],           '不让任何一个人能单独进自己那扇门'),
     ('wv2', 'wuzi',   'xiaoman', ['person:xiaoman'],        '两个人都只让纸看不见'),
     ('nv1', 'wuzi',   'xiaoman', ['person:xiaoman'],        '把人情记成账'),
+    ('au1', 'mingyan','wuzi',    ['person:wuzi'],           '记得比「谁在这儿」清楚'),
+    ('wa1', 'wuzi',   'bailing', ['person:bailing'],        '都是先量，再决定信不信'),
+    ('ha1', 'bailing','xiaoman', ['person:xiaoman'],        '结果都多留了一道痕'),
+    ('ab1', 'bailing','mingyan', ['event:memory_seen'],     '都只信手里能数的东西'),
 ]
 
 
@@ -71,7 +75,7 @@ def main():
             passed = hit and gone_trust and gone_gate and over <= 0
             ok = ok and passed
             print(f"{'PASS ' if passed else 'FAIL '}{nid}: 正例出现={hit} 信任不够消失={gone_trust} 没共同经历消失={gone_gate} 溢出={over}px")
-            if not a.check and nid in ('cx1', 'gx1'):
+            if not a.check and nid in ('cx1', 'gx1', 'au1', 'wa1', 'ha1', 'ab1'):
                 show(nid, good, world)
                 pg.screenshot(path=str(SHOT / f'cross-{nid}-{sha}.png'))
         print(f'pageerror {len(errs)} · build {nbytes} B / {sha}')

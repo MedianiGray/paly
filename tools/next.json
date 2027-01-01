@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T06:19:14+08:00",
+ "updated": "2027-01-02T06:36:26+08:00",
  "stage": "P5 世界层 · 跨周目回访",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1441,6 +1441,20 @@
     "min": 17
    },
    "est": "1 轮",
+   "closed": true
+  },
+  {
+   "id": "P5-16",
+   "title": "条件分支 40 → 50（十个带 lock 人话文案的条件选项）",
+   "why": "跨角色事件补满后，水位并列最低是条件分支 40/50 与回访 8/10、recall 16/20（均 80%）；映射 14/18 虽更低，但再补行得先有新的真路线与实跑探针，硬凑等于做假账，先做能真做的这一项",
+   "done": "条件选项（带 lock 的 if 分支）≥50，lock 全是人话（不写变量名），每条都挂在此前没有条件选项的岔口上，verify 与浏览器都点得出来",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/50');sys.exit(0 if n>=50 else 3)\"",
+   "metric": {
+    "name": "cond_choices",
+    "label": "条件分支",
+    "min": 50
+   },
+   "est": "1 轮",
    "closed": false
   }
  ],
@@ -1736,6 +1750,18 @@
    "at": "2027-01-02T06:19:14+08:00",
    "id": "P5-14",
    "note": "小游戏 6→8（ruler 量尺 / roster 排班 入引擎 GAMES，探针四态全 PASS）、verify 加 node --check 语法闸门、319 节点 / 77 121 字 / 530 594 B"
+  },
+  {
+   "at": "2027-01-02T06:35:55+08:00",
+   "id": "P5-15",
+   "beat": "P5-15",
+   "title": "跨角色事件 13 → 17（四条新并排反应，落在此前没交叉过的场地）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cross_events'];print(f'跨角色事件 {n}/17');sys.exit(0 if n>=17 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T06:36:26+08:00",
+   "id": "P5-15",
+   "note": "跨角色事件 13→17（au1 拍卖场/wa1 军械间/ha1 临床中心/ab1 回廊收窄）、probe_cross_ui 十条三态全 PASS、323 节点 / 77 903 字 / 535 142 B"
   }
  ],
  "user_note": ""

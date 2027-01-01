@@ -80,10 +80,10 @@
   },
   "cross_events": {
    "label": "跨角色事件",
-   "target": 17,
-   "step": 3,
+   "target": 22,
+   "step": 6,
    "unit": "个",
-   "note": "2027-01-02 13/13 达标（金库/档案室/面馆各一条），上调一档"
+   "note": "2027-01-02 17/17 达标（拍卖场/军械间/临床中心/回廊收窄四处），按 serve_rule 上调一档"
   },
   "recall_items": {
    "label": "被观测（recall）条目",
