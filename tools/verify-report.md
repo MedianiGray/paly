@@ -51,25 +51,25 @@
 
 | 结局 | 次数 | 占比 |
 |---|---|---|
-| e_absorb | 6396 | 31.98% |
-| e_gamble | 4321 | 21.61% |
-| e_alone | 1929 | 9.64% |
-| e_chaos | 1498 | 7.49% |
-| e_mingyan_desire | 997 | 4.98% |
-| e_xiaoman_desire | 983 | 4.92% |
-| e_bailing_trust | 843 | 4.21% |
-| e_wuzi_trust | 833 | 4.17% |
-| e_symphony | 772 | 3.86% |
-| e_symbiote | 630 | 3.15% |
-| e_heir | 272 | 1.36% |
-| e_bailing_desire | 156 | 0.78% |
-| e_wuzi_desire | 130 | 0.65% |
-| e_observer | 85 | 0.43% |
-| e_cb_wuzi | 47 | 0.24% |
-| e_xiaoman_guard | 40 | 0.20% |
-| e_mingyan_guard | 27 | 0.14% |
-| e_cb_xiaoman | 16 | 0.08% |
-| e_cb_bailing | 16 | 0.08% |
-| e_cb_mingyan | 9 | 0.04% |
+| e_absorb | 6452 | 32.26% |
+| e_gamble | 4531 | 22.66% |
+| e_alone | 1952 | 9.76% |
+| e_chaos | 1492 | 7.46% |
+| e_mingyan_desire | 973 | 4.87% |
+| e_xiaoman_desire | 944 | 4.72% |
+| e_wuzi_trust | 882 | 4.41% |
+| e_bailing_trust | 838 | 4.19% |
+| e_symphony | 789 | 3.94% |
+| e_symbiote | 452 | 2.26% |
+| e_heir | 177 | 0.89% |
+| e_bailing_desire | 169 | 0.84% |
+| e_wuzi_desire | 125 | 0.62% |
+| e_observer | 86 | 0.43% |
+| e_cb_wuzi | 43 | 0.21% |
+| e_xiaoman_guard | 34 | 0.17% |
+| e_mingyan_guard | 23 | 0.11% |
+| e_cb_bailing | 17 | 0.08% |
+| e_cb_xiaoman | 13 | 0.07% |
+| e_cb_mingyan | 8 | 0.04% |
 
 - 随机周目未出现的结局：无
