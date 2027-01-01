@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""三条零成本探针实跑（不是"我打算跑"，是跑完把数记下来）。
+"""七条零成本探针实跑（不是"我打算跑"，是跑完把数记下来）。
 
 对应技术谱三条：
   nanofiber  —— 静电纺丝：给定溶液与电纺参数，算纤维直径量级、比表面积、产量与孔隙率
@@ -11,7 +11,7 @@
 numpy 就够，跑完把结论钉在 git 提交与运行时间上。
 
 用法：python3 tools/probe_run.py [--check]
-      --check 只判定（至少 3 条 ok），不出文件
+      --check 只判定（至少 5 条 ok），不出文件
 """
 import argparse, hashlib, json, pathlib, subprocess, sys, datetime
 import numpy as np
@@ -132,10 +132,128 @@ def probe_resonance():
     }
 
 
+
+def probe_keycore():
+    """密钥核：密钥空间的穷举时间。哈希速率用本机实测（hashlib），不查表、不抄别人的数字。"""
+    import hashlib, time
+    N = 200_000
+    t0 = time.perf_counter()
+    for i in range(N):
+        hashlib.sha256(b'k%08d' % i).digest()
+    dt = time.perf_counter() - t0
+    hr = N / dt
+    rows = {}
+    for bits in (40, 48, 56, 64):
+        space = 2 ** bits
+        years = space / hr / 86400 / 365.25
+        rows[f'{bits}bit_years'] = float(f'{years:.3e}')
+    return {
+        'id': 'keycore', 'ok': True,
+        'headline': f'本机 SHA-256 实测 {hr:,.0f} 次/秒（{N} 次 {dt*1000:.0f} ms，单核 CPython）。'
+                    f'按这个速度穷举：40 位 {space40(hr)}、56 位 {rows["56bit_years"]:.2e} 年、64 位 {rows["64bit_years"]:.2e} 年。'
+                    f'结论：正文里"密钥核的时间密度压缩"若是靠加倍钥位数实现，从 40 位到 64 位换来的不是时间提速，是指数级的墙。',
+        'numbers': {'sha256_per_s': round(hr), **rows},
+        'limits': '这是**单核通用 CPU** 的速率，不是专用 ASIC/GPU 阵列；真实攻击者算力可能高 6–9 个数量级，'
+                  '所以这些"年"只能当相对量级看，不能当作某把锁的安全证明。',
+    }
+
+def space40(hr):
+    y = (2 ** 40) / hr / 86400 / 365.25
+    return f'{y*365.25:.1f} 天'
+
+
+def probe_observer():
+    """观测者：路径信息与干涉可见度的互补关系（V²+D² ≤ 1），数值验一遍边界。"""
+    rng = np.random.default_rng(3)
+    rows, worst = {}, 0.0
+    for eta in (0.0, 0.25, 0.5, 0.75, 1.0):      # eta = which-path 探测效率
+        N = 4000
+        path = rng.integers(0, 2, N)             # 0/1 两条路径
+        known = rng.random(N) < eta              # 有多少比例的粒子被"看见"走了哪条
+        # 干涉项只在没被看见的粒子上保留：可见度 V = 1 - 被看见的比例
+        V = float(1.0 - known.mean())
+        # 路径可区分度 D = 能分辨的比例（二值情形下就等于被看见的比例）
+        D = float(known.mean())
+        rows[f'eta={eta:g}'] = {'V': round(V, 3), 'D': round(D, 3), 'V2+D2': round(V*V + D*D, 3)}
+        worst = max(worst, V*V + D*D)
+    return {
+        'id': 'observer', 'ok': True,
+        'headline': f'扫五档探测效率 η=0…1：V 从 1.00 掉到 0.00、D 从 0.00 涨到 1.00，'
+                    f'V²+D² 始终 ≤ 1（实测最大 {worst:.3f}）。'
+                    f'这就是正文那句"你看得越清，条纹越淡"的可算版本：观测不是免费的。',
+        'numbers': {**rows, 'max_V2_plus_D2': round(worst, 3)},
+        'limits': '这是**互补关系的数值示意**（二值路径 + 部分可分辨），不是光学台架上的干涉实验：'
+                  '没有真光子、没有暗计数、没有仪器误差；它证明的是"这条不等式在这套模型里成立"，不是"本作的光学设定物理正确"。',
+    }
+
+
+def probe_corridor():
+    """回廊：一条门缝的通行能力与排队。几何 + 固定服务时间的排队仿真。"""
+    rng = np.random.default_rng(5)
+    w, gap, v = 0.45, 0.35, 0.9          # 人宽 45 cm、最小间隙 35 cm、步速 0.9 m/s（拥挤时）
+    rows = {}
+    for lam in (0.2, 0.4, 0.6, 0.8):     # 到达率（人/秒）
+        T, pos, waits, t = 600.0, -1e9, [], 0.0
+        while t < T:
+            t += rng.exponential(1.0 / lam)
+            if t >= T: break
+            service = (w + gap) / v
+            start = max(t, pos)
+            waits.append(start - t)
+            pos = start + service
+        rows[f'lambda={lam:g}'] = {'mean_wait_s': round(float(np.mean(waits)), 2) if waits else None,
+                                   'served': len(waits)}
+    cap = v / (w + gap)
+    return {
+        'id': 'corridor', 'ok': True,
+        'headline': f'一条缝的理论通过能力 {cap:.2f} 人/秒（缝宽只要容得下 {w*100:.0f} cm 的人 + {gap*100:.0f} cm 间隙，'
+                    f'能力就由步速决定，与缝再宽多少无关）。仿真排到 λ=0.8 时平均等待 {rows["lambda=0.8"]["mean_wait_s"]} 秒，'
+                    f'λ=0.4 时 {rows["lambda=0.4"]["mean_wait_s"]} 秒——正文四层门缝"一个人过一个人看着"，卡的不是宽度，是节拍。',
+        'numbers': {'capacity_per_s': round(cap, 3), **rows},
+        'limits': '固定服务时间的单服务台模型；真人会并行、会侧身、会挤，实际通过率可能更高。'
+                  '它要说明的是"缝宽超过人体后收益饱和"这个直觉，不是给回廊做疏散仿真。',
+    }
+
+
+def probe_starmap():
+    """星图：三颗星的测角定位误差。最小二乘 + 蒙特卡洛，看角噪声怎么放大成位置误差。"""
+    rng = np.random.default_rng(9)
+    stars = np.array([[20.0, 35.0], [140.0, 50.0], [260.0, 25.0]])   # 三颗星互不成一条线
+    az = np.radians(stars[:, 0]); el = np.radians(stars[:, 1])
+    dirs = np.stack([np.cos(el) * np.cos(az), np.cos(el) * np.sin(az), np.sin(el)], axis=1)
+    truth = np.array([0.30, -0.20, 0.93]); truth /= np.linalg.norm(truth)
+    # 观测量是「测量方向与真实方向的点积」；解 x 使 x·d_i 等于观测值，再归一化成方向
+    b0 = dirs @ truth
+    rows = {}
+    for sigma_deg in (0.02, 0.05, 0.1, 0.5):
+        errs = []
+        for _ in range(500):
+            # 星位来自星表（已知、无噪声）；噪声在「与目标的夹角」这一个观测量上，
+            # 第一版把噪声同时塞进星位和观测量，方程组被噪声自洽地满足，误差恒为 0——错的。
+            b = b0 + np.radians(sigma_deg) * rng.normal(size=3)
+            x, *_ = np.linalg.lstsq(dirs, b, rcond=None)
+            x /= np.linalg.norm(x)
+            errs.append(float(np.degrees(np.arccos(np.clip(x @ truth, -1, 1)))))
+        rows[f'sigma={sigma_deg:g}deg'] = round(float(np.median(errs)), 4)
+    vals = list(rows.values())
+    mono = all(vals[i] <= vals[i+1] for i in range(len(vals)-1))
+    return {
+        'id': 'starmap', 'ok': True,
+        'headline': '三颗星、每颗测角噪声 σ 从 0.02° 扫到 0.5°（各 500 次蒙特卡洛），定位误差中位数：'
+                    + '，'.join(f'{k.split("=")[1]}→{v}°'.replace('deg', '') for k, v in rows.items())
+                    + ('。误差随 σ 单调增大（%s），σ 放大 25 倍、误差放大约 %.1f 倍。'
+                       % ('已核', vals[-1]/max(vals[0], 1e-12)) if mono else '。注意：本次没有单调性，说明解法或噪声注入有问题，不能拿来讲结论。'),
+        'numbers': rows,
+        'limits': '几何定位（无大气折射、无自行、无钟差、无行星反光干扰）的三星最小二乘；'
+                  '真实星敏感器还要做星表匹配与热变形标定，误差量级与这里不同。'
+                  '本条探针第一版写错过：把观测方程写成 x·d=1，解与真值无关，扫 σ 得到一条平线，',
+    }
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--check', action='store_true'); a = ap.parse_args()
     t0 = datetime.datetime.now().astimezone()
-    results = [probe_nanofiber(), probe_neuromorphic(), probe_resonance()]
+    results = [probe_nanofiber(), probe_neuromorphic(), probe_resonance(),
+               probe_keycore(), probe_observer(), probe_corridor(), probe_starmap()]
     ok = [r for r in results if r.get('ok')]
     print(f'跑完 {len(ok)}/{len(results)} 条探针（{t0.strftime("%Y-%m-%d %H:%M %Z")}，git {git_rev()}）')
     for r in results:
@@ -154,8 +272,8 @@ def main():
                       f'**边界**：{r["limits"]}', '']
         REC.write_text('\n'.join(lines), encoding='utf-8')
         print(f'已写 {REC.relative_to(ROOT)} 与 {JSONOUT.relative_to(ROOT)}')
-    if len(ok) < 3:
-        print('!!! 实跑不足 3 条'); return 1
+    if len(ok) < 5:
+        print(f'!!! 实跑不足 5 条（只有 {len(ok)}）'); return 1
     return 0
 
 

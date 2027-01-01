@@ -338,8 +338,8 @@ def tech_checks(story, reach):
             errs.append(f'技术谱 {tid} 标了探针已跑，但没有 docs/探针记录.md')
         elif f'## {tid}' not in rec_txt:
             errs.append(f'技术谱 {tid} 标了探针已跑，但记录里找不到那一节')
-    if len(ran) < 3:
-        errs.append(f'探针实跑只有 {len(ran)} 条（要求 ≥3）')
+    if len(ran) < 5:
+        errs.append(f'探针实跑只有 {len(ran)} 条（要求 ≥5，2027-01-01 从 3 抬上来）')
     tpl = (SRC / 'engine.template.html').read_text(encoding='utf-8')
     for needle in ('function renderTech', 'function openTechSheet', 'function openTechIndex', 'STORY.tech'):
         if needle not in tpl:
