@@ -527,6 +527,7 @@
   </div>
 </div>
 
+<script src="../assets/syskit.js?v=20270102"></script>
 <script>
 (function () {
   'use strict';
@@ -742,7 +743,7 @@
     const e = emptyIdx(b);
     if (!e.length) return null;
     const idx = e[Math.floor(rnd() * e.length)];
-    b[idx] = rnd() < .88 ? 2 : 4;
+    b[idx] = rnd() < (0.88 - 0.08 * (FX.four || 0)) ? 2 : 4;   // 手气那条线抬「出 4」的概率
     return idx;
   }
 
@@ -753,7 +754,25 @@
   }
   function bestFor(i) { return G.best[i] || null; }
 
+  /* 系统层：模式与成长折进这一局 */
+  var _sys = null, _mode = 'campaign';
+  var FX = { four: 0, budget: 0, start: 0, score: 1 };
+  function applyFx() {
+    var x = {};
+    try { x = (window.__fx && window.__fx()) || {}; } catch (e) { x = {}; }
+    FX.four = x.luck || 0;          // 「手气」：出一块 4 的概率往上抬
+    FX.budget = Math.round(x.limit || 0);   // 「余步」：每关多给几步
+    FX.start = Math.round(x.start || 0);     // 「开局」：开局多摆几块
+    FX.score = x.score || 1;
+    _mode = (window.__modesCur && window.__modesCur()) || 'campaign';
+    if (_mode === 'hard') { FX.budget -= 8; FX.four = Math.min(0, FX.four - 0.3); FX.score *= 1.20; }
+    if (_mode === 'endless') FX.score *= 1.10;
+    return FX;
+  }
+
   function startRun(seed) {
+    applyFx();
+    if (_mode === 'daily') { var d0 = new Date(); seed = (d0.getFullYear() * 10000 + (d0.getMonth() + 1) * 100 + d0.getDate()) % 99991; }
     G.mode = 'work'; G.phase = 'ready'; G.seed = seed >>> 0;
     G.t = 0; G.score = 0; G.done = {}; G.chOk = [0, 0, 0]; G.rank = null;
     G.path = []; G.allSpawns = []; G.parts = []; G.merges = 0; G.gained = 0;
@@ -767,7 +786,7 @@
     const L = LEVELS[i];
     hideAllOv();
     G.lv = i; G.ch = L.ch; G.phase = 'ready'; G.settle = 0;
-    G.n = L.n; G.target = L.target; G.budget = L.moves; G.used = 0;
+    G.n = L.n; G.target = L.target; G.budget = Math.max(6, L.moves + FX.budget); G.used = 0;
     const gen = genBoard(G.seed, i);
     G.board = gen.b;
     G.maxTile = maxOf(G.board);
@@ -775,7 +794,9 @@
     G.spawns = []; G.lastMove = 0; G.readyWait = true;
     const rnd = mulberry(hashSeed(G.seed + ':spawn:' + i));
     G.rnd = rnd;
-    logLine('第 ' + pad2(L.i) + ' 关 · ' + L.name + ' · ' + L.n + '×' + L.n + ' · 要到 ' + L.target + ' · ' + L.moves + ' 步', '');
+    // 开局那条线：多摆几块（用同一颗种子派生，不额外造随机源）
+    for (var k2 = 0; k2 < (FX.start || 0); k2++) { try { spawnTile(G.board, G.n, G.rnd); } catch (e) {} }
+    logLine('第 ' + pad2(L.i) + ' 关 · ' + L.name + ' · ' + L.n + '×' + L.n + ' · 要到 ' + L.target + ' · ' + G.budget + ' 步', '');
     renderLevels(); computeGeometry(); renderKpis();
     judge(L.hint, '');
     G.phase = 'run';
@@ -1706,6 +1727,124 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
   };
 // 统一的时间推进：一次调用推进 c 个逻辑步。没有这个入口，
 // 「按下动作到可见变化用了几个逻辑步」就永远无法测，手感只能靠嘴说
+  /* ================= 系统层：模式 / 成长 / 成就 / 图鉴 / 战绩码 ================= */
+  function installSys() {
+    if (!window.SysKit) return null;
+    var A = [
+      ['first', '开局第一步', function (s) { return s.started === true; }],
+      ['t64', '合出 64', function (s) { return (s.max || 0) >= 64; }],
+      ['t128', '合出 128', function (s) { return (s.max || 0) >= 128; }],
+      ['t256', '合出 256', function (s) { return (s.max || 0) >= 256; }],
+      ['t512', '合出 512', function (s) { return (s.max || 0) >= 512; }],
+      ['t1024', '合出 1024', function (s) { return (s.max || 0) >= 1024; }],
+      ['t2048', '合出 2048', function (s) { return (s.max || 0) >= 2048; }],
+      ['lv3', '走到第三关', function (s) { return (s.lv || 0) >= 2; }],
+      ['lv6', '走到第六关', function (s) { return (s.lv || 0) >= 5; }],
+      ['lv12', '站上最后一关', function (s) { return (s.lv || 0) >= 11; }],
+      ['s1000', '一局一千分', function (s) { return (s.score || 0) >= 1000; }],
+      ['s5000', '一局五千分', function (s) { return (s.score || 0) >= 5000; }],
+      ['s10000', '一局一万分', function (s) { return (s.score || 0) >= 10000; }],
+      ['tight', '步数只剩三步还在合', function (s) { return (s.budget - s.used) <= 3 && s.used > 0; }],
+      ['fast', '二十步内合出 128', function (s) { return (s.used || 0) <= 20 && (s.max || 0) >= 128; }],
+      ['ch1', '第一章清完', function (s) { return s.chOk && s.chOk[0] >= 4; }],
+      ['ch3', '第三章清完', function (s) { return s.chOk && s.chOk[2] >= 4; }],
+      ['hard1', '硬核合出 128', function (s) { return s.mode === 'hard' && (s.max || 0) >= 128; }],
+      ['daily', '打过今天的种子', function (s) { return s.mode === 'daily' && s.started === true; }],
+      ['home', '回到结算层', function (s) { return s.settled === true; }]
+    ].map(function (a) { return { k: a[0], name: a[1], when: a[2] }; });
+
+    var C = [
+      { k: '2', name: '块 2', seen: function () { return true; } },
+      { k: '8', name: '块 8', seen: function () { return maxOf(G.board) >= 8; } },
+      { k: '32', name: '块 32', seen: function () { return maxOf(G.board) >= 32; } },
+      { k: '128', name: '块 128', seen: function () { return maxOf(G.board) >= 128; } },
+      { k: '512', name: '块 512', seen: function () { return maxOf(G.board) >= 512; } },
+      { k: '2048', name: '块 2048', seen: function () { return maxOf(G.board) >= 2048; } },
+      { k: 'merge', name: '合并', seen: function () { return (G.merges || 0) > 0; } },
+      { k: 'stall', name: '塞死', seen: function () { return (G.stalls || 0) > 0 || (G.exhaust || 0) > 0; } }
+    ];
+
+    var MODES = [
+      { k: 'campaign', name: '十二格', rule: '十二关按章推进，合到目标就过' },
+      { k: 'endless', name: '不封顶', rule: '不结算不封顶，一直合下去（分 ×1.1）' },
+      { k: 'daily', name: '今日', rule: '按日锁种子，今天所有人同一副牌' },
+      { k: 'hard', name: '硬核', rule: '每关少八步、出 4 更少、分 ×1.2' }
+    ];
+
+    var GROW = [
+      // 字段借用写明：luck = 出 4 概率，limit = 每关步数，start = 开局多摆块，score = 得分倍率
+      { k: 'luck', name: '手气', desc: '每级出 4 概率 +8%', cost: [2, 4, 7], apply: function (n) { return { luck: n }; } },
+      { k: 'step', name: '余步', desc: '每级每关多三步', cost: [3, 6, 10], apply: function (n) { return { limit: 3 * n }; } },
+      { k: 'seed2', name: '开局', desc: '每级开局多摆一块', cost: [2, 5, 9], apply: function (n) { return { start: n }; } }
+    ];
+
+    var LEVELS_K = LEVELS.map(function (L, i) {
+      return {
+        lg: i + 1, name: L.name, i: L.i, ch: L.ch,
+        cols: L.n, rows: L.n,
+        tick: Math.round(1000 / Math.max(1, L.moves)),
+        limit: L.moves, speed: L.n, budget: L.moves,
+        target: L.target, food: L.moves, rounds: 1
+      };
+    });
+
+    _sys = window.SysKit.create({
+      id: 'g2048', title: '数字牢', tick: 16,
+      modes: MODES, levels: LEVELS_K, growth: GROW,
+      table: {
+        foods: [{ k: '2', n: '块 2' }, { k: '4', n: '块 4' }],
+        foes: [{ k: 'stall', n: '塞死' }, { k: 'exhaust', n: '步数耗尽' }],
+        skills: [{ k: 'merge', n: '合并' }]
+      },
+      achs: A, codex: C,
+      api: {
+        start: function () { try { window.__jump(1); } catch (e) {} },
+        score: function () { return Math.round((G.score || 0)); },
+        state: function () {
+          return {
+            cols: G.n, rows: G.n, chapter: (G.ch || 0) + 1, ch: G.ch,
+            placed: G.used, miss: (G.exhaust || 0) + (G.stalls || 0), streak: maxOf(G.board),
+            lv: G.lv, max: maxOf(G.board), used: G.used, budget: G.budget, target: G.target,
+            score: G.score, chOk: (G.chOk || []).slice(),
+            started: G.mode === 'work', pool: (G.board ? G.board.length : 0),
+            total: 12, done: Object.keys(G.done || {}).length,
+            settled: G.mode === 'end' || G.phase === 'end'
+          };
+        },
+        // 页面自带的 __bot 走的是自己的搜索；同步推进用它，四臂才跑得动
+        // 页面的 __bot 只置一个标志，靠 rAF 循环自己走；无头环境没有 rAF。
+        // 这里走页面自己的 move()，四个方向依次试——和玩家按键是同一条路
+        bot: function (n) {
+          var steps = (n | 0) || 8, DIRS = ['L', 'U', 'R', 'D'];
+          for (var i = 0; i < steps; i++) {
+            if (G.phase !== 'run') { try { window.__tick(1 / 60, 4); } catch (e) {} continue; }
+            var moved = false;
+            for (var k = 0; k < DIRS.length; k++) {
+              try { if (window.__move(DIRS[(k + i) % 4])) { moved = true; break; } } catch (e) {}
+            }
+            if (!moved) try { window.__tick(1 / 60, 2); } catch (e) {}
+            else try { window.__tick(1 / 60, 1); } catch (e) {}
+          }
+          try { window.__tick(1 / 60, 1); } catch (e) {}
+        }
+      }
+    });
+    return _sys;
+  }
+  try { installSys(); } catch (e) { window.__sysErr = String(e); }
+  // 页面自己的 __levels（1752 行那版）在内核之后才定义，会把内核的关表盖掉。
+  // 所以内核装完还要把关表重新挂一次——判据要读的是内核手里那 12 条
+  function remountLevels() {
+    if (!_sys) return;
+    window.__levels = function () {
+      return _sys.levels.map(function (l, i) {
+        return { i: i + 1, lg: l.lg, name: l.name, ch: l.ch, cols: l.cols, rows: l.rows,
+          tick: l.tick, limit: l.limit, speed: l.speed, target: l.target, food: l.food, budget: l.budget };
+      });
+    };
+  }
+  // 注意：这次不在这里调——页面自己的 __levels 在后面才定义，这里调完会被盖回去
+
 window.__tick = function (dt, n) { var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
   var c = (n | 0) > 0 ? (n | 0) : 1; for (var i = 0; i < c; i++) { update(d); } return c; };
 // 探针/截图的唯一入口：把当前这一屏真画一次。没这个钩子的页，阀门拍不到任何一帧
@@ -1717,12 +1856,29 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     return G.bot;
   };
   window.__jump = function (n) { const i = clamp((+n || 1) - 1, 0, 11); if (G.mode !== 'work') startRun(G.seed); beginLevel(i); return G.lv + 1; };
+  // 「位置」在这页是盘面：最大块、走了几步。驱动量的就是这两个数变没变
+  window.__pos = function () { return { x: maxOf(G.board), y: G.used, a: G.lv, mode: G.phase, lv: G.lv, max: maxOf(G.board), used: G.used }; };
+  window.__press = function (k, on) {
+    var d = (on === false) ? 0 : 1;
+    if (_sys && d) _sys.note(k);
+    if (!d) return true;
+    var M = { left: 'L', right: 'R', up: 'U', down: 'D', fwd: 'U', back: 'D' };
+    var dir = M[k] || (/^[LRUD]$/.test(k) ? k : null);
+    if (!dir) return false;
+    var r = window.__move(dir);
+    try { if (_sys) _sys.took(); } catch (e) {}
+    return r;
+  };
+  window.__state = function () {
+    return { cols: G.n, rows: G.n, lv: G.lv, left: Math.max(0, G.budget - G.used), phase: G.phase, mode: G.mode,
+      score: G.score, max: maxOf(G.board), used: G.used, budget: G.budget, target: G.target };
+  };
   window.__seed = function (n) { G.seed = (+n || 1) >>> 0; if (G.mode === 'work') beginLevel(G.lv); return G.seed; };
   window.__replay = function (sp) { startReplay(sp || 1); return { on: REP.on, n: G.path.length }; };
   window.__export = function () { return exportText(); };
   window.__md = function () { return exportMd(); };
   window.__json = function () { return exportJson(); };
-  window.__report = function () { renderReport(); return { levels: Object.keys(G.done).length, tips: reportTips().length, spawns: G.allSpawns.length, stalls: G.stalls, exhaust: G.exhaust, deaths: G.allFail.length, cause: G.allFail.length ? G.allFail[G.allFail.length - 1].why : null }; };
+  window.__report = function () { renderReport(); return { levels: Object.keys(G.done).length, total: 12, tips: reportTips().length, spawns: G.allSpawns.length, stalls: G.stalls, exhaust: G.exhaust, deaths: G.allFail.length, cause: G.allFail.length ? G.allFail[G.allFail.length - 1].why : null }; };
   window.__pro = function () { renderPro(); return loadPro(); };
   window.__plan = function () { return planWeek(); };
   window.__ov = function (id) {
@@ -1738,7 +1894,7 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     openOv(key);
     return ovOn(key);
   };
-  window.__forceEnd = function () {
+  window.__clearAll = function () {
     for (let i = 0; i < 12; i++) if (!G.done[i]) G.done[i] = { max: LEVELS[i].target, target: LEVELS[i].target, used: 20, merges: 30, pass: true };
     for (let c = 0; c < 3; c++) G.chOk[c] = 4;
     G.maxTile = 256; G.merges = 260; G.gained = 1400;
@@ -1900,6 +2056,8 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     i++;
     window.setTimeout(tick, reduce ? 320 : (go ? 640 : 520));
   })();
+  // 页面所有钩子都定义完之后，再上一次内核关表——最后一次赋值必须是我们这边
+  try { remountLevels(); } catch (e) {}
 })();
 </script>
 </body>

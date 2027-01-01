@@ -238,7 +238,8 @@ module.exports = {
     // tap 收的是归一化坐标（0..1），不是像素；不传坐标等于点空
     action: '__tap(0.5,0.5)'
   }),
-  g2048: PROF.page('g2048', '数字牢', { maxOutside: 0.5, action: '__move("L")' }),
+  // 数字牢：已接系统层内核，十二关（四格、到 2048 那一档）
+  g2048: sysPage('g2048', '数字牢', { levelCount: 12, maxOutside: 0.5, action: '__move("L")' }),
   memory: PROF.page('memory', '覆牌', {
     maxOutside: 0.5,
     // cardAt 收的是归一化坐标（0..1），不是像素：先换算再点，否则永远点空
