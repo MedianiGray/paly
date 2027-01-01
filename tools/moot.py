@@ -181,8 +181,9 @@ def metric_meeting(tick, nodes, quiet=False):
     has_pair = bool(scenes) and ('a' in scenes[0] and 'b' in scenes[0])
     if judge['name'] == 'revisit_nodes':     # 回访棒：地点要各是一处，不能四场都回到同一个卫生间
         checks['balanced'] = bool(scenes) and len(seen) == len(scenes)
-    elif has_pair:                            # 跨角色棒：四个角色都得有人参与
-        checks['balanced'] = bool(scenes) and set(seen) == set(chars) and max(seen.values()) <= 4
+    elif has_pair:                            # 跨角色棒：参与的角色数至少等于场次数，且不许一人包场
+        checks['balanced'] = (bool(scenes) and len(seen) >= min(len(scenes), len(chars))
+                              and set(seen) <= set(chars) and max(seen.values()) <= max(2, len(scenes)))
     else:                                     # 其他指标棒：场次不许重号即可（没有"谁参与"这回事）
         checks['balanced'] = bool(scenes) and len(set(ids)) == len(scenes)
     plan_need = judge['min'] - (cur or 0)

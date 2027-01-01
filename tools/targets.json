@@ -6,15 +6,17 @@
  "targets": {
   "words": {
    "label": "正文字数",
-   "target": 60000,
+   "target": 75000,
    "step": 15000,
-   "unit": "字"
+   "unit": "字",
+   "note": "2027-01-01 65 358 已过 60k，按 serve_rule 上调一档"
   },
   "nodes": {
    "label": "剧情节点",
-   "target": 200,
+   "target": 320,
    "step": 50,
-   "unit": "个"
+   "unit": "个",
+   "note": "2027-01-01 261 已过 250，按 serve_rule 上调一档"
   },
   "choices": {
    "label": "抉择",
@@ -67,29 +69,31 @@
   },
   "revisit_nodes": {
    "label": "回访节点",
-   "target": 6,
+   "target": 8,
    "step": 2,
-   "unit": "个"
+   "unit": "个",
+   "note": "2027-01-01 6/6 达标，上调一档"
   },
   "cross_events": {
    "label": "跨角色事件",
-   "target": 10,
+   "target": 13,
    "step": 3,
    "unit": "个",
-   "note": "2027-01-01 首次达标（8/8），按 serve_rule 上调一档到 10；下一档是「每条被两个角色都看见」而不是只加条数"
+   "note": "2027-01-01 10/10 达标，上调一档"
   },
   "recall_items": {
    "label": "被观测（recall）条目",
-   "target": 16,
+   "target": 20,
    "step": 4,
-   "unit": "条"
+   "unit": "条",
+   "note": "2027-01-01 16/16 达标，上调一档"
   },
   "wtext_sentences": {
    "label": "正文级读世界句数",
-   "target": 50,
+   "target": 63,
    "step": 10,
    "unit": "句",
-   "note": "2027-01-01 实测 42 句已过 40，按 serve_rule 上调一档"
+   "note": "2027-01-01 50/50 达标，上调一档"
   }
  },
  "manual": {

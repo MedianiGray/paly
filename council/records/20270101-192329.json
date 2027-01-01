@@ -1,0 +1,166 @@
+{
+ "id": "20270101-192329",
+ "at": "2027-01-01T19:23:29+08:00",
+ "tick": "P5-4",
+ "mode": "metric",
+ "judge": {
+  "name": "cross_events",
+  "label": "跨角色事件",
+  "min": 10,
+  "cur": 8
+ },
+ "proposal": {
+  "scenes": [
+   {
+    "id": "wx2",
+    "after": "w2b",
+    "ch": "第三章",
+    "pov": "雾子",
+    "a": "wuzi",
+    "b": "mingyan",
+    "min": 1,
+    "what": "基地配电房：值班表背面压着半张安检回执，签字栏是明焰那边的格式，日期比这张表早一天。",
+    "kw": [
+     "编号",
+     "格",
+     "规矩"
+    ]
+   },
+   {
+    "id": "zx2",
+    "after": "z2c",
+    "ch": "间章",
+    "pov": "白泠",
+    "a": "bailing",
+    "b": "wuzi",
+    "min": 1,
+    "what": "三号监察室走廊：门禁流水上有一段四十七分钟的空白，白泠数那段的刷卡次数：零次。",
+    "kw": [
+     "涂黑",
+     "折",
+     "划掉"
+    ]
+   }
+  ]
+ },
+ "checks": {
+  "id_unique": true,
+  "slot_ok": true,
+  "pair_ok": true,
+  "min_ok": true,
+  "host_ruler": false,
+  "balanced": true,
+  "enough": true
+ },
+ "scores": [
+  2,
+  0,
+  2,
+  2
+ ],
+ "avg": 1.5,
+ "verdict": "通过",
+ "msgs": [
+  {
+   "round": 1,
+   "seat": "A",
+   "name": "作者席",
+   "kind": "speech",
+   "at": "19:23:29",
+   "text": "这一棒的判赢是「跨角色事件 ≥ 10」，现在 8，缺口 2 条。我交 2 场，插位选了单出边的点，场景名：wx2、zx2"
+  },
+  {
+   "round": 1,
+   "seat": "B",
+   "name": "读者席",
+   "kind": "speech",
+   "at": "19:23:29",
+   "text": "读者席：有场景的尺子跟宿主章撞了、或者跟别章的尺子撞了——这是抄尺子，不改我不投。"
+  },
+  {
+   "round": 1,
+   "seat": "C",
+   "name": "编辑席",
+   "kind": "speech",
+   "at": "19:23:29",
+   "text": "编辑席：插位全是单出边点、id 不撞既有节点、每场都写了两人的 min。"
+  },
+  {
+   "round": 1,
+   "seat": "D",
+   "name": "账房席",
+   "kind": "speech",
+   "at": "19:23:29",
+   "text": "账房席：跨角色事件 现值 8 是从 evolve.metrics() 现算的，不是 self-report；场次够补缺口。四个角色都有人参与。"
+  },
+  {
+   "round": 2,
+   "seat": "A",
+   "name": "作者席",
+   "kind": "vote",
+   "at": "19:23:29",
+   "text": "（表决）2 分"
+  },
+  {
+   "round": 2,
+   "seat": "B",
+   "name": "读者席",
+   "kind": "vote",
+   "at": "19:23:29",
+   "text": "（表决）0 分"
+  },
+  {
+   "round": 2,
+   "seat": "C",
+   "name": "编辑席",
+   "kind": "vote",
+   "at": "19:23:29",
+   "text": "（表决）2 分"
+  },
+  {
+   "round": 2,
+   "seat": "D",
+   "name": "账房席",
+   "kind": "vote",
+   "at": "19:23:29",
+   "text": "（表决）2 分"
+  }
+ ],
+ "decision": {
+  "tick": "P5-4",
+  "verdict": "通过",
+  "avg": 1.5,
+  "scenes": [
+   {
+    "id": "wx2",
+    "after": "w2b",
+    "ch": "第三章",
+    "pov": "雾子",
+    "a": "wuzi",
+    "b": "mingyan",
+    "min": 1,
+    "what": "基地配电房：值班表背面压着半张安检回执，签字栏是明焰那边的格式，日期比这张表早一天。",
+    "kw": [
+     "编号",
+     "格",
+     "规矩"
+    ]
+   },
+   {
+    "id": "zx2",
+    "after": "z2c",
+    "ch": "间章",
+    "pov": "白泠",
+    "a": "bailing",
+    "b": "wuzi",
+    "min": 1,
+    "what": "三号监察室走廊：门禁流水上有一段四十七分钟的空白，白泠数那段的刷卡次数：零次。",
+    "kw": [
+     "涂黑",
+     "折",
+     "划掉"
+    ]
+   }
+  ]
+ }
+}

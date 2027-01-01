@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2027-01-01T19:04:48+08:00",
- "stage": "P5 世界层 · 跨周目",
+ "updated": "2027-01-01T19:25:46+08:00",
+ "stage": "P5 世界层 · 条件分支",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
   {
@@ -1163,6 +1163,134 @@
      "每场两人的 trust 门槛 min 由场景自己写死"
     ]
    }
+  },
+  {
+   "id": "P5-4",
+   "title": "跨角色事件 8 → 10（并排反应要成对出现）",
+   "why": "跨角色首达 8/8 后按上涨法则抬到 10；再补两场，让三条线里都有并排反应，而不是只在主角线",
+   "done": "跨角色事件 ≥10，且 probe_world ⑤交叉探针全部念出",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cross_events'];print(f'跨角色事件 {n}/10');sys.exit(0 if n>=10 else 3)\"",
+   "metric": {
+    "name": "cross_events",
+    "label": "跨角色事件",
+    "min": 10
+   },
+   "scenes": [
+    {
+     "id": "wx2",
+     "after": "w2b",
+     "ch": "第三章",
+     "pov": "雾子",
+     "a": "wuzi",
+     "b": "mingyan",
+     "min": 1,
+     "what": "基地配电房：值班表背面压着半张安检回执，签字栏是明焰那边的格式，日期比这张表早一天。",
+     "kw": [
+      "编号",
+      "格",
+      "规矩"
+     ]
+    },
+    {
+     "id": "zx2",
+     "after": "z2c",
+     "ch": "间章",
+     "pov": "白泠",
+     "a": "bailing",
+     "b": "wuzi",
+     "min": 1,
+     "what": "三号监察室走廊：门禁流水上有一段四十七分钟的空白，白泠数那段的刷卡次数：零次。",
+     "kw": [
+      "涂黑",
+      "折",
+      "划掉"
+     ]
+    }
+   ],
+   "est": "1 轮",
+   "closed": true,
+   "council": {
+    "meeting": "20270101-192329",
+    "at": "2027-01-01T19:23:29+08:00",
+    "verdict": "通过",
+    "avg": 1.5,
+    "scenes": [
+     {
+      "id": "wx2",
+      "after": "w2b",
+      "ch": "第三章",
+      "pov": "雾子",
+      "a": "wuzi",
+      "b": "mingyan",
+      "min": 1,
+      "what": "基地配电房：值班表背面压着半张安检回执，签字栏是明焰那边的格式，日期比这张表早一天。",
+      "kw": [
+       "编号",
+       "格",
+       "规矩"
+      ]
+     },
+     {
+      "id": "zx2",
+      "after": "z2c",
+      "ch": "间章",
+      "pov": "白泠",
+      "a": "bailing",
+      "b": "wuzi",
+      "min": 1,
+      "what": "三号监察室走廊：门禁流水上有一段四十七分钟的空白，白泠数那段的刷卡次数：零次。",
+      "kw": [
+       "涂黑",
+       "折",
+       "划掉"
+      ]
+     }
+    ],
+    "constraints": [
+     "尺子跟宿主章走，不新造",
+     "只插单出边点，不改既有分支",
+     "每场两人的 trust 门槛 min 由场景自己写死"
+    ]
+   }
+  },
+  {
+   "id": "P5-5",
+   "title": "正文字数 65 358 → 68 000（第四章与间章各补一段）",
+   "why": "字数按上涨法则抬到 75k 后成了最低达成项；先补 2.6k，把最薄的第四章和间章的接缝补齐",
+   "done": "正文字数 ≥68000（evolve 口径，非估算）",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['words'];print(f'字数 {n}/68000');sys.exit(0 if n>=68000 else 3)\"",
+   "metric": {
+    "name": "words",
+    "label": "正文字数",
+    "min": 68000
+   },
+   "est": "1 轮",
+   "closed": true,
+   "council": {
+    "meeting": "20270101-192535",
+    "at": "2027-01-01T19:25:35+08:00",
+    "verdict": "通过",
+    "avg": 1.75,
+    "scenes": [],
+    "constraints": [
+     "尺子跟宿主章走，不新造",
+     "只插单出边点，不改既有分支",
+     "每场两人的 trust 门槛 min 由场景自己写死"
+    ]
+   }
+  },
+  {
+   "id": "P5-6",
+   "title": "条件分支 15 → 20（新节点带 if 门，不改既有分支）",
+   "why": "水位表里条件分支 15/40 是最低项（38%）；抉择总数也一并涨",
+   "done": "条件分支 ≥20 且两万周目不翻车",
+   "metric": {
+    "name": "cond_choices",
+    "label": "条件分支",
+    "min": 20
+   },
+   "est": "1 轮",
+   "closed": false
   }
  ],
  "blocked": [],
@@ -1350,6 +1478,20 @@
    "beat": "P5-3",
    "title": "被观测 recall 11 → 16 条（别人记得你说过什么）",
    "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['recall_items'];print(f'recall {n}/16');sys.exit(0 if n>=16 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-01T19:24:01+08:00",
+   "id": "P5-4",
+   "beat": "P5-4",
+   "title": "跨角色事件 8 → 10（并排反应要成对出现）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cross_events'];print(f'跨角色事件 {n}/10');sys.exit(0 if n>=10 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-01T19:25:35+08:00",
+   "id": "P5-5",
+   "beat": "P5-5",
+   "title": "正文字数 65 358 → 68 000（第四章与间章各补一段）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['words'];print(f'字数 {n}/68000');sys.exit(0 if n>=68000 else 3)\"` 退出码 0）"
   }
  ],
  "user_note": ""
