@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T11:33:14+08:00",
+ "updated": "2027-01-02T11:39:19+08:00",
  "stage": "P5 世界层 · 条件分支 63 → 79",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1815,7 +1815,20 @@
     "min": 232
    },
    "done": "世界状态键 185 → 232；新键正文有出处；真写率 100%；读数不自读；probe_w541 全 PASS；verify 两万周目全绿",
-   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/232');sys.exit(0 if n>=232 else 3)\""
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/232');sys.exit(0 if n>=232 else 3)\"",
+   "closed": true
+  },
+  {
+   "id": "P5-42",
+   "state": "open",
+   "mooted": false,
+   "title": "条件分支 195 → 244（四十九道门：再开四个新岔口，一门一节短景，不往老岔口糊锁）",
+   "metric": {
+    "name": "cond_choices",
+    "min": 244
+   },
+   "done": "条件分支 195 → 244；新岔口留无条件出路；互斥选项不合门；每门实测 5%–95%；probe_cond_ui 全 PASS；verify 两万周目全绿",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/244');sys.exit(0 if n>=244 else 3)\""
   }
  ],
  "blocked": [],
@@ -2387,6 +2400,18 @@
    "at": "2027-01-02T11:33:14+08:00",
    "id": "P5-40",
    "note": "条件分支 155→195：四个新岔口各五道门（b40a 膜的用量/b40b 签字前/b40c 四条波形/b40d 时间戳与页码，各带五节短景再并回主线）+ 九处老岔口与井口叉各叠两道；四十门实测 12.7%–61.1%；五门全锁时仍有『不问了』无条件出路，不死路；probe_cond_ui 115→155 条全 PASS"
+  },
+  {
+   "at": "2027-01-02T11:39:19+08:00",
+   "id": "P5-41",
+   "beat": "P5-41",
+   "title": "世界状态键 185 → 232（四十七键：往二章钱的流向与五章层与门缝补，读数读前文键不自读）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/232');sys.exit(0 if n>=232 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T11:39:19+08:00",
+   "id": "P5-41",
+   "note": "世界键 185→232：二章钱的流向三节（成交单四行/cx13、2019旧账改过的数/vx7、西门货栈封条与地磅/m6）+ 五章层与门缝两节（竖井十一层与缝三指/j29t、门缝两毫米与封条三层/g5x），共 47 键；读数全读前文别人的键；两万周目四节 20000 次、j29t 支 8037 次到达，键 100% 写满；probe_w541 12/12 PASS"
   }
  ],
  "user_note": "",

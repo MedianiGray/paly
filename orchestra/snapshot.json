@@ -1,5 +1,5 @@
 {
- "updated": "11:15:30",
+ "updated": "11:39:31",
  "status": "running",
  "current": null,
  "board": {
@@ -927,22 +927,6 @@
  },
  "journal": [
   {
-   "at": "19:04:28",
-   "job": "j024",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P5-3 · 被观测 recall 11 → 16"
-  },
-  {
-   "at": "19:04:29",
-   "job": "j024",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
    "at": "19:04:29",
    "job": "j024",
    "role": "策划",
@@ -1245,6 +1229,22 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-40 的判赢口径两种管线都接不住（条件分支 155 → 195；每道门两态实测 5%–95%；probe_cond_ui 115 条全 PASS；verify 两万周目全绿）"
+  },
+  {
+   "at": "11:33:28",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-41 的判赢口径两种管线都接不住（世界状态键 185 → 232；新键正文有出处；真写率 100%；读数不自读；probe_w541 全 PASS；verify 两万周目全绿）"
+  },
+  {
+   "at": "11:39:31",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-42 的判赢口径两种管线都接不住（条件分支 195 → 244；新岔口留无条件出路；互斥选项不合门；每门实测 5%–95%；probe_cond_ui 全 PASS；verify 两万周目全绿）"
   }
  ],
  "seats": {

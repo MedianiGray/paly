@@ -1,9 +1,9 @@
 # 心渊密钥 · 验证报告
 
-- 节点 438 · 结局 20 · 角色 4
+- 节点 443 · 结局 20 · 角色 4
 - 结构检查：通过
 - 随机周目 20000 次：失败 0 次，命中结局 20 种
-- 世界层：状态键 185 · 读状态（门槛 wreq）12 · 读状态（正文 wtext）62 · 回访 13 · 交叉 28
+- 世界层：状态键 232 · 读状态（门槛 wreq）12 · 读状态（正文 wtext）67 · 回访 13 · 交叉 28
 - 探针实跑：12 条（docs/探针记录.md）
 - 技术谱：15 条 · 已挂正文 15 条 · 待执笔 0 条（分母不扣：无）· 覆盖节点 27
 - 被观测：recall 20 条 / 18 个节点
@@ -12,40 +12,40 @@
 |---|---|---|
 | 序章 · 密钥觉醒 | 25 | 7900 |
 | 第一章 · 滴速与毫升 | 65 | 14889 |
-| 第二章 · 赤金牢笼 | 55 | 11064 |
+| 第二章 · 赤金牢笼 | 58 | 11422 |
 | 第三章 · 规矩与余量 | 70 | 14941 |
 | 间章 · 对峙（三号监察室） | 37 | 8064 |
 | 第四章 · 命运观测者 | 68 | 13556 |
 | 终章 · 星轨尽头 | 40 | 8140 |
 | 结局 | 20 | 12580 |
-| 第五章 · 心渊回廊 | 58 | 13073 |
-| **合计** | **438** | **104207** |
+| 第五章 · 心渊回廊 | 60 | 13321 |
+| **合计** | **443** | **104813** |
 - 章间短信：4 条 · 16 档文案（按关系阶段切换）
 
 ## 定向可达性
 
 | 目标结局 | 实际走到 | 结果 | 步数 |
 |---|---|---|---|
-| e_bailing_trust | e_bailing_trust | OK | 337 |
-| e_bailing_desire | e_bailing_desire | OK | 330 |
-| e_mingyan_guard | e_mingyan_guard | OK | 331 |
-| e_mingyan_desire | e_mingyan_desire | OK | 331 |
-| e_wuzi_trust | e_wuzi_trust | OK | 330 |
-| e_wuzi_desire | e_wuzi_desire | OK | 327 |
-| e_xiaoman_guard | e_xiaoman_guard | OK | 330 |
-| e_xiaoman_desire | e_xiaoman_desire | OK | 330 |
-| e_symphony | e_symphony | OK | 336 |
-| e_absorb | e_absorb | OK | 329 |
-| e_alone | e_alone | OK | 330 |
-| e_gamble | e_gamble | OK | 330 |
-| e_chaos | e_chaos | OK | 328 |
-| e_symbiote | e_symbiote | OK | 329 |
-| e_observer | e_observer | OK | 329 |
-| e_heir | e_heir | OK | 334 |
-| e_cb_bailing | e_cb_bailing | OK | 329 |
-| e_cb_mingyan | e_cb_mingyan | OK | 330 |
-| e_cb_wuzi | e_cb_wuzi | OK | 326 |
-| e_cb_xiaoman | e_cb_xiaoman | OK | 329 |
+| e_bailing_trust | e_bailing_trust | OK | 342 |
+| e_bailing_desire | e_bailing_desire | OK | 335 |
+| e_mingyan_guard | e_mingyan_guard | OK | 336 |
+| e_mingyan_desire | e_mingyan_desire | OK | 336 |
+| e_wuzi_trust | e_wuzi_trust | OK | 335 |
+| e_wuzi_desire | e_wuzi_desire | OK | 332 |
+| e_xiaoman_guard | e_xiaoman_guard | OK | 335 |
+| e_xiaoman_desire | e_xiaoman_desire | OK | 335 |
+| e_symphony | e_symphony | OK | 341 |
+| e_absorb | e_absorb | OK | 334 |
+| e_alone | e_alone | OK | 335 |
+| e_gamble | e_gamble | OK | 335 |
+| e_chaos | e_chaos | OK | 333 |
+| e_symbiote | e_symbiote | OK | 334 |
+| e_observer | e_observer | OK | 334 |
+| e_heir | e_heir | OK | 339 |
+| e_cb_bailing | e_cb_bailing | OK | 334 |
+| e_cb_mingyan | e_cb_mingyan | OK | 335 |
+| e_cb_wuzi | e_cb_wuzi | OK | 331 |
+| e_cb_xiaoman | e_cb_xiaoman | OK | 334 |
 
 ## 随机周目结局分布（20000 次）
 
