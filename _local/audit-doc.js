@@ -31,6 +31,7 @@ for (const r of gate) {
   const w = (r.detail && r.detail.water) || [];
   let proved = 0, covered = 0;
   for (const it of w) {
+    if (!perKey[it.key]) perKey[it.key] = { proven: 0, measured: 0, structural: 0, na: 0, unproved: 0 };   // 闸门换过键名口径，字典要按需开格
     perKey[it.key][it.strength] = (perKey[it.key][it.strength] || 0) + 1;
     if (it.strength === 'proven') proved++;
   }

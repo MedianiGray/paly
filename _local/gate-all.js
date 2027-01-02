@@ -3,7 +3,7 @@ const { execFileSync } = require('child_process');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 
-const PAGES = Object.keys(require('./pages.js'));
+const PAGES = Object.keys(require('./pages.js')).filter((k) => !k.startsWith('_'));
 const only = process.argv.slice(2).filter((x) => !x.startsWith('--'));
 const list = only.length ? only : PAGES;
 const out = [];

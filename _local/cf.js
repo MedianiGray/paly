@@ -282,7 +282,7 @@ function run(flags, drive, qs, cfg) {  const env = Object.assign({}, process.env
 
 const argv = process.argv.slice(2);
 const all = argv.includes('--all');
-const names = all ? Object.keys(PAGES) : argv.filter((a) => !a.startsWith('--'));
+const names = all ? Object.keys(PAGES).filter((k) => !k.startsWith('_')) : argv.filter((a) => !a.startsWith('--'));
 if (!names.length) {
   console.log('用法: node _local/cf.js [--all] [page...]');
   process.exit(2);

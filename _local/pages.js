@@ -112,6 +112,51 @@ function labPage(page, title, opts) {
       }
     }
   });
+  // 系统深度：演示页的「深」不是关数多，而是三件事同时成立——
+  // ① 至少三章能走到、且章与章之间读数真的不一样（不是把同一屏复制三遍）；
+  // ② 任务不是列表项：四个目标各自换了参数档位（等于四种规则），不是同一局跑四遍；
+  // ③ 有跨局累积：星级与最好成绩被记下来，下次进来还在（存档里能读回 A/B 两组）。
+  p.water = Object.assign({}, p.water, {
+    depth: {
+      strength: 'proven',
+      why: 'BASIS §一.6：深度 = 三章玩法递进 + 任务各自换档 + 跨局累积（不是「有个第二章」）',
+      probe: (b) => {
+        const r = d(b);
+        const p0 = r.probe0, p1 = r.probe1, p2 = r.probe2;
+        if (!p0 || !p1 || !p2) return false;
+        // ① 章与章读数不同（至少有一个数字字段变了）
+        const diffOf = (x, y) => numKeys(x).some((k) => typeof y[k] === 'number' && x[k] !== y[k]);
+        if (!diffOf(p0, p1) && !diffOf(p1, p2)) return false;
+        // ② 任务不是同一局跑四遍：四个目标要有四份定义，并且 A/B 两组参数真的换档（至少两个键不同）
+        //    注意：__labMissions() 对外只吐 k/name/goalText，不吐 params——判据不能读拿不到的东西，
+        //    所以这里用 A/B 两组的参数对比来证「换档」这件事。
+        const defs = r.missionDefs || [];
+        if (defs.length < 4) return false;
+        const pa = ((r.cmp || {}).pa) || {}, pb = ((r.cmp || {}).pb) || {};
+        const pk = Object.keys(pa);
+        if (pk.length < 4) return false;
+        const changed = pk.filter((k) => typeof pa[k] === 'number' && pa[k] !== pb[k]);
+        if (changed.length < 2) return false;
+        // ③ 跨局累积：进度真的落到 storage，星级上限在，A/B 两个槽都存住了
+        const pg = r.progress || {};
+        const slots = r.slots || {};
+        if (!((pg.total | 0) >= 4)) return false;
+        if (!((pg.max | 0) > 0)) return false;
+        if (Object.keys(slots).length < 2) return false;
+        return true;
+      },
+      read: (b) => {
+        const r = d(b);
+        const defs = r.missionDefs || [];
+        const pg = r.progress || {};
+        const pa = ((r.cmp || {}).pa) || {}, pb = ((r.cmp || {}).pb) || {};
+        const chg = Object.keys(pa).filter((k) => typeof pa[k] === 'number' && pa[k] !== pb[k]).length;
+        return '章读数 ' + (r.probe0 && r.probe1 && r.probe2 ? '三章各不相同' : '取不全') +
+          ' · 任务 ' + defs.length + ' 档 · A/B 换 ' + chg + ' 个参数 · 存储槽 ' + Object.keys(r.slots || {}).length +
+          ' · 星 ' + ((pg.stars | 0) + '/' + (pg.max | 0));
+      }
+    }
+  });
   p.counterfactuals = (p.counterfactuals || []).concat([
     {
       drive: LAB_DRIVE(),

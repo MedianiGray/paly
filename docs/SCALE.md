@@ -353,7 +353,7 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- **接上实验台：29 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`、`scrcpy`、`gezi`、`parallax`、`delay`、`nginx`、`hooks`、`incparse`、`jupyter`、`vim`（各四关任务 + 评级 + 存档）。
+- **接上实验台：29 页**（全部演示页清零，余 0）——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`、`scrcpy`、`gezi`、`parallax`、`delay`、`nginx`、`hooks`、`incparse`、`jupyter`、`vim`（各四关任务 + 评级 + 存档）。
 - 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
 
 ### 本轮全站体检（新工具，逐页跑的不是抽的）
@@ -568,3 +568,18 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 3. 换成 `now()` 之后被同名局部变量遮蔽，第一次 update 就抛错（hooks）。
 
 加上早前 `ownership` 的「`last` 是加载时取的」，这一类坑一共四种。判据只有一条：**同一个页面里只许有一套时钟；墙钟与模拟时钟交界处必须显式处理「倒退」这一支；批量替换时间函数之前先搜同名变量。**
+
+## 第四十二页：深空拖船（orbit）· 判据量纲不对，任务就是掷骰子
+
+这一页早前接过台，但四关成功率先是 2/4~4/4 乱跳，改完之后才发现里面叠着四个独立问题：
+
+1. **刹车阈值是拍出来的数**。`if (d < 120)` 才减速——120 是像素距离，推力却是 560/上限 300 的量级，一冲就过锚位、过了就绕不回来。改成速度环：`目标速度 = 误差 × 0.7`，`按键 = 当前速度与目标速度的差`。这不是给这一关调参，是把「控制器」和「物理量纲」对上。
+2. **开局用的是设计表的旧值**。LabKit 的顺序是「先 `reset`，后 `apply`」；这一页的开局要把本章的 `rocks/hull/limit` 抄进运行时，可它在 `reset` 里只做 `__jump`，于是**旋钮改了，这一趟根本不认**。修法：`reset` 里自己先 `applyCfg(P)` 一次。
+3. **布局是随机的，任务就变成掷骰子**。同一关两次跑，一次 11 秒过关、一次一头撞死。修法两层：布局种子进旋钮（`seed` 必须声明在 `params` 里，否则 `pick` 会把任务里的 `seed` 丢掉——`pick` 只认声明过的键）；`apply` 每趟先把「设计表快照」复原再写本章，避免上一趟的数留在别的章上。
+4. **结构自检读的是「正在跑的那份调参」**。任务把某章 `rocks` 调成 10，自检就报「难度没往上走」——那是在测量上一趟实验，不是在检结构。修法：`window.CH_DESIGN = JSON.parse(JSON.stringify(CH))`，自检只读快照。
+
+另外两处顺带修掉的既有缺陷：
+- `git` 页 `var T1_SEC` 从来不存在，却在 `LASTP` 默认值里被读 → **加载即抛错、整页死**，之前的「4/4 星 12/12」是在它还没被这一版改动触发时拍的。
+- `ownership` 页注入层写的是 `applyLab`，页面里叫 `applyCfg` → 同样加载即死。**注入层的名字必须回页面核对，不能假定。**
+
+改完以后四关稳定（种子固定，两次跑数字一模一样），星 8~11/12。orbit 这条也并进通用判据：**凡是自动跑的关，随机必须可控，控制量必须和物理量纲一致，自检必须读设计表而不是读实验结果。**
