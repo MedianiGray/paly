@@ -1579,7 +1579,18 @@ const F_ACHS = [
   { k:'ch3',    name:'三章交齐',   when:function(s){ return (s.ch2||0)>=4; } },
   { k:'s1500',  name:'一局千五分', when:function(s){ return (s.score||0)>=1500; } },
   { k:'lic',    name:'许可关也过', when:function(s){ return (s.lv||0)>=8; } },
-  { k:'clean',  name:'一关没挨',   when:function(s){ return s.cleanLv===true; } }
+  { k:'clean',  name:'一关没挨',   when:function(s){ return s.cleanLv===true; } },
+    { k:'combo12', name:'连拣十二张', when:function(s){ return (s.combo||0)>=12; } },
+    { k:'combo16', name:'连拣十六张', when:function(s){ return (s.combo||0)>=16; } },
+    { k:'h40', name:'一局拣四十', when:function(s){ return (s.hits||0)>=40; } },
+    { k:'h80', name:'一局拣八十', when:function(s){ return (s.hits||0)>=80; } },
+    { k:'m3', name:'四十单只错三次', when:function(s){ return (s.miss||0)<=3 && (s.hits||0)>=40; } },
+    { k:'need3', name:'三标签也交齐', when:function(s){ return (s.need||0)>=3 && (s.done||0)>=4; } },
+    { k:'lic', name:'许可关也过', when:function(s){ return (s.lv||0)>=8; } },
+    { k:'cc0', name:'只认免署名', when:function(s){ return (s.lv||0)>=9; } },
+    { k:'all12', name:'十二章全交', when:function(s){ return (s.done||0)>=12; } },
+    { k:'twoclean', name:'两关都没挨', when:function(s){ return s.cleanLv===true && (s.done||0)>=6; } },
+    { k:'d82', name:'八成二干扰也过', when:function(s){ return (s.decoy||0)>=0.82 && (s.done||0)>=1; } },
 ];
 const F_CODEX = [
   { k:'t1', name:'一标签单', seen:function(s){ return (s.need||0)>=1; } },
@@ -1587,7 +1598,17 @@ const F_CODEX = [
   { k:'t3', name:'三标签单', seen:function(s){ return (s.need||0)>=3; } },
   { k:'lic1',name:'要许可',  seen:function(s){ return !!s.lic; } },
   { k:'lic2',name:'只要免署名', seen:function(s){ return s.lic==='免署名'; } },
-  { k:'d60', name:'干扰过六成', seen:function(s){ return (s.decoy||0)>=0.60; } }
+  { k:'d60', name:'干扰过六成', seen:function(s){ return (s.decoy||0)>=0.60; } },
+    { k:'d40', name:'干扰四成', seen:function(s){ return (s.decoy||0)>=0.40; } },
+    { k:'d55', name:'干扰五成半', seen:function(s){ return (s.decoy||0)>=0.55; } },
+    { k:'d70', name:'干扰七成', seen:function(s){ return (s.decoy||0)>=0.70; } },
+    { k:'d82', name:'干扰八成二', seen:function(s){ return (s.decoy||0)>=0.82; } },
+    { k:'speed13', name:'最慢的架子', seen:function(s){ return (s.speed||9)<=0.15; } },
+    { k:'fast', name:'一秒半批', seen:function(s){ return (s.every||9999)<=545; } },
+    { k:'goal15', name:'一单十五件', seen:function(s){ return (s.goal||0)>=15; } },
+    { k:'licA', name:'可商用', seen:function(s){ return s.lic==='可商用'; } },
+    { k:'lv8', name:'双筛关', seen:function(s){ return (s.lv||0)>=8; } },
+    { k:'lv12', name:'尽头关', seen:function(s){ return (s.lv||0)>=12; } },
 ];
 
 let _sys = null;
@@ -1616,7 +1637,7 @@ function installSys(){
         var L = LEVELS[G.lv] || LEVELS[0];
         return { phase:G.phase, lv:G.lv+1, ch:L.ch, hits:G.hits|0, miss:G.miss|0, combo:G.bestCombo|0,
           done:Object.keys(G.done||{}).length, ch0:G.chOk[0]|0, ch1:G.chOk[1]|0, ch2:G.chOk[2]|0,
-          need:L.need, lic:L.lic, decoy:L.decoy, cleanLv:(G.done[G.lv] ? G.done[G.lv].hitLives===0 && G.done[G.lv].pass : false) };
+          need:L.need, lic:L.lic, decoy:L.decoy, goal:L.goal, speed:L.speed, every:L.every, cleanLv:(G.done[G.lv] ? G.done[G.lv].hitLives===0 && G.done[G.lv].pass : false) };
       },
       dbg: function(){ return { phase:G.phase, lv:G.lv+1, hits:G.hits|0, miss:G.miss|0, lives:G.lives, cards:G.cards.length, left:remaining(), bot:!!G.bot,
         cand:G.cards.filter(function(c){ return cardMatch(c) && !c.hitDone; }).length, task:taskText() }; },

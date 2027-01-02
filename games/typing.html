@@ -2694,7 +2694,18 @@ const T_ACHS = [
   { k: 'ch1', name: '一章全达', when: function (s) { return (s.chOk0 || 0) >= 4; } },
   { k: 'ch2', name: '二章全达', when: function (s) { return (s.chOk1 || 0) >= 4; } },
   { k: 'ch3', name: '三章全达', when: function (s) { return (s.chOk2 || 0) >= 4; } },
-  { k: 's1200', name: '一局千二分', when: function (s) { return (s.score || 0) >= 1200; } }
+  { k: 's1200', name: '一局千二分', when: function (s) { return (s.score || 0) >= 1200; } },
+  { k: 'wpm30', name: '一关三十词', when: function (s) { return (s.wpm || 0) >= 30; } },
+  { k: 'wpm80', name: '一关八十词', when: function (s) { return (s.wpm || 0) >= 80; } },
+  { k: 'acc95', name: '一次打到 95%', when: function (s) { return (s.acc || 0) >= 95; } },
+  { k: 'acc100', name: '一次没错一个字', when: function (s) { return (s.acc || 0) >= 100; } },
+  { k: 'pass3', name: '三关达标', when: function (s) { return (s.passN || 0) >= 3; } },
+  { k: 'pass6', name: '六关达标', when: function (s) { return (s.passN || 0) >= 6; } },
+  { k: 'pass9', name: '九关达标', when: function (s) { return (s.passN || 0) >= 9; } },
+  { k: 'pass12', name: '十二章全达', when: function (s) { return (s.passN || 0) >= 12; } },
+  { k: 'both', name: '又快又准', when: function (s) { return (s.wpm || 0) >= 60 && (s.acc || 0) >= 98; } },
+  { k: 'all12', name: '十二章都打过', when: function (s) { return (s.done || 0) >= 12; } },
+  { k: 'all', name: '三章全达满', when: function (s) { return (s.chOk0 || 0) >= 4 && (s.chOk1 || 0) >= 4 && (s.chOk2 || 0) >= 4; } },
 ];
 const T_CODEX = [
   { k: 'k_words', name: '常用词', seen: function (s) { return (s.lv || 0) >= 0; } },
@@ -2702,7 +2713,17 @@ const T_CODEX = [
   { k: 'k_blob', name: '无空格串', seen: function (s) { return (s.lv || 0) >= 3; } },
   { k: 'k_code', name: '代码行', seen: function (s) { return (s.lv || 0) >= 4; } },
   { k: 'k_nums', name: '数字符号', seen: function (s) { return (s.lv || 0) >= 8; } },
-  { k: 'k_long', name: '长文', seen: function (s) { return (s.lv || 0) >= 11; } }
+  { k: 'k_long', name: '长文', seen: function (s) { return (s.lv || 0) >= 11; } },
+  { k: 'acc97', name: '九成七以上', seen: function (s) { return (s.acc || 0) >= 97; } },
+  { k: 'acc99', name: '九成九以上', seen: function (s) { return (s.acc || 0) >= 99; } },
+  { k: 'wpm50', name: '一分钟五十词', seen: function (s) { return (s.wpm || 0) >= 50; } },
+  { k: 'wpm70', name: '一分钟七十词', seen: function (s) { return (s.wpm || 0) >= 70; } },
+  { k: 'lv6', name: '中段文本', seen: function (s) { return (s.lv || 0) >= 6; } },
+  { k: 'lv9', name: '后段文本', seen: function (s) { return (s.lv || 0) >= 9; } },
+  { k: 'ch1in', name: '进成句章', seen: function (s) { return (s.ch || 0) >= 1; } },
+  { k: 'ch3in', name: '进长文章', seen: function (s) { return (s.ch || 0) >= 2; } },
+  { k: 'pass4', name: '四关达标', seen: function (s) { return (s.passN || 0) >= 4; } },
+  { k: 'done8', name: '打过八关', seen: function (s) { return (s.done || 0) >= 8; } },
 ];
 
 let _sys = null;

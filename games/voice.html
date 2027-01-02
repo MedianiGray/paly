@@ -1652,7 +1652,18 @@ const V_ACHS = [
   { k: 'ch3', name: '三章全拼', when: function (s) { return (s.chOk2 || 0) >= 4; } },
   { k: 's1500', name: '一局千五分', when: function (s) { return (s.score || 0) >= 1500; } },
   { k: 'mood', name: '情绪也对上', when: function (s) { return (s.lv || 0) >= 8; } },
-  { k: 'clean', name: '一关没漏', when: function (s) { return s.clean === true; } }
+  { k: 'clean', name: '一关没漏', when: function (s) { return s.clean === true; } },
+    { k:'combo7', name: '连拼七块', when: function (s) { return (s.combo || 0) >= 7; } },
+    { k:'h30', name: '一局三十块', when: function (s) { return (s.hits || 0) >= 30; } },
+    { k:'h60', name: '一局六十块', when: function (s) { return (s.hits || 0) >= 60; } },
+    { k:'m0h20', name: '二十块没漏', when: function (s) { return (s.miss || 0) === 0 && (s.hits || 0) >= 20; } },
+    { k:'m0h40', name: '四十块没漏', when: function (s) { return (s.miss || 0) === 0 && (s.hits || 0) >= 40; } },
+    { k:'n7', name: '七块一句', when: function (s) { return (s.n || 0) >= 7; } },
+    { k:'mood20', name: '判情绪也不漏', when: function (s) { return (s.lv || 0) >= 9 && (s.miss || 0) === 0 && (s.hits || 0) >= 20; } },
+    { k:'all12', name: '十二句全拼', when: function (s) { return (s.done || 0) >= 12; } },
+    { k:'d84', name: '八成四干扰', when: function (s) { return (s.decoy || 0) >= 0.84 && (s.done || 0) >= 1; } },
+    { k:'threeclean', name: '三关都没漏', when: function (s) { return s.clean === true && (s.done || 0) >= 6; } },
+    { k:'all', name: '三章全拼满', when: function (s) { return (s.chOk0 || 0) >= 4 && (s.chOk1 || 0) >= 4 && (s.chOk2 || 0) >= 4; } },
 ];
 const V_CODEX = [
   { k: 'm0', name: '不带情绪', seen: function (s) { return (s.lv || 0) >= 0; } },
@@ -1660,7 +1671,17 @@ const V_CODEX = [
   { k: 'd46', name: '干扰过四成', seen: function (s) { return (s.decoy || 0) >= 0.46; } },
   { k: 'd70', name: '干扰过七成', seen: function (s) { return (s.decoy || 0) >= 0.70; } },
   { k: 'd84', name: '干扰八成四', seen: function (s) { return (s.decoy || 0) >= 0.84; } },
-  { k: 'n7', name: '七块一句', seen: function (s) { return (s.n || 0) >= 7; } }
+  { k: 'n7', name: '七块一句', seen: function (s) { return (s.n || 0) >= 7; } },
+    { k: 'n4', name: '四块一句', seen: function (s) { return (s.n || 0) >= 4; } },
+    { k: 'n5', name: '五块一句', seen: function (s) { return (s.n || 0) >= 5; } },
+    { k: 'n6', name: '六块一句', seen: function (s) { return (s.n || 0) >= 6; } },
+    { k: 'd26', name: '干扰过两成六', seen: function (s) { return (s.decoy || 0) >= 0.26; } },
+    { k: 'd52', name: '干扰过五成二', seen: function (s) { return (s.decoy || 0) >= 0.52; } },
+    { k: 'd64', name: '干扰过六成四', seen: function (s) { return (s.decoy || 0) >= 0.64; } },
+    { k: 'slow', name: '最慢的一带', seen: function (s) { return (s.every || 0) >= 1000; } },
+    { k: 'fast', name: '半秒一带', seen: function (s) { return (s.every || 9999) <= 510; } },
+    { k: 'miss', name: '漏掉过一块', seen: function (s) { return (s.miss || 0) >= 1; } },
+    { k: 'ch2', name: '进情绪章', seen: function (s) { return (s.ch || 0) >= 2; } },
 ];
 
 let _sys = null;
@@ -1691,7 +1712,7 @@ function installSys(){
         return { phase: G.phase, lv: G.lv, ch: LEVELS[G.lv] ? LEVELS[G.lv].ch : 0, hits: G.hits | 0, miss: G.miss | 0,
                  combo: G.bestCombo | 0, done: Object.keys(G.done || {}).length,
                  chOk0: G.chOk[0] || 0, chOk1: G.chOk[1] || 0, chOk2: G.chOk[2] || 0,
-                 decoy: LEVELS[G.lv] ? LEVELS[G.lv].decoy : 0, n: LEVELS[G.lv] ? LEVELS[G.lv].n : 0,
+                 decoy: LEVELS[G.lv] ? LEVELS[G.lv].decoy : 0, every: LEVELS[G.lv] ? LEVELS[G.lv].every : 9999, n: LEVELS[G.lv] ? LEVELS[G.lv].n : 0,
                  clean: !!(G.done[G.lv] && G.done[G.lv].miss === 0) };
       },
       dbg: function(){ return { phase:G.phase, t:+G.lvT.toFixed(1), hits:G.hits|0, miss:G.miss|0, lives:G.lives, blocks:G.blocks.length, left:remaining(), bot:!!G.bot,

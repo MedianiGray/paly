@@ -1295,14 +1295,36 @@ const T_ACHS = [
   { k:'streak',name:'连中五手',   when:function(s){ return (s.streak||0)>=5; } },
   { k:'s1200', name:'一局千二分', when:function(s){ return (s.score||0)>=1200; } },
   { k:'clean', name:'一章没失手', when:function(s){ return (s.wrong||0)===0 && (s.right||0)>0; } },
-  { k:'all',   name:'三章全通',   when:function(s){ return (s.ch0||0)+(s.ch1||0)+(s.ch2||0)===3; } }
+  { k:'all',   name:'三章全通',   when:function(s){ return (s.ch0||0)+(s.ch1||0)+(s.ch2||0)===3; } },
+{ k:'streak8', name:'连中八手', when:function(s){ return (s.streak||0)>=8; } },
+{ k:'streak12', name:'连中十二手', when:function(s){ return (s.streak||0)>=12; } },
+{ k:'r30', name:'一局答对三十', when:function(s){ return (s.right||0)>=30; } },
+{ k:'r40', name:'一局答对四十', when:function(s){ return (s.right||0)>=40; } },
+{ k:'w0r15', name:'十五手没失', when:function(s){ return (s.wrong||0)===0 && (s.right||0)>=15; } },
+{ k:'w0r30', name:'三十手没失', when:function(s){ return (s.wrong||0)===0 && (s.right||0)>=30; } },
+{ k:'finish9', name:'收官九手', when:function(s){ return (s.ch0||0)>=1 && (s.right||0)>=9; } },
+{ k:'block9', name:'必堵九手', when:function(s){ return (s.ch1||0)>=1 && (s.right||0)>=9; } },
+{ k:'fork4', name:'连杀四局', when:function(s){ return (s.ch2||0)>=1 && (s.right||0)>=4; } },
+{ k:'slowwin', name:'长考窗口也赢', when:function(s){ return (s.per||0)>=120 && (s.right||0)>=3; } },
+{ k:'fastwin', name:'快窗口也赢', when:function(s){ return (s.per||999)<=60 && (s.right||0)>=9; } },
+{ k:'s2000', name:'一局两千分', when:function(s){ return (s.score||0)>=2000; } },
 ];
 const T_CODEX = [
   { k:'c1', name:'收官章', seen:function(s){ return (s.ch||0)>=1; } },
   { k:'c2', name:'必堵章', seen:function(s){ return (s.ch||0)>=2; } },
   { k:'c3', name:'连杀章', seen:function(s){ return (s.ch||0)>=3; } },
   { k:'p60', name:'六十毫秒窗口', seen:function(s){ return (s.per||999)<=60; } },
-  { k:'p120', name:'一百二十毫秒窗口', seen:function(s){ return (s.per||0)>=120; } }
+  { k:'p120', name:'一百二十毫秒窗口', seen:function(s){ return (s.per||0)>=120; } },
+{ k:'pfast', name:'六十毫秒窗口', seen:function(s){ return (s.per||999)<=60; } },
+{ k:'ch1in', name:'进收官章', seen:function(s){ return (s.ch||0)>=1; } },
+{ k:'ch2in', name:'进必堵章', seen:function(s){ return (s.ch||0)>=2; } },
+{ k:'ch3in', name:'进连杀章', seen:function(s){ return (s.ch||0)>=3; } },
+{ k:'wrongsee', name:'失手过一次', seen:function(s){ return (s.wrong||0)>=1; } },
+{ k:'r12', name:'一局十二手', seen:function(s){ return (s.right||0)>=12; } },
+{ k:'r24', name:'一局二十四手', seen:function(s){ return (s.right||0)>=24; } },
+{ k:'st5', name:'连中五手', seen:function(s){ return (s.streak||0)>=5; } },
+{ k:'lv9', name:'走到二章', seen:function(s){ return (s.lv||0)>=5; } },
+{ k:'lv12', name:'走到章末', seen:function(s){ return (s.lv||0)>=12; } },
 ];
 
 let _sys = null;

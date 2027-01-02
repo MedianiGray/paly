@@ -1157,7 +1157,18 @@ var D_ACHS = [
   { k: 'ch3', name: '三章全过', when: function (s) { return (s.ch2 || 0) >= 4; } },
   { k: 's1200', name: '一局千二分', when: function (s) { return (s.score || 0) >= 1200; } },
   { k: 'drift20', name: '漂移二十秒', when: function (s) { return (s.drifts || 0) >= 20; } },
-  { k: 'clean', name: '一关没蹭墙', when: function (s) { return s.cleanLv === true; } }
+  { k: 'clean', name: '一关没蹭墙', when: function (s) { return s.cleanLv === true; } },
+{ k: 'combo4', name: '连横四秒', when: function (s) { return (s.best || 0) >= 4; } },
+{ k: 'combo6', name: '连横六秒', when: function (s) { return (s.best || 0) >= 6; } },
+{ k: 'h3', name: '一局蹭不到三次', when: function (s) { return (s.hits || 0) <= 3 && (s.done || 0) >= 4; } },
+{ k: 'h1', name: '一局只蹭一次', when: function (s) { return (s.hits || 0) <= 1 && (s.done || 0) >= 6; } },
+{ k: 'd40', name: '漂移四十秒', when: function (s) { return (s.drifts || 0) >= 40; } },
+{ k: 'd80', name: '漂移八十秒', when: function (s) { return (s.drifts || 0) >= 80; } },
+{ k: 'narrow50', name: '五十宽也跑', when: function (s) { return (s.width || 999) <= 50 && (s.done || 0) >= 1; } },
+{ k: 'v180', name: '极速一八零', when: function (s) { return (s.vmax || 0) >= 180 && (s.done || 0) >= 1; } },
+{ k: 'all12', name: '十二章全过', when: function (s) { return (s.done || 0) >= 12; } },
+{ k: 'all', name: '三章全过满', when: function (s) { return (s.ch0 || 0) >= 4 && (s.ch1 || 0) >= 4 && (s.ch2 || 0) >= 4; } },
+{ k: 'clean8', name: '八关没蹭墙', when: function (s) { return s.cleanLv === true && (s.done || 0) >= 8; } },
 ];
 var D_CODEX = [
   { k: 'w72', name: '路面七二', seen: function (s) { return (s.width || 0) >= 72; } },
@@ -1165,7 +1176,17 @@ var D_CODEX = [
   { k: 'w50', name: '路面五十', seen: function (s) { return (s.width || 0) <= 50; } },
   { k: 'v165', name: '极速一六五', seen: function (s) { return (s.vmax || 0) >= 165; } },
   { k: 'v204', name: '极速二零四', seen: function (s) { return (s.vmax || 0) >= 204; } },
-  { k: 'hb', name: '手刹横滑', seen: function (s) { return (s.drifts || 0) > 0; } }
+  { k: 'hb', name: '手刹横滑', seen: function (s) { return (s.drifts || 0) > 0; } },
+{ k: 'w66', name: '路面六六', seen: function (s) { return (s.width || 0) >= 66 && (s.width || 0) < 72; } },
+{ k: 'w58', name: '路面五八', seen: function (s) { return (s.width || 0) >= 52 && (s.width || 0) < 58; } },
+{ k: 'w44', name: '最窄的路', seen: function (s) { return (s.width || 999) <= 44; } },
+{ k: 'v150', name: '极速一五零', seen: function (s) { return (s.vmax || 0) >= 150; } },
+{ k: 'v190', name: '极速一九零', seen: function (s) { return (s.vmax || 0) >= 190; } },
+{ k: 'v220', name: '极速二二零', seen: function (s) { return (s.vmax || 0) >= 220; } },
+{ k: 'hitsee', name: '蹭过一次墙', seen: function (s) { return (s.hits || 0) >= 1; } },
+{ k: 'ch2in', name: '进二章', seen: function (s) { return (s.ch || 0) >= 1; } },
+{ k: 'ch3in', name: '进三章', seen: function (s) { return (s.ch || 0) >= 2; } },
+{ k: 'done6', name: '跑过六关', seen: function (s) { return (s.done || 0) >= 6; } },
 ];
 
 function installSys() {
