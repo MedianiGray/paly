@@ -700,7 +700,7 @@ module.exports = {
   merge: labPage('merge', '三方合并'),
   nginx: DEMO.page('nginx', '分派'),
   orbit: labPage('orbit', '深空拖船'),
-  ownership: DEMO.page('ownership', '归属'),
+  ownership: labPage('ownership', '归属'),
   pg: DEMO.page('pg', '版本可见'),
   raster: labPage('raster', '栅格化', { noFail: true }),
   redis: DEMO.page('redis', '缓存倒计时'),

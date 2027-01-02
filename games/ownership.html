@@ -74,6 +74,7 @@
 <meta name="twitter:description" content="归属 OWNERSHIP：一个文件被两个人改，谁的改动留下、谁要重来，按引用关系定责。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
+<script src="../assets/labkit.js?v=20270104"></script>
 <!-- mobile-baseline:start -->
 <style>
 /* paly · mobile baseline · 只在窄屏 / 触屏生效，桌面零影响 */
@@ -204,6 +205,8 @@ var CV = document.getElementById('cv');
 var ctx = CV.getContext('2d');
 var W = 1000, H = 640;
 var DBG = /dbg=1/.test(location.search);
+/* 页面自己的时钟：无头下不靠墙钟，过场/判定窗口都按 SIM 走 */
+var SIM = 0;
 
 /* ---------------- chapters ---------------- */
 var CHAPTERS = [
@@ -651,7 +654,7 @@ function startChapter(ch){
   G.ch=ch; G.t=0; G.idx=0; G.perfect=0; G.streak=0; G.bestStreak=0;
   G.leaks=0; G.cycleStreak=0; G.dangle=0; G.silent=0; G.score=0; G.fb=null;
   G.refs=buildRefs(ch); G.cur=null; G.mode='play';
-  G.frozenStart=true; G.boardUntil=performance.now()+1500;
+  G.frozenStart=true; G.boardUntil=SIM+1500;
   G.log=[]; parts.length=0;
   musicStart(ch);
   logLine('[ref] 开始接管 · 第'+CHAPTERS[ch].key+'章 · '+G.refs.length+' 条引用', '#f06a3a');
@@ -736,10 +739,10 @@ function judge(k, isTimeout){
   }
 
   if(G.score<0) G.score=0;
-  G.fb={k:k,ok:res.ok,until:performance.now()+1500};
+  G.fb={k:k,ok:res.ok,until:SIM+1500};
   G.fbQ=q;
   G.fbKind = res.ok ? 'ok' : (res.half ? 'half' : (res.dangle ? 'dead' : 'cycle'));
-  G.cur=null; G.qLeft=0; G.nextAt=performance.now()+1750; G.idx++;
+  G.cur=null; G.qLeft=0; G.nextAt=SIM+1750; G.idx++;
   return res;
 }
 
@@ -944,7 +947,7 @@ function drawGraph(q, mode){
   ctx.fillStyle='#4a5f6d'; ctx.font='9px Consolas'; ctx.textAlign='left';
   ctx.fillText('REFERENCE GRAPH · 引用图', GRAPH.x+10, GRAPH.y-7);
 
-  var pulse=0.72+0.22*Math.sin(performance.now()/260);
+  var pulse=0.72+0.22*Math.sin(SIM/260);
   var cycleMode = mode==='cycle';
   var dead = (mode==='dead');
 
@@ -1046,7 +1049,7 @@ function update(dt){
     else chapterEnd(true,'survive');
     return;
   }
-  var now=performance.now();
+  var now=SIM;
   if(!G.cur && now>=G.nextAt) nextRef();
   if(G.cur){
     G.qLeft-=dt;
@@ -1188,8 +1191,10 @@ function syncHud(){
 }
 
 /* ---------------- loop ---------------- */
-var last=performance.now();
+var last=SIM;
 function tick(now){
+  // 时间倒退（真 rAF 跑过一次、随后由 SIM 接管）就把锚点拉回上一帧，别让后续全被挡掉
+  if (now < last) last = now - 16.7;
   var dt=(now-last)/1000;
   if(dt<0.004) return;
   last=now;
@@ -1202,7 +1207,7 @@ function tick(now){
 }
 function frame(now){ tick(now); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
-setInterval(function(){ tick(performance.now()); }, 60);
+setInterval(function(){ SIM+=16.7; tick(SIM); }, 60);
 
 /* ---------------- input ---------------- */
 function hitBtn(px,py){
@@ -1320,8 +1325,116 @@ window.__forceEnd=function(c){ chapterEnd(c!==false, c===false?'leak':null); ret
 window.__shot=function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(e){ return 'ERR '+e.message; } };
 window.__btn=function(px,py){ return hitBtn(px,py); };
 
+  /* ---------------- 实验台 ---------------- */
+  // update 吃毫秒（p.x += p.vx*dt/1000、qLeft -= dt），__step 按毫秒进
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { SIM += d; tick(SIM); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+  // 玩家的动作就是「判这条线归谁」三个按钮：托管走同一个判决口，不另造通道
+  // 托管不是「瞬答机」：它像人一样读一会儿图，把判定窗口用掉一半再落判。
+  // 窗口越窄，它落判越勤——所以「窗口」这个旋钮才会真的改变这一局的吞吐
+  window.__act = function () {
+    if (!G.cur) return null;
+    var win = CHAPTERS[Math.max(0, G.ch)].gap * (settings.hard ? 0.7 : 1);
+    if (G.qLeft > win * 0.5) return null;
+    var res = window.__solve();
+    return res ? { ok: !!res.ok, ans: res.ans } : null;
+  };
+
+  // 旋钮直改本章参数（哪一章、窗口多宽、这一章多久、要处理多少条、难度倍率）
+  var LASTP = { ch: 0, gap: 9000, dur: 80, target: 8, hard: 0 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { ch: P.ch | 0, gap: Math.round(P.gap), dur: Math.round(P.dur), target: Math.round(P.target), hard: P.hard >= 1 };
+    var C = CHAPTERS[Math.max(0, Math.min(CHAPTERS.length - 1, LASTP.ch))];
+    C.gap = LASTP.gap; C.dur = LASTP.dur; C.target = LASTP.target;
+    settings.hard = LASTP.hard;
+  }
+  window.__applyLab = applyCfg;
+
+  window.OWNER_LAB = window.LabKit.create({
+    id: 'ownership',
+    title: '引用归属',
+    params: [
+      { k: 'ch',     name: '哪一章',     min: 0,    max: 2,     step: 1,   def: 0 },
+      { k: 'gap',    name: '判定窗口 ms', min: 3000, max: 14000, step: 250, def: 9000 },
+      { k: 'dur',    name: '本章时长 秒', min: 40,   max: 260,   step: 10,  def: 80 },
+      { k: 'target', name: '要判多少条', min: 6,    max: 40,    step: 1,   def: 8 },
+      { k: 'hard',   name: '难度倍率',   min: 0,    max: 1,     step: 1,   def: 0 }
+    ],
+    presets: [
+      { name: '正常接管', v: { ch: 0, gap: 9000, dur: 80, target: 8, hard: 0 } },
+      { name: '赶工窗口', v: { ch: 1, gap: 3200, dur: 70, target: 14, hard: 1 } },
+      { name: '慢性泄漏', v: { ch: 2, gap: 13000, dur: 150, target: 6, hard: 0 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      window.__jump(P.ch | 0);
+      G.frozenStart = false; G.boardUntil = 0;
+      return { ch: G.ch };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, perfect: p.perfect, leaks: p.leaks, silent: p.silent, streak: p.streak, t: p.t, ch: p.ch };
+    },
+    missions: [
+      {
+        k: 'one', name: '第一章：单向持有',
+        goalText: '判对 ≥ 5 条 · 环 0',
+        params: { ch: 0, gap: 9000, dur: 80, target: 8, hard: 0 }, auto: true, ticks: 1900,
+        goal: function (m) {
+          if ((m.perfect | 0) < 5) return { ok: false, stars: 0, why: '判对 ' + (m.perfect | 0) };
+          if ((m.leaks | 0) > 0) return { ok: false, stars: 0, why: '漏了 ' + (m.leaks | 0) };
+          return { ok: true, stars: (m.perfect | 0) >= 7 ? 3 : 2, why: '判对 ' + (m.perfect | 0) };
+        }
+      },
+      {
+        k: 'two', name: '第二章：双向与闭包',
+        goalText: '判对 ≥ 8 条 · 得分 ≥ 600',
+        params: { ch: 1, gap: 6500, dur: 92, target: 12, hard: 0 }, auto: true, ticks: 2400,
+        goal: function (m) {
+          if ((m.perfect | 0) < 8) return { ok: false, stars: 0, why: '判对 ' + (m.perfect | 0) };
+          if ((m.score | 0) < 600) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          return { ok: true, stars: (m.score | 0) >= 1100 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        }
+      },
+      {
+        k: 'leak', name: '第三章：窄窗零泄漏',
+        goalText: '窗口 3.6s · 判对 ≥ 6 条 · 环 0',
+        params: { ch: 2, gap: 3600, dur: 120, target: 16, hard: 1 }, auto: true, ticks: 2600,
+        goal: function (m) {
+          if ((m.perfect | 0) < 6) return { ok: false, stars: 0, why: '判对 ' + (m.perfect | 0) };
+          if ((m.leaks | 0) > 0) return { ok: false, stars: 0, why: '漏了 ' + (m.leaks | 0) };
+          return { ok: true, stars: 3, why: '零泄漏' };
+        }
+      },
+      {
+        k: 'grind', name: '长班：一口气判三十条',
+        goalText: '条数 30 · 判对 ≥ 12 条',
+        params: { ch: 2, gap: 6000, dur: 260, target: 30, hard: 1 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.perfect | 0) < 12) return { ok: false, stars: 0, why: '判对 ' + (m.perfect | 0) };
+          return { ok: true, stars: (m.perfect | 0) >= 24 ? 3 : 2, why: '判对 ' + (m.perfect | 0) };
+        }
+      }
+    ],
+    // n 是「跑多少帧」，不是「一帧多久」：每帧先出判决，再推 16.7ms
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        if (window.OWNER_LAB && window.OWNER_LAB.auto) window.__act();
+        window.__step(1000 / 60);
+        if (G.mode !== 'play') break;
+      }
+      return n;
+    }
+  });
+
   // 这些函数声明在本段脚本内部，另一段 script 的入口看不见它们——交到 __inner
-  window.__inner = Object.assign(window.__inner || {}, { draw: draw });
+  window.__inner = Object.assign(window.__inner || {}, { draw: draw, applyLab: applyLab });
 })();
 </script>
 <div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
