@@ -4,8 +4,8 @@
   "scanned": 87,
   "scope": "assets/ + games/（只看代码，不收总览页的说明文字）",
   "total": 13,
-  "done": 0,
-  "sparse": 1,
+  "done": 1,
+  "sparse": 0,
   "gap": 12,
   "withParts": 12,
   "rows": [
@@ -102,12 +102,14 @@
       "gap": "观战|spectate|再来一场|rematch|重连",
       "haveFiles": 3,
       "havePages": 2,
-      "gapFiles": 1,
-      "gapPages": 0,
+      "gapFiles": 3,
+      "gapPages": 2,
       "gapSample": [
-        "assets/netplay.js"
+        "assets/netplay.js",
+        "games/reaction.html",
+        "games/snake.html"
       ],
-      "state": "sparse",
+      "state": "done",
       "base": "parts",
       "claim": "现在只有『开房/进房』，没有第三个人能看、对局结束不能一键再开、断线只报『对方掉线』不保留宽限",
       "source": "https://supercell.com/en/games/brawlstars/zh-hans/blog/game-updates/2026%E5%B9%B4-11%E6%9C%88-%E6%9B%B4%E6%96%B0-%E8%AF%A6%E6%83%85/",

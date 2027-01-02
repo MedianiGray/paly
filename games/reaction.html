@@ -214,6 +214,11 @@
         style="font-family:ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;background:#0b1116;border:1px solid #24323c;color:#dbe7ef;border-radius:8px;padding:10px 12px;width:150px;font-size:14px">
       <button class="btn" id="rvGo" type="button">下一回合</button>
     </div>
+    <div style="display:flex;gap:10px;margin:0 0 12px;flex-wrap:wrap">
+      <button class="btn pri" id="rvAgain" type="button" style="display:none">再来一场</button>
+      <button class="btn" id="rvWatch" type="button">看别人打</button>
+      <span id="rvGrace" style="font-family:ui-monospace,monospace;font-size:12px;color:#ffb347;align-self:center"></span>
+    </div>
     <div id="rvPad" role="button" tabindex="0"
       style="height:140px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:19px;background:#0b1116;border:1px solid #24323c;color:#7f93a3;cursor:pointer;user-select:none">等信号</div>
     <div class="desc" id="rvStat" style="margin-top:10px">—</div>
@@ -1150,6 +1155,8 @@
   function frame(ts) {
     var dt = last ? Math.min(80, ts - last) : 16;
     last = ts;
+    /* 盾 → 局：宽限读秒与到期记账每帧走一次，不看浮层开没开 */
+    if (typeof RV !== 'undefined' && RV.M) { RV.M.tick(); rvGraceTick(); }
     if (G.bot && G.mode === 'title') { hideOv(ovTitle); startFromTitle(); }
     if (!G.paused && !anyOv()) update(dt);
     if ((!G.paused && !anyOv()) || G.dirty) draw();
@@ -1545,6 +1552,8 @@ function rvArm(at) {
 }
 
 function rvTap() {
+  if (RV.M && RV.M.role === 'watch') { rvNote('观战中：只看得见，不能按'); return; }
+  if (RV.M && RV.M.paused) { rvNote('对方掉线了，等一等'); return; }
   if (RV.phase === 'signal') {
     var ms = Math.round(rvNow() - RV.t0);
     RV.phase = 'done'; RV.mine = ms;
@@ -1579,7 +1588,7 @@ function rvShowOver(o) {
   var res = o.o === 'draw' ? '平局' : (mine > theirs ? '你赢了' : '你输了');
   rvPad(res + ' ' + mine + ' : ' + theirs, '#131c22', '#dbe7ef');
   rvSay('本局结束 · 战绩码 ' + (o.seal || '—') + (o.agree === undefined ? '' : (' · 对账 ' + (o.agree ? '一致' : '对不上'))));
-  if (RV.M && RV.M.role === 'host') setTimeout(function () { if (RV.M && RV.M.over) { RV.M.start(); RV.M.go(900 + Math.random() * 900); } }, 2600);
+  showAgain(RV.M && RV.M.role === 'host');
 }
 
 function rvHook() {
@@ -1589,6 +1598,9 @@ function rvHook() {
   RV.M.on('peer', function (here) {
     if (here && RV.M.role === 'host') { rvSay('对方进房 · 开局'); RV.M.start(); RV.M.go(1200); }
   });
+  RV.M.on('pause', function () { rvPad('暂停', '#131c22', '#ffb347'); rvSay('对方掉线，停表等 ' + Math.round((RV.M.graceMs || 0) / 1000) + ' 秒'); });
+  RV.M.on('resume', function () { rvSay('对方回来了 · 接着打'); });
+  RV.M.on('graceover', function () { rvNote('宽限用尽：这一幕先停在这里，对方重进同一间房再继续'); });
   RV.M.net.on('note', function (t) { rvNote(t); });
 }
 
@@ -1621,6 +1633,42 @@ function rvSoloStart() {
   rvSay('单人练 · 信号亮起就按，亮了之前按算抢跑');
   rvArm(rvNow() + 1000);
 }
+function showAgain(on) {
+  var b = rvEl('rvAgain'); if (b) b.style.display = on ? '' : 'none';
+}
+
+/* 再来一场：房主点，房间不清空；客机只等房主发令 */
+function rvAgain() {
+  if (!RV.M) { rvNote('先开房'); return; }
+  if (RV.M.role !== 'host') { rvNote('下一局由房主开'); return; }
+  if (!RV.M.rematch()) { rvNote('这一局还没结束'); return; }
+  showAgain(false);
+  rvPad('等信号', '#0b1116', '#7f93a3');
+  rvSay('第 ' + (RV.M.series + 1) + ' 局 · 房间还是 ' + RV.M.code + ' · 系列 ' + RV.M.wins.a + ':' + RV.M.wins.b);
+  RV.M.go(1000 + Math.random() * 800);
+}
+
+/* 看别人打：只收快照、不报成绩 */
+function rvWatch() {
+  if (!window.NetPlay) { rvNote('联机层没加载出来'); return; }
+  var code = ((rvEl('rvCode') || {}).value || '').trim().toUpperCase();
+  if (!code) { rvNote('输要看的房间码'); return; }
+  if (RV.M) { try { RV.M.close(); } catch (e) {} }
+  RV.M = NetPlay.roundMatch({ id: 'reaction-duel', rounds: 7, target: 4 }).spectate(NetPlay.join(code, { rtc: true }));
+  rvHook();
+  rvPad('观战', '#131c22', '#ffb347');
+  rvSay('观战中 · ' + code + ' · 你只看得见，不能按');
+}
+
+/* 宽限：掉线就停表，读秒如实显示；回来就接着打 */
+function rvGraceTick() {
+  var e = rvEl('rvGrace'); if (!e) return;
+  if (RV.M && RV.M.paused) {
+    var left = Math.max(0, Math.round(RV.M.graceLeft / 1000));
+    e.textContent = left > 0 ? ('对方掉线 · ' + left + ' 秒内回来还能接着打') : '宽限用尽 · 等对方重进房';
+  } else if (e.textContent) e.textContent = '';
+}
+
 function rvLeave() {
   rvClearTimer();
   if (RV.M) { try { RV.M.close(); } catch (e) {} RV.M = null; }
@@ -1635,6 +1683,8 @@ function bindRv() {
   on('rvJoin', rvJoin);
   on('rvSolo', rvSoloStart);
   on('rvBack', rvLeave);
+  on('rvAgain', rvAgain);
+  on('rvWatch', rvWatch);
   on('rvGo', function () {
     if (RV.solo) { rvArm(rvNow() + 900 + Math.random() * 1200); return; }
     if (!RV.M) { rvNote('先开房或进房'); return; }
@@ -1701,15 +1751,40 @@ window.__rv = {
         log.push([A.round, A.a, A.b]);
         if (A.over) break;
       }
+      /* 先把第一局的码扣下来：下面要做「再来一场」，它会清空 seal */
+      var hostSeal0 = A.seal, guestSeal0 = B.seal, peerSeal0 = B.peerSeal, agree0 = (B.seal === B.peerSeal) && !!A.seal && A.seal === B.seal;
+      /* 对局产品三样：再来一场（同房不清空）、观战（只收不报）、宽限（停表等人） */
+      var rm = { ok: false, series: 0, codeSame: false, reset: false, seedChanged: false };
+      if (A.over) {
+        var codeBefore = A.code, seedBefore = A.seed;
+        var did = A.rematch();
+        rm.ok = !!did && A.code === codeBefore && A.series === 1 && A.a === 0 && A.b === 0;
+        rm.series = A.series; rm.codeSame = A.code === codeBefore; rm.reset = (A.a === 0 && A.b === 0);
+        rm.seedChanged = A.seed !== seedBefore;
+      }
+      var wt = { round: 0, canSubmit: null };
+      var wn = NetPlay.join(hn.code, { rtc: false });
+      var W = NetPlay.roundMatch({ id: 'rv-watch', rounds: 7, target: 4 }).spectate(wn);
+      A.go(0); A.submit(120); B.submit(260);
+      wt.round = W.round; wt.canSubmit = W.submit(50);
+      var gr = { paused: false, resumed: false, left: 0 };
+      A.net._fire('leave', 'x');
+      var r1 = A.read();
+      gr.paused = r1.paused === true && r1.graceLeft > 0; gr.left = Math.round(r1.graceLeft);
+      A.net._fire('join', 'x');
+      gr.resumed = A.read().paused === false;
+      W.close();
+
       // 读数口与其它联机页保持一致：码 / 上行 / 下行 / 对账（本机与对面各一枚）
       var out = {
         ok: true, code: A.code, sameCode: A.code === B.code, codeLen: (A.code || '').length,
         transport: hn.info.transport, note: hn.info.note || '',
         up: hn.stats.got, down: gn.stats.got,
         rounds: A.round, a: A.a, b: A.b, over: A.over,
-        guestSeal: B.seal, hostSeal: A.seal, peerSeal: B.peerSeal,
-        agree: (B.seal === B.peerSeal) && !!A.seal && A.seal === B.seal,
-        hist: A.hist.length, log: log
+        guestSeal: guestSeal0, hostSeal: hostSeal0, peerSeal: peerSeal0,
+        agree: agree0,
+        hist: A.hist.length, log: log,
+        rematch: rm, watch: wt, grace: gr
       };
       A.close(); B.close();
       return out;

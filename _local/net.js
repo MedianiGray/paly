@@ -26,19 +26,23 @@ const PAGES = [
     page: 'snake',
     file: 'games/snake.html',
     qs: '?selftest=1',
-    probe: '(function(){var a=__duel.selftest(),b=__duel.offcase();return {st:a,off:b}})()',
+    probe: '(function(){var a=__duel.selftest(),b=__duel.offcase(),m=__duel.matchtest();return {st:a,off:b,rm:(m||{}).again,wt:(m||{}).watch,gr:(m||{}).grace}})()',
     brk: {
       code: '(function(){var H=NetPlay.host;NetPlay.host=function(o){var n=H(o||{});n.code="";return n}})();',
       updown: '(function(){var J=NetPlay.join;NetPlay.join=function(c,o){var n=J(c,o);if(n._bc){try{n._bc.close()}catch(e){}n._bc=null}return n}})();',
       seal: '(function(){var i=0;NetPlay.seal=function(){return "X"+(++i)}})();',
-      honest: '(function(){var H=NetPlay.host;NetPlay.host=function(o){var n=H(o||{});n.info.note="";return n}})();'
+      honest: '(function(){var H=NetPlay.host;NetPlay.host=function(o){var n=H(o||{});n.info.note="";return n}})();',
+      // 蛇页的这三样长在页面自己身上，破坏点就落在按钮真正调用的那个口上
+      rematch: '(function(){window.__duel.again=function(){return false}})();',
+      watch: '(function(){window.__duel.watch=function(){return false}})();',
+      grace: '(function(){window.__duel.D.graceMs=0})();'
     }
   },
   {
     page: 'reaction',
     file: 'games/reaction.html',
     qs: '?selftest=1',
-    probe: '(function(){var a=__rv.selftest(),b=__rv.offcase();return {st:a,off:b}})()',
+    probe: '(function(){var a=__rv.selftest(),b=__rv.offcase();return {st:a,off:b,rm:a.rematch,wt:a.watch,gr:a.grace}})()',
     brk: {
       code: '(function(){var H=NetPlay.host;NetPlay.host=function(o){var n=H(o||{});n.code="";return n}})();',
       updown: '(function(){var J=NetPlay.join;NetPlay.join=function(c,o){var n=J(c,o);if(n._bc){try{n._bc.close()}catch(e){}n._bc=null}return n}})();',
@@ -46,7 +50,11 @@ const PAGES = [
       // 换掉两边的目标分（同一批数据按不同规则算），两枚码必须不一样
       // 客机算出来的码被钉死成常量：它不再「自己算一遍」，对账必须当场翻脸
       seal: '(function(){var R=NetPlay.roundMatch;NetPlay.roundMatch=function(c){var m=R(c);var AT=m.attach;m.attach=function(n){var r=AT(n);if(r.role==="guest"){try{Object.defineProperty(r,"seal",{get:function(){return "X"},"set":function(){}})}catch(e){}}return r};return m}})();',
-      honest: '(function(){var H=NetPlay.host;NetPlay.host=function(o){var n=H(o||{});n.info.note="";return n}})();'
+      honest: '(function(){var H=NetPlay.host;NetPlay.host=function(o){var n=H(o||{});n.info.note="";return n}})();',
+      /* 对局产品三条：再来一场 / 观战 / 宽限——各自打一件事 */
+      rematch: '(function(){var R=NetPlay.roundMatch;NetPlay.roundMatch=function(c){var m=R(c);m.rematch=function(){return false};return m}})();',
+      watch: '(function(){var R=NetPlay.roundMatch;NetPlay.roundMatch=function(c){var m=R(c);var S=m.spectate;m.spectate=function(n){var r=S(n);r.role="guest";return r};return m}})();',
+      grace: '(function(){var R=NetPlay.roundMatch;NetPlay.roundMatch=function(c){var o={};for(var k in (c||{}))o[k]=c[k];o.graceMs=0;var m=R(o);return m}})();'
     }
   }
 ];
@@ -75,6 +83,35 @@ const JUDGES = {
     why: '开不了通道时必须如实记 off 并说明原因（不许显示「已连接」骗人）',
     test: (r) => { const o = (r && r.off) || {}; return !!(o.ok === true && o.transport === 'off' && String(o.note || '').length > 0); },
     read: (r) => { const o = (r && r.off) || {}; return '通道 ' + (o.transport || '?') + ' · 说明 ' + ((o.note || '').slice(0, 24) || '无'); }
+  },
+  /* —— 对局产品层：只有提供了这几样读数的页才判，别的页记 N/A —— */
+  rematch: {
+    only: ['reaction', 'snake'],
+    why: '一局打完能接着打：房间不清空、局数 +1、比分清零——这才叫对局产品，不是一次性演示',
+    test: (r) => { const m = (r && r.rm) || {}; return !!(m.ok === true && m.series === 1 && m.codeSame === true && m.reset === true); },
+    read: (r) => { const m = (r && r.rm) || {}; return '再来一场 局数 ' + (m.series | 0) + ' · 同房 ' + (m.codeSame === true) + ' · 清零 ' + (m.reset === true) + ' · 换种子 ' + (m.seedChanged === true); }
+  },
+  watch: {
+    only: ['reaction', 'snake'],
+    why: '第三个人能看：观战要收到回合推进，且不许报成绩（能看不能打）',
+    test: (r) => {
+      const w = (r && r.wt) || {};
+      const seen = (w.round | 0) + (w.rounds | 0);
+      const blocked = (w.canSubmit === false) || (w.canPress === false);
+      return !!(seen >= 1 && blocked);
+    },
+    read: (r) => {
+      const w = (r && r.wt) || {};
+      const seen = (w.round | 0) + (w.rounds | 0);
+      const blocked = (w.canSubmit === false) || (w.canPress === false);
+      return '观战看到进程 ' + seen + ' · 看得到按不动 ' + blocked + ' · 身份 ' + (w.role || (w.watch ? 'watch' : '?'));
+    }
+  },
+  grace: {
+    only: ['reaction', 'snake'],
+    why: '掉线先停表等人（有宽限、回来能接着打），不是一掉线就判负',
+    test: (r) => { const g = (r && r.gr) || {}; return !!(g.paused === true && g.resumed === true && (g.left | 0) > 0); },
+    read: (r) => { const g = (r && r.gr) || {}; return '停表 ' + (g.paused === true) + ' · 宽限 ' + (g.left | 0) + 'ms · 回来接着打 ' + (g.resumed === true); }
   }
 };
 
@@ -95,8 +132,10 @@ function judgePage(cfg, breakKey) {
   try { harness = run(cfg, drive); res = harness.driveResult; } catch (e) { res = null; }
   const row = { page: cfg.page, runError: harness ? harness.runError : String('harness 出错'), results: {} };
   Object.keys(JUDGES).forEach((k) => {
+    const J = JUDGES[k];
+    if (J.only && J.only.indexOf(cfg.page) < 0) { row.results[k] = { ok: null, na: true, read: '本页不声明这条' }; return; }
     let ok = false, read = 'n/a';
-    try { ok = !!JUDGES[k].test(res); read = JUDGES[k].read(res); } catch (e) { ok = false; read = '读数失败'; }
+    try { ok = !!J.test(res); read = J.read(res); } catch (e) { ok = false; read = '读数失败'; }
     row.results[k] = { ok, read };
   });
   return row;
@@ -111,18 +150,22 @@ const selfHash = crypto.createHash('sha256')
   .update(fs.readFileSync(path.join(ROOT, 'assets', 'netplay.js')))
   .digest('hex').slice(0, 16);
 
-const out = { hash: selfHash, pages: [], pass: 0, fail: 0, cf: null };
+const out = { hash: selfHash, pages: [], pass: 0, fail: 0, na: 0, cf: null };
 
 PAGES.forEach((cfg) => {
   const row = judgePage(cfg, null);
   out.pages.push(row);
-  Object.keys(row.results).forEach((k) => { if (row.results[k].ok) out.pass++; else out.fail++; });
+  Object.keys(row.results).forEach((k) => {
+    if (row.results[k].na) { out.na = (out.na || 0) + 1; return; }
+    if (row.results[k].ok) out.pass++; else out.fail++;
+  });
 });
 
 if (withCf) {
   const cfRows = [];
   PAGES.forEach((cfg) => {
     Object.keys(JUDGES).forEach((k) => {
+      if (JUDGES[k].only && JUDGES[k].only.indexOf(cfg.page) < 0) return;
       const r = judgePage(cfg, k);
       const judged = r.results[k];
       cfRows.push({
