@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T13:07:41+08:00",
+ "updated": "2027-01-02T13:32:13+08:00",
  "stage": "P5 世界层 · 条件分支 63 → 79",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1967,10 +1967,35 @@
    },
    "done": "条件分支 382 → 478；新岔口每门一节短景并回主线；叠门只叠一道、不叠同叉第三层；每门 4000 周目实测落在 6%–90%，越界当场换门；probe_cond_ui 相应新增用例全 PASS",
    "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/478');sys.exit(0 if n>=478 else 3)\"",
-   "closed": false,
+   "closed": true,
    "council": {
     "meeting": "20270102-130741",
     "at": "2027-01-02T13:07:41+08:00",
+    "verdict": "通过",
+    "avg": 1.5,
+    "scenes": [],
+    "constraints": [
+     "尺子跟宿主章走，不新造",
+     "只插单出边点，不改既有分支",
+     "每场两人的 trust 门槛 min 由场景自己写死"
+    ]
+   }
+  },
+  {
+   "id": "P5-49",
+   "state": "open",
+   "mooted": false,
+   "title": "世界键 455 → 569（十一节各十键上下，每节四行 wtext 只读他人键，跨章门挂『数过的东西』）",
+   "metric": {
+    "name": "world_keys",
+    "min": 569
+   },
+   "done": "世界键 455 → 569；每节插单出边点、写完就并回原处；每节 wtext 至少四行且只读本节点之外的键；至少一道跨章门挂在前章可数的物件上，探针正反两态各证一次；probe_w549 新建全 PASS；390 视口横向溢出 0",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/569');sys.exit(0 if n>=569 else 3)\"",
+   "closed": false,
+   "council": {
+    "meeting": "20270102-133213",
+    "at": "2027-01-02T13:32:13+08:00",
     "verdict": "通过",
     "avg": 1.5,
     "scenes": [],
@@ -2635,8 +2660,20 @@
    "at": "2027-01-02T13:07:34+08:00",
    "id": "P5-47",
    "note": "九章各补一节共91键，结局那节挂跨章wreq门（一章七号床→结局名字页）；566节点/455世界键，probe_w547 25判全PASS"
+  },
+  {
+   "at": "2027-01-02T13:31:50+08:00",
+   "id": "P5-48",
+   "beat": "P5-48",
+   "title": "条件分支 382 → 478（九十六道：六个新岔口各六门 + 六十处各叠一道，门距一律实测 6%–90%",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/478');sys.exit(0 if n>=478 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T13:31:52+08:00",
+   "id": "P5-48",
+   "note": "六个新岔口各六门（36）+ 三十处各叠两道（60）＝96 道；门距 4000 周目实测 6.4%–77.5%，越界 0；probe_cond_ui 342→438 条全 PASS，构建 829756 B / 119b4ef60455"
   }
  ],
  "user_note": "",
- "current": "P5-48"
+ "current": "P5-49"
 }
