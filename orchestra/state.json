@@ -2,7 +2,7 @@
  "status": "running",
  "paused_reason": "",
  "current": null,
- "seq": 31,
+ "seq": 32,
  "board": {
   "todo": [],
   "doing": [],
@@ -438,6 +438,60 @@
      "orchestra/outbox/j030-2.md"
     ],
     "note": "待产出：orchestra/outbox/j030-2.md"
+   },
+   {
+    "id": "j032",
+    "type": "world",
+    "title": "P5-65 · 跨角色事件 55 → 69（十四处两人并排反应）",
+    "params": {
+     "tick": "P5-65"
+    },
+    "cursor": 1,
+    "attempts": 0,
+    "status": "waiting",
+    "created": "17:25:56",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/probe_world.py",
+      "expect": "事件池"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 这一棒的判赢口径把世界层补齐：声明过的 event:* 每条都要有节点在 wset 里点亮，且四种确定性玩法里至少一种真的走到；死内容（四种玩法都进不去的变体节点）也要么给路、要么去掉。不动既有正文。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_world.py --assert",
+      "expect": "事件池结论"
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [
+     "orchestra/outbox/j032-2.md"
+    ],
+    "note": "待产出：orchestra/outbox/j032-2.md"
    }
   ],
   "review": [
@@ -1142,54 +1196,6 @@
   ]
  },
  "journal": [
-  {
-   "at": "00:06:37",
-   "job": "—",
-   "role": "策划",
-   "kind": "auto",
-   "code": null,
-   "text": "板空了，自己立活：P2-5 终章加厚"
-  },
-  {
-   "at": "00:06:37",
-   "job": "j007",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P2-5 · 终章加厚（管线 expand，6 步）"
-  },
-  {
-   "at": "00:06:37",
-   "job": "j007",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-5 · 终章加厚"
-  },
-  {
-   "at": "00:06:38",
-   "job": "j007",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "00:06:38",
-   "job": "j007",
-   "role": "策划",
-   "kind": "out",
-   "code": 0,
-   "text": "决议已写回 tools/next.json（P2-5）并刷新 docs/接力.md"
-  },
-  {
-   "at": "00:06:40",
-   "job": "j007",
-   "role": "执笔",
-   "kind": "delegate",
-   "code": null,
-   "text": "交出去了：orchestra/outbox/j007-2.md"
-  },
   {
    "at": "00:07:06",
    "job": "—",
@@ -3541,8 +3547,56 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-64 的判赢口径两种管线都接不住（结局 ≥60；每条判据不复用旧结局的轴；20000 周目 60 结局全命中；兜底 e_alone 仍留 ≥0.5%）"
+  },
+  {
+   "at": "17:25:56",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P5-65 跨角色事件 55 → 69（十四处两人并排反应）（管线 world）"
+  },
+  {
+   "at": "17:25:56",
+   "job": "j032",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P5-65 · 跨角色事件 55 → 69（十四处两人并排反应）（管线 world，6 步）"
+  },
+  {
+   "at": "17:25:56",
+   "job": "j032",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P5-65 · 跨角色事件 55 → 69（十四处两人并排反应）"
+  },
+  {
+   "at": "17:25:57",
+   "job": "j032",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/probe_world.py"
+  },
+  {
+   "at": "17:25:58",
+   "job": "j032",
+   "role": "策划",
+   "kind": "out",
+   "code": 1,
+   "text": "事件池：声明 859 条，亮过 859 条，死事件 0 条（门槛 ≥20）"
+  },
+  {
+   "at": "17:25:59",
+   "job": "j032",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j032-2.md"
   }
  ],
- "updated": "16:51:47",
+ "updated": "17:25:59",
  "started": "2026-12-31T23:58:20"
 }

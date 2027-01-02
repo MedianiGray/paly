@@ -327,3 +327,9 @@
 {"at": "16:40:27", "job": "j031", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
 {"at": "16:40:27", "job": "j031", "role": "策划", "kind": "fail", "code": 2, "text": "这一棒的口径既不是节点/字数、也没有 metric 声明：回访节点 ≥16；每处至少两种触发（同周目次数 / 跨周目次数），两点态探针全 PASS"}
 {"at": "16:51:47", "job": "—", "role": "策划", "kind": "skip", "code": null, "text": "立不了：P5-64 的判赢口径两种管线都接不住（结局 ≥60；每条判据不复用旧结局的轴；20000 周目 60 结局全命中；兜底 e_alone 仍留 ≥0.5%）"}
+{"at": "17:25:56", "job": "—", "role": "策划", "kind": "auto", "code": null, "text": "板空了，自己立活：P5-65 跨角色事件 55 → 69（十四处两人并排反应）（管线 world）"}
+{"at": "17:25:56", "job": "j032", "role": "—", "kind": "task", "code": null, "text": "投活：P5-65 · 跨角色事件 55 → 69（十四处两人并排反应）（管线 world，6 步）"}
+{"at": "17:25:56", "job": "j032", "role": "—", "kind": "start", "code": null, "text": "开工：P5-65 · 跨角色事件 55 → 69（十四处两人并排反应）"}
+{"at": "17:25:57", "job": "j032", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/probe_world.py"}
+{"at": "17:25:58", "job": "j032", "role": "策划", "kind": "out", "code": 1, "text": "事件池：声明 859 条，亮过 859 条，死事件 0 条（门槛 ≥20）"}
+{"at": "17:25:59", "job": "j032", "role": "执笔", "kind": "delegate", "code": null, "text": "交出去了：orchestra/outbox/j032-2.md"}
