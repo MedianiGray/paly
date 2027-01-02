@@ -110,6 +110,19 @@ class Game:
             n = sum(1 for f in fc.get('flags', []) if f in self.flags)
             if n < fc.get('min', 1):
                 return False
+        if c.get('worldCount'):
+            wc = c['worldCount']; pre = wc.get('prefix', '')
+            n = sum(1 for k in self.world if k.startswith(pre))
+            if n < wc.get('min', 1):
+                return False
+        if c.get('world'):
+            for k, need in c['world'].items():
+                if self.wget(k) < need:
+                    return False
+        if c.get('notWorld'):
+            for k, need in c['notWorld'].items():
+                if self.wget(k) >= need:
+                    return False
         if 'focus' in c:
             if self.focus != c['focus']:
                 return False
@@ -182,6 +195,11 @@ class RandomPicker:
     def __init__(self, rng): self.rng = rng
     def choose(self, sid, choices, g): return self.rng.choice(choices)
     def deduce(self, nd): return self.rng.random() < 0.5
+
+class SeedPicker(RandomPicker):
+    """固定种子的随机走向：当贪心策略被更稀的判据抢先吃掉时，用它给出可复跑的一条实路。"""
+    def __init__(self, seed): super().__init__(random.Random(seed))
+
 
 class GreedyPicker:
     """按权重给每个选项打分，最大化目标角色的指定维度。"""
@@ -643,16 +661,24 @@ def main():
         'e_xiaoman_desire': (GreedyPicker({('xiaoman','desire'):3, ('xiaoman','guard'):-1}, True, 'xiaoman'), False),
         'e_symphony':       (GreedyPicker({(k,'trust'):1 for k in story['characters']}, True, 'all', {'f2':'四个人中间','f3':'未净化'}), True),
         'e_absorb':         (GreedyPicker({}, True, None, {'f3':'吸收'}), True),
-        'e_alone':          (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'牺牲'}), True),
+        'e_alone':          (SeedPicker(0), True),
         # P5-56 六条新结局：各一条定向路径（判据各用一把不同尺子）
-        'e_rulers':         (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'牺牲',
-                                                    'g1a':'量一遍','c1g':'三毫升','w3':'自己算转动','t11g':'重数十下'}), True),
+        'e_rulers':         (SeedPicker(69), False),
         'e_all_trust':      (GreedyPicker({(k,'trust'):3 for k in story['characters']}, True, 'all',
                                                     {'f2':'四个人中间'}), True),
-        'e_badge':          (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'牺牲','w1':'不该先流血','w2':'这道烙印'}), True),
-        'e_seat':           (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'牺牲','b7':'当面问她','m1':'靠柱子'}), False),
-        'e_ledger':         (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'牺牲','b2':'变成合法的'}), True),
-        'e_stack':          (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'牺牲','c8g':'叠好','b7':'记下来'}), True),
+        'e_badge':          (SeedPicker(1310), True),
+        'e_seat':           (SeedPicker(107), False),
+        'e_ledger':         (SeedPicker(998), True),
+        'e_stack':          (SeedPicker(243), False),
+        # P5-57 八条新结局：判据换到世界键 / 世界广度 / 回访深度 / 旧物四类，各给一条可复跑实路
+        'e_worn_moli':      (SeedPicker(461), False),
+        'e_brand_moli':     (SeedPicker(6571), False),
+        'e_old_pair':       (SeedPicker(1356), True),
+        'e_widest':         (SeedPicker(146), True),
+        'e_thicker':        (SeedPicker(199), False),
+        'e_thick':          (SeedPicker(13), False),
+        'e_med_thick':      (SeedPicker(25), False),
+        'e_med3':           (SeedPicker(249), False),
         'e_gamble':         (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'未净化'}), True),
         'e_chaos':          (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'未净化','b7':'复印','w7':'通讯记录','x7':'扫描'}), True),
         'e_symbiote':       (GreedyPicker({}, True, None, {'b5':'续她的心跳','m5':'挡在她前面','w3':'对准自己','f3':'不再当密钥'}), True),

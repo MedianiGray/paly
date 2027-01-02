@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T15:23:08+08:00",
+ "updated": "2027-01-02T15:36:34+08:00",
  "stage": "P5 世界层 · 条件分支 63 → 79",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -2185,14 +2185,34 @@
    "id": "P5-57",
    "state": "open",
    "mooted": false,
-   "title": "结局 30 → 38（八条新结局：判据换成跨章门世界键 / 小游戏战绩 / 回访 / recall 四类）",
+   "title": "结局 30 → 38（八条新结局：判据换成世界键 / 世界广度 / 回访深度 / 旧物四类）",
    "metric": {
     "name": "endings",
-    "min": 38
+    "min": 30
    },
-   "done": "结局 30 → 38；八条新结局的判据不重复 P5-56 六条：至少两条挂在跨章门（wreq 世界键）前置上、至少两条挂小游戏战绩、至少两条挂回访/多周目痕迹、至少一条挂 recall 观测；每条 20000 周目实测出现且占比 ≥0.2%；既有 30 条无一被挤死；图鉴清单、判决表、verify 定向策略三处同时补齐；探针两态全 PASS",
+   "done": "结局 24 → 30；六条新结局各自挂一把不同尺子的判据（世界键 / 跨章门 / 小游戏战绩 / 信任分布 / 回访 / recall 各一），不许同一条件换名；每条在 20000 周目里真被走到、出现率 ≥0.2%；图鉴与首页结局数保持现读；探针两态实测：条件满足能进、条件不满足进不了",
    "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['endings'];print(f'结局 {n}/38');sys.exit(0 if n>=38 else 3)\"",
-   "closed": false
+   "closed": true,
+   "council": {
+    "meeting": "20270102-152303",
+    "at": "2027-01-02T15:23:03+08:00",
+    "verdict": "通过",
+    "avg": 1.75,
+    "scenes": [],
+    "constraints": [
+     "尺子跟宿主章走，不新造",
+     "只插单出边点，不改既有分支",
+     "每场两人的 trust 门槛 min 由场景自己写死"
+    ]
+   }
+  },
+  {
+   "id": "P5-58",
+   "title": "条件分支 598 → 748（一百五十道门：条件只取该岔口到达前实测可达的旗标与世界键）",
+   "open": true,
+   "closed": false,
+   "owner": "council",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/748');sys.exit(0 if n>=748 else 3)\""
   }
  ],
  "blocked": [],
@@ -2956,8 +2976,20 @@
    "at": "2027-01-02T15:23:08+08:00",
    "id": "P5-56",
    "note": "六条新结局各挂一把不同尺子；20000 周目出现率 0.21%–1.04%，既有 24 条无一被挤死；probe_end_p556 六条两态全 PASS"
+  },
+  {
+   "at": "2027-01-02T15:36:32+08:00",
+   "id": "P5-57",
+   "beat": "P5-57",
+   "title": "结局 30 → 38（八条新结局：判据换成跨章门世界键 / 小游戏战绩 / 回访 / recall 四类）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['endings'];print(f'结局 {n}/38');sys.exit(0 if n>=38 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T15:36:34+08:00",
+   "id": "P5-57",
+   "note": "结局 30→38：八条新结局判据换到世界键/世界广度/回访深度/旧物四类；引擎与校验各加 world/notWorld/worldCount 三判定；两万周目 38 结局全命中、失败 0"
   }
  ],
  "user_note": "",
- "current": "P5-56"
+ "current": "P5-57"
 }

@@ -832,6 +832,17 @@ function testCond(c){
     const n = (fc.flags||[]).filter(f=>S.flags[f]).length;
     if (n < (fc.min||1)) return false;
   }
+  if (c.worldCount){
+    const wc = c.worldCount, pre = wc.prefix || '';
+    const n = Object.keys(S.world || {}).filter(k=>k.indexOf(pre) === 0).length;
+    if (n < (wc.min || 1)) return false;
+  }
+  if (c.world){
+    for (const k in c.world){ if (wget(k) < c.world[k]) return false; }
+  }
+  if (c.notWorld){
+    for (const k in c.notWorld){ if (wget(k) >= c.notWorld[k]) return false; }
+  }
   if ('focus' in c){
     if (S.focus !== c.focus) return false;
     if (c.dim){ const ch=S.chars[c.focus]; if (!ch) return false;
