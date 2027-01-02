@@ -1,5 +1,5 @@
 {
- "updated": "09:02:05",
+ "updated": "09:10:47",
  "status": "running",
  "current": null,
  "board": {
@@ -927,14 +927,6 @@
  },
  "journal": [
   {
-   "at": "03:05:45",
-   "job": "j022",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-8-1-s2 · 第五章加厚（4 节点 / 1740 字）"
-  },
-  {
    "at": "03:05:46",
    "job": "j022",
    "role": "策划",
@@ -1245,6 +1237,14 @@
    "kind": "delegate",
    "code": null,
    "text": "交出去了：orchestra/outbox/j027-2.md"
+  },
+  {
+   "at": "09:10:47",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-28 的判赢口径两种管线都接不住（words ≥93 750，新增段落全部带 obs、每章生活感用该章自己的尺子（不复用别章），verify 全绿、两万周目无新增死节点）"
   }
  ],
  "seats": {

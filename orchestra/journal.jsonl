@@ -272,3 +272,4 @@
 {"at": "09:02:03", "job": "j027", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/probe_world.py"}
 {"at": "09:02:03", "job": "j027", "role": "策划", "kind": "out", "code": 1, "text": "事件池：声明 30 条，亮过 30 条，死事件 0 条（门槛 ≥20）"}
 {"at": "09:02:05", "job": "j027", "role": "执笔", "kind": "delegate", "code": null, "text": "交出去了：orchestra/outbox/j027-2.md"}
+{"at": "09:10:47", "job": "—", "role": "策划", "kind": "skip", "code": null, "text": "立不了：P5-28 的判赢口径两种管线都接不住（words ≥93 750，新增段落全部带 obs、每章生活感用该章自己的尺子（不复用别章），verify 全绿、两万周目无新增死节点）"}

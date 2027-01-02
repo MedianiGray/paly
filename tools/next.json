@@ -1621,6 +1621,20 @@
     "min": 20
    },
    "est": "1 轮",
+   "closed": true
+  },
+  {
+   "id": "P5-28",
+   "title": "正文字数 80 373 → 93 750（约 13 400 字，按章分配补厚，每段都要带 obs）",
+   "why": "recall 写满 20 后队列清空，水位最低换成字数（80 373/93 750，86%）与抉择 283/325；字数是一个可以成块推进的硬指标，且每加一段都顺带把 obs 与生活感带上。按章现有字数缺口比例分配：三章、四章、终章各补约三千字，一、二、五章各补约一千五，序章与间章少量",
+   "done": "words ≥93 750，新增段落全部带 obs、每章生活感用该章自己的尺子（不复用别章），verify 全绿、两万周目无新增死节点",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['words'];print(f'字数 {n}/93750');sys.exit(0 if n>=93750 else 3)\"",
+   "metric": {
+    "name": "words",
+    "label": "正文字数",
+    "min": 93750
+   },
+   "est": "1-2 轮",
    "closed": false
   }
  ],
@@ -2025,6 +2039,18 @@
    "at": "2027-01-02T09:01:53+08:00",
    "id": "P5-26",
    "note": "映射 39→47：八条第二/第三支探针（量子距离 100km 42 位、锁相环 2Hz 450ms、1.2kSa/s 峰值 0.866、门缝 0.72°、三角星 100颗 6%、ROC d'=2 0.921、基频单维 0.9% 加维反 7.9%、gzip 5.44bit/字）；探针 32→40 条"
+  },
+  {
+   "at": "2027-01-02T09:10:44+08:00",
+   "id": "P5-27",
+   "beat": "P5-27",
+   "title": "跨周目回响 recall 16 → 20（四处旧场景各加一句「这话你上次也说过」）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['recall_items'];print(f'recall {n}/20');sys.exit(0 if n>=20 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T09:10:44+08:00",
+   "id": "P5-27",
+   "note": "recall 16→20：c2 数不清不会往回跑/403、m7b 我等的是这个二十秒/302、x3a 那句话到今天才答/23、t6 数到第九盏才敢呼吸/302；新探针 probe_recall_ui 四处两态全 PASS"
   }
  ],
  "user_note": ""

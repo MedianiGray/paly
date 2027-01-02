@@ -3118,8 +3118,16 @@
    "kind": "delegate",
    "code": null,
    "text": "交出去了：orchestra/outbox/j027-2.md"
+  },
+  {
+   "at": "09:10:47",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-28 的判赢口径两种管线都接不住（words ≥93 750，新增段落全部带 obs、每章生活感用该章自己的尺子（不复用别章），verify 全绿、两万周目无新增死节点）"
   }
  ],
- "updated": "09:02:05",
+ "updated": "09:10:47",
  "started": "2026-12-31T23:58:20"
 }

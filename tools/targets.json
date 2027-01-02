@@ -87,10 +87,10 @@
   },
   "recall_items": {
    "label": "被观测（recall）条目",
-   "target": 20,
+   "target": 25,
    "step": 4,
    "unit": "条",
-   "note": "2027-01-01 16/16 达标，上调一档"
+   "note": "2027-01-02 20/20 达标（四处事件门回响，探针二十条无死台词、UI 四处两态全 PASS），上调一档到 25"
   },
   "wtext_sentences": {
    "label": "正文级读世界句数",
