@@ -166,7 +166,8 @@ footer{margin:34px 0 0;padding-top:16px;border-top:1px solid var(--line);font-fa
     <ul>
       <li><b>契约层 47/47 全绿</b>：537 条判据 PASS、0 条 FAIL、263 项按体裁记 N/A。它只证明「这一页没画错、总线接得上」。</li>
       <li><b>水位层九项 47/47 全覆盖、0 项未证</b>：每页的「世界 / 入戏 / 手感 / 表现 / 张力 / 深度 / 失败可读 / 结算 / 外壳」都有实测读数；演示页另加第十项 <b>lab</b>（这一屏的参数能被你亲手改、跑、对比、存）。</li>
-      <li><b>九项全是硬证据（已证）的仍只有 4 页</b>：<a href="games/wild.html">原野</a>、<a href="games/ascent.html">上行</a>、<a href="games/tower.html">塔防</a>、<a href="games/snake.html">瓶中蛇</a>。其余 43 页现在是 **5/9 到 8/9** 之间的梯队（30 页 5 项、2 页 6 项、10 页 7 项、1 页 8 项）——这一层还在抬，没抬完的部分不冒充。</li>
+      <li><b>九项全是硬证据（已证）的仍只有 4 页</b>：<a href="games/wild.html">原野</a>、<a href="games/ascent.html">上行</a>、<a href="games/tower.html">塔防</a>、<a href="games/snake.html">瓶中蛇</a>。其余 43 页现在是 <b>5/9 到 8/9</b> 之间的梯队（30 页 5 项、2 页 6 项、10 页 7 项、1 页 8 项）——这一层还在抬，没抬完的部分不冒充。</li>
+      <li><b>反证层 423 条里 396 条转红、35 页九条全红</b>：每条判据都配了一句破坏脚本（抹掉绘制、把开局相位谎报成「已在跑」、抽空任务表、废掉一键通关、把读数钉成常量），只动一件事，看同一条判据还绿不绿。还剩 <b>14 条照样绿</b>（四个自成基准页的 feel/readable/settle/depth，加事件循环的 entry/feel），它们只记自证、不升格为已证。</li>
     </ul>
     <p>三种内核分工写清楚了：14 页接 <b>系统层</b>（模式 / 关卡 / 成长 / 结算由 <code>assets/syskit.js</code> 统一），29 页接 <b>实验台</b>（参数 / 预设 / A-B 对比 / 存档 / 四关任务由 <code>assets/labkit.js</code> 统一），4 页自带内核（原野 / 上行 / 塔防 / 瓶中蛇）。逐页的实测与踩坑记录在 <a href="docs/SCALE.md">docs/SCALE.md</a>，全站读数在 <a href="docs/AUDIT-47.md">docs/AUDIT-47.md</a>（两份都由脚本从实测文件生成，不手写）。</p>
     <p><b>抬的办法这一版换了。</b>不再一页一页重写四模式与成长：先造了系统层内核 <code>assets/syskit.js</code>，页面只交「开局 / 步进 / 判死 / 画一帧」，模式机、三条成长线、内容表、成就图鉴、战绩码、榜与死因句都从内核一处长出，判据的读数口也只在内核开一处。<a href="games/eventloop.html">事件循环</a>是第一个接上的：水位 2/9 → <b>5/9 已证</b>、契约 11/11、反证 7 红 0 自欺。下一轮先动哪页、动哪块，看<a href="docs/SYSKIT.md">docs/SYSKIT.md</a>（施工单，不签字）。</p>

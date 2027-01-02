@@ -89,6 +89,42 @@ const BRK = {
     + 'window.__close=function(){return false};return 1})()'
 };
 
+// 实验台页（29 页）的破坏：这一层共用 assets/labkit.js，所以破坏可以按内核语义打，
+// 不必逐页写。手感/张力/深度三样都靠 __probe 的点差，钉成常量三处就一样了；
+// 世界的破坏用 __drawMute（真关绘制）而不是抹 canvas 方法——
+// 这类页有的页自建 canvas、有的页走离屏，抹方法常常打偏（打偏就记不可及，不许记绿）。
+const LAB_BRK = {
+  world: '(function(){var c=null;try{c=document.querySelector("canvas")}catch(e){}'
+    + 'if(!c)return "noFRAME";'                       // 本页没有画布：这条反证对它无对象
+    + 'if(typeof window.__drawMute==="undefined")return "noMUTE";'
+    + 'window.__drawMute=true;if(typeof window.__drawReset==="function")window.__drawReset();return 1})()',
+  polish: '(function(){var c=null;try{c=document.querySelector("canvas")}catch(e){}'
+    + 'if(!c)return "noFRAME";window.__drawMute=true;if(typeof window.__drawReset==="function")window.__drawReset();return 1})()',
+  entry: '(function(){var P=window.__probe,S=window.__state;'
+    + 'if(typeof P!=="function"&&typeof S!=="function")return "noPROBE";'
+    + 'if(typeof P==="function")window.__probe=function(){var o=(P()||{});o.mode="run";o.phase="run";o.state="run";return o};'
+    + 'if(typeof S==="function")window.__state=function(){var o=(S()||{});o.mode="run";o.phase="run";return o};return 1})()',
+  feel: '(function(){var C={k:1};window.__probe=function(){return Object.assign({},C)};'
+    + 'window.__state=function(){return Object.assign({},C)};return 1})()',
+  tension: '(function(){var C={k:1};window.__probe=function(){return Object.assign({},C)};'
+    + 'window.__state=function(){return Object.assign({},C)};return 1})()',
+  // 深度靠四件事：章读数有差、任务四档、A/B 换档、跨局累积。四件一起抽空
+  depth: '(function(){window.__probe=function(){return {}};window.__state=function(){return {}};'
+    + 'window.__labMissions=function(){return []};window.__labProgress=function(){return {done:0,total:0,stars:0,max:0}};'
+    + 'window.__labSlots=function(){return {}};window.__labCompare=function(){return {changed:0,diff:{},pa:{},pb:{}}};'
+    + 'window.__labRun=function(){return null};window.__labPreset=function(){return null};'
+    + 'window.__labPresetNames=function(){return []};window.__labParams=function(){return {}};return 1})()',
+  readable: '(function(){var K=["miss","wrong","lost","foul","stalls","over","fail","errs","errors","bad","fatal","timeouts"];'
+    + 'var P=window.__probe,S=window.__state;'
+    + 'if(typeof P==="function")window.__probe=function(){var o=(P()||{});for(var i=0;i<K.length;i++)delete o[K[i]];return o};'
+    + 'if(typeof S==="function")window.__state=function(){var o=(S()||{});for(var i=0;i<K.length;i++)delete o[K[i]];return o};'
+    + 'return 1})()',
+  settle: '(function(){window.__forceEnd=function(){return false};'
+    + 'window.__settle=function(){return {}};window.__report=function(){return {}};return 1})()',
+  shell: '(function(){window.__jump=function(){return false};'
+    + 'if(typeof window.__shell==="function")window.__shell=function(){return {ok:false}};return 1})()'
+};
+
 const BRK_DEMO = {
   // 演示档的张力曲线量的是「第 1 步 / 第 2 步 / 末态」三处不同；
   // 把状态读数钉成常量，这三处就必然相同
@@ -187,7 +223,9 @@ const SYS_BRK = {
 };
 
 // 破坏脚本按「这一页真实存在的钩子名」生成；拿不到钩子就返回 null，由调用方记「不可及」
-function brkFor(key, hook, own) {
+function brkFor(key, hook, own, isLab) {
+  // 实验台页有自己那套内核语义，先走 LAB_BRK；没有对应键再落到通用逻辑
+  if (isLab && LAB_BRK[key]) return LAB_BRK[key];
   // 只有「这个钩子是内核开的」才用内核那套破坏；页面自己也有同名钩子时仍走原逻辑，
   // 否则老页（snake 等自带 __settle/__feel）会被打偏，判据反而变自欺
   // 位置/手感/结算这三类，破坏的是「钩子返回的内容」而不是「钩子在哪定义的」：
@@ -335,7 +373,15 @@ for (const name of names) {
     const names = namesOf(name);
     const hook = pickHook(key, names);
     const own = !!(names.own && names.own.has(hook));
-    const brk = (isDemo && BRK_DEMO[key]) ? BRK_DEMO[key] : brkFor(key, hook, own);
+    const isLab = !!(names.has('__labRun') || (names.own && names.own.has('__labRun')));
+    // 不画 canvas 的页（显式 noCanvas）世界/表现两条读数来自真机实测，探针里改不动：
+    // 如实记「不可及」，不许记绿——绿的意思是「破坏了它照样成立」。
+    if (cfg.noCanvas && (key === 'world' || key === 'polish')) {
+      rec[key] = 'na(不可及)';
+      rows.push({ page: name, key, verdict: 'na', why: '这一页的读数来自真机（cdp-live）实测，探针内无法破坏' });
+      continue;
+    }
+    const brk = (!isLab && isDemo && BRK_DEMO[key]) ? BRK_DEMO[key] : brkFor(key, hook, own, isLab);
     if (!brk) {
       rec[key] = 'na(不可及)';
       rows.push({ page: name, key, verdict: 'na', why: '本页没有这条判据赖以成立的钩子（' + (HOOKS_OF[key] || []).join(' / ') + '），反证做不了' });

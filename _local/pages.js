@@ -34,7 +34,10 @@ const LAB_DRIVE = () => '(function(){'
   + 't("jump2",function(){return (typeof __jump==="function")?__jump(2):null});'
   + 't("pump2",function(){return (typeof __pumpRaf==="function")?__pumpRaf(2):null});'
   + 't("probe2",S);'
-  + 't("forceEnd",function(){if(typeof __forceEnd!=="function")return null;__forceEnd();return true});'
+  // 这一步必须把 __forceEnd 的返回值报出来：原来不管成没成一律 return true，
+  // 结果「结算」判据读到的永远是「通关成功」，破坏打上去也照样绿（自欺）。
+  + 't("forceEnd",function(){if(typeof __forceEnd!=="function")return null;'
+  +   'var r=__forceEnd();return r===false?false:true});'
   + 't("pump3",function(){return (typeof __pumpRaf==="function")?__pumpRaf(2):null});'
   + 't("probeEnd",S);'
   + 't("reenter",function(){if(typeof __jump!=="function")return null;__jump(1);return S()});'
@@ -92,17 +95,15 @@ function labPage(page, title, opts) {
   // 于是它可以被拆：真帧有多类图元 + 关掉绘制后必须归零（反证在下面对照里）。
   // 纯 DOM 页（react / cli / dsh / gezi / scrcpy 这类不画 canvas 的）照旧记 measured——
   // 它们的世界是元素不是像素，硬套帧判据只会逼出假画布。
-  const drewAnything = (b) => {
-    const f = b.frame || {}, g = b.frameStats || {};
-    return ((f.calls | 0) + (g.calls | 0)) > 0;
-  };
-  const frameOk = (b, cfg) => {
-    // 整页一次都没落笔＝这一页的世界是 DOM 元素不是像素，帧判据对它无对象，记体裁不适，
-    // 不许记成「不足」（那是把量法不合当缺陷），也不许记成「通过」。
-    if (!drewAnything(b)) {
-      const lv = (cfg && cfg.live) || null;
+  // 不画 canvas 的页要**由声明标出来**（opts.noCanvas），不能靠「这次一帧都没画到」去猜：
+  // 抹掉绘制之后也一帧都没有，用「画没画到」当判据，反证时会把自己的破坏当成体裁不适，
+  // 于是破坏永远记 N/A、判据永远绿——这正是自欺。
+  const noCanvas = !!(opts && opts.noCanvas);
+  const frameOk = (b) => {
+    if (noCanvas) {
+      const lv = (opts && opts.live) || null;
       if (lv && lv.els >= 80 && lv.cover >= 3) return true;   // 有真机读数就按真机判
-      return diedNull(b) ? null : null;
+      return null;                                            // 没有真机读数＝体裁不适
     }
     const f = b.frame || {};
     const src = String(b.frameSource || '');
@@ -111,15 +112,14 @@ function labPage(page, title, opts) {
     const kinds = (f.fill | 0) + (f.stroke | 0) + (f.texts | 0);
     return calls >= 20 && colors >= 6 && cover >= 0.2 && kinds >= 8;
   };
-  function diedNull() { return true; }
   p.water = Object.assign({}, p.water, {
     world: {
       strength: 'proven',
       why: 'BASIS §一.1（演示页口径）：这一屏是画出来的、有多类图元、成片有覆盖，而不是一块底色；关掉绘制后必须红（下面有对照）',
-      probe: (b) => frameOk(b, opts),
+      probe: (b) => frameOk(b),
       read: (b) => {
         const f = b.frame || {};
-        const ok = frameOk(b, opts);
+        const ok = frameOk(b);
         if (ok === null) return '不画 canvas（DOM 页），帧判据无对象';
         if (!ok) return '没拍到可用的帧（来源 ' + (b.frameSource || '无') + '）';
         return (f.calls | 0) + ' 次绘制 / ' + (f.colors | 0) + ' 色 / 图元 ' +
@@ -130,7 +130,7 @@ function labPage(page, title, opts) {
       strength: 'proven',
       why: '同一帧里色数够分层（≥8 色）且成片覆盖 ≥15%——不是纯底色也不是零星几笔',
       probe: (b) => {
-        if (!drewAnything(b)) {
+        if (noCanvas) {
           const lv = (opts && opts.live) || null;
           return lv && lv.colors >= 64 ? true : null;
         }
@@ -247,7 +247,7 @@ function labPage(page, title, opts) {
       drive: LAB_MUTE_DRIVE(),
       name: '抹掉绘制必红：画布不落笔时，「这一屏画出来了」必须不成立',
       test: (x, b) => {
-        const live = frameOk(b, opts);
+        const live = frameOk(b);
         if (live === null) return null;   // 不画 canvas 的页，这条对照没有对象，记 N/A
         const d0 = x.d0 || {}, d1 = x.d1 || {};
         const stopped = ((d1.calls | 0) - (d0.calls | 0)) === 0;

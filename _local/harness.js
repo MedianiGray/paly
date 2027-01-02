@@ -170,7 +170,7 @@ const baseCtx = {
     }
     note(x, y, w, h);
   },
-  strokeRect(x, y, w, h) { note(x, y, w, h); },
+  strokeRect(x, y, w, h) { if (sandbox.__drawMute) return; note(x, y, w, h); },
   // 清屏也是新一帧的开始。只认全屏 fillRect 的话，先 clearRect 再画的页会
   // 把好多帧叠进同一份统计：覆盖率、出界比例、颜色数全部失真
   clearRect(x, y, w, h) {
@@ -183,12 +183,13 @@ const baseCtx = {
     }
   },
   drawImage(img, a, b, c, d, e, f, g, h2) {
+    if (sandbox.__drawMute) return;
     totalS.drawImage++; cur.drawImage++;
     if (arguments.length >= 9) note(e, f, g, h2);
     else if (arguments.length === 5) note(a, b, c, d);
     else note(a, b, img && img.width || 0, img && img.height || 0);
   },
-  putImageData() { },
+  putImageData() { if (sandbox.__drawMute) return; },
   getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(Math.max(4, (w | 0) * (h | 0) * 4)), width: w, height: h }; },
   createImageData(w, h) { return { data: new Uint8ClampedArray(Math.max(4, (w | 0) * (h | 0) * 4)), width: w, height: h }; },
   createLinearGradient() { totalS.gradients++; cur.gradients++; return gradient; },
@@ -409,6 +410,15 @@ sandbox.__drawStat = function () {
 // 否则会把真机上好好的卡片判成 0 张 —— waste 的自检就被这样误判过。
 sandbox.__fakeDom = true;
 sandbox.__drawMute = false;
+// 抹掉已经画下的那一帧：只停留在「不再落笔」的话，破坏前的那一帧还在，
+// 判据照样能从旧画面里读数——于是破坏打不红，记成自欺。
+// 两个开关要一起用：__drawMute 停笔，__drawReset 把存量清掉。
+sandbox.__drawReset = function () {
+  // lastFrame 也要清：探针取帧时会回看「信息更全的那一帧」，
+  // 只清当前帧的话，破坏前画好的那一帧还会被当成这一屏的证据（btree 就栽在这）。
+  try { cur = newStat(); lastFrame = newStat(); if (snapBefore) snapBefore = newStat(); } catch (e) { }
+  return true;
+};
 
 const context = vm.createContext(sandbox);
 const results = { ran: [] };
