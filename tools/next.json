@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T10:28:02+08:00",
+ "updated": "2027-01-02T10:37:29+08:00",
  "stage": "P5 世界层 · 条件分支 63 → 79",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1750,7 +1750,20 @@
     "min": 124
    },
    "done": "条件分支 99 → 124；每道门两态实测（锁得住、开得了），自然解锁率 5%–95%；probe_cond_ui 全 PASS；verify 两万周目全绿",
-   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/124');sys.exit(0 if n>=124 else 3)\""
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/124');sys.exit(0 if n>=124 else 3)\"",
+   "closed": true
+  },
+  {
+   "id": "P5-37",
+   "state": "open",
+   "mooted": false,
+   "title": "世界状态键 118 → 148（三十键：往一二章的日常与四章的旧账上补，不在回廊里堆）",
+   "metric": {
+    "name": "world_keys",
+    "min": 148
+   },
+   "done": "世界状态键 118 → 148；新键各自被写到、被读到；两万周目全部真被写过；verify 全绿",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/148');sys.exit(0 if n>=148 else 3)\""
   }
  ],
  "blocked": [],
@@ -2262,6 +2275,18 @@
    "at": "2027-01-02T10:28:02+08:00",
    "id": "P5-35",
    "note": "回廊三支各再下一层 b35t/b35r/b35g，每层 8 键共 24；读数改在支内做——b35t 自己读隧道上一层的三条、b35r 读天台三条、b35g 读车库三条，不堆到 j29k；两万周目 24 键全被写（8129/5954/5917），probe_w535 8/8 PASS（含不越支）"
+  },
+  {
+   "at": "2027-01-02T10:37:29+08:00",
+   "id": "P5-36",
+   "beat": "P5-36",
+   "title": "条件分支 99 → 124（二十五道门，门往角色关系与现场读数上挂）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/124');sys.exit(0 if n>=124 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T10:37:29+08:00",
+   "id": "P5-36",
+   "note": "再补 25 道门，分三类：allTrust>=1/2/3（qc9/b5x/qw2a/r_store/x2r）、flagsAll/flagsCount（qk2/qk4/qz4b）、notFlag brave（r_store）；九处岔口叠 2-3 道门，全部指向已有目标；实测 14.1%-55.7% 无死门；probe_cond_ui 84 条全 PASS（探针加 off 态支持 notFlag）"
   }
  ],
  "user_note": "",

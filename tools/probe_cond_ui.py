@@ -78,6 +78,32 @@ CASES = [
     ('qc7','scarSeen','右手虎口那道旧疤','vx1','第二道门把手摸一遍',{}),
     ('x4x','ask_noise_ch','杂音那两个频道是谁在用','x5','那两个频道还在不在响',{}),
     ('cs_x','brave','冲进走廊看过那片火','sms2','站到枪口和门之间',{}),
+    # P5-36 二十五条：门换成 allTrust / flagsAll / flagsCount / notFlag 三类一起上
+    ('qc9','','四个人的信任都至少一格','c10a','手背上把编号写一遍',{},{'flags':{},'trust':1}),
+    ('qc9','mark_volume','在档案上调过卷号','c10a','补个卷标',{},{'flags':{'mark_volume':True},'trust':0}),
+    ('qc9','sawTank','推门看过那个水箱','c10a','涂黑那层墨对着灯照一遍',{},{'flags':{'sawTank':True},'trust':0}),
+    ('b5x','scarSeen','右手虎口那道旧疤','c6','记住她切回路的顺序',{},{'flags':{'scarSeen':True},'trust':0}),
+    ('b5x','','四个人的信任都至少一格','c6','把频率让出去一半',{},{'flags':{},'trust':1}),
+    ('qk2','ask_coin','那枚硬币是谁留的','w1b','跟那枚硬币是不是一路来的',{},{'flags':{'ask_coin':True},'trust':0}),
+    ('qk2','read_coin_year','认得硬币背面的年份','w1b','认这两位数是几几年的',{},{'flags':{'read_coin_year':True},'trust':0}),
+    ('qk2','','硬币、缺页、借枪里至少问过两件','w1b','把这几件事并在一起问',{},{'flags':{'ask_coin':True,'ask_borrower':True},'trust':0}),
+    ('qw2a','ask_borrower','问过借枪的人是谁','w2b','借枪那晚是不是也没吃上饭',{},{'flags':{'ask_borrower':True},'trust':0}),
+    ('qw2a','saw_worn_key','看过那把磨秃的钥匙','w2b','筷子磨的是哪一头',{},{'flags':{'saw_worn_key':True},'trust':0}),
+    ('qw2a','','四个人的信任都至少一格','w2b','先把面拨一半给她',{},{'flags':{},'trust':1}),
+    ('qk4','ask_borrower','问过借枪的人是谁','w3','那个人受的伤',{},{'flags':{'ask_borrower':True},'trust':0}),
+    ('qk4','ask_missing_file','问过那份缺页的调阅记录','w3','跟药箱一起摆出来',{},{'flags':{'ask_missing_file':True},'trust':0}),
+    ('qk4','','硬币和借枪两件事都问过','w3','两件事一起摊开问',{},{'flags':{'ask_coin':True,'ask_borrower':True},'trust':0}),
+    ('r_store','starMapMissed','星图上失过一次手','x2','看一眼招牌上的字',{},{'flags':{'starMapMissed':True},'trust':0}),
+    ('r_store','','四个人的信任都至少两格','x2','先回柜台把灯关了',{},{'flags':{},'trust':2}),
+    ('r_store','','没冲进走廊的那一次','x2','先扶住门再出去',{},{'flags':{},'trust':0},{'flags':{'brave':True},'trust':0}),
+    ('x2r','starMapMissed','星图上失过一次手','x3','先把糖纸的折痕认清',{},{'flags':{'starMapMissed':True},'trust':0}),
+    ('x2r','','四个人的信任都至少三格','x3','把糖纸摊在膝盖上',{},{'flags':{},'trust':3}),
+    ('x2r','ask_coin','那枚硬币是谁留的','x3','硬币还在不在药盒里',{},{'flags':{'ask_coin':True},'trust':0}),
+    ('qz4b','metWuzi','瓦砾边叫住过那个清洁工','z4y','先看纸的折向',{},{'flags':{'metWuzi':True},'trust':0}),
+    ('qz4b','sawTank','推门看过那个水箱','z4y','先量这三张纸的边距',{},{'flags':{'sawTank':True},'trust':0}),
+    ('qz4b','','「急」字和同型分开挂两件事都问过','z4y','一起摆给岑',{},{'flags':{'ask_urgent':True,'ask_same_type':True},'trust':0}),
+    ('qz5','ask_missing_file','问过那份缺页的调阅记录','z6y','页码跟这段波形对上',{},{'flags':{'ask_missing_file':True},'trust':0}),
+    ('qz5','ask_urgent','那个「急」字是谁写的','z6y','也写在这份记录上',{},{'flags':{'ask_urgent':True},'trust':0}),
 ]
 
 
@@ -93,14 +119,15 @@ def main():
         pg.goto(BUILD.resolve().as_uri()); pg.wait_for_timeout(900)
         pg.click('#btnNew'); pg.wait_for_timeout(400)
 
-        def show(nid, flags, world):
-            pg.evaluate("""([n,fl,wd])=>{
+        def show(nid, flags, world, trust=0):
+            pg.evaluate("""([n,fl,wd,t])=>{
                 S.chars = S.chars || {};
+                for (const k in S.chars) S.chars[k].trust = t;
                 S.flags = Object.assign({}, fl);
                 S.world = Object.assign({}, wd);
                 S.id = n; goto(n);
                 if (typeof finishTyping === 'function') finishTyping();
-            }""", [nid, flags, world])
+            }""", [nid, flags, world, trust])
             pg.wait_for_timeout(260)
 
         def rows():
@@ -110,9 +137,12 @@ def main():
         def cur():
             return pg.evaluate("()=>S.id")
 
-        for nid, flag, lockword, target, phrase, world in CASES:
-            # ① 没旗标：必须还在，但锁着、且锁文案可见
-            show(nid, {}, world)
+        for case in CASES:
+            nid, flag, lockword, target, phrase, world = case[:6]
+            on = case[6] if len(case) > 6 else {'flags': {flag: True}, 'trust': 0}
+            off = case[7] if len(case) > 7 else {'flags': {}, 'trust': 0}
+            # ① 状态不满足：必须还在，但锁着、且锁文案可见
+            show(nid, off.get('flags') or {}, world, off.get('trust') or 0)
             base = cur()
             rs = rows()
             hit = [r for r in rs if phrase in r['t']]
@@ -125,8 +155,8 @@ def main():
                 }""", phrase)
                 pg.wait_for_timeout(150)
             stayed = cur() == base
-            # ② 给了旗标：不锁，点下去到约定节点
-            show(nid, {flag: True}, world)
+            # ② 状态满足：不锁，点下去到约定节点
+            show(nid, on.get('flags') or {}, world, on.get('trust') or 0)
             rs2 = rows()
             hit2 = [r for r in rs2 if phrase in r['t']]
             unlocked = bool(hit2) and not hit2[0]['lock']
@@ -140,7 +170,7 @@ def main():
             over = pg.evaluate("()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-390")
             passed = locked and stayed and unlocked and went and over <= 0
             ok = ok and passed
-            print(f"{'PASS ' if passed else 'FAIL '}{nid}: 缺旗标锁着={locked} 点了没走={stayed} 有旗标解锁={unlocked} 走到{target}={went} 溢出={over}px")
+            print(f"{'PASS ' if passed else 'FAIL '}{nid}: 状态不符锁着={locked} 点了没走={stayed} 状态满足解锁={unlocked} 走到{target}={went} 溢出={over}px")
             if not a.check and nid in ('b5', 'm3x', 'w2', 't12'):
                 show(nid, {}, world)
                 pg.screenshot(path=str(SHOT / f'cond-{nid}-{sha}.png'))
