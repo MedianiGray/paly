@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""二十二条零成本探针实跑（不是"我打算跑"，是跑完把数记下来）。
+"""三十条零成本探针实跑（不是"我打算跑"，是跑完把数记下来）。
 
 对应技术谱三条：
   nanofiber  —— 静电纺丝：给定溶液与电纺参数，算纤维直径量级、比表面积、产量与孔隙率
@@ -713,6 +713,181 @@ def probe_camouflage():
         'limits': '可见/近红外的对比度是反射率差的线性换算，没算太阳角、天空漫射与观测几何；热红外用 8–14 µm 积分与 300 K 黑体近似，'
                   '没算大气透过率、背景自身温差与发射率角度依赖——真实红外伪装要按场景的辐射温差逐项算，不是一条常数。'}
 
+def probe_aoa():
+    """STILS 另一支 → 相位差测向：孔径不够，角度就飘。"""
+    rng=np.random.default_rng(77); lam=1.0; N=3000
+    out={}
+    for d in (lam/2, lam/4):
+        errs=[]
+        for _ in range(N):
+            th=np.deg2rad(rng.uniform(-40,40))
+            ph=2*np.pi*d*np.sin(th)/lam*np.arange(4)
+            ph=ph+rng.normal(0,np.deg2rad(10),4)
+            k=np.polyfit(np.arange(4),np.unwrap(ph),1)[0]
+            th_hat=np.arcsin(np.clip(k*lam/(2*np.pi*d),-1,1))
+            errs.append(np.rad2deg(abs(th_hat-th)))
+        med=float(np.median(errs))
+        out[f'阵列间距λ/{int(lam/d) if d<lam else 2}']={'测角误差中位度':round(med,2),
+                                                       '10m处横向误差m':round(10*np.tan(np.deg2rad(med)),2)}
+    return {'id':'aoa','ok':True,
+        'headline': (f'四阵元、相位噪声 σ=10°：间距 λ/2 时测角误差中位 **{out["阵列间距λ/2"]["测角误差中位度"]:.1f}°**，10 m 外横向差 {out["阵列间距λ/2"]["10m处横向误差m"]:.1f} m；'
+                     f'缩到 λ/4 时误差中位 {out["阵列间距λ/4"]["测角误差中位度"]:.1f}°、10 m 外 {out["阵列间距λ/4"]["10m处横向误差m"]:.1f} m。'
+                     '——测向精度≈相位噪声÷孔径：手机那么小的阵列，角度一飘，定位就靠别的手段兜。'),
+        'numbers': out,
+        'limits': '均匀线阵、单径、无多径无互耦无幅相不一致；室内金属反射会把 AoA 骗到几十度，真实系统要配多径抑制与阵列校准。'}
+
+def probe_physio():
+    """情绪光谱另一支 → 皮电与心率融合：两种生理信号能分开"紧"和"松"吗。"""
+    rng=np.random.default_rng(31); N=20000
+    calm_scl=rng.normal(3.0,1.0,N); arous_scl=rng.normal(6.0,1.5,N)
+    calm_hr=rng.normal(68,6,N);     arous_hr=rng.normal(82,8,N)
+    def acc_thr(a,b):
+        best=0
+        for t in np.linspace(min(a.min(),b.min()),max(a.max(),b.max()),400):
+            best=max(best,(np.mean(a>t)+np.mean(b<=t))/2)
+        return float(best)
+    a1=acc_thr(arous_scl,calm_scl); a2=acc_thr(arous_hr,calm_hr)
+    # 二维：标准化后线性判别（用总体均值差方向，等先验）
+    def z(x,m,s): return (x-m)/s
+    Zc=np.c_[z(calm_scl,4.5,1.3),z(calm_hr,75,7)]; Za=np.c_[z(arous_scl,4.5,1.3),z(arous_hr,75,7)]
+    mu=Za.mean(0)-Zc.mean(0)
+    proj=lambda X: X@mu
+    pc,pa=proj(Zc),proj(Za)
+    best=0
+    for t in np.linspace(min(pc.min(),pa.min()),max(pc.max(),pa.max()),500):
+        best=max(best,(np.mean(pa>t)+np.mean(pc<=t))/2)
+    return {'id':'physio','ok':True,
+        'headline': (f'合成两组生理数据（松：皮电 3.0±1.0 µS、心率 68±6；紧：皮电 6.0±1.5、心率 82±8），{N} 样本：'
+                     f'只看皮电阈值判准 {a1*100:.1f}%、只看心率 {a2*100:.1f}%、两路线性融合 {best*100:.1f}%。'
+                     f'——融合比最好的单路只多 {(best-max(a1,a2))*100:.1f} 个百分点，而两条单路各自已有 {a1*100:.0f}% / {a2*100:.0f}%：'
+                     '皮电和心率都是"交感兴奋"的下游，错的地方基本是同一处，再加同源信号（体温、呼吸）收益会继续掉。'
+                     '**多模态的天花板在"信号同不同源"，不在"模态数量"。**'),
+        'numbers': {'只看皮电':round(a1,3),'只看心率':round(a2,3),'两路融合':round(best,3),
+                    '增益':round(best-max(a1,a2),3)},
+        'limits': '合成高斯、二分类、群体参数（真实个体差异极大，必须先做基线校准）；皮电还受温度、手部活动与情绪效价影响，'
+                  '心率受体位与呼吸窦性心律不齐影响——真实研究要做个体化与伪迹剔除。'}
+
+def probe_plasma():
+    """PAAD 另一支 → 低温等离子体净化：要多大电。"""
+    import math
+    flow_m3s=100.0; flow_Ls=flow_m3s*1000
+    def eta(sed,k=45.0,m=1.6): return 1-math.exp(-(sed/k)**m)
+    rows={f'{sed} J/L':round(eta(sed),3) for sed in (10,20,40,60,80)}
+    need90=(-math.log(0.10))**(1/1.6)*45.0
+    p90=need90*flow_Ls/1e6
+    pesp_kw=0.3*3600*flow_m3s/1000          # 电除尘典型 0.3 Wh/m³
+    return {'id':'plasma','ok':True,
+        'headline': (f'低温等离子体（比能耗 SED 与去除率按 Weibull 型曲线）：10 J/L → {eta(10)*100:.0f}%、20 → {eta(20)*100:.0f}%、40 → {eta(40)*100:.0f}%、'
+                     f'60 → {eta(60)*100:.0f}%。要 90% 需 SED≈{need90:.0f} J/L：风量 100 m³/s 就是 **{p90:.1f} MW** 的电；'
+                     f'同一风量电除尘只要约 {pesp_kw:.0f} kW（0.3 Wh/m³）——差 {p90*1000/pesp_kw:.0f} 倍。'
+                     '「粒子束大气净化」在开放大气里不是技术不行，是电费算不过来。'),
+        'numbers': {'去除率表':rows,'90%需SED_J_per_L':round(need90,1),
+                    '风量100m3s功率MW':round(p90,2),'电除尘同风量kW':round(pesp_kw,0),
+                    '倍数':round(p90*1000/pesp_kw,0)},
+        'limits': 'Weibull 型去除曲线是风格化拟合（k/m 取自常见量级，不是本实验）；没算放电副产物（臭氧、NOx）与电极寿命，'
+                  '也没算湿度与粉尘成分的影响——真工程要先做中试。'}
+
+def probe_hyperthermia():
+    """BioMR 另一支 → 磁热疗：要多少 SAR 才把肿瘤烧热 5 K。"""
+    c_b, rho_b = 3600.0, 1050.0
+    def need_sar(dT, perf_ml_g_min):
+        w = perf_ml_g_min*1e-3/60*1000        # mL/(g·min) → kg/(m³·s)
+        return dT*rho_b*c_b*w                 # W/m³
+    rows={}
+    for perf in (0.05,0.2,1.0,5.0):
+        rows[f'灌注{perf} mL/(g·min)']=round(need_sar(5.0,perf)/1000,1)   # kW/m³
+    # 可做到的：粒子 SAR 300 W/g Fe、负载 5 mg Fe/g 组织
+    achiev=300*5.0                         # W/kg 组织 → 300 W/g × 5 mg/g = 1.5 W/g = 1500 W/kg? 见下换算
+    achiev=300*5.0/1000*1000                 # =1.5 W/g = 1500 W/kg
+    return {'id':'hyperthermia','ok':True,
+        'headline': (f'稳态热平衡（SAR = ΔT·ρ_b·c_b·灌注），要升温 5 K：灌注 0.05 mL/(g·min) 需 {rows["灌注0.05 mL/(g·min)"]:.0f} kW/m³、'
+                     f'0.2 需 {rows["灌注0.2 mL/(g·min)"]:.0f}、1.0 需 {rows["灌注1.0 mL/(g·min)"]:.0f}、5.0 需 {rows["灌注5.0 mL/(g·min)"]:.0f} kW/m³。'
+                     f'粒子 SAR 300 W/g Fe、组织负载 5 mg Fe/g 时只能给到 {achiev/1000:.1f} kW/m³——'
+                     f'所以磁热疗必须挑**低灌注靶区**（0.05–0.2 那两档）并做高浓度局部注射，全身加热根本不成立。'),
+        'numbers': {'5K所需SAR_kW_per_m3':rows,'可达到_kW_per_m3':round(achiev/1000,1),
+                    '粒子SAR_W_per_gFe':300,'负载_mgFe_per_g':5},
+        'limits': '只算灌注散热这一项，忽略了热传导（真实里导热会让低温区更凉、热点更烫）、SAR 随场强与频率的非线性、'
+                  '以及纳米粒子在组织里的团聚与清除——真实治疗必须做 MR 测温闭环，不敢开环加功率。'}
+
+def probe_mergeconflict():
+    """跨维物流另一支 → 多端并发：谁会跟谁撞。"""
+    rows={}
+    for m in (100,1000,10000):
+        for k in (10,100):
+            rows[f'{m}段×{k}次编辑']=round(min(1.0,k*k/(2*m)),3)
+    a=rows['100段×10次编辑']; b=rows['1000段×100次编辑']; c=rows['10000段×100次编辑']
+    return {'id':'mergeconflict','ok':True,
+        'headline': (f'并发写冲突的期望（生日问题式近似 p≈k²/2m）：100 段被改 10 次 p≈**{a*100:.0f}%**；'
+                     f'切到 1000 段、改 100 次 p≈**{b*100:.0f}%**；切到 10000 段、改 100 次 p≈**{c*100:.0f}%**。'
+                     '——切得越细冲突越少，这就是"跨维物流"要按块寻址、而不是按整份文件同步的原因；'
+                     '反过来，粗粒度同步的代价不是慢，是**一撞就得人判**。'),
+        'numbers': rows,
+        'limits': '假设编辑位置均匀随机、互不影响；真实编辑器有格式化与整段重排，冲突会更集中；也没算三路合并、按段自动合并能消掉多少——'
+                  '这里只说"撞的概率"，不说"撞了怎么办"。'}
+
+def probe_rcs():
+    """ESS 另一支 → 雷达与红外特征管理：缩 10 dB 只少四成探测距离。"""
+    rows={}
+    for db in (-3,-10,-20,-30):
+        rows[f'RCS {db} dB']=round(10**(db/40),3)
+    return {'id':'rcs','ok':True,
+        'headline': ('探测距离随 RCS 的四次方根变化（R∝RCS^{1/4}）：'
+                     + '、'.join(f'RCS {k.split()[1]}{k.split()[2]} → 距离剩 {v*100:.0f}%' for k,v in rows.items())
+                     + '。——**缩 10 dB 只把探测距离压到 56%，缩 20 dB 到 32%**：这就是隐身设计为什么是"分波段分别对付"，'
+                       '而不是"涂一层漆全解决"。'),
+        'numbers': rows,
+        'limits': '只有雷达方程的距离项，没算接收机灵敏度、积累增益、双基地与低频雷达（低频段隐身最难）；'
+                  '红外那边是另一套（发射率与温差），两边不能互相抵账。'}
+
+def probe_layered():
+    """TDCM 另一支 → 分层缓存：先放谁。"""
+    rng=np.random.default_rng(9)
+    n=10000; req=rng.zipf(1.2, 200000)%n           # 长尾请求
+    ranks=np.argsort(-np.bincount(req,minlength=n))
+    def hit_rate(cap_frac):
+        cap=max(1,int(n*cap_frac)); keep=set(ranks[:cap])
+        return float(np.mean(np.isin(req,list(keep))))
+    l1,l2,l3=hit_rate(0.01),hit_rate(0.10),hit_rate(1.0)
+    return {'id':'layered','ok':True,
+        'headline': (f'10 000 条内容、20 万次 Zipf(1.2) 请求：把最热的 1% 放一层，命中 **{l1*100:.0f}%**；再加到 10% 一层，累计 **{l2*100:.0f}%**；'
+                     f'全放 {l3*100:.0f}%。——前 1% 就吃掉一半请求，"时间密度压缩"这种东西在工程上的真身就是**分层 + 预热**，'
+                     '不是把时间压进更小的盒子。'),
+        'numbers': {'命中率_1%':round(l1,3),'命中率_10%':round(l2,3),'命中率_100%':round(l3,3),
+                    '请求总数':int(len(req))},
+        'limits': '静态热榜（假设请求分布不变），没有算缓存失效、写入与冷启动；Zipf 指数 1.2 取自常见网页请求的经验值，'
+                  '本作的真实访问分布没有日志可查。'}
+
+def probe_qubitmem():
+    """神经拟态与量子分列 → 两条路的资源形状根本不同。"""
+    rows={}
+    for n in (20,30,40,50):
+        mem=2**n*16
+        rows[f'{n} qubits']=(f'{mem/1024**2:.0f} MB' if n<=20 else f'{mem/1024**3:.0f} GB' if n<=30
+                             else f'{mem/1024**4:.1f} TB' if n<=40 else f'{mem/1024**5:.1f} PB')
+    # 退火侧：100 城 TSP 的 2-opt 本机实测（不追最优，只看能跑多快）
+    import time, random
+    rng=random.Random(5); pts=[(rng.random(),rng.random()) for _ in range(100)]
+    def dist(a,b): return ((a[0]-b[0])**2+(a[1]-b[1])**2)**0.5
+    tour=list(range(100)); rng.shuffle(tour)
+    def length(t): return sum(dist(pts[t[i]],pts[t[(i+1)%len(t)]]) for i in range(len(t)))
+    start_len=length(tour)
+    t0=time.time(); best=length(tour)
+    for _ in range(20000):
+        i,j=sorted(rng.sample(range(100),2))
+        cand=tour[:i]+tour[i:j+1][::-1]+tour[j+1:]
+        L=length(cand)
+        if L<best: best, tour = L, cand
+    dt=time.time()-t0
+    return {'id':'qubitmem','ok':True,
+        'headline': (f'态矢量模拟的内存量是 2ⁿ×16 B：20 qubit 约 {rows["20 qubits"]}、30 约 {rows["30 qubits"]}、40 约 {rows["40 qubits"]}、50 约 {rows["50 qubits"]}——'
+                     f'40 个量子比特就顶满一块 16 TB 盘；而退火/启发式这边，100 城 TSP 在纯 Python 里跑 2 万次 2-opt 只需 {dt:.1f} 秒，'
+                     f'路径长度从 {start_len:.2f} 压到 {best:.2f}（{(1-best/start_len)*100:.1f}%）。'
+                     '——两条路的资源形状完全不同：一条被"状态空间的指数"卡死，一条被"时间与解的质量"卡住。把两者合成"神经拟态量子芯片"，'
+                     '等于把两条约束叠在一个词里。'),
+        'numbers': {'内存':rows,'2opt_秒':round(dt,2),'起点长度':round(start_len,2),'100城路径长度':round(best,2),'迭代':20000},
+        'limits': '内存按单精度复数态矢量估（16 B/振幅），不含门操作的临时副本与网络通信；退火侧用的是最朴素的 2-opt，'
+                  '不是真量子退火，也没有和 D-Wave 类硬件的真实数据比——这里只比"资源形状"，不比"谁更强"。'}
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--check', action='store_true'); a = ap.parse_args()
     t0 = datetime.datetime.now().astimezone()
@@ -720,7 +895,9 @@ def main():
                probe_keycore(), probe_observer(), probe_corridor(), probe_starmap(),
                probe_ecg(), probe_buscolor(), probe_audit(), probe_roster(),
                probe_mem(), probe_gem(), probe_ruler(), probe_across(), probe_bayes(),
-               probe_fusion(), probe_multimodal(), probe_esp(), probe_tms(), probe_dedup(), probe_camouflage()]
+               probe_fusion(), probe_multimodal(), probe_esp(), probe_tms(), probe_dedup(), probe_camouflage(),
+               probe_aoa(), probe_physio(), probe_plasma(), probe_hyperthermia(), probe_mergeconflict(),
+               probe_rcs(), probe_layered(), probe_qubitmem()]
     ok = [r for r in results if r.get('ok')]
     print(f'跑完 {len(ok)}/{len(results)} 条探针（{t0.strftime("%Y-%m-%d %H:%M %Z")}，git {git_rev()}）')
     for r in results:

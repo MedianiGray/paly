@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T07:58:15+08:00",
+ "updated": "2027-01-02T08:08:45+08:00",
  "stage": "P5 世界层 · 跨周目回访",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1525,6 +1525,20 @@
     "min": 37
    },
    "est": "1 轮",
+   "closed": true
+  },
+  {
+   "id": "P5-22",
+   "title": "条件分支 50 → 63（十三条挂在还没条件选项的岔口上，每条 lock 用人话）",
+   "why": "映射拆到 37 行后，水位最低换成条件分支 50/63（79%）；这一棒不去碰水位刚抬空的映射，改为把\"看过什么才能选的选项\"铺满剩下的岔口，配方沿用 P5-16：只挂旗标、不动三值、每例两态浏览器实测",
+   "done": "条件分支 ≥63，十三条都带 if 旗标与 lock 人话文案，probe_cond_ui.py 每条两态（缺旗标仍可见带锁、点了不走；给了旗标解锁并走到约定节点）全 PASS",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/63');sys.exit(0 if n>=63 else 3)\"",
+   "metric": {
+    "name": "cond_choices",
+    "label": "条件分支",
+    "min": 63
+   },
+   "est": "1 轮",
    "closed": false
   }
  ],
@@ -1871,6 +1885,11 @@
    "at": "2027-01-02T07:58:15+08:00",
    "id": "P5-20",
    "note": "技术映射 23→29（fusion/multimodal/esp/tms/dedup/camouflage 六条探针实跑，22/22）、三条结论被实测推翻后改写、docs-only 构建不变 540994 B"
+  },
+  {
+   "at": "2027-01-02T08:08:45+08:00",
+   "id": "P5-21",
+   "note": "技术映射 29→37（aoa/physio/plasma/hyperthermia/mergeconflict/rcs/layered/qubitmem 八条探针实跑，30/30）、1–10 行合成词全部拆齐、docs-only 构建不变"
   }
  ],
  "user_note": ""
