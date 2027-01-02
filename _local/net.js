@@ -58,6 +58,20 @@ const PAGES = [
       watch: '(function(){var R=NetPlay.roundMatch;NetPlay.roundMatch=function(c){var m=R(c);var S=m.spectate;m.spectate=function(n){var r=S(n);r.role="guest";return r};return m}})();',
       grace: '(function(){var R=NetPlay.roundMatch;NetPlay.roundMatch=function(c){var o={};for(var k in (c||{}))o[k]=c[k];o.graceMs=0;var m=R(o);return m}})();'
     }
+  },
+  {
+    page: 'minesweeper',
+    file: 'games/minesweeper.html',
+    qs: '?selftest=1',
+    /* 这一页只声明「信息分割」一条，别的判据在这儿没有对象，记 N/A */
+    onlyJudges: ['dualview'],
+    probe: '(function(){var d=__ms.dualtest(),w=__ms.wiretest();return {dv:d,w:w,r:__ms.dv()}})()',
+    brk: {
+      // 把内核「我该看得见藏起来的那半」钉成永远 false：眼的雷就没了，必须红
+      // 页面加载时就把实例建好了，破坏点必须落在「活着的那一个」上：
+      // 让它永远说自己看不见藏起来的那半，眼里的雷就没了
+      dualview: '(function(){var d=window.__ms.inst();d.seesHidden=function(){return false}})();'
+    }
   }
 ];
 
@@ -123,6 +137,25 @@ const JUDGES = {
         + ' · 关掉全可见 ' + (f.noFog === true) + ' · 藏住食物 ' + (f.foodsHidden | 0) + ' 份 · 指挥按不动 ' + (f.cmdBlocked === true);
     }
   },
+  dualview: {
+    only: ['minesweeper'],
+    why: '信息分割要真分：眼看得见雷、按不动（按一次记一次拦），手看不见雷但点得动，单机回普通——缺一条就是假分割',
+    test: (r) => {
+      const d = (r && r.dv) || {};
+      const w = (r && r.w) || {};
+      return !!(d.ok === true && d.eyeSees === true && d.eyeSawMine === true && d.eyeBlocked === true
+        && d.handSees === true && d.handHidMine === true && d.handOpened === true && d.soloPlain === true
+        && w.ok === true && w.sameBoard === true && w.eyeSaw === true && w.followed === true);
+    },
+    read: (r) => {
+      const d = (r && r.dv) || {};
+      const w = (r && r.w) || {};
+      return '眼看到雷 ' + (d.eyeSawMine === true) + ' · 眼按不动 ' + (d.eyeBlocked === true)
+        + ' · 手看不到雷 ' + (d.handHidMine === true) + ' · 手点得动 ' + (d.handOpened === true)
+        + ' · 单机还原 ' + (d.soloPlain === true) + ' · 拦 ' + (d.blocked | 0) + ' 次'
+        + ' · 同种子同盘 ' + (w.sameBoard === true) + ' · 对面点了跟着开 ' + (w.followed === true);
+    }
+  },
   grace: {
     only: ['reaction', 'snake'],
     why: '掉线先停表等人（有宽限、回来能接着打），不是一掉线就判负',
@@ -149,6 +182,7 @@ function judgePage(cfg, breakKey) {
   const row = { page: cfg.page, runError: harness ? harness.runError : String('harness 出错'), results: {} };
   Object.keys(JUDGES).forEach((k) => {
     const J = JUDGES[k];
+    if (cfg.onlyJudges && cfg.onlyJudges.indexOf(k) < 0) { row.results[k] = { ok: null, na: true, read: '本页不判这条' }; return; }
     if (J.only && J.only.indexOf(cfg.page) < 0) { row.results[k] = { ok: null, na: true, read: '本页不声明这条' }; return; }
     let ok = false, read = 'n/a';
     try { ok = !!J.test(res); read = J.read(res); } catch (e) { ok = false; read = '读数失败'; }
@@ -181,6 +215,7 @@ if (withCf) {
   const cfRows = [];
   PAGES.forEach((cfg) => {
     Object.keys(JUDGES).forEach((k) => {
+      if (cfg.onlyJudges && cfg.onlyJudges.indexOf(k) < 0) return;
       if (JUDGES[k].only && JUDGES[k].only.indexOf(cfg.page) < 0) return;
       const r = judgePage(cfg, k);
       const judged = r.results[k];

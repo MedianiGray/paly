@@ -240,7 +240,17 @@
   </div>
 </div>
 
+<div id="dvBar" style="position:fixed;left:14px;bottom:12px;z-index:45;display:flex;gap:7px;align-items:center;font:12px/1.3 ui-monospace,Menlo,monospace;color:#9fb4c4;background:rgba(8,13,18,.88);border:1px solid #223040;border-radius:10px;padding:7px 10px">
+  <b style="color:#8ff0dd;letter-spacing:.06em">对讲局</b>
+  <button id="dvHost" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:6px;padding:4px 8px;cursor:pointer">我当手 · 开房</button>
+  <input id="dvCode" placeholder="房号" maxlength="7" style="width:92px;background:#0b1116;border:1px solid #223040;color:#dbe7ef;border-radius:6px;padding:4px 6px;font:12px ui-monospace,monospace">
+  <button id="dvJoin" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:6px;padding:4px 8px;cursor:pointer">我当眼 · 进房</button>
+  <button id="dvOut" type="button" style="background:#1a1216;border:1px solid #40262c;color:#f0c3cb;border-radius:6px;padding:4px 8px;cursor:pointer">退出</button>
+  <span id="dvSay" style="color:#7f93a3">单机 · 看得见全部</span>
+</div>
 <script src="../assets/syskit.js?v=20270102"></script>
+<script src="../assets/netplay.js?v=20270105"></script>
+<script src="../assets/dualview.js?v=20270106"></script>
 <script>
 (function () {
   'use strict';
@@ -299,6 +309,13 @@
     elapsed: 0, dirty: true, seed: 1, bot: false, nBoards: 0
   };
   var DPR = 1;
+
+  /* ===== 信息分割（L7）=====
+     手：能点、看不见雷；眼：看得见雷、按不动，只能报坐标。
+     网络只传「谁点了哪格」，棋盘两边用同一个种子各自还原——不传真相，只传动作。 */
+  var DV = window.DualView ? window.DualView.create({ id: 'minesweeper' }) : null;
+  var DVN = { net: null, code: '', host: false };
+  var dvForce = false;   // 收到对面动作时本地回放，必须绕过「按不动」这道闸
 
   var soundOn = true, showLeft = true, holdOn = true;
 
@@ -729,10 +746,78 @@
   }
 
   /* ===== 操作 ===== */
+  /* ===== 对讲局：只传动作，不传真相 ===== */
+  function dvSay(t) { var e = document.getElementById('dvSay'); if (e) e.textContent = t; }
+  function dvMineShown(i) {
+    var b = G.board;
+    return !!(DV && b && b.mine && b.mine[i] && DV.on() && DV.seesHidden());
+  }
+  function dvSendAct(i, kind) {
+    if (!DV || dvForce) return;
+    if (DVN.role !== 'hand' || !DVN.net) return;
+    try { DVN.net.send({ t: 'dv-act', i: i, kind: kind }); } catch (e) {}
+  }
+  function dvApplyAct(i, kind) {
+    dvForce = true;
+    try { if (kind === 'flag') flagCell(i); else openCell(i); } finally { dvForce = false; }
+    if (DV) DV.sync();
+    G.dirty = true;
+  }
+  function dvStateMsg() {
+    return { t: 'dv-state', seed: G.seed, ch: G.ch, idx: G.idx,
+             w: (G.board ? G.board.w : 0), h: (G.board ? G.board.h : 0) };
+  }
+  function dvLoadState(m) {
+    G.seed = m.seed | 0; G.ch = m.ch | 0; G.idx = m.idx | 0;
+    mapLayout(CH[G.ch], CH[G.ch].n); G.pan = null;
+    G.board = buildBoard(CH[G.ch], boardSeed(G.ch, G.idx));
+    G.phase = 'play'; G.phaseT = 0;
+    G.mode = G.mode === 'run' ? 'run' : G.mode;
+    G.boardStart = performance.now(); G.elapsed = 0;
+    G.dirty = true;
+    if (DV) DV.sync();
+    judgeLine('对上了：' + CH[G.ch].cn + ' 第 ' + (G.idx + 1) + ' 盘 —— 你看得见雷，按不动。', 'hot');
+  }
+  function dvHostRoom() {
+    if (!window.NetPlay) { dvSay('联机层没上来'); return; }
+    if (G.mode !== 'run') startRun();
+    if (DVN.net) { try { DVN.net.close(); } catch (e) {} }
+    DV.enter('hand');
+    DVN.role = 'hand'; DVN.host = true;
+    DVN.net = NetPlay.host({}); DVN.code = DVN.net.code;
+    DVN.net.on('msg', function (m) {
+      if (m.t === 'dv-hello') { DV.sync(); DVN.net.send(dvStateMsg()); dvSay('眼已进房 · ' + DVN.code + ' · 你当手'); }
+    });
+    dvSay('房号 ' + DVN.code + ' · 你当手，只看得见数字');
+  }
+  function dvJoinRoom() {
+    if (!window.NetPlay) { dvSay('联机层没上来'); return; }
+    var el = document.getElementById('dvCode'), code = (el && el.value || '').trim();
+    if (!code) { dvSay('先填房号'); return; }
+    if (DVN.net) { try { DVN.net.close(); } catch (e) {} }
+    DV.enter('eye');
+    DVN.role = 'eye'; DVN.host = false;
+    DVN.net = NetPlay.join(code, {}); DVN.code = code;
+    DVN.net.on('msg', function (m) {
+      if (m.t === 'dv-state') dvLoadState(m);
+      else if (m.t === 'dv-act') dvApplyAct(m.i | 0, m.kind);
+    });
+    setTimeout(function () { try { DVN.net.send({ t: 'dv-hello' }); } catch (e) {} }, 260);
+    dvSay('房号 ' + code + ' · 你当眼，按不动，只能报');
+  }
+  function dvQuit() {
+    if (DVN.net) { try { DVN.net.close(); } catch (e) {} }
+    DVN.net = null; DVN.code = ''; DVN.role = '';
+    if (DV) DV.exit();
+    dvSay('单机 · 看得见全部');
+  }
+
   function openCell(i) {
     var b = G.board;
     if (!b || G.phase !== 'play' || b.done) return;
+    if (DV && !dvForce && !DV.canAct()) { DV.deny('眼位按不动'); judgeLine('你是眼 —— 按不动。把坐标报给手，让他点。', 'hot'); G.dirty = true; return; }
     if (i < 0 || b.open[i] || b.flag[i]) return;
+    if (DV && !dvForce) DV.act();
     if (b.mine[i]) {
       b.hitIdx = i; b.open[i] = 1;
       finishBoard(false);
@@ -743,6 +828,7 @@
     spawnParts(cx, cy, Math.min(10, 3 + n), '#35e0c8');
     sfxOpen(b.nums[i]);
     logLine('[open] (' + (Math.floor(i / b.w) + 1) + ', ' + (i % b.w + 1) + ')' + (b.nums[i] ? ' · ' + b.nums[i] : ' · 空'), 'dim');
+    dvSendAct(i, 'open');
     if (isCleared(b)) { finishBoard(true); return; }
     G.dirty = true;
   }
@@ -750,12 +836,15 @@
   function flagCell(i) {
     var b = G.board;
     if (!b || G.phase !== 'play' || b.done) return;
+    if (DV && !dvForce && !DV.canAct()) { DV.deny('眼位按不动'); judgeLine('你是眼 —— 连旗都插不了，只能报。', 'hot'); G.dirty = true; return; }
     if (i < 0 || b.open[i]) return;
+    if (DV && !dvForce) DV.act();
     b.flag[i] = b.flag[i] ? 0 : 1;
     sfxFlag(b.flag[i]);
     var rc = cellRect(b, i);
     if (b.flag[i]) spawnParts(rc.x + rc.w / 2, rc.y + rc.h / 2, 4, '#ffb347');
     logLine('[flag] (' + (Math.floor(i / b.w) + 1) + ', ' + (i % b.w + 1) + ') ' + (b.flag[i] ? '插旗' : '撤旗'), 'dim');
+    dvSendAct(i, 'flag');
     G.dirty = true;
   }
 
@@ -873,6 +962,11 @@
             ctx.moveTo(rc.x + rc.w * 0.75, rc.y + rc.h * 0.25); ctx.lineTo(rc.x + rc.w * 0.25, rc.y + rc.h * 0.75);
             ctx.stroke();
           }
+        }
+        if (DV && DV.seesHidden() && isMine) {
+          /* 眼的专属视野：雷标出来。手那边这一块永远不画 —— 这才叫信息分割 */
+          ring(cx, rc.y + rc.h / 2, rc.w * 0.32, 'rgba(255,95,109,.85)', 'rgba(255,95,109,.10)', 1.4);
+          text('雷', cx, rc.y + rc.h * 0.63, '700 ' + Math.round(rc.w * 0.36) + 'px ' + MONO, '#ff8fa3', 'center');
         }
         continue;
       }
@@ -1533,7 +1627,93 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     if (G.dirty || !anyOv()) draw();
   }
 
+  /* ===== 自测：眼与手是不是真的看的不一样、动的权限也不一样 ===== */
+  function dualtest() {
+    var out = { ok: false };
+    var saveLimit = 0;
+    try {
+      if (!G.board || !G.board.mine) {
+        G.seed = 771013; G.ch = 0; G.idx = 0;
+        mapLayout(CH[0], CH[0].n);
+        G.board = buildBoard(CH[0], boardSeed(0, 0));
+        G.phase = 'play'; G.phaseT = 0; G.boardStart = performance.now();
+      }
+      var b = G.board, mineI = -1, safeI = -1, k;
+      for (k = 0; k < b.mine.length; k++) if (b.mine[k] && mineI < 0) mineI = k;
+      for (k = 0; k < b.mine.length; k++) if (!b.mine[k] && !b.open[k] && !b.flag[k] && b.nums[k] > 0 && safeI < 0) safeI = k;
+      if (safeI < 0) for (k = 0; k < b.mine.length; k++) if (!b.mine[k] && !b.open[k] && !b.flag[k]) { safeI = k; break; }
+
+      DV.enter('eye');
+      var eyeSees = (DV.read().seesHidden === true) && (DV.canAct() === false);
+      var eyeSawMine = dvMineShown(mineI) === true;
+      var openedBefore = countOpen(b), blockedBefore = DV.read().blocked;
+      openCell(safeI);
+      var eyeBlocked = (countOpen(b) === openedBefore) && (DV.read().blocked === blockedBefore + 1);
+
+      DV.enter('hand');
+      var handSees = (DV.read().seesHidden === false) && (DV.canAct() === true);
+      var handHidMine = dvMineShown(mineI) === false;
+      var openedBefore2 = countOpen(b);
+      openCell(safeI);
+      var handOpened = countOpen(b) > openedBefore2;
+
+      DV.exit();
+      var soloPlain = (DV.on() === false) && (DV.read().seesHidden === false) && (DV.canAct() === true);
+
+      out = {
+        ok: !!(eyeSees && eyeSawMine && eyeBlocked && handSees && handHidMine && handOpened && soloPlain),
+        eyeSees: eyeSees, eyeSawMine: eyeSawMine, eyeBlocked: eyeBlocked,
+        handSees: handSees, handHidMine: handHidMine, handOpened: handOpened,
+        soloPlain: soloPlain, acts: DV.read().acts, blocked: DV.read().blocked,
+        board: b.w + 'x' + b.h + ' · ' + b.m + ' 雷'
+      };
+    } catch (e) { out = { ok: false, err: String((e && e.message) || e) }; }
+    return out;
+  }
+
+  /* ===== 对讲局的线是不是真接上：喂一条 dv-state，眼那边棋盘得跟着换、雷得看得见 ===== */
+  function wiretest() {
+    var out = { ok: false };
+    try {
+      var save = { seed: G.seed, ch: G.ch, idx: G.idx, board: G.board, phase: G.phase };
+      DV.enter('eye');
+      dvLoadState({ t: 'dv-state', seed: 424242, ch: 1, idx: 2 });
+      var b = G.board, cfg = CH[1], mineI = -1, openI = -1, k;
+      for (k = 0; k < b.mine.length; k++) {
+        if (b.mine[k] && mineI < 0) mineI = k;
+        if (!b.mine[k] && !b.open[k] && !b.flag[k] && b.nums[k] > 0 && openI < 0) openI = k;
+      }
+      var gt = buildBoard(cfg, boardSeed(1, 2));   // 同种子同盘：两边必须是同一张图
+      var sameBoard = (b.w === gt.w && b.h === gt.h && b.m === gt.m
+        && b.mine.join('') === gt.mine.join(''));
+      var eyeSaw = dvMineShown(mineI) === true;
+      var before = countOpen(b);
+      dvApplyAct(openI, 'open');                   // 对面手点了一格，眼这边画面要跟着开
+      var followed = countOpen(b) > before;
+      G.seed = save.seed; G.ch = save.ch; G.idx = save.idx; G.board = save.board; G.phase = save.phase;
+      DV.exit(); G.dirty = true;
+      out = { ok: !!(sameBoard && eyeSaw && followed), sameBoard: sameBoard, eyeSaw: eyeSaw,
+              followed: followed, board: b.w + 'x' + b.h + ' · ' + b.m + ' 雷', synced: DV.read().synced };
+    } catch (e) { out = { ok: false, err: String((e && e.message) || e) }; }
+    return out;
+  }
+
+  window.__ms = {
+    dualtest: dualtest,
+    dv: function () { return DV ? DV.read() : null; },
+    inst: function () { return DV; },
+    role: function (r) { if (DV) DV.enter(r); return DV ? DV.read() : null; },
+    board: function () { return G.board; },
+    canAct: function () { return DV ? DV.canAct() : true; },
+    seesHidden: function () { return DV ? DV.seesHidden() : false; },
+    mineShown: function (i) { return dvMineShown(i); },
+    host: dvHostRoom, join: dvJoinRoom, quit: dvQuit,
+    wiretest: wiretest, apply: dvApplyAct, load: dvLoadState,
+    send: function (i, kind) { dvApplyAct(i, kind); }
+  };
+
   function boot() {
+    bind('dvHost', dvHostRoom); bind('dvJoin', dvJoinRoom); bind('dvOut', dvQuit);
     cv = document.getElementById('cv');
     ctx = cv.getContext('2d');
     soundOn = readJSON(SOUND_KEY, true); showLeft = readJSON(LEFT_KEY, true); holdOn = readJSON(HOLD_KEY, true);
