@@ -111,6 +111,7 @@
 <meta name="twitter:title" content="延迟接球 · Pro Max">
 <meta name="twitter:description" content="投屏画面永远比真机晚一拍。你看到的球，是它零点儿秒前的位置。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<script src="../assets/labkit.js?v=20270104"></script>
 <script src="../assets/net.js?v=20261201n"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -206,6 +207,21 @@
 (function () {
   'use strict';
 
+  /* 页面自己的时钟：无头下不靠墙钟。这一页吃帧间隔，ts 也由 SIM 出 */
+  var SIM = 0;
+  function now() { return SIM; }
+  var PEND = [];
+  function later(ms, fn) { PEND.push({ at: SIM + Math.max(0, ms | 0), fn: fn }); }
+  function runPend() {
+    if (!PEND.length) return;
+    var keep = [], i, e;
+    for (i = 0; i < PEND.length; i++) {
+      e = PEND[i];
+      if (e.at <= SIM) { try { e.fn(); } catch (x) { window.__pendErr = String(x && x.stack || x); } }
+      else keep.push(e);
+    }
+    PEND = keep;
+  }
   var DURATION = 60000;
   var MAX_MISS = 6;
   var LAT = 400, LAT_RUSH = 620;
@@ -365,7 +381,7 @@
     if (state !== 'running') return SPEED;
     return SPEED * (1 + 0.16 * (act - 1));
   }
-  function elapsed() { return state === 'running' ? performance.now() - t0 : 0; }
+  function elapsed() { return state === 'running' ? now() - t0 : 0; }
 
   /* ---------- 球 ---------- */
   function spawnBall(force) {
@@ -397,7 +413,7 @@
     paint();
     sfxMiss(); shakeStage();
     spawnparts(ball.x, H - 18, '#ff5f6d', 12);
-    if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 480); }
+    if (miss >= MAX_MISS) { later(480, function () { endGame(false); }); }
   }
 
   /* ---------- 主循环 ---------- */
@@ -419,9 +435,9 @@
 
     /* 出球节奏 */
     var interval = 1400 - (act - 1) * 320 - (rushOn ? 120 : 0);
-    if (!balls.length || (performance.now() - lastSpawn > interval)) {
+    if (!balls.length || (now() - lastSpawn > interval)) {
       spawnBall(act >= 3 && Math.random() < 0.55 ? 2 : 1);
-      lastSpawn = performance.now();
+      lastSpawn = now();
     }
 
     /* 物理：真实位置 */
@@ -442,8 +458,8 @@
     balls = balls.filter(function (b) { return !b.dead; });
 
     /* 延迟历史：记录球在哪 */
-    hist.push({ t: performance.now(), bs: balls.map(function (b) { return { x: b.x, y: b.y }; }) });
-    while (hist.length && hist[0].t < performance.now() - 1200) hist.shift();
+    hist.push({ t: now(), bs: balls.map(function (b) { return { x: b.x, y: b.y }; }) });
+    while (hist.length && hist[0].t < now() - 1200) hist.shift();
 
     /* 粒子/波纹 */
     for (var p = parts.length - 1; p >= 0; p--) {
@@ -595,15 +611,19 @@
     ctx.restore();
   }
 
-  function loop(ts) {
+  function stepOnce(ts) {
     if (state !== 'running') return;
+    runPend();
     var dt = Math.min(0.05, (ts - loopPrev) / 1000 || 0.016);
     loopPrev = ts;
     step(dt);
     draw();
     timeFill.style.width = ((1 - Math.min(1, elapsed() / DURATION)) * 100).toFixed(2) + '%';
     if (elapsed() >= DURATION) { endGame(true); return; }
-    raf = requestAnimationFrame(loop);
+  }
+  function loop(ts) {
+    stepOnce(ts);
+    if (state === 'running') raf = requestAnimationFrame(loop);
   }
   var loopPrev = 0;
 
@@ -634,7 +654,7 @@
     stage.classList.remove('hot');
     paint();
     spawnBall(1);
-    t0 = performance.now(); loopPrev = t0;
+    t0 = now(); loopPrev = t0;
     sfxStart();
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
@@ -703,6 +723,95 @@ overlay.addEventListener('click', function (e) {
   __idle();
   setInterval(function () { if (state !== 'running') draw(); }, 900);
 
+  /* ---------------- 实验台 ---------------- */
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { SIM += d; stepOnce(SIM); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+
+  var LASTP = { dur: 60, lat: 400, speed: 0.95, pad: 92, miss: 6 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { dur: Math.round(P.dur), lat: Math.round(P.lat), speed: P.speed,
+              pad: Math.round(P.pad), miss: Math.round(P.miss) };
+    DURATION = LASTP.dur * 1000;
+    LAT = LASTP.lat;
+    LAT_RUSH = Math.round(LAT * 1.55);
+    SPEED = LASTP.speed;
+    PAD_W = LASTP.pad;
+    MAX_MISS = LASTP.miss;
+  }
+  window.__applyLab = applyCfg;
+
+  window.DLY_LAB = window.LabKit.create({
+    id: 'delay',
+    title: '延迟接球',
+    params: [
+      { k: 'dur',   name: '一局多少秒',     min: 20, max: 120, step: 5,   def: 60 },
+      { k: 'lat',   name: '投屏延迟 ms',    min: 0,  max: 900, step: 20,  def: 400 },
+      { k: 'speed', name: '下球速度倍数',   min: 0.5, max: 2,  step: 0.05, def: 0.95 },
+      { k: 'pad',   name: '板宽 px',        min: 40, max: 160, step: 4,   def: 92 },
+      { k: 'miss',  name: '失误上限',       min: 2,  max: 12, step: 1,    def: 6 }
+    ],
+    presets: [
+      { name: '标准局', v: { dur: 60, lat: 120, speed: 0.95, pad: 100, miss: 6 } },
+      { name: '高延迟', v: { dur: 60, lat: 400, speed: 1, pad: 120, miss: 12 } },
+      { name: '零延迟', v: { dur: 60, lat: 0, speed: 1.2, pad: 120, miss: 8 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      if (state === 'running') endGame(true);
+      PEND = [];
+      startGame();
+      return { state: state };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, caught: p.caught, miss: p.miss, combo: p.combo, speed: p.speed };
+    },
+    missions: [
+      { k: 'base', name: '标准局：120ms 视线', goalText: '接住 ≥ 20 颗 · 失误 ≤ 5',
+        params: { dur: 60, lat: 120, speed: 0.95, pad: 120, miss: 8 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.caught | 0) < 20) return { ok: false, stars: 0, why: '接住 ' + (m.caught | 0) + ' 颗' };
+          if ((m.miss | 0) > 5) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.caught | 0) >= 45 ? 3 : 2, why: '接住 ' + (m.caught | 0) + ' 颗' };
+        } },
+      { k: 'lag', name: '高延迟：400ms 只看得见过去', goalText: '接住 ≥ 25 颗 · 失误 ≤ 30',
+        params: { dur: 60, lat: 400, speed: 1, pad: 120, miss: 30 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.caught | 0) < 25) return { ok: false, stars: 0, why: '接住 ' + (m.caught | 0) + ' 颗' };
+          if ((m.miss | 0) > 30) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) <= 1 ? 3 : 2, why: '接住 ' + (m.caught | 0) + ' 颗' };
+        } },
+      { k: 'zero', name: '零延迟：手感硬碰硬', goalText: '连击摸到 8 · 接住 ≥ 20 颗',
+        params: { dur: 60, lat: 0, speed: 1.2, pad: 120, miss: 8 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.caught | 0) < 20) return { ok: false, stars: 0, why: '接住 ' + (m.caught | 0) + ' 颗' };
+          if ((m.combo | 0) < 8) return { ok: false, stars: 0, why: '连击只有 ' + (m.combo | 0) };
+          return { ok: true, stars: (m.combo | 0) >= 12 ? 3 : 2, why: '连击 ' + (m.combo | 0) };
+        } },
+      { k: 'narrow', name: '窄板：60px 还接得住', goalText: '接住 ≥ 12 颗 · 失误 ≤ 6',
+        params: { dur: 60, lat: 80, speed: 1.1, pad: 60, miss: 10 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.caught | 0) < 12) return { ok: false, stars: 0, why: '接住 ' + (m.caught | 0) + ' 颗' };
+          if ((m.miss | 0) > 6) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) <= 1 ? 3 : 2, why: '接住 ' + (m.caught | 0) + ' 颗' };
+        } }
+    ],
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        if (window.DLY_LAB && window.DLY_LAB.auto) window.__act();
+        window.__step(1000 / 60);
+        if (state === 'over') break;
+      }
+      return n;
+    }
+  });
+
   { // 验收入口常驻：钩子若藏在 ?dbg=1 后面，等于不加参数就查不到这一页
   /* ===== 验收入口（常驻；不藏在 ?dbg=1 后面，否则不加参数就查不到这一页） ===== */
   // 时间推进：这些页的画面挂在 rAF 上，验收不跑真 rAF，只把当前这屏真重绘一次
@@ -725,6 +834,15 @@ overlay.addEventListener('click', function (e) {
   };
   // 动作：把板推向右侧（走本页自己的 __pad，和拖指针改的是同一个目标值）
   window.__act = function () {
+    // 托管只能看见「延迟 LAT 毫秒之前」的那一帧画面——和玩家看到的是同一份东西。
+    // 直接读球真实位置等于开了透视，这样延迟这个旋钮就永远咬不到指标。
+    var lag = typeof latNow === 'function' ? latNow() : 0;
+    var want = null;
+    for (var hi = hist.length - 1; hi >= 0; hi--) {
+      if (hist[hi].t <= now() - lag) { want = hist[hi].bs[0]; break; }
+    }
+    if (want && typeof window.__pad === 'function') { window.__pad(want.x); return true; }
+    if (typeof window.__autopad === 'function') { window.__autopad(); return true; }
     if (typeof window.__pad === 'function') { window.__pad(W * 0.72); return true; }
     return false;
   };

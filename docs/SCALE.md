@@ -353,7 +353,7 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- **接上实验台：23 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`、`scrcpy`、`gezi`、`parallax`（各四关任务 + 评级 + 存档）。
+- **接上实验台：24 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`、`scrcpy`、`gezi`、`parallax`、`delay`（各四关任务 + 评级 + 存档）。
 - 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
 
 ### 本轮全站体检（新工具，逐页跑的不是抽的）
@@ -519,3 +519,13 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 真正费时间的是托管时机。第一版按「容差 22px 内就打」写，读出来 3 分 8 失误、局早早结束——查下去发现 `__probe` 给的 `near.off` 是 **`Math.round` 过的整数**：off 报 22，真值是 22.4，托管放行、`strike()` 自己的 `best_d <= TOL_OK` 判假，于是「打出去但没打中」直接记一次失手，还把那个目标杀了。**读数被取整过，就不能拿它贴着阈值当判定依据**，留余量。
 
 第二版留 4px 余量，失误归零但满分打不出来（只能拿 +1）。把时机改到「等到进满分线本身」：`gate = min(TOL_OK-2, max(4, TOL_PERFECT))`，满分率立刻上来——标准局 16 次、高速局 59 次。四关：标准局、高速局(两层速度×2)、慢练局(两分钟)、窄线(满分 12 次)。实测 4/4 过、星 11/12，A/B 差 3 项。
+
+## 第三十七页：延迟接球（delay）· 托管不许开透视
+
+这一页的旋钮看着就该是「延迟」——投屏延迟 400ms，玩家看到的画面比真实晚 400ms。第一版托管直接读球的真实位置，四关全是 70+ 颗、零失误：**延迟这个旋钮完全咬不到指标**，因为机器人天然开透视，比人还准。
+
+修法不是调阈值把分数压下去，而是让托管看得和玩家一样多：页面本来就每帧把球的位置记进 `hist`（带时间戳，只留最近 1200ms），托管改成**去 `hist` 里找「`now() - latNow()` 那一刻」的快照**，拿那一帧的 x 去挪板。改完立刻现原形——400ms 延迟下标准局从「接 71 颗零失误」掉到「接 45 颗失误 23 次」，延迟这才真是一条规矩。
+
+顺带定下这一页的四关（都往「看得见多少」上分档）：标准局 120ms 视线、高延迟 400ms 只能看过去、零延迟硬碰硬（比连击）、窄板 60px。实测 4/4 过、星 11/12，A/B 差 4 项。
+
+这条并进通用判据：**凡是「延迟/滞后/缓存」这类旋钮，托管的输入必须走和玩家同一条回放通道**，否则指标永远不变，压平反证虽然能过，但那是旋钮本身空转，不是模拟成立。
