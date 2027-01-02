@@ -1,8 +1,8 @@
 {
  "v": 1,
- "updated": "2027-01-02T17:25:58+08:00",
- "stage": "P5 世界层 · 交叉事件 55 → 69",
- "why": "P5-64 已把结局推到 60 并抬档到 75；水位 80% 档并列的是小游戏 16/20、世界键 893/1120、读世界节点 17/20、跨角色 55/69、recall 20/25。跨角色事件最能用既有尺子量，先补它。",
+ "updated": "2027-01-02T17:38:34+08:00",
+ "stage": "P5 世界层 · 世界键 893 → 941",
+ "why": "跨角色 69/87 刚连补两棒，再堆会摊薄；世界键 893/1120 与判决表强耦合（worldCount 门槛），先补这一层能顺带把耦合关系钉死。",
  "items": [
   {
    "id": "P2-1",
@@ -2272,6 +2272,15 @@
    "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cross_events'];print(f'跨角色事件 {n}/69');sys.exit(0 if n>=69 else 3)\"",
    "est": "1 轮",
    "closed": true
+  },
+  {
+   "id": "P5-66",
+   "title": "世界键 893 → 941（四处「数一遍」观测块）",
+   "why": "跨角色已抬到 87（79%）但刚连补两棒；世界键 893/1120（80%）是这一档里最硬的一层，且它的写法与判决表强耦合，晚补不如早补",
+   "done": "世界键 ≥941：四处各 12 键的观测块挂在 100% 到达的宿主上、键唯一且都带 event: 前缀、每块至少一条 wtext 且引用的键别处写过；f_chi 的 worldCount 门槛与新增键数同步，20000 周目 60 结局全可达；探针 A/B/C/D 全 PASS",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/941');sys.exit(0 if n>=941 else 3)\"",
+   "est": "1 轮",
+   "closed": true
   }
  ],
  "blocked": [],
@@ -3143,8 +3152,20 @@
    "at": "2027-01-02T17:25:58+08:00",
    "id": "P5-65",
    "note": "跨角色 55→69：十四处两人并排反应挂在既有宿主上（b37a/x3f/c3/c5/c2g/m4b/m7a/m6g/m2g/k8h/w1g/z1g/g0x/t11g），下限按实测定（1–5），两人都够 31.6%–99.7%；序章挂不了（信任恒 0），已记坑"
+  },
+  {
+   "at": "2027-01-02T17:38:31+08:00",
+   "id": "P5-66",
+   "beat": "P5-66",
+   "title": "世界键 893 → 941（四处「数一遍」观测块）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/941');sys.exit(0 if n>=941 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T17:38:34+08:00",
+   "id": "P5-66",
+   "note": "世界键 893→941：四处 12 键观测块（b66b 茉莉窗台/b66d 车间传送带/b66f 记账本/b66h 户口册），宿主张 n 指块、块 n 接回；真坑：event 键是判决表 worldCount 的分子，新增键把 806/802/800… 这些门槛全部推高，四处在位后阈值整体 +48 才让 60 结局全可达；先写 8 块时另 4 块宿主全是 *g 小抉择，n 不被走（0% 到达），已撤"
   }
  ],
  "user_note": "",
- "current": "P5-65"
+ "current": "P5-66"
 }

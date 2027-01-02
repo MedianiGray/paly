@@ -1,9 +1,9 @@
 # 心渊密钥 · 验证报告
 
-- 节点 692 · 结局 60 · 角色 4
+- 节点 696 · 结局 60 · 角色 4
 - 结构检查：通过
 - 随机周目 20000 次：失败 0 次，命中结局 60 种
-- 世界层：状态键 893 · 读状态（门槛 wreq）17 · 读状态（正文 wtext）127 · 回访 16 · 交叉 69
+- 世界层：状态键 941 · 读状态（门槛 wreq）17 · 读状态（正文 wtext）131 · 回访 16 · 交叉 69
 - 探针实跑：12 条（docs/探针记录.md）
 - 技术谱：15 条 · 已挂正文 15 条 · 待执笔 0 条（分母不扣：无）· 覆盖节点 27
 - 被观测：recall 20 条 / 18 个节点
@@ -11,65 +11,65 @@
 | 章 | 节点 | 正文 |
 |---|---|---|
 | 序章 · 密钥觉醒 | 46 | 10337 |
-| 第一章 · 滴速与毫升 | 99 | 17987 |
-| 第二章 · 赤金牢笼 | 80 | 13674 |
-| 第三章 · 规矩与余量 | 99 | 17897 |
+| 第一章 · 滴速与毫升 | 100 | 18258 |
+| 第二章 · 赤金牢笼 | 81 | 13924 |
+| 第三章 · 规矩与余量 | 100 | 18145 |
 | 间章 · 对峙（三号监察室） | 58 | 10225 |
-| 第四章 · 雪色救赎（下） | 91 | 16024 |
+| 第四章 · 雪色救赎（下） | 92 | 16250 |
 | 终章 · 星轨尽头 | 68 | 10903 |
 | 结局 · 余音 | 68 | 26511 |
 | 第五章 · 谎花绽放（下） | 83 | 15637 |
-| **合计** | **692** | **139195** |
+| **合计** | **696** | **140190** |
 - 章间短信：4 条 · 16 档文案（按关系阶段切换）
 
 ## 定向可达性
 
 | 目标结局 | 实际走到 | 结果 | 步数 |
 |---|---|---|---|
-| e_bailing_trust | e_bailing_trust | OK | 437 |
-| e_bailing_desire | e_bailing_desire | OK | 428 |
-| e_mingyan_guard | e_mingyan_guard | OK | 430 |
-| e_mingyan_desire | e_mingyan_desire | OK | 430 |
-| e_wuzi_trust | e_wuzi_trust | OK | 429 |
-| e_wuzi_desire | e_wuzi_desire | OK | 425 |
-| e_xiaoman_guard | e_xiaoman_guard | OK | 429 |
-| e_xiaoman_desire | e_xiaoman_desire | OK | 429 |
-| e_symphony | e_symphony | OK | 435 |
-| e_absorb | e_absorb | OK | 428 |
-| e_alone | e_alone | OK | 429 |
-| e_two_short | e_two_short | OK | 436 |
-| e_once_thin | e_once_thin | OK | 429 |
-| e_twice_full | e_twice_full | OK | 437 |
-| e_twice_thick | e_twice_thick | OK | 432 |
-| e_twice_uncalm | e_twice_uncalm | OK | 434 |
-| e_unasked_pending | e_unasked_pending | OK | 419 |
-| e_once_notube | e_once_notube | OK | 426 |
-| e_twice_eighteen | e_twice_eighteen | OK | 429 |
-| e_twice_600 | e_twice_600 | OK | 429 |
-| e_once_allasked | e_once_allasked | OK | 422 |
-| e_rulers | e_rulers | OK | 431 |
-| e_all_trust | e_all_trust | OK | 435 |
-| e_badge | e_badge | OK | 435 |
-| e_seat | e_seat | OK | 423 |
-| e_ledger | e_ledger | OK | 431 |
-| e_stack | e_stack | OK | 435 |
-| e_worn_moli | e_worn_moli | OK | 428 |
-| e_brand_moli | e_brand_moli | OK | 446 |
-| e_old_pair | e_old_pair | OK | 426 |
-| e_widest | e_widest | OK | 423 |
-| e_thicker | e_thicker | OK | 438 |
-| e_thick | e_thick | OK | 431 |
-| e_med_thick | e_med_thick | OK | 434 |
-| e_med3 | e_med3 | OK | 429 |
-| e_gamble | e_gamble | OK | 429 |
-| e_chaos | e_chaos | OK | 426 |
-| e_symbiote | e_symbiote | OK | 428 |
-| e_observer | e_observer | OK | 428 |
-| e_heir | e_heir | OK | 433 |
-| e_cb_bailing | e_cb_bailing | OK | 426 |
-| e_cb_mingyan | e_cb_mingyan | OK | 429 |
-| e_cb_wuzi | e_cb_wuzi | OK | 424 |
-| e_cb_xiaoman | e_cb_xiaoman | OK | 428 |
+| e_bailing_trust | e_bailing_trust | OK | 441 |
+| e_bailing_desire | e_bailing_desire | OK | 432 |
+| e_mingyan_guard | e_mingyan_guard | OK | 434 |
+| e_mingyan_desire | e_mingyan_desire | OK | 434 |
+| e_wuzi_trust | e_wuzi_trust | OK | 433 |
+| e_wuzi_desire | e_wuzi_desire | OK | 429 |
+| e_xiaoman_guard | e_xiaoman_guard | OK | 433 |
+| e_xiaoman_desire | e_xiaoman_desire | OK | 433 |
+| e_symphony | e_symphony | OK | 439 |
+| e_absorb | e_absorb | OK | 432 |
+| e_alone | e_alone | OK | 433 |
+| e_two_short | e_two_short | OK | 440 |
+| e_once_thin | e_once_thin | OK | 433 |
+| e_twice_full | e_twice_full | OK | 441 |
+| e_twice_thick | e_twice_thick | OK | 436 |
+| e_twice_uncalm | e_twice_uncalm | OK | 438 |
+| e_unasked_pending | e_unasked_pending | OK | 423 |
+| e_once_notube | e_once_notube | OK | 430 |
+| e_twice_eighteen | e_twice_eighteen | OK | 433 |
+| e_twice_600 | e_twice_600 | OK | 433 |
+| e_once_allasked | e_once_allasked | OK | 426 |
+| e_rulers | e_rulers | OK | 435 |
+| e_all_trust | e_all_trust | OK | 439 |
+| e_badge | e_badge | OK | 439 |
+| e_seat | e_seat | OK | 427 |
+| e_ledger | e_ledger | OK | 435 |
+| e_stack | e_stack | OK | 439 |
+| e_worn_moli | e_worn_moli | OK | 432 |
+| e_brand_moli | e_brand_moli | OK | 450 |
+| e_old_pair | e_old_pair | OK | 430 |
+| e_widest | e_widest | OK | 427 |
+| e_thicker | e_thicker | OK | 442 |
+| e_thick | e_thick | OK | 435 |
+| e_med_thick | e_med_thick | OK | 438 |
+| e_med3 | e_med3 | OK | 433 |
+| e_gamble | e_gamble | OK | 433 |
+| e_chaos | e_chaos | OK | 430 |
+| e_symbiote | e_symbiote | OK | 432 |
+| e_observer | e_observer | OK | 432 |
+| e_heir | e_heir | OK | 437 |
+| e_cb_bailing | e_cb_bailing | OK | 430 |
+| e_cb_mingyan | e_cb_mingyan | OK | 433 |
+| e_cb_wuzi | e_cb_wuzi | OK | 428 |
+| e_cb_xiaoman | e_cb_xiaoman | OK | 432 |
 
 ## 随机周目结局分布（20000 次）
 
