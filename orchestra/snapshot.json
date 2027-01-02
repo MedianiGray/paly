@@ -1,5 +1,5 @@
 {
- "updated": "08:08:46",
+ "updated": "08:19:19",
  "status": "running",
  "current": null,
  "board": {
@@ -113,6 +113,60 @@
      "orchestra/outbox/j024-2.md"
     ],
     "note": "待产出：orchestra/outbox/j024-2.md"
+   },
+   {
+    "id": "j025",
+    "type": "world",
+    "title": "P5-23 · 跨角色交叉 17 → 22（五场没交叉过的场地，两人各数各的、并排句指出谁不在场）",
+    "params": {
+     "tick": "P5-23"
+    },
+    "cursor": 1,
+    "attempts": 0,
+    "status": "waiting",
+    "created": "08:19:16",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/probe_world.py",
+      "expect": "事件池"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 这一棒的判赢口径把世界层补齐：声明过的 event:* 每条都要有节点在 wset 里点亮，且四种确定性玩法里至少一种真的走到；死内容（四种玩法都进不去的变体节点）也要么给路、要么去掉。不动既有正文。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_world.py --assert",
+      "expect": "事件池结论"
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [
+     "orchestra/outbox/j025-2.md"
+    ],
+    "note": "待产出：orchestra/outbox/j025-2.md"
    }
   ],
   "review": [],
@@ -765,54 +819,6 @@
  },
  "journal": [
   {
-   "at": "02:52:55",
-   "job": "—",
-   "role": "策划",
-   "kind": "auto",
-   "code": null,
-   "text": "板空了，自己立活：P2-7-s6 第四章加厚（10 节点 / 3200 字）（管线 expand）"
-  },
-  {
-   "at": "02:52:55",
-   "job": "j019",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P2-7-s6 · 第四章加厚（10 节点 / 3200 字）（管线 expand，6 步）"
-  },
-  {
-   "at": "02:52:55",
-   "job": "j019",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-7-s6 · 第四章加厚（10 节点 / 3200 字）"
-  },
-  {
-   "at": "02:52:56",
-   "job": "j019",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "02:52:57",
-   "job": "j019",
-   "role": "策划",
-   "kind": "fail",
-   "code": 3,
-   "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-025256.md，队列这一棒不动；填空表已算好：council/ask/P2-7-s6.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"
-  },
-  {
-   "at": "02:52:57",
-   "job": "j019",
-   "role": "策划",
-   "kind": "human",
-   "code": null,
-   "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-7-s6.md"
-  },
-  {
    "at": "02:53:55",
    "job": "—",
    "role": "策划",
@@ -1083,6 +1089,54 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-22 的判赢口径两种管线都接不住（条件分支 ≥63，十三条都带 if 旗标与 lock 人话文案，probe_cond_ui.py 每条两态（缺旗标仍可见带锁、点了不走；给了旗标解锁并走到约定节点）全 PASS）"
+  },
+  {
+   "at": "08:19:16",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P5-23 跨角色交叉 17 → 22（五场没交叉过的场地，两人各数各的、并排句指出谁不在场）（管线 world）"
+  },
+  {
+   "at": "08:19:16",
+   "job": "j025",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P5-23 · 跨角色交叉 17 → 22（五场没交叉过的场地，两人各数各的、并排句指出谁不在场）（管线 world，6 步）"
+  },
+  {
+   "at": "08:19:16",
+   "job": "j025",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P5-23 · 跨角色交叉 17 → 22（五场没交叉过的场地，两人各数各的、并排句指出谁不在场）"
+  },
+  {
+   "at": "08:19:18",
+   "job": "j025",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/probe_world.py"
+  },
+  {
+   "at": "08:19:18",
+   "job": "j025",
+   "role": "策划",
+   "kind": "out",
+   "code": 1,
+   "text": "事件池：声明 30 条，亮过 30 条，死事件 0 条（门槛 ≥20）"
+  },
+  {
+   "at": "08:19:19",
+   "job": "j025",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j025-2.md"
   }
  ],
  "seats": {
@@ -1120,7 +1174,7 @@
  "counts": {
   "todo": 0,
   "doing": 0,
-  "waiting": 2,
+  "waiting": 3,
   "review": 0,
   "done": 6,
   "blocked": 6

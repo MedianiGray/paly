@@ -252,3 +252,9 @@
 {"at": "07:50:51", "job": "—", "role": "策划", "kind": "skip", "code": null, "text": "立不了：P5-20 的判赢口径两种管线都接不住（映射行 ≥29，新增六行四问齐且每行第四栏有实跑数，六条探针写进 docs/探针记录.md 与 tools/probe-run.json）"}
 {"at": "07:58:14", "job": "—", "role": "策划", "kind": "skip", "code": null, "text": "立不了：P5-21 的判赢口径两种管线都接不住（映射行 ≥37，八行四问齐且每行有实跑数，八条探针写进 docs/探针记录.md 与 tools/probe-run.json）"}
 {"at": "08:08:46", "job": "—", "role": "策划", "kind": "skip", "code": null, "text": "立不了：P5-22 的判赢口径两种管线都接不住（条件分支 ≥63，十三条都带 if 旗标与 lock 人话文案，probe_cond_ui.py 每条两态（缺旗标仍可见带锁、点了不走；给了旗标解锁并走到约定节点）全 PASS）"}
+{"at": "08:19:16", "job": "—", "role": "策划", "kind": "auto", "code": null, "text": "板空了，自己立活：P5-23 跨角色交叉 17 → 22（五场没交叉过的场地，两人各数各的、并排句指出谁不在场）（管线 world）"}
+{"at": "08:19:16", "job": "j025", "role": "—", "kind": "task", "code": null, "text": "投活：P5-23 · 跨角色交叉 17 → 22（五场没交叉过的场地，两人各数各的、并排句指出谁不在场）（管线 world，6 步）"}
+{"at": "08:19:16", "job": "j025", "role": "—", "kind": "start", "code": null, "text": "开工：P5-23 · 跨角色交叉 17 → 22（五场没交叉过的场地，两人各数各的、并排句指出谁不在场）"}
+{"at": "08:19:18", "job": "j025", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/probe_world.py"}
+{"at": "08:19:18", "job": "j025", "role": "策划", "kind": "out", "code": 1, "text": "事件池：声明 30 条，亮过 30 条，死事件 0 条（门槛 ≥20）"}
+{"at": "08:19:19", "job": "j025", "role": "执笔", "kind": "delegate", "code": null, "text": "交出去了：orchestra/outbox/j025-2.md"}
