@@ -361,7 +361,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
       <button class="btn ghost" id="btnTech">技术谱</button>
       <button class="btn ghost" id="btnAbout">关于这部作品</button>
     </div>
-    <div class="foot">四条线 · 五章 · 十六个结局 · 三段隐藏身份</div>
+    <div class="foot" id="footLine">四条线 · 五章 · 结局 · 三段隐藏身份</div>
   </div>
 
   <div id="chapcard" class="hide"></div>
@@ -389,6 +389,10 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
    ============================================================ */
 const STORY = JSON.parse(document.getElementById('story-data').textContent);
 const NODES = STORY.nodes, CHARS = STORY.characters, ENDS = STORY.endings;
+if (document.getElementById('footLine')){
+  document.getElementById('footLine').textContent =
+    '四条线 · 五章 · ' + Object.keys(ENDS).length + ' 个结局 · 三段隐藏身份';
+}
 const TECHS = STORY.tech || {};
 const DIMS = ['trust','desire','guard'];
 const DIMNAME = {trust:'信任',desire:'欲望',guard:'守护'};
@@ -1916,7 +1920,7 @@ function drawEndCard(nd, theme){
     });
   } else {
     c.fillStyle='rgba(200,222,244,.95)'; c.font='30px "Songti SC",serif';
-    c.fillText('四条线 · 十六个结局', W2/2, y); y += 60;
+    c.fillText('四条线 · ' + Object.keys(ENDS).length + ' 个结局', W2/2, y); y += 60;
     const keys = ['bailing','mingyan','wuzi','xiaoman'];
     const dims = [['信任','trust','#7fd3ff'],['欲望','desire','#ff9f6e'],['守护','guard','#8fe3b0']];
     keys.forEach(k=>{

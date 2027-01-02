@@ -2,7 +2,7 @@
  "status": "running",
  "paused_reason": "",
  "current": null,
- "seq": 27,
+ "seq": 28,
  "board": {
   "todo": [],
   "doing": [],
@@ -276,6 +276,60 @@
      "orchestra/outbox/j027-2.md"
     ],
     "note": "待产出：orchestra/outbox/j027-2.md"
+   },
+   {
+    "id": "j028",
+    "type": "world",
+    "title": "P5-51 · 跨角色事件 28 → 35（七场两人并排：各挂在不同章的宿主上，反应句只读各自那把尺子）",
+    "params": {
+     "tick": "P5-51"
+    },
+    "cursor": 1,
+    "attempts": 0,
+    "status": "waiting",
+    "created": "14:07:26",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/probe_world.py",
+      "expect": "事件池"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 这一棒的判赢口径把世界层补齐：声明过的 event:* 每条都要有节点在 wset 里点亮，且四种确定性玩法里至少一种真的走到；死内容（四种玩法都进不去的变体节点）也要么给路、要么去掉。不动既有正文。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_world.py --assert",
+      "expect": "事件池结论"
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [
+     "orchestra/outbox/j028-2.md"
+    ],
+    "note": "待产出：orchestra/outbox/j028-2.md"
    }
   ],
   "review": [],
@@ -927,30 +981,6 @@
   ]
  },
  "journal": [
-  {
-   "at": "23:58:20",
-   "job": "—",
-   "role": "策划",
-   "kind": "auto",
-   "code": null,
-   "text": "板空了，自己立活：P2-4 第四章（小满）扩写"
-  },
-  {
-   "at": "23:58:20",
-   "job": "j001",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P2-4 · 第四章（小满）扩写（管线 expand，6 步）"
-  },
-  {
-   "at": "23:58:20",
-   "job": "j001",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-4 · 第四章（小满）扩写"
-  },
   {
    "at": "23:58:22",
    "job": "j001",
@@ -3302,8 +3332,56 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-50 的判赢口径两种管线都接不住（结局 20 → 24；四条新结局各自挂不同的终局条件（不许四条都挂同一个标志），每条自带一段收尾正文与一句余音；结局索引页同步列出全部 24 条并能逐条进入；verify 两万周目四条新结局都被抽到；探针至少证「条件不满足时不进该结局」两态）"
+  },
+  {
+   "at": "14:07:26",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P5-51 跨角色事件 28 → 35（七场两人并排：各挂在不同章的宿主上，反应句只读各自那把尺子）（管线 world）"
+  },
+  {
+   "at": "14:07:26",
+   "job": "j028",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P5-51 · 跨角色事件 28 → 35（七场两人并排：各挂在不同章的宿主上，反应句只读各自那把尺子）（管线 world，6 步）"
+  },
+  {
+   "at": "14:07:26",
+   "job": "j028",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P5-51 · 跨角色事件 28 → 35（七场两人并排：各挂在不同章的宿主上，反应句只读各自那把尺子）"
+  },
+  {
+   "at": "14:07:27",
+   "job": "j028",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/probe_world.py"
+  },
+  {
+   "at": "14:07:28",
+   "job": "j028",
+   "role": "策划",
+   "kind": "out",
+   "code": 1,
+   "text": "事件池：声明 535 条，亮过 535 条，死事件 0 条（门槛 ≥20）"
+  },
+  {
+   "at": "14:07:29",
+   "job": "j028",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j028-2.md"
   }
  ],
- "updated": "13:48:41",
+ "updated": "14:07:29",
  "started": "2026-12-31T23:58:20"
 }
