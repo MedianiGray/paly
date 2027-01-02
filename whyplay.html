@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人为什么留下来 · 留存·画面·引擎·玩法</title>
+<meta name="description" content="2026 数据调查：手游留存分位、小游戏长线、friendslop、画面与引擎的真实做法、六种留人结构，以及落回 paly 的四条新杠杆 L7–L10。">
+<link rel="canonical" href="https://medianigray.github.io/paly/whyplay.html">
+<meta property="og:title" content="人为什么留下来 · paly">
+<meta property="og:description" content="留下来的不是画面，是回来的理由：留存的真实数字、画面与引擎怎么做、六种留人结构。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0e11'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%2335e0c8' font-family='monospace'>?</text></svg>">
+<style>
+:root{--bg:#0b0e11;--panel:#12171c;--line:#222b33;--ink:#e9eff5;--dim:#8b98a5;--accent:#35e0c8;--accent-2:#ffb347;--red:#ff6b6b;--mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(1100px 620px at 82% -12%,rgba(53,224,200,.09),transparent 62%),radial-gradient(900px 520px at 8% 108%,rgba(255,179,71,.07),transparent 60%),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 64px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:26px}
+.back{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--accent);text-decoration:none;border:1px solid #26424a;border-radius:999px;padding:7px 14px}
+.back:hover{background:rgba(53,224,200,.08)}
+.mark{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--dim)}
+h1{font-size:clamp(26px,4.4vw,44px);line-height:1.15;margin:0 0 12px}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{color:#b7c7d4;max-width:82ch;margin:0 0 18px;font-size:15px}
+.claim{font-family:var(--mono);font-size:13px;color:var(--accent-2);background:var(--panel);border:1px solid #4a3a22;border-radius:10px;padding:11px 14px;display:inline-block;margin:0 0 22px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 26px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-family:var(--mono);font-size:26px;line-height:1.1;color:var(--accent)}
+.kpi.mid b{color:var(--accent-2)}
+.kpi span{font-size:12px;color:var(--dim);letter-spacing:.06em}
+.kpi i{font-style:normal;font-size:12px;color:#6d7d8b;display:block;margin-top:4px}
+h2{font-size:18px;margin:38px 0 8px}
+h2 small{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.14em;margin-left:8px;font-weight:400}
+p{font-size:14.6px;color:#cfdae4;max-width:92ch}
+.tblbox{border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--panel)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:760px}
+thead th{position:sticky;top:0;background:#0f141a;z-index:1;text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--dim);font-weight:600;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:11px 10px;border-bottom:1px solid #1a222a;vertical-align:top}
+tbody tr:hover{background:#151c23}
+.num{font-family:var(--mono);font-size:12.5px;color:#b7c7d4;white-space:nowrap}
+.nm{font-weight:600}
+.nm span{display:block;font-weight:400;font-size:12.5px;color:var(--dim);margin-top:3px}
+.hi{color:var(--accent-2);font-family:var(--mono)}
+.lo{color:#ff9d9d;font-family:var(--mono)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin:16px 0 0}
+.cd{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;border-top:2px solid var(--accent)}
+.cd h3{margin:0 0 6px;font-size:15.5px}
+.cd h3 span{font-family:var(--mono);font-size:11px;color:var(--accent);margin-right:8px}
+.cd p{font-size:13.2px;margin:0 0 8px;color:#b9c8d4}
+.cd .j{font-family:var(--mono);font-size:11.6px;color:#8ff0dd;border-top:1px dashed #263039;padding-top:8px;margin:0}
+.cd.lever{border-top-color:var(--accent-2)}
+.cd.lever .j{color:var(--accent-2)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 0}
+@media(max-width:760px){.split{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.box h4{margin:0 0 8px;font-size:14px}
+.box ul{margin:0;padding-left:18px;font-size:13.2px;color:#c3d1dc}
+.box li{margin:5px 0}
+.note{border-left:2px solid var(--accent-2);padding:10px 0 10px 14px;color:#d8c4a4;font-size:13.6px;margin:16px 0;max-width:92ch}
+footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:#5e6d7a;display:flex;gap:14px;flex-wrap:wrap}
+footer a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="core.html">← 回总览</a>
+    <span class="mark">PALY · 为什么留下来 · 2027-01</span>
+  </div>
+
+  <h1>人为什么留下来：<em>早就不只是画面</em></h1>
+  <p class="lede">这份是把 2026 年能找到的公开数据摊开看了一遍——留存的真实分位、friendslop 这类"卖一个晚上"的东西怎么起量、画面和引擎各自能解决什么、以及六种真在留人的结构。每条都带出处，本站自己的结论单独标"判断"。</p>
+  <div class="claim">留下来的不是画面，是回来的理由：有人等你 / 明天有新东西 / 你能造东西 / 你只差一点。</div>
+
+  <div class="kpis">
+    <div class="kpi"><b>22%</b><span>手游 D1 中位</span><i>前 1% 才 64–68%</i></div>
+    <div class="kpi"><b>0.8%</b><span>手游 D30 中位</span><i>一个月后基本没人了</i></div>
+    <div class="kpi mid"><b>1500万</b><span>MECCHA 四周销量</span><i>$5.99 · 两个人两个月</i></div>
+    <div class="kpi mid"><b>89 场/月</b><span>LiveOps 活动密度</span><i>2026 年从 73 涨上来</i></div>
+  </div>
+
+  <h2>一 · 留存到底是多少<small>可核事实</small></h2>
+  <p>GameAnalytics 2026 版覆盖 16,262 款在线手游（≥1000 月活、2025 全年），给的是<b>分位</b>不是平均值。这一张表直接决定了"及格线"该怎么定——市面上流传的「D1 40%、D7 20% 才合格」在公开数据里没有支撑。</p>
+  <div class="tblbox"><table>
+    <thead><tr><th>分位</th><th>D1</th><th>D7</th><th>D30</th><th>怎么读</th></tr></thead>
+    <tbody>
+      <tr><td class="nm">后 25%</td><td class="num">12.4–13.4%</td><td class="num">1.7–1.9%</td><td class="num">&lt;0.5%</td><td>连第二次都难</td></tr>
+      <tr><td class="nm">中位<span>一半的游戏在这附近</span></td><td class="num">约 22%</td><td class="num">3.4–3.9%</td><td class="num">0.68–0.79%</td><td>一个月后几乎没有活人</td></tr>
+      <tr><td class="nm">前 25%</td><td class="num">25–33%</td><td class="num">6–8%</td><td class="num">1.6–1.8%</td><td>买量才可能回本的门槛</td></tr>
+      <tr><td class="nm">前 10%</td><td class="num">约 40%</td><td class="num">11–12%</td><td class="num">分区 2.5–5.1%</td><td>被当成"及格线"其实是这里</td></tr>
+      <tr><td class="nm">前 1%</td><td class="num hi">64–68%</td><td class="num hi">25%+</td><td class="num hi">13–15%</td><td>头部收入产品才够得着</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note">另一条曲线：Top200 收入游戏 2025 年 D1 39.6% → D7 18.6% → D30 8.7% → D90 4.9% → D360 2.5%。也就是说"赚钱的产品"第二年也只剩 2.5%。<b>推论</b>：留存是结构问题，不是打磨问题；把 D7 从 4% 抬到 8% 等于跨一个分位。</div>
+
+  <h2>二 · 纯多人反而不是留存药<small>可核事实 + 推论</small></h2>
+  <div class="tblbox"><table>
+    <thead><tr><th>品类</th><th>D1</th><th>D7</th><th>D28</th></tr></thead>
+    <tbody>
+      <tr><td class="nm">Card 卡牌</td><td class="num">18.22%</td><td class="num">6.45%</td><td class="num hi">2.91%</td></tr>
+      <tr><td class="nm">Board 桌游</td><td class="num">18.00%</td><td class="num">5.68%</td><td class="num">2.18%</td></tr>
+      <tr><td class="nm">Puzzle 解谜</td><td class="num">19.66%</td><td class="num">4.43%</td><td class="num">1.19%</td></tr>
+      <tr><td class="nm">Casual 休闲</td><td class="num">20.03%</td><td class="num">3.26%</td><td class="num">0.71%</td></tr>
+      <tr><td class="nm">Multiplayer 纯多人</td><td class="num lo">10.86%</td><td class="num lo">1.57%</td><td class="num lo">0.47%</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>推论</b>：纯多人 D1 是全表最低。做联机只是拿到入场券，能留人的是「多人 + 一件必须一起干的事」——见下面 friendslop 的摩擦设计。这一条对本站最要命，因为我们已经把"能联机"当成了终点。</p>
+
+  <h2>三 · friendslop：卖的不是内容，是一个晚上<small>可核事实</small></h2>
+  <div class="tblbox"><table>
+    <thead><tr><th>作品</th><th>定价</th><th>量级</th><th>峰值同时在线</th><th>团队</th></tr></thead>
+    <tbody>
+      <tr><td class="nm">MECCHA CHAMELEON<span>涂进场景里躲猫猫</span></td><td class="num">$5.99</td><td class="num hi">4 周 1500 万份</td><td class="num">34 万</td><td>2 人 / 2 个月</td></tr>
+      <tr><td class="nm">How to Fish</td><td class="num">—</td><td class="num">5 天破 PEAK 纪录</td><td class="num hi">373,971</td><td>自研自发</td></tr>
+      <tr><td class="nm">Big Walk<span>球体拼的鸟，声音有距离</span></td><td class="num">—</td><td class="num">6 天 100 万份</td><td class="num">4.6 万</td><td>4 人 + 1 友</td></tr>
+      <tr><td class="nm">PEAK / R.E.P.O.</td><td class="num">$7.99</td><td class="num">2025 新品畅销前列</td><td class="num">17 万 / 26 万</td><td>PEAK 7 人、1 个月、&lt;$20 万</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div class="box"><h4>活不下来的画像</h4><ul>
+      <li>好评率 <b>70% 以下</b></li>
+      <li>纯抄别人的爆款</li>
+      <li>愿望单不涨、首周给不出购买理由</li>
+      <li>发布太慢（热度过了才上）</li>
+    </ul></div>
+    <div class="box"><h4>活下来的画像</h4><ul>
+      <li><b>10 秒切片</b>就能看懂怎么玩</li>
+      <li>好评率 <b>85%+</b></li>
+      <li>趁热度还在时发布</li>
+      <li>上线后稳定加功能修 bug</li>
+    </ul></div>
+  </div>
+  <p>但要说清楚代价：这类作品<b>约 3% 的人一个月后还在玩</b>，爆款率 2026 年约 <b>1/14</b>（2027 预计 1/20）。它们赚的是"首月 + 一个朋友圈的钱"，不是长线。</p>
+
+  <h2>四 · 画面：写实不是答案<small>可核事实 + 判断</small></h2>
+  <div class="split">
+    <div class="box"><h4>写实/技术派怎么干</h4><ul>
+      <li><b>辛普森进 UEFN</b>：违反 PBR 的 cel shading + 固定宽度外描边；阴影<b>不守物理</b>（床下阴影垂直投、床头板不投影），要跑 PS5 到老手机</li>
+      <li><b>Orbitals（UE5）</b>：三阶 cel、角色/VFX <b>12fps 步进</b>、相机 ≥30fps、噪声抖动与断线、背景层"永远不动"</li>
+      <li><b>鸣潮</b>：不升 UE5，留 UE4.26，自研 Lumen 光追，目标 RTX4060 / 2K / 60fps</li>
+      <li><b>Nanite 边界</b>：只吃 Opaque/Masked，任一槽半透明 → <b>整个组件回退</b>；贵的是材质程序化与 overdraw</li>
+    </ul></div>
+    <div class="box"><h4>但画面糙也能爆</h4><ul>
+      <li>Big Walk 的主角是球体和长条拼的鸟 → 6 天 100 万份</li>
+      <li>Mina the Hollower 用 GBC 色板与硬约束</li>
+      <li>Phonopolis 是手绘纸板</li>
+      <li>MIO 是水彩加细线</li>
+    </ul></div>
+  </div>
+  <p><b>判断</b>：画面要解决的是「一眼认出这是什么」+「一眼看出该干什么」，不是像素数。纯前端 2D 站能迁移的只有两条：<b>一致的外形语言</b>、<b>可读的对比与描边</b>。追写实是死路，尤其是我们连后端都没有。</p>
+
+  <h2>五 · 引擎：分水岭是团队规模，不是强弱<small>可核事实</small></h2>
+  <div class="tblbox"><table>
+    <thead><tr><th>口径</th><th>Unreal</th><th>Unity</th><th>自研</th><th>Godot</th></tr></thead>
+    <tbody>
+      <tr><td class="nm">GDC 2026-11（约 1,200 开发者）</td><td class="num hi">35%</td><td class="num">28%</td><td class="num">23%</td><td class="num">独立 11%</td></tr>
+      <tr><td class="nm">GDC 2026-03（2,300+ 人）</td><td class="num">42%</td><td class="num">30%</td><td class="num">19%</td><td class="num">全体约 5%</td></tr>
+      <tr><td class="nm">分人群<span>同一份调查</span></td><td class="num">AA 59% / AAA 47%</td><td class="num">F2P 38% / 老独立 54%</td><td class="num">AAA 44%</td><td class="num">新独立 11%</td></tr>
+      <tr><td class="nm">目标平台</td><td class="num" colspan="4">PC <b class="hi">81%</b> · PS5 45% · Xbox 37% · Steam Deck 32% · Switch 2 29%</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note">网上流传的「Godot 已超 Unity」多半是<b>Game Jam 数据</b>（GMTK 投稿里 Godot 47%），和商业市场不是一回事。我们的选择：纯前端继续走自研小内核（<a href="docs/SYSKIT.md" style="color:var(--accent)">SysKit</a> / LabKit）+ Canvas，不为了"像大厂"引入重型引擎。</div>
+
+  <h2>六 · 真在留人的六种结构<small>可核事实</small></h2>
+  <div class="cards">
+    <div class="cd"><h3><span>01</span>社交摩擦</h3><p>R.E.P.O. 用物理搬运+近距离语音；Big Walk 用"声音有可达范围、有话说不出"；We Were Here 用信息分割；WARDOGS 用钱。每家只用一种摩擦，就够产出一晚上的事。</p><p class="j">摩擦不是缺点，是内容的产地</p></div>
+    <div class="cd"><h3><span>02</span>就差一点</h3><p>《猪了个猪》：新手必须简单 → 中期阶梯抬升不许断崖 → 盯每关重试率过高就下调 → 连续挑战后插奖励关。原话："不能一直赢玩家会无聊，也不能一直输玩家会离开。"</p><p class="j">独立研究：起伏组满意度 4.08/5 高于单调递增</p></div>
+    <div class="cd"><h3><span>03</span>运营日历</h3><p>2026 年各家 LiveOps 密度从 73 涨到 <b>89 场/月</b>，10 月峰值 91。海外内购前八手游月均 235 场活动 / 56 个主题活动。83% 头部产品同时跑 5–7 种变现。</p><p class="j">活动密度 = 明天回来的理由</p></div>
+    <div class="cd"><h3><span>04</span>造关 / UGC</h3><p>蛋仔：注册 7 亿、月活 1 亿、地图 2 亿张、创作者 5000 万、分成 2 亿；移动端低门槛 + PC 端 Lua；2026 年拆出帧同步"原点"与状态同步"世界"两套编辑器。</p><p class="j">内容源接给玩家，就不怕没东西更新</p></div>
+    <div class="cd"><h3><span>05</span>观众参与</h3><p>抖音小游戏 45.6% 参与过直播弹幕，16.1% 在直播间和主播组队；弹幕小玩法一局 1–3 分钟、半屏面板；一场 AI 原生互动直播拿到 93.5 万曝光、8.12 万元/小时。</p><p class="j">观众不是旁观者，是第四位玩家</p></div>
+    <div class="cd"><h3><span>06</span>AI 原生内容</h3><p>GDC 2026：40% 开发者在工作里用生成式 AI；蛋仔已跑通 AI 问答（90 万作者/220 万次）、AIGC 资产（近 100 万次）、Lua 助手（37.7 万行）。</p><p class="j">门槛降到"有想法就能做"，但不是我们能一口吃下的</p></div>
+  </div>
+
+  <h2>七 · 落回 paly：四条新杠杆<small>L7–L10，接在 L1–L6 之后</small></h2>
+  <div class="cards">
+    <div class="cd lever"><h3><span>L7</span>社交摩擦</h3><p><b>外面</b>：故意保留一种摩擦（物理/语音距离/信息分割/钱），让"必须互相喊"成为内容。<br><b>本站</b>：双蛇与反应已有房间，下一步每页加一个<b>只有双人才能过</b>的机制——一人看得见但按不了，一人按得了但看不见；单机明确降级为陪练。</p><p class="j">判据：每页 ≥1 个双人专属机制；单机路径在 UI 上标"降级"</p></div>
+    <div class="cd lever"><h3><span>L8</span>十秒可懂 + 可切片</h3><p><b>外面</b>：friendslop 生死线是 10 秒能看懂 + 85% 好评 + 趁热发；短视频侧"3 秒看不懂玩法，转化必低"。<br><b>本站</b>：首屏锁死"你是谁、干什么、怎么赢"，≤24 字；一局 ≤90 秒，结算输出可截取窗口。</p><p class="j">判据：首屏 ≤24 字 + 1 个主按钮；<code>__clip()</code> 给出 10 秒窗口</p></div>
+    <div class="cd lever"><h3><span>L9</span>造关 + 观众席</h3><p><b>外面</b>：蛋仔双端编辑器；弹幕小玩法一局 1–3 分钟。<br><b>本站</b>：没有后端也能造关——关卡/种子<b>编码进 URL</b>，造完即得可分享链接；观战位升级成观众席，能投票选下一局规则。</p><p class="j">判据：URL 可载入他人关卡并复现同一局；观战位收到进度且能投票</p></div>
+    <div class="cd lever"><h3><span>L10</span>参数化内容</h3><p><b>外面</b>：AI 把做游戏变平权。<br><b>本站</b>：不接大模型，先把内容参数化——同一算法 + 不同参数 = 可感知的不同关卡/敌人/词库，参数存 URL 就是"配方"。</p><p class="j">判据：同种子可复现；参数变化在玩法上可感知</p></div>
+  </div>
+
+  <h2>八 · 参数总表<small>可直接当验收线</small></h2>
+  <div class="tblbox"><table>
+    <thead><tr><th>指标</th><th>中位</th><th>好</th><th>顶尖</th><th>出处</th></tr></thead>
+    <tbody>
+      <tr><td class="nm">D1 留存</td><td class="num">~22%</td><td class="num">30%+</td><td class="num hi">64–68%</td><td>GameAnalytics 2026</td></tr>
+      <tr><td class="nm">D7 留存</td><td class="num">3.4–3.9%</td><td class="num">7–8%</td><td class="num hi">25%+</td><td>同上</td></tr>
+      <tr><td class="nm">D30 留存</td><td class="num">0.68–0.79%</td><td class="num">1.6–1.8%</td><td class="num hi">13–15%</td><td>同上</td></tr>
+      <tr><td class="nm">LiveOps 密度</td><td class="num">—</td><td class="num">89 场/月</td><td class="num hi">235 场/月</td><td>AppMagic / 买量报告</td></tr>
+      <tr><td class="nm">friendslop 定价</td><td class="num">$5–8</td><td class="num">好评 85%+</td><td class="num hi">10 秒可懂 + 趁热发</td><td>Solarsuit / Delightful</td></tr>
+      <tr><td class="nm">小游戏健康线</td><td class="num">次留 10%</td><td class="num">90 日 1.6%</td><td class="num hi">3 年月活千万</td><td>微信小游戏大会</td></tr>
+      <tr><td class="nm">单次游玩时长</td><td class="num">12 分钟（全品类）</td><td class="num">≥30 分钟</td><td class="num hi">&gt;2 小时</td><td>GameAnalytics / 抖小白皮书</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>九 · 本站只能用代理指标<small>不装</small></h2>
+  <p>纯前端静态站<b>拿不到真实留存</b>——没有登录、没有后端、没有回访统计。所以只能机器造代理指标：首局完成率、二次开局率、局数分布（1 局即走 vs 3 局以上）、切片窗口是否成立、社交触发（开房 / 再来一场 / 看别人打）。这五项都能在闸门里用假 DOM + 驱动脚本跑出来，比"我觉得好玩"可靠。</p>
+
+  <div class="note"><b>判断</b>：做大不是把页面做长，是让"明天还想来"有具体理由。L1–L6 解决层数，L7–L10 解决理由；两边都得落到能被打红的判据上，否则又变成文档。</div>
+
+  <footer>
+    <a href="core.html">总览</a>
+    <a href="bench.html">怎么才算大 · 六个杠杆</a>
+    <a href="docs/RETENTION-2027.md">全文与引用</a>
+    <a href="docs/SCALE-UP.md">施工配方</a>
+    <span>数据截至 2027-01-02 · 每条带出处</span>
+  </footer>
+</div>
+</body>
+</html>

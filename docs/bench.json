@@ -1,201 +1,261 @@
 {
-  "season": "2027-01",
-  "note": "外部基准 → 本站差口。每条都是从市面上的大项目里抽出来的『可数要件』，不是读后感。paly 一栏的『符号』只是源码里有没有这套东西的记号，不等于体验达标——达标要靠各页的判据与真机读数。",
-  "items": [
-    {
-      "id": "core-loop",
-      "name": "30–90 秒一次正反馈",
-      "layer": "通用",
-      "why": "免费手游与长线产品的骨架是三环：30–90 秒的核心环、跨天的元环、靠别人成立的社交环。第一环不成立，后面两环没有落脚点。",
-      "evidence": "F2P 进度系统三层奖励环：核心环 30–90 秒给一次兑现，元环按天，社交环最慢",
-      "source": "https://gtstu.com/game-progression-system-design-keep-players-hooked/",
-      "paly": {
-        "claim": "12 关页每关几十秒到两分钟，关内有即时得分；但『一次正反馈 ≤90 秒』从未被当成可测项量过"
-      },
-      "check": {
-        "have": "连击|combo",
-        "gap": "正反馈间隔|secondsPerReward|兑现间隔"
-      }
-    },
-    {
-      "id": "meta-build",
-      "name": "玩家能改写规则的构筑",
-      "layer": "主机 / 独立",
-      "why": "Balatro 的全部深度压在 150 张 Joker 上：每个效果只由 +Chips / +Mult / ×Mult / 钱 四个动词组成，顺序本身是机制。玩家不是在规则里最优，而是在造规则。",
-      "evidence": "四个动词 + 左手到右手的结算顺序 + 五种资源预算（4 手牌、3 弃牌、8 张手牌、5 个 Joker 位、2 个消耗品位）",
-      "source": "https://teemo.dev/game-design/balatro/systems/game-overview/",
-      "paly": {
-        "claim": "系统层内核有天赋三线各三级、六种食物、三种敌人；但『改规则』的只有倍率与冷却，没有可自由排列的组合位"
-      },
-      "check": {
-        "have": "天赋|talents",
-        "gap": "组合位|loadout|排列顺序"
-      }
-    },
-    {
-      "id": "escalation",
-      "name": "要求与工具两条增长曲线在赛跑",
-      "layer": "主机 / 独立",
-      "why": "关卡要求的分数超线性涨，商店给的工具按固定现金速率复利——一局就是两条曲线赛跑。只有要求涨、工具不涨，玩家只会觉得被卡。",
-      "evidence": "第一关目标 300，第八关 100,000 以上；八档难度把要求表换成更陡的曲线（Green 100,000 / Purple 200,000）",
-      "source": "https://asidehouse.com/respawn/balatro-the-poker-roguelike-that-ate-a-year/",
-      "paly": {
-        "claim": "12 关页有参数台阶（尺寸/墙/目标/限时），但工具侧（天赋、食物）是按关解锁，不是按同一节奏复利"
-      },
-      "check": {
-        "have": "台阶|target|targetLen",
-        "gap": "工具曲线|toolCurve|复利"
-      }
-    },
-    {
-      "id": "interest-curve",
-      "name": "难度按兴趣曲线起伏，不是单调爬升",
-      "layer": "通用",
-      "why": "同一关卡做成『稳步递增』与做成『起伏（中段更容易）』两组对照，起伏组的满意度 4.08/5、沉浸度更高。难度该有低谷，低谷是让高峰成立的东西。",
-      "evidence": "马里奥制造 2 的 A–I 九段关卡，兴趣曲线版在满意度与心流量表上均高于递增版",
-      "source": "http://gcores.cn/articles/178592",
-      "paly": {
-        "claim": "各页只有『章内持平、章末跳档』的台阶，没有任何一页量过『与上一关比，这一关是不是更松』"
-      },
-      "check": {
-        "have": "关数|levels|章",
-        "gap": "兴趣曲线|曲线起伏|松紧"
-      }
-    },
-    {
-      "id": "pvp-1v1",
-      "name": "1v1 优先的实时对局",
-      "layer": "手游 / 小游戏",
-      "why": "2026 休闲游戏报告的竞技优先级第一档就是 1v1 PvP；小游戏侧的爆款也普遍把『同局另一个人』当成留存钩子。",
-      "evidence": "竞技优先级：1v1 PvP > 1v1 PvE（大逃杀/生存赛）> 长赛道 > 短赛道/双人组队；排行榜周榜优先于长期榜",
-      "source": "https://services.google.cn/fh/files/events/casualgame_insight_report_2026.pdf",
-      "paly": {
-        "claim": "已有房间码 1v1（蛇页双蛇对决、反应页抢点对决），过 `_local/net.js` 四条判据；其余 45 页仍是单机"
-      },
-      "check": {
-        "have": "netplay|roundMatch",
-        "gap": "对手池|随机匹配|quickMatch"
-      }
-    },
-    {
-      "id": "rematch-spectate",
-      "name": "再来一场 / 观战 / 断线宽限",
-      "layer": "手游 / 平台",
-      "why": "对局结束后的那三个按钮是对局产品的第二次留存：Brawl Stars 2026 年 11 月的排位更新把『再来一场』和『连续观战』同时补齐，观战者不再每局退出。",
-      "evidence": "排位结算新增『再来一场』（大师以上改为重新匹配），观战支持连续看三局两胜而中途不退出",
-      "source": "https://supercell.com/en/games/brawlstars/zh-hans/blog/game-updates/2026%E5%B9%B4-11%E6%9C%88-%E6%9B%B4%E6%96%B0-%E8%AF%A6%E6%83%85/",
-      "paly": {
-        "claim": "现在只有『开房/进房』，没有第三个人能看、对局结束不能一键再开、断线只报『对方掉线』不保留宽限"
-      },
-      "check": {
-        "have": "netplay|roundMatch",
-        "gap": "观战|spectate|再来一场|rematch|重连"
-      }
-    },
-    {
-      "id": "ranked-season",
-      "name": "显性段位 + 隐藏分 + 赛季软化重置",
-      "layer": "手游 / 竞技",
-      "why": "行业共识：MMR 负责准，段位负责让人觉得公平。赛季只软化段位、不动隐藏分；数据分两张表（永久持有 / 随赛季清空），不能混在一张玩家档案里。",
-      "evidence": "Overwatch 2 与 VALORANT 都公开说明显性段位与隐藏 MMR 分离；赛季衰减只作用于段位，不影响隐藏分；进度数据必须拆成 account（永不清）/ season（按赛季清）两张记录",
-      "source": "https://www.syntaqx.com/books/gaming/matchmaking",
-      "paly": {
-        "claim": "有本机周榜（ISO 周、最近 30 局），没有段位、没有隐藏分、没有赛季边界，也没有把『永久持有』与『按周清』拆开"
-      },
-      "check": {
-        "have": "周榜|weekKey|ISO",
-        "gap": "段位|MMR|赛季重置|seasonReset"
-      }
-    },
-    {
-      "id": "juice",
-      "name": "表现层：顿帧 / 闪白 / 震屏 / 粒子 / 音高随机",
-      "layer": "通用",
-      "why": "同一套规则，加上这层就是『打到东西』，不加就是『打到枕头』。但研究给了上限：3,018 名玩家的对照里，无 juice 与过量 juice 都显著差于中等档——所以要分层配预设，不是全开。",
-      "evidence": "弱/强/暴击三档预设（震屏 0.1–1.0、顿帧 0–0.15 秒），关键是档与档之间的差别，不是绝对数值",
-      "source": "https://uhiyama-lab.com/en/notes/unity/unity-game-feel-hit-feedback/",
-      "paly": {
-        "claim": "各页普遍有震屏、闪白、粒子，但强度档位是页面各写一套，没有『弱/强/暴击』的统一预设，也没有做过过量档的对照"
-      },
-      "check": {
-        "have": "shake|flash|particle|粒子",
-        "gap": "过量|overjuice|档差"
-      }
-    },
-    {
-      "id": "touch-hitzone",
-      "name": "拇指热区与按钮尺寸的实测标定",
-      "layer": "手机",
-      "why": "手机游戏的操作面不是『画得好看』，是有毫米数的：常用控件不小于 44×44 点（Apple HIG），拇指最舒适区在半径 27.5–41.3 mm，普通攻击键直径 ≥9 mm、技能键 ≥8 mm 才能保住 90% 命中。",
-      "evidence": "Apple HIG：常用控件 ≥44×44 点、次要 ≥28×28 点；ACM 实测：正方形按钮边长 12 mm 时命中率 100%，9 mm 时 94.4%",
-      "source": "https://developer.apple.com/cn/design/human-interface-guidelines/game-controls",
-      "paly": {
-        "claim": "页面用了 pointerdown 与响应式布局，但没有一页按 mm 标定过按钮尺寸或拇指舒适区，手机竖屏只做过『缩到 390 宽』的应急"
-      },
-      "check": {
-        "have": "pointerdown|touchstart",
-        "gap": "毫米|27\\.5|舒适区|hitzone"
-      }
-    },
-    {
-      "id": "liveops",
-      "name": "运营节奏：里程碑 / 周活动 / 锦标赛",
-      "layer": "手游 / 长线",
-      "why": "2026 上半年海外内购前八的手游，月均上线 235 场运营活动、56 个主题活动、29 类活动；里程碑奖励与限时锦标赛是最普遍的两类。数量本身就是产品规格。",
-      "evidence": "头部月均 235 场活动 / 56 个主题 / 29 类；休闲益智前十全部有优惠活动，8 款以常规优惠为主标签",
-      "source": "https://www.sensortower-china.com/rs/351-RWH-315/images/cn-cracking-mobile-gaming-live-ops.pdf",
-      "paly": {
-        "claim": "站内没有任何活动日历：没有周任务、没有里程碑、没有限时锦标赛。周榜是唯一带时间边界的东西"
-      },
-      "check": {
-        "have": "missions|任务",
-        "gap": "活动日历|周任务|锦标赛|tournament|weekMission"
-      }
-    },
-    {
-      "id": "ugc",
-      "name": "内容由玩家产出（UGC / 自定义关卡）",
-      "layer": "平台",
-      "why": "Roblox 2026 Q3：DAU 1.38 亿、季度时长近 340 亿小时，靠的是创作者供给内容；Top 100 里 80% 已用 AI 工具加速创作。平台型产品的护城河是『别人替你造内容』。",
-      "evidence": "Roblox Q3 2026：DAU 1.38 亿（环比 +12%）、时长近 340 亿小时；Build 工具的 50 万用户已发布 7 万款游戏",
-      "source": "https://s27.q4cdn.com/984876518/files/content_files/Q3-2026-Earnings-Shareholder-Letter.pdf",
-      "paly": {
-        "claim": "有『导出回放/复盘』这类产出，但没有关卡编辑器、没有玩家关卡上架、没有别人玩你的关"
-      },
-      "check": {
-        "have": "导出|export|复盘",
-        "gap": "关卡编辑器|levelEditor|shareLevel|关卡上架"
-      }
-    },
-    {
-      "id": "live-interactive",
-      "name": "直播/弹幕这一层的即时互动",
-      "layer": "平台 / 直播",
-      "why": "抖音直播小玩法的形态已经很成熟：观众用评论、点赞、礼物改画面，一局 1–3 分钟，阵营对抗与召唤类最普遍。判断标准只有一条——刚进来 10 秒的人能不能看懂自己在干什么。",
-      "evidence": "弹幕小玩法须真人出镜、弹幕指令上限 10 条；典型玩法是橙蓝阵营对抗、点赞召唤兵种，一方主宰被消灭即结束",
-      "source": "https://developer.open-douyin.com/docs/resource/zh-CN/interaction",
-      "paly": {
-        "claim": "完全没有直播/弹幕层：站内是单机或房间码，没有『一群观众改一局』的形态"
-      },
-      "check": {
-        "have": "观众|阵营|礼物",
-        "gap": "直播间|danmaku|弹幕指令"
-      }
-    },
-    {
-      "id": "clarity",
-      "name": "三秒看懂 + 每关都有解",
-      "layer": "小游戏",
-      "why": "小游戏发行的硬口径：刷到素材三秒内看不懂玩法，转化天然偏低；而『所有关卡都有解』是降低挫败感的关键——过不去是自己的问题，不是策划在坑人。",
-      "evidence": "《一箭又一箭》：所有关卡都有解，是它敢把玩法做到极简的前提；上线一周内做成第一个版本",
-      "source": "https://www.youxituoluo.com/534534.html",
-      "paly": {
-        "claim": "入口卡片写了玩法一句话；但『每关有解』只在部分页成立（如井字是解题集），没有全站口径，也没有『三秒看懂』的实测"
-      },
-      "check": {
-        "have": "有解|solution|解题",
-        "gap": "三秒看懂|每关有解|必有解|guaranteed"
-      }
-    }
-  ]
+ "season": "2027-01",
+ "note": "外部基准 → 本站差口。每条都是从市面上的大项目里抽出来的『可数要件』，不是读后感。paly 一栏的『符号』只是源码里有没有这套东西的记号，不等于体验达标——达标要靠各页的判据与真机读数。",
+ "items": [
+  {
+   "id": "core-loop",
+   "name": "30–90 秒一次正反馈",
+   "layer": "通用",
+   "why": "免费手游与长线产品的骨架是三环：30–90 秒的核心环、跨天的元环、靠别人成立的社交环。第一环不成立，后面两环没有落脚点。",
+   "evidence": "F2P 进度系统三层奖励环：核心环 30–90 秒给一次兑现，元环按天，社交环最慢",
+   "source": "https://gtstu.com/game-progression-system-design-keep-players-hooked/",
+   "paly": {
+    "claim": "12 关页每关几十秒到两分钟，关内有即时得分；但『一次正反馈 ≤90 秒』从未被当成可测项量过"
+   },
+   "check": {
+    "have": "连击|combo",
+    "gap": "正反馈间隔|secondsPerReward|兑现间隔"
+   }
+  },
+  {
+   "id": "meta-build",
+   "name": "玩家能改写规则的构筑",
+   "layer": "主机 / 独立",
+   "why": "Balatro 的全部深度压在 150 张 Joker 上：每个效果只由 +Chips / +Mult / ×Mult / 钱 四个动词组成，顺序本身是机制。玩家不是在规则里最优，而是在造规则。",
+   "evidence": "四个动词 + 左手到右手的结算顺序 + 五种资源预算（4 手牌、3 弃牌、8 张手牌、5 个 Joker 位、2 个消耗品位）",
+   "source": "https://teemo.dev/game-design/balatro/systems/game-overview/",
+   "paly": {
+    "claim": "系统层内核有天赋三线各三级、六种食物、三种敌人；但『改规则』的只有倍率与冷却，没有可自由排列的组合位"
+   },
+   "check": {
+    "have": "天赋|talents",
+    "gap": "组合位|loadout|排列顺序"
+   }
+  },
+  {
+   "id": "escalation",
+   "name": "要求与工具两条增长曲线在赛跑",
+   "layer": "主机 / 独立",
+   "why": "关卡要求的分数超线性涨，商店给的工具按固定现金速率复利——一局就是两条曲线赛跑。只有要求涨、工具不涨，玩家只会觉得被卡。",
+   "evidence": "第一关目标 300，第八关 100,000 以上；八档难度把要求表换成更陡的曲线（Green 100,000 / Purple 200,000）",
+   "source": "https://asidehouse.com/respawn/balatro-the-poker-roguelike-that-ate-a-year/",
+   "paly": {
+    "claim": "12 关页有参数台阶（尺寸/墙/目标/限时），但工具侧（天赋、食物）是按关解锁，不是按同一节奏复利"
+   },
+   "check": {
+    "have": "台阶|target|targetLen",
+    "gap": "工具曲线|toolCurve|复利"
+   }
+  },
+  {
+   "id": "interest-curve",
+   "name": "难度按兴趣曲线起伏，不是单调爬升",
+   "layer": "通用",
+   "why": "同一关卡做成『稳步递增』与做成『起伏（中段更容易）』两组对照，起伏组的满意度 4.08/5、沉浸度更高。难度该有低谷，低谷是让高峰成立的东西。",
+   "evidence": "马里奥制造 2 的 A–I 九段关卡，兴趣曲线版在满意度与心流量表上均高于递增版",
+   "source": "http://gcores.cn/articles/178592",
+   "paly": {
+    "claim": "各页只有『章内持平、章末跳档』的台阶，没有任何一页量过『与上一关比，这一关是不是更松』"
+   },
+   "check": {
+    "have": "关数|levels|章",
+    "gap": "兴趣曲线|曲线起伏|松紧"
+   }
+  },
+  {
+   "id": "pvp-1v1",
+   "name": "1v1 优先的实时对局",
+   "layer": "手游 / 小游戏",
+   "why": "2026 休闲游戏报告的竞技优先级第一档就是 1v1 PvP；小游戏侧的爆款也普遍把『同局另一个人』当成留存钩子。",
+   "evidence": "竞技优先级：1v1 PvP > 1v1 PvE（大逃杀/生存赛）> 长赛道 > 短赛道/双人组队；排行榜周榜优先于长期榜",
+   "source": "https://services.google.cn/fh/files/events/casualgame_insight_report_2026.pdf",
+   "paly": {
+    "claim": "已有房间码 1v1（蛇页双蛇对决、反应页抢点对决），过 `_local/net.js` 四条判据；其余 45 页仍是单机"
+   },
+   "check": {
+    "have": "netplay|roundMatch",
+    "gap": "对手池|随机匹配|quickMatch"
+   }
+  },
+  {
+   "id": "rematch-spectate",
+   "name": "再来一场 / 观战 / 断线宽限",
+   "layer": "手游 / 平台",
+   "why": "对局结束后的那三个按钮是对局产品的第二次留存：Brawl Stars 2026 年 11 月的排位更新把『再来一场』和『连续观战』同时补齐，观战者不再每局退出。",
+   "evidence": "排位结算新增『再来一场』（大师以上改为重新匹配），观战支持连续看三局两胜而中途不退出",
+   "source": "https://supercell.com/en/games/brawlstars/zh-hans/blog/game-updates/2026%E5%B9%B4-11%E6%9C%88-%E6%9B%B4%E6%96%B0-%E8%AF%A6%E6%83%85/",
+   "paly": {
+    "claim": "现在只有『开房/进房』，没有第三个人能看、对局结束不能一键再开、断线只报『对方掉线』不保留宽限"
+   },
+   "check": {
+    "have": "netplay|roundMatch",
+    "gap": "观战|spectate|再来一场|rematch|重连"
+   }
+  },
+  {
+   "id": "ranked-season",
+   "name": "显性段位 + 隐藏分 + 赛季软化重置",
+   "layer": "手游 / 竞技",
+   "why": "行业共识：MMR 负责准，段位负责让人觉得公平。赛季只软化段位、不动隐藏分；数据分两张表（永久持有 / 随赛季清空），不能混在一张玩家档案里。",
+   "evidence": "Overwatch 2 与 VALORANT 都公开说明显性段位与隐藏 MMR 分离；赛季衰减只作用于段位，不影响隐藏分；进度数据必须拆成 account（永不清）/ season（按赛季清）两张记录",
+   "source": "https://www.syntaqx.com/books/gaming/matchmaking",
+   "paly": {
+    "claim": "有本机周榜（ISO 周、最近 30 局），没有段位、没有隐藏分、没有赛季边界，也没有把『永久持有』与『按周清』拆开"
+   },
+   "check": {
+    "have": "周榜|weekKey|ISO",
+    "gap": "段位|MMR|赛季重置|seasonReset"
+   }
+  },
+  {
+   "id": "juice",
+   "name": "表现层：顿帧 / 闪白 / 震屏 / 粒子 / 音高随机",
+   "layer": "通用",
+   "why": "同一套规则，加上这层就是『打到东西』，不加就是『打到枕头』。但研究给了上限：3,018 名玩家的对照里，无 juice 与过量 juice 都显著差于中等档——所以要分层配预设，不是全开。",
+   "evidence": "弱/强/暴击三档预设（震屏 0.1–1.0、顿帧 0–0.15 秒），关键是档与档之间的差别，不是绝对数值",
+   "source": "https://uhiyama-lab.com/en/notes/unity/unity-game-feel-hit-feedback/",
+   "paly": {
+    "claim": "各页普遍有震屏、闪白、粒子，但强度档位是页面各写一套，没有『弱/强/暴击』的统一预设，也没有做过过量档的对照"
+   },
+   "check": {
+    "have": "shake|flash|particle|粒子",
+    "gap": "过量|overjuice|档差"
+   }
+  },
+  {
+   "id": "touch-hitzone",
+   "name": "拇指热区与按钮尺寸的实测标定",
+   "layer": "手机",
+   "why": "手机游戏的操作面不是『画得好看』，是有毫米数的：常用控件不小于 44×44 点（Apple HIG），拇指最舒适区在半径 27.5–41.3 mm，普通攻击键直径 ≥9 mm、技能键 ≥8 mm 才能保住 90% 命中。",
+   "evidence": "Apple HIG：常用控件 ≥44×44 点、次要 ≥28×28 点；ACM 实测：正方形按钮边长 12 mm 时命中率 100%，9 mm 时 94.4%",
+   "source": "https://developer.apple.com/cn/design/human-interface-guidelines/game-controls",
+   "paly": {
+    "claim": "页面用了 pointerdown 与响应式布局，但没有一页按 mm 标定过按钮尺寸或拇指舒适区，手机竖屏只做过『缩到 390 宽』的应急"
+   },
+   "check": {
+    "have": "pointerdown|touchstart",
+    "gap": "毫米|27\\.5|舒适区|hitzone"
+   }
+  },
+  {
+   "id": "liveops",
+   "name": "运营节奏：里程碑 / 周活动 / 锦标赛",
+   "layer": "手游 / 长线",
+   "why": "2026 上半年海外内购前八的手游，月均上线 235 场运营活动、56 个主题活动、29 类活动；里程碑奖励与限时锦标赛是最普遍的两类。数量本身就是产品规格。",
+   "evidence": "头部月均 235 场活动 / 56 个主题 / 29 类；休闲益智前十全部有优惠活动，8 款以常规优惠为主标签",
+   "source": "https://www.sensortower-china.com/rs/351-RWH-315/images/cn-cracking-mobile-gaming-live-ops.pdf",
+   "paly": {
+    "claim": "站内没有任何活动日历：没有周任务、没有里程碑、没有限时锦标赛。周榜是唯一带时间边界的东西"
+   },
+   "check": {
+    "have": "missions|任务",
+    "gap": "活动日历|周任务|锦标赛|tournament|weekMission"
+   }
+  },
+  {
+   "id": "ugc",
+   "name": "内容由玩家产出（UGC / 自定义关卡）",
+   "layer": "平台",
+   "why": "Roblox 2026 Q3：DAU 1.38 亿、季度时长近 340 亿小时，靠的是创作者供给内容；Top 100 里 80% 已用 AI 工具加速创作。平台型产品的护城河是『别人替你造内容』。",
+   "evidence": "Roblox Q3 2026：DAU 1.38 亿（环比 +12%）、时长近 340 亿小时；Build 工具的 50 万用户已发布 7 万款游戏",
+   "source": "https://s27.q4cdn.com/984876518/files/content_files/Q3-2026-Earnings-Shareholder-Letter.pdf",
+   "paly": {
+    "claim": "有『导出回放/复盘』这类产出，但没有关卡编辑器、没有玩家关卡上架、没有别人玩你的关"
+   },
+   "check": {
+    "have": "导出|export|复盘",
+    "gap": "关卡编辑器|levelEditor|shareLevel|关卡上架"
+   }
+  },
+  {
+   "id": "live-interactive",
+   "name": "直播/弹幕这一层的即时互动",
+   "layer": "平台 / 直播",
+   "why": "抖音直播小玩法的形态已经很成熟：观众用评论、点赞、礼物改画面，一局 1–3 分钟，阵营对抗与召唤类最普遍。判断标准只有一条——刚进来 10 秒的人能不能看懂自己在干什么。",
+   "evidence": "弹幕小玩法须真人出镜、弹幕指令上限 10 条；典型玩法是橙蓝阵营对抗、点赞召唤兵种，一方主宰被消灭即结束",
+   "source": "https://developer.open-douyin.com/docs/resource/zh-CN/interaction",
+   "paly": {
+    "claim": "完全没有直播/弹幕层：站内是单机或房间码，没有『一群观众改一局』的形态"
+   },
+   "check": {
+    "have": "观众|阵营|礼物",
+    "gap": "直播间|danmaku|弹幕指令"
+   }
+  },
+  {
+   "id": "clarity",
+   "name": "三秒看懂 + 每关都有解",
+   "layer": "小游戏",
+   "why": "小游戏发行的硬口径：刷到素材三秒内看不懂玩法，转化天然偏低；而『所有关卡都有解』是降低挫败感的关键——过不去是自己的问题，不是策划在坑人。",
+   "evidence": "《一箭又一箭》：所有关卡都有解，是它敢把玩法做到极简的前提；上线一周内做成第一个版本",
+   "source": "https://www.youxituoluo.com/534534.html",
+   "paly": {
+    "claim": "入口卡片写了玩法一句话；但『每关有解』只在部分页成立（如井字是解题集），没有全站口径，也没有『三秒看懂』的实测"
+   },
+   "check": {
+    "have": "有解|solution|解题",
+    "gap": "三秒看懂|每关有解|必有解|guaranteed"
+   }
+  },
+  {
+   "id": "social-friction",
+   "name": "社交摩擦（必须互相喊）",
+   "layer": "社交 / 联机",
+   "why": "friendslop 的发动机不是联机本身，是故意保留的一种摩擦：物理搬运、语音可达范围、信息分割、钱。摩擦是内容产地；纯多人品类 D1 反而最低（10.86%），说明『能联机』拿不到留存。",
+   "evidence": "R.E.P.O. 物理+近距语音；Big Walk 声音可达范围；We Were Here 信息分割；WARDOGS 协作才给钱——每家只用一种摩擦",
+   "source": "https://gaming-st.com/pc-games/friendslop-coop-productive-friction-2026/",
+   "paly": {
+    "claim": "联机层已有房间、再来一场、观战、宽限，但两边做的是同一件事：没有『一人看得见按不了、一人按得了看不见』这类信息/操作权分割"
+   },
+   "check": {
+    "have": "不对称|信息分割|看不见",
+    "gap": "双人专属|soloDegraded"
+   }
+  },
+  {
+   "id": "clip-clarity",
+   "name": "十秒可懂 + 可切片",
+   "layer": "传播 / 切片",
+   "why": "friendslop 的生死线是 10 秒切片能看懂 + 85% 好评 + 趁热发；短视频侧『3 秒看不懂玩法，转化必低』。留存之前先要有人愿意点进来。",
+   "evidence": "MECCHA CHAMELEON 零买量、四周 1500 万份，全靠玩家切片；活不下来的画像里第一条是好评 <70% 与 10 秒看不懂",
+   "source": "https://analytics.solarsuit.games/data/posts/friendslop/friendslop-report-2026-10.pdf",
+   "paly": {
+    "claim": "入口卡片有一句话玩法，但没有首屏字数上限、没有『可截取窗口』的机器读数"
+   },
+   "check": {
+    "have": "切片|clip",
+    "gap": "__clip\\s*[:=(]"
+   }
+  },
+  {
+   "id": "make-level",
+   "name": "造关 + 分享码",
+   "layer": "UGC / 造关",
+   "why": "内容源接给玩家就不怕没东西更新：蛋仔 2 亿张地图 / 5000 万创作者；没有后端也能做——把关卡与种子编码进 URL，造完即得可分享链接。",
+   "evidence": "蛋仔：注册 7 亿、月活 1 亿、2 亿张图、创作者分成 2 亿；移动端低门槛 + PC 端 Lua 双端编辑器；2026 拆出帧同步『原点』与状态同步『世界』",
+   "source": "http://www.gamerbbs.cn/archives/73267",
+   "paly": {
+    "claim": "有种子与关卡概念（部分页带 seed），但没有『生成的关卡能编码进 URL 给别人打开并复现同一局』"
+   },
+   "check": {
+    "have": "seed|种子",
+    "gap": "shareCode|关卡码"
+   }
+  },
+  {
+   "id": "param-content",
+   "name": "参数化内容（AI 原生最小版）",
+   "layer": "内容源",
+   "why": "不接大模型也能做 AI 原生：同一算法 + 不同参数 = 可感知的不同关卡/敌人/词库，参数即配方。GDC 2026 已有 40% 开发者在用生成式 AI，方向不会退。",
+   "evidence": "蛋仔把 AI 问答（90 万作者/220 万次）、AIGC 资产（近 100 万次）、Lua 助手（37.7 万行）写进创作链路",
+   "source": "https://app.xinhuanet.com/news/article.html?articleId=20260707abc56da5139a4707befb0a7541c8a834",
+   "paly": {
+    "claim": "LabKit 有 params/presets，但参数是调手感，不是产内容；没有『换参数就换出另一套关卡』"
+   },
+   "check": {
+    "have": "params|presets",
+    "gap": "配方码|recipeId"
+   }
+  }
+ ]
 }
