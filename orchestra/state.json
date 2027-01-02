@@ -3150,8 +3150,16 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-31 的判赢口径两种管线都接不住（docs/技术映射.md 总表行数 ≥59、探针卡同数；每条新行在 tech.json 有对应条目并挂正文节点；probe_run 全绿；verify 全绿）"
+  },
+  {
+   "at": "09:53:37",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-32 的判赢口径两种管线都接不住（docs/技术映射.md 总表 ≥59 行且探针卡同数；每条新行在 tech.json 有条目并挂正文节点；probe_run 全绿；verify 全绿）"
   }
  ],
- "updated": "09:42:27",
+ "updated": "09:53:37",
  "started": "2026-12-31T23:58:20"
 }

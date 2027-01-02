@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2027-01-02T09:42:26+08:00",
- "stage": "P5 世界层 · 跨角色交叉 22 → 28",
+ "updated": "2027-01-02T09:53:33+08:00",
+ "stage": "P5 世界层 · 条件分支 63 → 79",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
   {
@@ -1672,7 +1672,20 @@
     "name": "cross_events",
     "min": 28
    },
-   "done": "cross 节点 22 → 28；六场都插在既有线性边中间，各带 obs 与 cross{a,b,min,w,t}；probe_cross_ui 两态全 PASS；verify 两万周目全绿"
+   "done": "cross 节点 22 → 28；六场都插在既有线性边中间，各带 obs 与 cross{a,b,min,w,t}；probe_cross_ui 两态全 PASS；verify 两万周目全绿",
+   "cmd": "python3 -c \"import sys,json;sys.path.insert(0,'tools');import verify as V;s=V.load();n=sum(1 for v in s['nodes'].values() if v.get('cross'));print('交叉场次',n);sys.exit(0 if n>=28 else 3)\"",
+   "closed": true
+  },
+  {
+   "id": "P5-32",
+   "state": "open",
+   "mooted": false,
+   "title": "条件分支 63 → 79（十六个条件选项，挂在原本没条件的岔口上）",
+   "metric": {
+    "name": "cond_choices",
+    "min": 79
+   },
+   "done": "带 if 的选项 63 → 79；每个都能被满足也能被锁住（两态实测）；probe_cond_ui 全 PASS；verify 两万周目全绿"
   }
  ],
  "blocked": [],
@@ -2124,8 +2137,20 @@
    "at": "2027-01-02T09:42:26+08:00",
    "id": "P5-30",
    "note": "世界键 58→75：五章三岔枢纽 3 支 + 汇合 + 3 道 wreq 门，探针 3/3 PASS"
+  },
+  {
+   "at": "2027-01-02T09:53:33+08:00",
+   "id": "P5-31",
+   "beat": "P5-31",
+   "title": "跨角色交叉 22 → 28（六场新场地，两两组合未占过的位置）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys,json;sys.path.insert(0,'tools');import verify as V;s=V.load();n=sum(1 for v in s['nodes'].values() if v.get('cross'));print('交叉场次',n);sys.exit(0 if n>=28 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T09:53:33+08:00",
+   "id": "P5-31",
+   "note": "交叉 22→28：六场新场地，探针 21 条两态全 PASS"
   }
  ],
  "user_note": "",
- "current": "P5-31"
+ "current": "P5-32"
 }

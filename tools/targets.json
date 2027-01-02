@@ -82,10 +82,10 @@
   },
   "cross_events": {
    "label": "跨角色事件",
-   "target": 28,
+   "target": 35,
    "step": 6,
    "unit": "个",
-   "note": "2027-01-02 22/22 达标（五场没交叉过的场地，探针十五条两态全 PASS），上调一档到 28"
+   "note": "2027-01-02 28 已过 28（P5-31 六场新场地），按 serve_rule 上调一档"
   },
   "recall_items": {
    "label": "被观测（recall）条目",
