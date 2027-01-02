@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T14:13:34+08:00",
+ "updated": "2027-01-02T14:36:07+08:00",
  "stage": "P5 世界层 · 条件分支 63 → 79",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -2067,12 +2067,37 @@
    },
    "done": "小游戏 13 → 16 种；三种新玩法各挂不同章的宿主、各写一套规则与判定；每种都要有「手残也能过」与「想满分得多做一步」两档；verify 两万周目三种都被玩到；探针实测三种各能过、也各能输，390 视口无溢出",
    "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['game_types'];print(f'小游戏 {n}/16');sys.exit(0 if n>=16 else 3)\"",
-   "closed": false,
+   "closed": true,
    "council": {
     "meeting": "20270102-141334",
     "at": "2027-01-02T14:13:34+08:00",
     "verdict": "通过",
     "avg": 1.5,
+    "scenes": [],
+    "constraints": [
+     "尺子跟宿主章走，不新造",
+     "只插单出边点，不改既有分支",
+     "每场两人的 trust 门槛 min 由场景自己写死"
+    ]
+   }
+  },
+  {
+   "id": "P5-53",
+   "state": "open",
+   "mooted": false,
+   "title": "跨角色事件 35 → 44（九处两人并排反应：各挂不同章、门槛对齐本章既有上限）",
+   "metric": {
+    "name": "cross_events",
+    "min": 44
+   },
+   "done": "跨角色事件 35 → 44；九处都挂在既有正文节点上（不新增节点、不改既有分支）；每处两人的 trust 门槛 min 不超过该章既有跨角色事件的上限；台词各写两人错开一拍的并置细节；探针两态实测：两人够分念得出、少一分就消失；九处宿主仍在原位",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cross_events'];print(f'跨角色 {n}/44');sys.exit(0 if n>=44 else 3)\"",
+   "closed": true,
+   "council": {
+    "meeting": "20270102-143601",
+    "at": "2027-01-02T14:36:01+08:00",
+    "verdict": "通过",
+    "avg": 1.75,
     "scenes": [],
     "constraints": [
      "尺子跟宿主章走，不新造",
@@ -2783,8 +2808,32 @@
    "at": "2027-01-02T14:13:26+08:00",
    "id": "P5-51",
    "note": "七个宿主各挂一句并排反应（不新增节点）：一章冷藏柜、二章凭条与水票、三章余量与抹布、间章台历与送检单、五章门缝与层标、终章心电纸与窗外灯、二章药单与折痕；min 2–4，t5b 另需一章数过的七号床键；probe_cross_p551 17 判全 PASS，构建 852617 B / 15eb9133d451"
+  },
+  {
+   "at": "2027-01-02T14:33:50+08:00",
+   "id": "P5-52",
+   "beat": "P5-52",
+   "title": "小游戏机制 13 → 16（三台新机器：各挂不同章、各有可输可赢判据、都不靠运气）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['game_types'];print(f'小游戏 {n}/16');sys.exit(0 if n>=16 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T14:33:54+08:00",
+   "id": "P5-52",
+   "note": "三台新机器 tape/margin/gap 各挂间章·三章·五章，输赢两态探针 10 判全 PASS，小游戏 13→16"
+  },
+  {
+   "at": "2027-01-02T14:36:03+08:00",
+   "id": "P5-53",
+   "beat": "P5-53",
+   "title": "跨角色事件 35 → 44（九处两人并排反应：各挂不同章、门槛对齐本章既有上限）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cross_events'];print(f'跨角色 {n}/44');sys.exit(0 if n>=44 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T14:36:07+08:00",
+   "id": "P5-53",
+   "note": "九处两人并排反应挂既有正文节点，门槛对齐各章既有上限，两态探针 19 判全 PASS，跨角色 35→44"
   }
  ],
  "user_note": "",
- "current": "P5-52"
+ "current": "P5-53"
 }

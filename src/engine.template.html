@@ -3039,6 +3039,155 @@ const GAMES = {
         }
       };
     }
+  },
+
+  /* 封条序：四张封条时间戳乱摆，按从早到晚依次点 */
+  tape: {
+    start(nd){
+      const mins = ts => (+ts.slice(0,2))*60 + (+ts.slice(3));
+      const items = [{k:'甲', ts:'22:05'}, {k:'乙', ts:'21:54'}, {k:'丙', ts:'22:09'}, {k:'丁', ts:'22:01'}];
+      const order = items.map((it,i)=>i).sort((x,y)=> mins(items[x].ts) - mins(items[y].ts));
+      const st = { items, order, step:0, wrong:0, budget:2, done:false, flash:0, mark:[] };
+      mini.state = st;
+      $('miniScore').textContent = '0 / 4';
+      $('miniFoot').textContent = '四张封条摆乱了。按时间从早到晚依次点下去：点错两次就作废，一次不错才算满手。';
+      const fin = ok => { mcv.onclick = null; miniEnd(ok); };
+      mcv.onclick = e => {
+        if (st.done) return;
+        const r = mcv.getBoundingClientRect();
+        const y = (e.clientY - r.top);
+        const i = Math.floor((y - 34) / 52);
+        if (i < 0 || i > 3) return;
+        if (i === st.order[st.step]){
+          st.mark[i] = 1; st.step++; st.flash = 1;
+          $('miniScore').textContent = st.step + ' / 4';
+          if (st.step >= 4){ st.done = true; $('miniFoot').textContent = st.wrong ? '贴上去了，错了一次。' : '四张，一次没错。'; setTimeout(()=>fin(true), 320); }
+        } else {
+          st.wrong++; st.flash = -1;
+          $('miniFoot').textContent = '第 ' + st.wrong + ' 次贴反了时间。' + (st.wrong > st.budget ? '' : '还剩 ' + (st.budget - st.wrong) + ' 次。');
+          if (st.wrong > st.budget){ st.done = true; setTimeout(()=>fin(false), 320); }
+        }
+      };
+      mini.draw = ()=>{
+        const c = mctx; c.clearRect(0,0,MW,MH);
+        c.fillStyle = '#070d16'; c.fillRect(0,0,MW,MH);
+        c.font = '13px sans-serif'; c.textAlign = 'left';
+        st.items.forEach((it, i)=>{
+          const y = 34 + i*52;
+          const done = st.mark[i];
+          c.fillStyle = done ? 'rgba(126,224,168,.16)' : 'rgba(127,211,255,.08)';
+          c.fillRect(16, y, MW-32, 42);
+          c.strokeStyle = done ? 'rgba(126,224,168,.7)' : 'rgba(127,211,255,.35)';
+          c.lineWidth = 1; c.strokeRect(16, y, MW-32, 42);
+          c.fillStyle = done ? '#9fe8c0' : '#cfe2f5';
+          c.fillText('封条 ' + it.k, 28, y + 26);
+          c.fillStyle = 'rgba(200,230,250,.75)';
+          c.fillText(it.ts, MW - 84, y + 26);
+        });
+        if (st.flash !== 0){
+          c.fillStyle = st.flash > 0 ? 'rgba(126,224,168,.16)' : 'rgba(255,120,120,.14)';
+          c.fillRect(0,0,MW,MH); st.flash *= .9; if (Math.abs(st.flash) < .02) st.flash = 0;
+        }
+        c.fillStyle = 'rgba(200,230,250,.5)'; c.font = '11px sans-serif';
+        c.fillText('TAPE ' + st.step + '/4 · 错 ' + st.wrong, 14, MH - 12);
+      };
+    }
+  },
+
+  /* 拨余量：三格余量拨到刻度上，差一格也算过，零误差才算满 */
+  margin: {
+    start(nd){
+      const bars = [{name:'甲格', v:1, target:3}, {name:'乙格', v:2, target:5}, {name:'丙格', v:0, target:4}];
+      const st = { bars, ops:0, budget:18, done:false, flash:0 };
+      mini.state = st;
+      $('miniScore').textContent = '0 / 3';
+      $('miniFoot').textContent = '左半边点一下减一格，右半边点一下加一格。三格都落在刻度上才算过；一格不差才是满手。';
+      const fin = ok => { mcv.onclick = null; miniEnd(ok); };
+      const okNow = ()=> st.bars.every(b => Math.abs(b.v - b.target) <= 1);
+      const perfect = ()=> st.bars.every(b => b.v === b.target);
+      mcv.onclick = e => {
+        if (st.done) return;
+        const r = mcv.getBoundingClientRect();
+        const y = (e.clientY - r.top), x = (e.clientX - r.left);
+        const i = Math.floor((y - 30) / 58);
+        if (i < 0 || i > 2) return;
+        const b = st.bars[i];
+        if (x > MW/2) b.v = Math.min(6, b.v + 1); else b.v = Math.max(0, b.v - 1);
+        st.ops++; st.flash = 1;
+        $('miniScore').textContent = st.ops + ' / 18';
+        if (okNow()){ st.done = true;
+          $('miniFoot').textContent = perfect() ? '三格都正好落在刻度上。' : '三格都进了范围，差的那格还在晃。';
+          setTimeout(()=>fin(true), 320); return; }
+        if (st.ops >= st.budget){ st.done = true; $('miniFoot').textContent = '拨了十八下，还没对上。'; setTimeout(()=>fin(false), 320); }
+      };
+      mini.draw = ()=>{
+        const c = mctx; c.clearRect(0,0,MW,MH);
+        c.fillStyle = '#060b14'; c.fillRect(0,0,MW,MH);
+        c.font = '12px sans-serif'; c.textAlign = 'left';
+        st.bars.forEach((b, i)=>{
+          const y = 30 + i*58;
+          c.fillStyle = 'rgba(200,230,250,.55)';
+          c.fillText(b.name, 18, y + 12);
+          const x0 = 18, w = MW - 64, u = w/6;
+          c.fillStyle = 'rgba(255,255,255,.06)'; c.fillRect(x0, y + 22, w, 16);
+          c.fillStyle = 'rgba(127,211,255,.55)'; c.fillRect(x0, y + 22, u*b.v, 16);
+          c.strokeStyle = 'rgba(126,224,168,.85)'; c.lineWidth = 2;
+          c.beginPath(); c.moveTo(x0 + u*b.target, y + 18); c.lineTo(x0 + u*b.target, y + 42); c.stroke();
+          c.fillStyle = 'rgba(200,230,250,.8)';
+          c.fillText(b.v + ' / ' + b.target, MW - 54, y + 12);
+        });
+        if (st.flash !== 0){ c.fillStyle = 'rgba(127,211,255,.10)'; c.fillRect(0,0,MW,MH); st.flash *= .88; if (Math.abs(st.flash) < .02) st.flash = 0; }
+        c.fillStyle = 'rgba(200,230,250,.5)'; c.font = '11px sans-serif';
+        c.fillText('MARGIN ' + st.ops + '/18', 14, MH - 12);
+      };
+    }
+  },
+
+  /* 量门缝：按住收窄，松手定宽，落在一公分上下才算对 */
+  gap: {
+    start(nd){
+      const st = { w:2.4, target:1.0, tries:0, budget:3, holding:false, done:false, flash:0, best:9 };
+      mini.state = st;
+      $('miniScore').textContent = '0 / 3';
+      $('miniFoot').textContent = '按住画面，门缝会一点点收窄；松手定宽。落在一公分上下（±1.5 毫米）算过，±0.3 毫米才是满手。三次机会。';
+      const fin = ok => { mcv.onmousedown = null; mcv.onmouseup = null; mcv.onmouseleave = null; miniEnd(ok); };
+      mcv.onmousedown = ()=>{ if (st.done) return; st.holding = true; };
+      mcv.onmouseup = ()=>{
+        if (!st.holding || st.done) return;
+        st.holding = false; st.tries++;
+        const d = Math.abs(st.w - st.target);
+        st.best = Math.min(st.best, d);
+        if (d <= 0.15){ st.done = true; st.flash = 1;
+          $('miniFoot').textContent = (d <= 0.03 ? '正好一公分。' : '一公分上下，差 ' + Math.round(d*100) + ' 毫米。');
+          setTimeout(()=>fin(true), 340); return; }
+        st.flash = -1;
+        $('miniFoot').textContent = '差 ' + Math.round(d*100) + ' 毫米。' + (st.tries >= st.budget ? '三次用完了。' : '还剩 ' + (st.budget - st.tries) + ' 次。');
+        if (st.tries >= st.budget){ st.done = true; setTimeout(()=>fin(false), 340); return; }
+        st.w = 2.4;
+      };
+      mcv.onmouseleave = ()=>{ st.holding = false; };
+      mini.draw = ()=>{
+        if (st.holding){ st.w = Math.max(0.3, st.w - 0.02); }
+        const c = mctx; c.clearRect(0,0,MW,MH);
+        c.fillStyle = '#050a12'; c.fillRect(0,0,MW,MH);
+        const cx = MW/2, cy = MH*0.5, px = v => Math.min(MW*0.4, v*MW*0.14);
+        const half = px(st.w)/2;
+        c.fillStyle = 'rgba(120,160,200,.18)'; c.fillRect(0, 0, cx - half, MH);
+        c.fillStyle = 'rgba(120,160,200,.18)'; c.fillRect(cx + half, 0, MW - (cx + half), MH);
+        c.strokeStyle = 'rgba(127,211,255,.8)'; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(cx - half, cy - 70); c.lineTo(cx - half, cy + 70); c.stroke();
+        c.beginPath(); c.moveTo(cx + half, cy - 70); c.lineTo(cx + half, cy + 70); c.stroke();
+        c.fillStyle = 'rgba(126,224,168,.5)';
+        const gh = px(st.target)/2;
+        c.fillRect(cx - gh, cy + 84, px(st.target), 4);
+        c.fillStyle = '#dcecfa'; c.font = '15px sans-serif'; c.textAlign = 'center';
+        c.fillText((st.w).toFixed(2) + ' 公分', cx, cy - 92);
+        c.textAlign = 'left';
+        if (st.flash !== 0){ c.fillStyle = st.flash > 0 ? 'rgba(126,224,168,.16)' : 'rgba(255,120,120,.13)'; c.fillRect(0,0,MW,MH); st.flash *= .88; if (Math.abs(st.flash) < .02) st.flash = 0; }
+        c.fillStyle = 'rgba(200,230,250,.5)'; c.font = '11px sans-serif';
+        c.fillText('GAP 第 ' + (st.tries+1) + '/3 次 · 目标 1.00', 14, MH - 12);
+      };
+    }
   }
 
 

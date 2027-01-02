@@ -48,10 +48,10 @@
   },
   "game_types": {
    "label": "小游戏机制",
-   "target": 16,
+   "target": 20,
    "step": 4,
    "unit": "种",
-   "note": "2027-01-02 13 种已过 13（P5-29 补 hamming / reflow / queue），按 serve_rule 上调一档"
+   "note": "2027-01-02 16/16 达标（P5-52 三台新机器 tape/margin/gap：封条序、拨余量、量门缝，各挂间章·三章·五章，输赢两态探针 10 判全 PASS），按 serve_rule 上调一档到 20"
   },
   "mapping_rows": {
    "label": "技术映射条目",
@@ -83,10 +83,10 @@
   },
   "cross_events": {
    "label": "跨角色事件",
-   "target": 44,
+   "target": 55,
    "step": 6,
    "unit": "个",
-   "note": "2027-01-02 35/35 达标（P5-51 七个宿主各挂一句并排反应，min 2–4，一场另需一章数过的键；probe_cross_p551 17 判两态全 PASS），按 serve_rule 上调一档到 44"
+   "note": "2027-01-02 44/44 达标（P5-53 九处两人并排反应 c1/b49e/z2g/z6c/k1/b45d/b45f/b43d/g0a，门槛对齐本章既有上限 1–4，探针两态 19 判全 PASS），按 serve_rule 上调一档到 55"
   },
   "recall_items": {
    "label": "被观测（recall）条目",
