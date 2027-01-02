@@ -85,6 +85,17 @@ const PAGES = [
     }
   },
   {
+    page: 'tower',
+    file: 'games/tower.html',
+    qs: '',
+    onlyJudges: ['dualview'],
+    probe: '(function(){var d=__twv.dualtest();return {du:d.du||d}})()',
+    brk: {
+      // 分割没开：指挥那边立刻又看得见波次表
+      dualview: '(function(){var d=__twv.dvinst();d.on=function(){return false}})();'
+    }
+  },
+  {
     page: 'find',
     file: 'games/find.html',
     qs: '',
@@ -174,7 +185,7 @@ const JUDGES = {
     }
   },
   dualview: {
-    only: ['minesweeper', 'reaction', 'find', 'g2048', 'sweep'],
+    only: ['minesweeper', 'reaction', 'find', 'g2048', 'sweep', 'tower'],
     why: '信息分割要真分：眼看得见雷、按不动（按一次记一次拦），手看不见雷但点得动，单机回普通——缺一条就是假分割',
     test: (r) => {
       const u = (r && r.du) || {};

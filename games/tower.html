@@ -163,6 +163,16 @@
     </div>
   </div>
 
+  <div id="twvBar" style="position:fixed;left:12px;bottom:12px;z-index:60;display:flex;gap:7px;align-items:center;flex-wrap:wrap;font:11px/1.3 ui-monospace,Menlo,monospace;color:#9fb4c4;background:rgba(6,10,14,.9);border:1px solid #22303c;border-radius:9px;padding:6px 9px">
+    <b style="color:#8ff0dd">报波局</b>
+    <button id="twvHost" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:5px;padding:3px 7px;cursor:pointer">我当指挥 · 开房</button>
+    <input id="twvCode" maxlength="5" placeholder="房号" style="width:70px;background:#0b1116;border:1px solid #22303c;color:#dbe7ef;border-radius:5px;padding:3px 5px;font:11px ui-monospace,monospace">
+    <button id="twvJoin" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:5px;padding:3px 7px;cursor:pointer">我当报波 · 进房</button>
+    <button id="twvOut" type="button" style="background:#1a1216;border:1px solid #40262c;color:#f0c3cb;border-radius:5px;padding:3px 7px;cursor:pointer">退出</button>
+    <span id="twvStat" style="color:#7f93a3">单机 · 下一波看得见</span>
+  </div>
+  <pre id="twvList" style="display:none;position:fixed;left:12px;bottom:60px;z-index:60;width:250px;max-height:190px;overflow:auto;margin:0;padding:8px 10px;background:#05090c;border:1px solid #22303c;border-radius:8px;color:#cfe3ef;font:11px/1.55 ui-monospace,Menlo,monospace;white-space:pre-wrap"></pre>
+
   <div class="tw-build" id="buildbar"></div>
 
   <div class="tw-skill" id="skillbar"></div>
@@ -207,6 +217,8 @@
   </div>
 </div>
 
+<script src="../assets/netplay.js?v=20270105"></script>
+<script src="../assets/dualview.js?v=20270106"></script>
 <script src="../assets/net.js"></script>
 <script>
 (function(){
@@ -327,6 +339,11 @@ var UNLOCK = [
   ['grunt','runner','armor','swarm','shield','regen','split'],
   ['grunt','runner','armor','swarm','shield','regen','split','healer','ghost','jugger']
 ];
+
+var DV = window.DualView ? window.DualView.create({ id: 'tower' }) : null;
+var TWV = { net: null, role: '', code: '', snap: null, drawn: 0, tick: null };
+function twvNextHidden(){ return !!(DV && DV.on() && DV.role() === 'hand'); }
+function twvStat(t){ var e = document.getElementById('twvStat'); if (e) e.textContent = t; }
 
 function genWaves(){
   var rnd = mulberry32(0x5eed1234);
@@ -464,6 +481,7 @@ function epos(e){
 }
 
 function build(s, x, y, type){
+  if (DV && DV.on() && DV.role() === 'eye') return false;   /* 报波的人造不了塔，静默拒（不是拦一次喊一次） */
   var spec = TOWERS[type];
   if (!spec || s.gold < spec.cost) return false;
   if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return false;
@@ -501,6 +519,7 @@ function auraMul(s, t){
 }
 
 function startWave(s){
+  if (DV && DV.on() && DV.role() === 'eye') { DV.deny('报波开不了波'); return false; }
   if (s.phase !== 'idle' || s.over || s.wave >= TOTAL) return false;
   var w = WAVES[s.wave];
   var q = [];
@@ -1253,13 +1272,23 @@ function draw(){
   /* 下一波预告 */
   if (!S.over && S.wave < TOTAL && S.phase === 'idle'){
     var nw = WAVES[S.wave];
-    var pl = nw.list.map(function(v){ return v[1] + '×' + UNITS[v[0]].name; }).join('  ');
-    ctx.font = '600 10px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(138,151,164,.92)';
-    ctx.fillText('下一波 · ' + nw.name + '（' + (S.wave + 1) + '/40）', 10, 16);
-    ctx.font = '500 9px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(138,151,164,.62)';
-    ctx.fillText(pl, 10, 29);
+    if (twvNextHidden()){
+      /* 指挥看不见下一波：只剩一个序号，问报波的人 */
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,95,109,.85)';
+      ctx.fillText('下一波 · ?（' + (S.wave + 1) + '/40）', 10, 16);
+      ctx.font = '500 9px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,95,109,.55)';
+      ctx.fillText('问报波的人：这波是什么、先出哪一路', 10, 29);
+    } else {
+      var pl = nw.list.map(function(v){ return v[1] + '×' + UNITS[v[0]].name; }).join('  ');
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(138,151,164,.92)';
+      ctx.fillText('下一波 · ' + nw.name + '（' + (S.wave + 1) + '/40）', 10, 16);
+      ctx.font = '500 9px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(138,151,164,.62)';
+      ctx.fillText(pl, 10, 29);
+    }
   }
 
   /* 开波横幅 */
@@ -1593,7 +1622,117 @@ cv.addEventListener('mousemove', function(ev){
 });
 cv.addEventListener('mouseleave', function(){ hover.x = -1; hover.y = -1; });
 
+
+/* ===== 报波局：波次表只给报波的人，指挥只看得见序号 ===== */
+function twvListDraw(){
+  var el = document.getElementById('twvList'); if (!el) return false;
+  var sn = TWV.snap;
+  if (!sn || typeof sn.w !== 'number'){
+    el.textContent = '等指挥那边开局……\n(他看不见波次表，得你念)';
+    TWV.drawn++;
+    return true;
+  }
+  var lines = ['指挥在第 ' + (sn.w + 1) + '/40 波前 · 金 ' + (sn.gold|0) + ' · 命 ' + (sn.hp|0), ''];
+  for (var k = 0; k < 3; k++){
+    var idx = sn.w + k;
+    if (idx >= WAVES.length) break;
+    var w = WAVES[idx];
+    var pl = w.list.map(function(v){ return v[1] + '×' + UNITS[v[0]].name; }).join(' ');
+    lines.push((k === 0 ? '▶ ' : '  ') + (idx + 1) + '. ' + w.name + ' · 威胁 ' + Math.round(w.threat));
+    lines.push('    ' + pl);
+  }
+  lines.push('', '念前两条就够：这波是什么、最怕哪种塔。');
+  el.textContent = lines.join('\n');
+  TWV.drawn++;
+  return true;
+}
+
+function twvPush(){
+  if (!TWV.net || TWV.role !== 'hand') return;
+  try { TWV.net.send({ t: 'twv-s', w: S.wave, ph: S.phase, gold: S.gold, hp: S.life, towers: S.towers.length }); } catch (e) {}
+}
+
+function twvHost(){
+  if (!window.NetPlay){ twvStat('联机层没上来'); return; }
+  twvOut();
+  DV.enter('hand'); TWV.role = 'hand';
+  TWV.net = NetPlay.host({}); TWV.code = TWV.net.code;
+  TWV.net.on('msg', function (m){ if (m.t === 'twv-hi'){ twvPush(); twvStat('报波的人进房了 · ' + TWV.code + ' · 先问这波是什么'); } });
+  if (TWV.tick) clearInterval(TWV.tick);
+  TWV.tick = setInterval(twvPush, 400);
+  twvStat('房号 ' + TWV.code + ' · 你当指挥，波次表在别人屏幕上');
+}
+
+function twvJoin(){
+  if (!window.NetPlay){ twvStat('联机层没上来'); return; }
+  var el = document.getElementById('twvCode'), code = ((el && el.value) || '').trim().toUpperCase();
+  if (!code){ twvStat('先填房号'); return; }
+  twvOut();
+  DV.enter('eye'); TWV.role = 'eye';
+  var lst = document.getElementById('twvList'); if (lst) lst.style.display = 'block';
+  TWV.net = NetPlay.join(code, {}); TWV.code = code;
+  TWV.net.on('msg', function (m){
+    if (m.t === 'twv-s'){ TWV.snap = m; twvListDraw(); if (DV) DV.sync(); }
+  });
+  setTimeout(function (){ try { TWV.net.send({ t: 'twv-hi' }); } catch (e) {} }, 240);
+  twvStat('房号 ' + code + ' · 你报波，看得见表和指挥的钱');
+}
+
+function twvOut(){
+  if (TWV.tick){ clearInterval(TWV.tick); TWV.tick = null; }
+  if (TWV.net){ try { TWV.net.close(); } catch (e) {} }
+  TWV.net = null; TWV.role = ''; TWV.code = ''; TWV.snap = null;
+  var lst = document.getElementById('twvList'); if (lst) lst.style.display = 'none';
+  if (DV) DV.exit();
+  twvStat('单机 · 下一波看得见');
+}
+
+function twvDualtest(){
+  var out = { ok: false, kind: 'dualview' };
+  var save = { w: S.wave, ph: S.phase, gold: S.gold, life: S.life, towers: S.towers.length, snap: TWV.snap, drawn: TWV.drawn };
+  try {
+    var core = DualView.selfTest({
+      inst: DV,
+      hand: function (){ return twvNextHidden() === true; },
+      eye:  function (){
+        TWV.snap = { w: 3, ph: 'idle', gold: 190, hp: 20 };
+        var d0 = TWV.drawn; twvListDraw();
+        var el = document.getElementById('twvList');
+        return TWV.drawn > d0 && !!el && el.textContent.indexOf(WAVES[3].name) >= 0;
+      },
+      blocked: function (){
+        var g0 = S.gold, n0 = S.towers.length, w0 = S.wave;
+        var built = build(S, 0, 0, 'arrow');
+        var waved = startWave(S);
+        return built === false && waved === false && S.gold === g0 && S.towers.length === n0 && S.wave === w0;
+      },
+      solo: function (){ return twvNextHidden() === false; }
+    });
+    out.next = WAVES[S.wave] ? WAVES[S.wave].name : '';
+    core.labels = { hand: '指挥看不见波次表', eye: '报波的看得见表', blocked: '报波的造不了塔', now: '下一波 ' + out.next };
+    out.du = core; out.core = core;
+    Object.keys(core).forEach(function (k){ out[k] = core[k]; });
+    out.ok = core.ok === true;
+  } catch (e){ out.err = String((e && e.message) || e); }
+  S.wave = save.w; S.phase = save.ph; S.gold = save.gold; S.life = save.life;
+  TWV.snap = save.snap; TWV.drawn = save.drawn;
+  return out;
+}
+
+window.__twv = {
+  dv: function (){ return DV ? DV.read() : null; },
+  dvinst: function (){ return DV; },
+  host: twvHost, join: twvJoin, out: twvOut, push: twvPush,
+  list: twvListDraw, dualtest: twvDualtest,
+  hidden: twvNextHidden, snap: function (){ return TWV.snap; }
+};
+
 function handleTap(ev){
+  if (DV && DV.on() && DV.role() === 'eye'){
+    DV.deny('报波按不动');
+    var tp = document.getElementById('tip'); if (tp) tp.textContent = '你是报波的那个 —— 点不动，念给指挥听：这波是什么、先补哪路。';
+    return;
+  }
   if (!running) return;
   var c = cellFromEvent(ev);
   hover.x = c.x; hover.y = c.y;
@@ -1625,6 +1764,13 @@ function handleTap(ev){
   }
 }
 cv.addEventListener('click', handleTap);
+
+(function (){
+  var h = document.getElementById('twvHost'), j = document.getElementById('twvJoin'), o = document.getElementById('twvOut');
+  if (h) h.onclick = twvHost;
+  if (j) j.onclick = twvJoin;
+  if (o) o.onclick = twvOut;
+})();
 
 $('#btnWave').addEventListener('click', function(){
   if (!running) return;
