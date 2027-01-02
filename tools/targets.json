@@ -1,173 +1,173 @@
 {
-  "version": "v4.0",
-  "updated": "2027-01-02",
-  "serve_rule": "向上法则：目标不是定稿。任何指标达到目标值，必须当场把目标上调一档（增幅不低于 25%），并在 docs/水位.md 的『上调日志』留一条记录。不允许把目标锁死，也不允许把已达标的指标从表里删掉——达标只意味着门槛该抬高。",
-  "stale_days": 90,
-  "targets": {
-    "words": {
-      "label": "正文字数",
-      "target": 117500,
-      "step": 15000,
-      "unit": "字",
-      "note": "2027-01-02 93 856 已过 93 750（P5-28 补厚 24 节点 +13 483 字），按 serve_rule 上调一档"
-    },
-    "nodes": {
-      "label": "剧情节点",
-      "target": 400,
-      "step": 50,
-      "unit": "个",
-      "note": "2027-01-02 376 已过 320（P5-28 +39 节点），上调一档"
-    },
-    "choices": {
-      "label": "抉择",
-      "target": 325,
-      "step": 60,
-      "unit": "个",
-      "note": "2027-01-02 260/260 达标（21 处「三条路」岔口 +63），上调一档"
-    },
-    "cond_choices": {
-      "label": "条件分支",
-      "target": 1469,
-      "step": 13,
-      "unit": "个",
-      "note": "2027-01-02 1170/1170 达标（P5-72 分三批在 27 处岔口各追加 8–9 道带中文 lock 的门，出口一律回到该岔口第一支，只多一种说法不改路；门距按共现实测逐门挑第二旗标校准，3000 周目实测本棒 222 门全落 12%–75%、零门距 0；台账 tools/doors_p572.json；probe_cond_p572 数据层 8 判 + 引擎层 6×3 判 + 私货 1 判全 PASS），按 serve_rule 上调一档"
-    },
-    "obs": {
-      "label": "观测者注释",
-      "target": 340,
-      "step": 20,
-      "unit": "条",
-      "note": "2027-01-02 271 已过 60，上调一档；P5-28 新节点全部带 obs"
-    },
-    "endings": {
-      "label": "结局",
-      "target": 94,
-      "step": 6,
-      "unit": "条",
-      "note": "2027-01-02 60/60 达标（P5-64 十二条余音变体，终章抉择按余音物件解锁），按 serve_rule 上调一档"
-    },
-    "game_types": {
-      "label": "小游戏机制",
-      "target": 25,
-      "step": 5,
-      "unit": "种",
-      "note": "2027-01-02 20/20 达标（P5-69 四套新机器 dose/trace/fold/countsec：配药四档配到 47 毫升、六个名字点出三跳资金路径、折痕 ±1° 对齐、不给数字数到 3.00 秒；四态探针 13 判全 PASS，20000 周目 60 结局仍全可达），按 serve_rule 上调一档到 25"
-    },
-    "mapping_rows": {
-      "label": "技术映射条目",
-      "target": 59,
-      "step": 4,
-      "unit": "条",
-      "note": "2027-01-02 47/47 达标（八条第二/三支实跑，探针 32→40 条），上调一档到 59"
-    },
-    "world_keys": {
-      "label": "世界状态键",
-      "target": 1401,
-      "step": 12,
-      "unit": "个",
-      "note": "2027-01-02 1120/1120 达标（P5-67 十五处观测块收口，worldCount 门槛同步 +180），按 serve_rule 上调一档到 1401"
-    },
-    "world_refs": {
-      "label": "读世界状态的节点",
-      "target": 25,
-      "step": 8,
-      "unit": "个",
-      "note": "2027-01-02 20/20 达标（P5-70 三处真门槛：间章否定门 b70a 读 event:memory_cut、四章 b70b 读 event:bid_won、终章 b70c 读 event:memory_seen；钥匙全由别处的某个选项写，挡与不挡两态探针 13 判 PASS），按 serve_rule 上调一档到 25"
-    },
-    "revisit_nodes": {
-      "label": "回访节点",
-      "target": 25,
-      "step": 3,
-      "unit": "个",
-      "note": "2027-01-02 20/20 达标（P5-68 四处跨周目回访，两局对跑触发率 100%），按 serve_rule 上调一档到 25"
-    },
-    "cross_events": {
-      "label": "跨角色事件",
-      "target": 111,
-      "step": 6,
-      "unit": "个",
-      "note": "2027-01-02 87/87 达标（P5-73 十八场跨角色事件全部挂在既有节点、不加节点不加岔口：城市地面/简报室/本次改到二章信托与三章医疗部、四章消防道与四章对峙、间章回访两处、终章八处；每场两人各一处具体反应，物件咬宿主正文里的东西（S-07 与十一根糖捆、访客牌七十二小时、号牌 08 与 10 之间那根手指宽、四百七十六小时排班小点、红色扳手与剥了一半的糖纸）；min 按同章既有实测门槛写 2–3，2000 周目抽样零死内容；probe_cross_p573 十八场两态 + 数据层 3 判 + 私货 PASS），按 serve_rule 上调一档"
-    },
-    "recall_items": {
-      "label": "被观测（recall）条目",
-      "target": 25,
-      "step": 4,
-      "unit": "条",
-      "note": "2027-01-02 20/20 达标（四处事件门回响，探针二十条无死台词、UI 四处两态全 PASS），上调一档到 25"
-    },
-    "wtext_sentences": {
-      "label": "正文级读世界句数",
-      "target": 63,
-      "step": 10,
-      "unit": "句",
-      "note": "2027-01-01 50/50 达标，上调一档"
-    }
+ "version": "v4.0",
+ "updated": "2027-01-02",
+ "serve_rule": "向上法则：目标不是定稿。任何指标达到目标值，必须当场把目标上调一档（增幅不低于 25%），并在 docs/水位.md 的『上调日志』留一条记录。不允许把目标锁死，也不允许把已达标的指标从表里删掉——达标只意味着门槛该抬高。",
+ "stale_days": 90,
+ "targets": {
+  "words": {
+   "label": "正文字数",
+   "target": 117500,
+   "step": 15000,
+   "unit": "字",
+   "note": "2027-01-02 93 856 已过 93 750（P5-28 补厚 24 节点 +13 483 字），按 serve_rule 上调一档"
   },
-  "manual": {
-    "save_slots": {
-      "label": "存档槽位数",
-      "target": 3,
-      "now": 3,
-      "note": "P1：3 槽 + 自动存档 + 文本存档码（导出→清档→导入 进度深相等）"
-    },
-    "echo_mech": {
-      "label": "跨周目回响",
-      "target": 1,
-      "now": 1,
-      "note": "3.0 已有 echo 段与 {{meta:clears}} 令牌"
-    },
-    "observed_back": {
-      "label": "被观测机制",
-      "target": 1,
-      "now": 1,
-      "note": "P1：recall 字段，角色反向引用你的世界键（11 条已上线）"
-    },
-    "region_map": {
-      "label": "区域地图态",
-      "target": 1,
-      "now": 0,
-      "note": "M7：四区域可点、可显示进度与回访"
-    },
-    "order_freedom": {
-      "label": "顺序自由（乱序200次全可达）",
-      "target": 1,
-      "now": 0,
-      "note": "去锚后新增：章节不锁死固定前驱"
-    },
-    "region_card": {
-      "label": "区域卡（塔式，只给地形级信息）",
-      "target": 1,
-      "now": 1,
-      "note": "P0 已实装（顶部一行 chip），P1 收尾同步计数"
-    },
-    "save_code": {
-      "label": "存档码（导出/导入/校验）",
-      "target": 1,
-      "now": 1,
-      "note": "P1：gzip+base64url+FNV 签名，坏码与半截码均被拒"
-    },
-    "relation_stages": {
-      "label": "关系阶段机（0–3 档称呼跳变）",
-      "target": 3,
-      "now": 3,
-      "note": "P1：STAGE 表 + 信任阈值 + 最高档绑世界键；称呼令牌 {{call:}} 全走阶段"
-    },
-    "sms_nodes": {
-      "label": "章间短信节点",
-      "target": 4,
-      "now": 4,
-      "note": "P1：第二/三/四章末与终章开场各一条"
-    },
-    "sms_variants": {
-      "label": "短信文案档（按阶段）",
-      "target": 16,
-      "now": 16,
-      "note": "P1：4 条 × 4 档，probe_sms 实测无死档"
-    }
+  "nodes": {
+   "label": "剧情节点",
+   "target": 400,
+   "step": 50,
+   "unit": "个",
+   "note": "2027-01-02 376 已过 320（P5-28 +39 节点），上调一档"
   },
-  "active_docs": [
-    "docs/技术映射.md",
-    "docs/开放世界-去锚定.md",
-    "docs/外部给养.md"
-  ]
+  "choices": {
+   "label": "抉择",
+   "target": 325,
+   "step": 60,
+   "unit": "个",
+   "note": "2027-01-02 260/260 达标（21 处「三条路」岔口 +63），上调一档"
+  },
+  "cond_choices": {
+   "label": "条件分支",
+   "target": 1469,
+   "step": 13,
+   "unit": "个",
+   "note": "2027-01-02 1170/1170 达标（P5-72 分三批在 27 处岔口各追加 8–9 道带中文 lock 的门，出口一律回到该岔口第一支，只多一种说法不改路；门距按共现实测逐门挑第二旗标校准，3000 周目实测本棒 222 门全落 12%–75%、零门距 0；台账 tools/doors_p572.json；probe_cond_p572 数据层 8 判 + 引擎层 6×3 判 + 私货 1 判全 PASS），按 serve_rule 上调一档"
+  },
+  "obs": {
+   "label": "观测者注释",
+   "target": 340,
+   "step": 20,
+   "unit": "条",
+   "note": "2027-01-02 271 已过 60，上调一档；P5-28 新节点全部带 obs"
+  },
+  "endings": {
+   "label": "结局",
+   "target": 94,
+   "step": 6,
+   "unit": "条",
+   "note": "2027-01-02 60/60 达标（P5-64 十二条余音变体，终章抉择按余音物件解锁），按 serve_rule 上调一档"
+  },
+  "game_types": {
+   "label": "小游戏种类",
+   "target": 32,
+   "step": 2,
+   "unit": "种",
+   "note": "2027-01-02 25/25 达标（P5-74 五套新机器 water/channel/clock/solder/weigh：三桶配 3/1/0、八频道转+锁、三钟拨指针、八焊点挑两处鼓包、弹壳称 38.0±0.2，各挂一条干路不设孤岛；四态探针 probe_mini_p574 十一判 PASS，verify 20000 失败 0），按 serve_rule 上调一档"
+  },
+  "mapping_rows": {
+   "label": "技术映射条目",
+   "target": 59,
+   "step": 4,
+   "unit": "条",
+   "note": "2027-01-02 47/47 达标（八条第二/三支实跑，探针 32→40 条），上调一档到 59"
+  },
+  "world_keys": {
+   "label": "世界状态键",
+   "target": 1401,
+   "step": 12,
+   "unit": "个",
+   "note": "2027-01-02 1120/1120 达标（P5-67 十五处观测块收口，worldCount 门槛同步 +180），按 serve_rule 上调一档到 1401"
+  },
+  "world_refs": {
+   "label": "读世界状态的节点",
+   "target": 25,
+   "step": 8,
+   "unit": "个",
+   "note": "2027-01-02 20/20 达标（P5-70 三处真门槛：间章否定门 b70a 读 event:memory_cut、四章 b70b 读 event:bid_won、终章 b70c 读 event:memory_seen；钥匙全由别处的某个选项写，挡与不挡两态探针 13 判 PASS），按 serve_rule 上调一档到 25"
+  },
+  "revisit_nodes": {
+   "label": "回访节点",
+   "target": 25,
+   "step": 3,
+   "unit": "个",
+   "note": "2027-01-02 20/20 达标（P5-68 四处跨周目回访，两局对跑触发率 100%），按 serve_rule 上调一档到 25"
+  },
+  "cross_events": {
+   "label": "跨角色事件",
+   "target": 111,
+   "step": 6,
+   "unit": "个",
+   "note": "2027-01-02 87/87 达标（P5-73 十八场跨角色事件全部挂在既有节点、不加节点不加岔口：城市地面/简报室/本次改到二章信托与三章医疗部、四章消防道与四章对峙、间章回访两处、终章八处；每场两人各一处具体反应，物件咬宿主正文里的东西（S-07 与十一根糖捆、访客牌七十二小时、号牌 08 与 10 之间那根手指宽、四百七十六小时排班小点、红色扳手与剥了一半的糖纸）；min 按同章既有实测门槛写 2–3，2000 周目抽样零死内容；probe_cross_p573 十八场两态 + 数据层 3 判 + 私货 PASS），按 serve_rule 上调一档"
+  },
+  "recall_items": {
+   "label": "被观测（recall）条目",
+   "target": 25,
+   "step": 4,
+   "unit": "条",
+   "note": "2027-01-02 20/20 达标（四处事件门回响，探针二十条无死台词、UI 四处两态全 PASS），上调一档到 25"
+  },
+  "wtext_sentences": {
+   "label": "正文级读世界句数",
+   "target": 63,
+   "step": 10,
+   "unit": "句",
+   "note": "2027-01-01 50/50 达标，上调一档"
+  }
+ },
+ "manual": {
+  "save_slots": {
+   "label": "存档槽位数",
+   "target": 3,
+   "now": 3,
+   "note": "P1：3 槽 + 自动存档 + 文本存档码（导出→清档→导入 进度深相等）"
+  },
+  "echo_mech": {
+   "label": "跨周目回响",
+   "target": 1,
+   "now": 1,
+   "note": "3.0 已有 echo 段与 {{meta:clears}} 令牌"
+  },
+  "observed_back": {
+   "label": "被观测机制",
+   "target": 1,
+   "now": 1,
+   "note": "P1：recall 字段，角色反向引用你的世界键（11 条已上线）"
+  },
+  "region_map": {
+   "label": "区域地图态",
+   "target": 1,
+   "now": 0,
+   "note": "M7：四区域可点、可显示进度与回访"
+  },
+  "order_freedom": {
+   "label": "顺序自由（乱序200次全可达）",
+   "target": 1,
+   "now": 0,
+   "note": "去锚后新增：章节不锁死固定前驱"
+  },
+  "region_card": {
+   "label": "区域卡（塔式，只给地形级信息）",
+   "target": 1,
+   "now": 1,
+   "note": "P0 已实装（顶部一行 chip），P1 收尾同步计数"
+  },
+  "save_code": {
+   "label": "存档码（导出/导入/校验）",
+   "target": 1,
+   "now": 1,
+   "note": "P1：gzip+base64url+FNV 签名，坏码与半截码均被拒"
+  },
+  "relation_stages": {
+   "label": "关系阶段机（0–3 档称呼跳变）",
+   "target": 3,
+   "now": 3,
+   "note": "P1：STAGE 表 + 信任阈值 + 最高档绑世界键；称呼令牌 {{call:}} 全走阶段"
+  },
+  "sms_nodes": {
+   "label": "章间短信节点",
+   "target": 4,
+   "now": 4,
+   "note": "P1：第二/三/四章末与终章开场各一条"
+  },
+  "sms_variants": {
+   "label": "短信文案档（按阶段）",
+   "target": 16,
+   "now": 16,
+   "note": "P1：4 条 × 4 档，probe_sms 实测无死档"
+  }
+ },
+ "active_docs": [
+  "docs/技术映射.md",
+  "docs/开放世界-去锚定.md",
+  "docs/外部给养.md"
+ ]
 }

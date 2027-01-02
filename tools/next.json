@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T19:59:45+08:00",
+ "updated": "2027-01-02T20:45:05+08:00",
  "stage": "P5 条件层 · 条件分支 948 → 1170（每个岔口多一句「你那时做过，这句才说得出口」）",
  "why": "结局层已到 75、读世界/小游戏/回访/世界键都已过线，剩下的数字缺口最大的是条件分支（948/1170，81%，缺 222）。做法沿用 P5-58/P5-61 的既有口径：在每个岔口末尾加「带故事旗标条件 + lock 中文锁句」的额外选项，出口接回该岔口原本的下一跳、e 复制该支效果，所以只多一种说法、不改路；条件一律单挂一枚故事旗标（机械 *Ok/*Bad 旗标不用，双机械合取必然 25%、区分度是假的），落位必须实测在 14%–72%",
  "items": [
@@ -2354,8 +2354,23 @@
    "done": "game_types ≥25；五套机器各挂在一条干路上（不是孤岛节点）、click-only、状态可从 mini.state 直读；每套四态：正解走到 nd.n、错解停在本节点并给偏差提示、画布非空且随状态变、390 视口零溢出；20000 周目失败 0、75 种结局仍全可达；pageerror 0",
    "cmd": "python3 tools/verify.py --random 20000 && python3 tools/probe_mini_p574.py --check",
    "est": "2 轮",
-   "closed": false,
+   "closed": true,
    "progress": "未开工：先读 GAMES 现有 20 键与 probe_mini_p569 的四态写法，再按「干路上已有的动作」选五套（避开已占的排序/配药/路径/折痕/数秒），不在孤岛节点上挂机器"
+  },
+  {
+   "id": "P5-75",
+   "est": "1 轮",
+   "closed": false,
+   "why": "水位并列最低的五项里，这一项缺口最小、风险最低：不加节点、不加岔口、不改干路，只往既有节点补 recall 条目；而且它的门必须挂事件键（世界层已记下的事），挂人物在场键只能证明台词不死、证明不了被观测——这条经验在库里现成",
+   "cmd": "python3 tools/verify.py --random 20000 && python3 tools/probe_recall_p575.py --check",
+   "serve": {
+    "metric": "recall_items",
+    "from": 20,
+    "to": 25
+   },
+   "done": "",
+   "title": "回响条目 20 → 25（五条「她记得你」）",
+   "progress": ""
   }
  ],
  "blocked": [],
@@ -3318,8 +3333,25 @@
    "at": "2027-01-02T19:59:45+08:00",
    "id": "P5-73",
    "note": "十八场跨角色事件落齐（序章四场因 trust 全 0 改挂中后段，ch2 是 chapter 不渲染正文改挂 m1b），抽样零死内容、两态全 PASS，cross_events 87 达标并抬到 111"
+  },
+  {
+   "at": "2027-01-02T20:44:28+08:00",
+   "id": "P5-74",
+   "beat": "P5-74",
+   "title": "小游戏机制 20 → 25（五套新机器，各挂一条干路）",
+   "result": "判赢达标并关棒（`python3 tools/verify.py --random 20000 && python3 tools/probe_mini_p574.py --check` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T20:45:00+08:00",
+   "id": "P5-74",
+   "note": "五套机器 water/channel/clock/solder/weigh 各挂一条干路；踩到两个真坑：插入 GAMES 时漏了前一项结尾的逗号导致整脚本语法错误（引擎全未定义、探针全部找不到 S），以及 game 节点必须带 type:'minigame' 才会进 showMini；solder 的 win 原本给 mingyan trust+1，把 e_mingyan_guard 定向线从 guard 10 压成 trust 10、MISS，改给 wuzi trust+1 后恢复"
+  },
+  {
+   "at": "2027-01-02T20:45:05+08:00",
+   "id": "P5-74",
+   "note": "五套机器 water/channel/clock/solder/weigh 各挂一条干路。两个真坑：① 插入 GAMES 时漏了前一项结尾的逗号，整段脚本语法错误（页面 pageerror Unexpected identifier，S/goto 全未定义，探针全红）；② game 节点必须带 type:'minigame' 才进 showMini，只写 {game,t,n,win,lose} 正文会正常渲染而面板不弹。③ solder 的 win 原本给 mingyan trust+1，把 e_mingyan_guard 定向线从 guard 10 压成平局 9:9 后落到 trust，改给 wuzi trust+1 恢复。④ w2 带 wreq，正解落到替代节点 w2x，判据要认（P5-72 同口径）。"
   }
  ],
  "user_note": "",
- "current": "P5-74"
+ "current": "P5-75"
 }
