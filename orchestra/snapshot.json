@@ -1,5 +1,5 @@
 {
- "updated": "09:27:42",
+ "updated": "09:36:06",
  "status": "running",
  "current": null,
  "board": {
@@ -930,14 +930,6 @@
    "at": "03:05:47",
    "job": "j022",
    "role": "策划",
-   "kind": "fail",
-   "code": 3,
-   "text": "搁置：搁置。需要作者席先给本章尺子与梗概——这场会记在 council/records/20270101-030547.md，队列这一棒不动；填空表已算好：council/ask/P2-8-1-s2.md（差几个节点、每节多少字、能插哪几个位、哪些词不许再撞，全在里面）"
-  },
-  {
-   "at": "03:05:47",
-   "job": "j022",
-   "role": "策划",
    "kind": "human",
    "code": null,
    "text": "卡在只有本人能过的门：需要作者席｜填空表：council/ask/P2-8-1-s2.md"
@@ -1245,6 +1237,14 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-29 的判赢口径两种管线都接不住（engine 的 GAMES 里真有 13 种 kind；每种都在正文里有节点挂载；每种带一条技术映射与一条探针；verify 全绿、node --check 通过、四态浏览器探针全 PASS）"
+  },
+  {
+   "at": "09:36:06",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-30 的判赢口径两种管线都接不住（world.json 的键数 ≥75；每个新键至少在一处 wreq/wset 出现；verify 全绿；世界态探针两态（条件满足 / 不满足）都跑过并截图）"
   }
  ],
  "seats": {

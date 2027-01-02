@@ -47,10 +47,10 @@
   },
   "game_types": {
    "label": "小游戏机制",
-   "target": 13,
+   "target": 16,
    "step": 4,
    "unit": "种",
-   "note": "2027-01-02 10/10 达标（比色 spectrum / 巡检梯 busroute 入引擎，两游戏探针全 PASS），上调一档到 13"
+   "note": "2027-01-02 13 种已过 13（P5-29 补 hamming / reflow / queue），按 serve_rule 上调一档"
   },
   "mapping_rows": {
    "label": "技术映射条目",
