@@ -103,11 +103,18 @@ const LAB_BRK = {
   entry: '(function(){var P=window.__probe,S=window.__state;'
     + 'if(typeof P!=="function"&&typeof S!=="function")return "noPROBE";'
     + 'if(typeof P==="function")window.__probe=function(){var o=(P()||{});o.mode="run";o.phase="run";o.state="run";return o};'
-    + 'if(typeof S==="function")window.__state=function(){var o=(S()||{});o.mode="run";o.phase="run";return o};return 1})()',
+    + 'if(typeof S==="function")window.__state=function(){var o=(S()||{});o.mode="run";o.phase="run";return o};'
+    // 实验台页的开场证据还包含「四个任务都写了目标」：一并抽空，只谎报相位是打不红的
+    + 'if(typeof window.__labMissions==="function"){var L=window.__labMissions;window.__labMissions=function(){'
+    + 'var a=(L()||[]);a.forEach(function(x){if(x)x.goal=""});return a}}return 1})()',
   feel: '(function(){var C={k:1};window.__probe=function(){return Object.assign({},C)};'
     + 'window.__state=function(){return Object.assign({},C)};return 1})()',
   tension: '(function(){var C={k:1};window.__probe=function(){return Object.assign({},C)};'
-    + 'window.__state=function(){return Object.assign({},C)};return 1})()',
+    + 'window.__state=function(){return Object.assign({},C)};'
+    // 台阶来自 A/B/压平三跑：让跑局不看参数、次次返回同一份读数，台阶就不存在了
+    + 'if(typeof window.__labRun==="function")window.__labRun=function(){return {m:{score:7,steps:7,keys:7},p:{}}};'
+    + 'if(typeof window.__labCompare==="function")window.__labCompare=function(){return {changed:0,diff:{},pa:{},pb:{}}};'
+    + 'return 1})()',
   // 深度靠四件事：章读数有差、任务四档、A/B 换档、跨局累积。四件一起抽空
   depth: '(function(){window.__probe=function(){return {}};window.__state=function(){return {}};'
     + 'window.__labMissions=function(){return []};window.__labProgress=function(){return {done:0,total:0,stars:0,max:0}};'
@@ -120,9 +127,19 @@ const LAB_BRK = {
     + 'if(typeof S==="function")window.__state=function(){var o=(S()||{});for(var i=0;i<K.length;i++)delete o[K[i]];return o};'
     + 'return 1})()',
   settle: '(function(){window.__forceEnd=function(){return false};'
-    + 'window.__settle=function(){return {}};window.__report=function(){return {}};return 1})()',
+    + 'window.__settle=function(){return {}};window.__report=function(){return {}};'
+    // 实验台页的结算证据是「进度累积 + 星级 + 两个存档槽」，这三样不抽掉就还是绿
+    + 'if(typeof window.__labProgress==="function")window.__labProgress=function(){return {done:0,total:0,stars:0,max:0}};'
+    + 'if(typeof window.__labSlots==="function")window.__labSlots=function(){return []};'
+    + 'if(typeof window.__labSave==="function")window.__labSave=function(){return false};'
+    + 'return 1})()',
   shell: '(function(){window.__jump=function(){return false};'
-    + 'if(typeof window.__shell==="function")window.__shell=function(){return {ok:false}};return 1})()'
+    + 'if(typeof window.__shell==="function")window.__shell=function(){return {ok:false}};'
+    // 外壳证据是「存档能回读 + 任务表都写了目标」：把回读打断、目标清空
+    + 'if(typeof window.__labLoad==="function")window.__labLoad=function(){return {}};'
+    + 'if(typeof window.__labMissions==="function"){var L=window.__labMissions;window.__labMissions=function(){'
+    + 'var a=(L()||[]);a.forEach(function(x){if(x)x.goal=""});return a}}'
+    + 'if(typeof window.__labSlots==="function")window.__labSlots=function(){return []};return 1})()'
 };
 
 const BRK_DEMO = {

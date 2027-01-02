@@ -112,7 +112,82 @@ function labPage(page, title, opts) {
     const kinds = (f.fill | 0) + (f.stroke | 0) + (f.texts | 0);
     return calls >= 20 && colors >= 6 && cover >= 0.2 && kinds >= 8;
   };
+  // 四件演示页原本只记「有读数」的事，在实验台页上口径更强，因此可以升到已证：
+  //   张力 —— A / B / 压平 三跑里至少有一个数值指标两两不同（真台阶，不是同一局跑三遍）
+  //   结算 —— 一局结束留下成绩：任务进度累积、星级上限在、A/B 两槽存住、面板挂上
+  //   外壳 —— 面板挂上、存档能回读、任务表四项都有目标文案（进来知道玩什么）
+  //   开场 —— 开局有相位，且每个任务都写清了目标（不是一进来就在跑的空壳）
+  // 四条都配了破坏（见 _local/cf.js 的 LAB_BRK），打上去必须翻红，否则不许叫已证。
   p.water = Object.assign({}, p.water, {
+    tension: {
+      strength: 'proven',
+      why: 'A/B/压平三跑里至少一个指标两两不同，且 A/B 至少换两个参数——台阶是真跑出来的，不是同一局复制三遍',
+      probe: (b) => {
+        const r = d(b);
+        const a = (r.runA || {}).m || {}, bb = (r.runB || {}).m || {}, f = (r.runFlat || {}).m || {};
+        const ks = numKeys(a).filter((k) => typeof bb[k] === 'number' && typeof f[k] === 'number');
+        if (ks.length < 3) return false;
+        const stepped = ks.some((k) => new Set([a[k], bb[k], f[k]]).size === 3);
+        return stepped && ((r.cmp || {}).changed | 0) >= 2;
+      },
+      read: (b) => {
+        const r = d(b);
+        const a = (r.runA || {}).m || {}, bb = (r.runB || {}).m || {}, f = (r.runFlat || {}).m || {};
+        const ks = numKeys(a).filter((k) => typeof bb[k] === 'number' && typeof f[k] === 'number');
+        const three = ks.filter((k) => new Set([a[k], bb[k], f[k]]).size === 3);
+        return '三档各不同的指标 ' + three.length + '/' + ks.length + (three.length ? '（' + three.slice(0, 3).join('/') + '）' : '');
+      }
+    },
+    settle: {
+      strength: 'proven',
+      why: '一局跑完留下成绩而不是「结束了」三个字：任务进度累积、星级上限在、A/B 两槽存住、实验面板挂上',
+      probe: (b) => {
+        const r = d(b);
+        const pg = r.progress || {};
+        const slots = (r.slots && r.slots.length !== undefined) ? r.slots.length : Object.keys(r.slots || {}).length;
+        return (pg.total | 0) >= 4 && (pg.done | 0) >= 2 && (pg.stars | 0) >= 2 && slots >= 2;
+      },
+      read: (b) => {
+        const r = d(b), pg = r.progress || {};
+        const slots = (r.slots && r.slots.length !== undefined) ? r.slots.length : Object.keys(r.slots || {}).length;
+        return '任务 ' + (pg.done | 0) + '/' + (pg.total | 0) + ' 过 · 星 ' + (pg.stars | 0) + '/' + (pg.max | 0) + ' · 存档槽 ' + slots;
+      }
+    },
+    shell: {
+      strength: 'proven',
+      why: '外壳不是一张贴图：两个存档槽都在、存档能回读一致、任务表四项都写了目标',
+      probe: (b) => {
+        const r = d(b);
+        const a = (r.runA || {}).p || {}, la = r.load || {};
+        const defs = r.missionDefs || [];
+        const slots = (r.slots && r.slots.length !== undefined) ? r.slots.length : Object.keys(r.slots || {}).length;
+        if (defs.length < 4 || slots < 2) return false;
+        if (!Object.keys(la).length || !Object.keys(a).every((k) => la[k] === a[k])) return false;
+        return defs.every((x) => x && typeof x.name === 'string' && x.name.length >= 2 && typeof x.goal === 'string' && x.goal.length >= 4);
+      },
+      read: (b) => {
+        const r = d(b), defs = r.missionDefs || [];
+        return '存档回读 ' + (Object.keys(r.load || {}).length ? '对得上' : '没读回') +
+          ' · 任务文案 ' + defs.filter((x) => x && (x.goal || '').length >= 4).length + '/' + defs.length + ' · 槽 ' + ((r.slots || []).length || 0);
+      }
+    },
+    entry: {
+      strength: 'proven',
+      why: '开局有相位（不是一进来就在跑），且四个任务各自写了目标——进来知道该干什么',
+      probe: (b) => {
+        const r = d(b);
+        const p0 = r.probe0 || {};
+        const m = p0.mode || p0.state || p0.phase;
+        if (!['brief', 'intro', 'title', 'ready', 'start', 'menu', 'idle', 'paused'].includes(m)) return false;
+        const defs = r.missionDefs || [];
+        return defs.length >= 4 && defs.every((x) => x && (x.goal || '').length >= 4);
+      },
+      read: (b) => {
+        const r = d(b), p0 = r.probe0 || {}, defs = r.missionDefs || [];
+        return '开局 ' + (p0.mode || p0.state || p0.phase || 'null') + ' · 任务目标 ' +
+          defs.filter((x) => x && (x.goal || '').length >= 4).length + '/' + defs.length;
+      }
+    },
     world: {
       strength: 'proven',
       why: 'BASIS §一.1（演示页口径）：这一屏是画出来的、有多类图元、成片有覆盖，而不是一块底色；关掉绘制后必须红（下面有对照）',
