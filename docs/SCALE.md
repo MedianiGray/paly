@@ -353,7 +353,7 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- **接上实验台：19 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`（各四关任务 + 评级 + 存档）。
+- **接上实验台：20 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`（各四关任务 + 评级 + 存档）。
 - 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
 
 ### 本轮全站体检（新工具，逐页跑的不是抽的）
@@ -484,3 +484,14 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 2. `__drawPerfect` 直接从 `dots` 里取每个编号的坐标，依次调这三个函数——和玩家一笔走过的是**同一段判定代码**，不是另写一套「假装通关」。
 
 顺手接上的 5 个旋钮：一局秒数、起步几节、最多几节、每过一笔加几节、两笔之间毫秒（`COOL` 也是真的节流，不然就是无影手）。四关：标准局(600 分/零失误)、快手局(150 毫秒两笔/240 笔)、长链局(12 节/100 笔)、窄漏(起步四节/1200 分)。实测 4/4 过、星 12/12，A/B 差 3 项（score/done/len）。
+
+## 第三十三页：接管时刻（dsh）· 装饰层也能把一局卡死
+
+`dsh` 是「该抢还是不该抢」的二选一：两枚大按钮，配额一格一格地用，答对两件补一格。接台时踩到的是**假 DOM 的第二种形态**——不是缺 API，是缺元素：
+
+1. 页面一开局先画手和鼠标（`mouseEl` / `handBg` / `handFg` / `handSteal` / `handsEl` 全用 `getElementById` 拿）。垫片不解静态 HTML，这几个全是 `null`，于是 `resetHands()` 第一行就抛错，`nextQ()` 死在半路——**表现不是红字，是「第一题之后再也不出题」**。
+2. `flashScore()` 读 `hScore.parentNode` 再 `classList.add('pop')`，垫片里没有 `parentNode`，同样一抛就断链。
+
+这两处的修法是一致的：**纯装饰元素一律先判空再动**（`if (mouseEl) …`、`if (!el || !el.classList) return;`），判定与计分一行不动。凡是「只影响好看」的代码，都不许有权掐断这一局。
+
+6 个旋钮：一局秒数、每件窗口、过件间隙、失误上限、开局几格配额、答对几件补一格。配额这条最直观——把「开局 1 格 + 4 件补 1 格」交给机器人，它会连着空等 4 次直接把局打崩（失误 4、配额 0），反过来放宽到 4 格就一路顺。四关：标准局、宽配额只许错两次、慢练局(两分钟 20 件)、窄窗(1.2 秒一件)。实测 4/4 过、星 10/12，A/B 差 5 项。

@@ -157,6 +157,7 @@
 <meta name="twitter:title" content="接管时刻 · Pro Max">
 <meta name="twitter:description" content="电脑操控的因果：后台不抢鼠标，但有些东西只有真前台才拿得到。抢得越少，越能一直干活。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<script src="../assets/labkit.js?v=20270104"></script>
 <script src="../assets/net.js?v=20261201n"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -272,6 +273,17 @@
 (function () {
   'use strict';
 
+  /* 页面自己的时钟：无头下不靠墙钟 */
+  var SIM = 0;
+  function now() { return SIM; }
+  var PEND = [];
+  function later(ms, fn) { PEND.push({ at: SIM + Math.max(0, ms | 0), fn: fn }); }
+  function runPend() {
+    if (!PEND.length) return;
+    var keep = [], i, e;
+    for (i = 0; i < PEND.length; i++) { e = PEND[i]; if (e.at <= SIM) { try { e.fn(); } catch (x) { window.__pendErr = String(x && x.stack || x); } } else keep.push(e); }
+    PEND = keep;
+  }
   var DURATION = 60000;
   var MAX_MISS = 6;
   var WINDOW = 3000;
@@ -347,6 +359,7 @@
   var score = 0, hit = 0, miss = 0, streak = 0, bestStreak = 0, quota = Q_START;
   var lock = false, qno = 0, waited = 0;
   var t0 = 0, tq = 0, raf = 0, best = 0;
+  var pendNext = 0, pendEnd = 0;
 
   /* ---------- 音效 ---------- */
   var AC = null, soundOn = true;
@@ -419,11 +432,16 @@
   var mouseEl = document.getElementById('mouse'), handBg = document.getElementById('handBg'),
       handFg = document.getElementById('handFg'), handSteal = document.getElementById('handSteal'),
       handsEl = document.getElementById('hands');
+  // 这几只是纯装饰元素：验收垫片不解静态 HTML，getElementById 会拿到 null。
+  // 缺了就跳过装饰，不能让它把整局卡死（这是「假 DOM 缺东西」的第二种表现）
   function resetHands() {
-    mouseEl.className = 'mouse';
-    handBg.className = 'hand'; handFg.className = 'hand'; handSteal.className = 'hand';
+    if (mouseEl) mouseEl.className = 'mouse';
+    if (handBg) handBg.className = 'hand';
+    if (handFg) handFg.className = 'hand';
+    if (handSteal) handSteal.className = 'hand';
   }
   function floatWord(text, color) {
+    if (!handsEl) return;   // 同上：装饰层缺了就跳过
     var el = document.createElement('div');
     el.className = 'float';
     el.textContent = text;
@@ -434,7 +452,8 @@
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 950);
   }
   function flashScore() {
-    var el = hScore.parentNode;
+    var el = hScore && hScore.parentNode;
+    if (!el || !el.classList) return;   // 垫片里没有 parentNode，缺了就跳过这记闪光
     el.classList.remove('pop');
     void el.offsetWidth;
     el.classList.add('pop');
@@ -442,17 +461,17 @@
   function handsGrab(which) {
     /* which: 'bg' 不伸手办掉了 / 'fg' 真抢到 / 'miss' 被抢走 */
     if (which === 'miss') {
-      mouseEl.classList.add('stolen');
-      handSteal.className = 'hand grab';
+      if (mouseEl) mouseEl.classList.add('stolen');
+      if (handSteal) handSteal.className = 'hand grab';
       floatWord('被抢走了', '#ff5f6d');
     } else if (which === 'fg') {
-      mouseEl.classList.add('grab');
-      handFg.className = 'hand press';
-      handSteal.className = 'hand shove';
+      if (mouseEl) mouseEl.classList.add('grab');
+      if (handFg) handFg.className = 'hand press';
+      if (handSteal) handSteal.className = 'hand shove';
       floatWord('啪！抢到', '#ffb347');
     } else {
-      mouseEl.classList.add('grab');
-      handBg.className = 'hand press';
+      if (mouseEl) mouseEl.classList.add('grab');
+      if (handBg) handBg.className = 'hand press';
       floatWord('省下一格', '#35e0c8');
     }
   }
@@ -515,11 +534,11 @@
   }
   function winNow() {
     if (state !== 'running') return WINDOW;
-    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(WINDOW * RUSH_WIN) : WINDOW;
+    return (now() - t0 > DURATION - RUSH_AT) ? Math.round(WINDOW * RUSH_WIN) : WINDOW;
   }
   function gapNow() {
     if (state !== 'running') return GAP;
-    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(GAP * RUSH_GAP) : GAP;
+    return (now() - t0 > DURATION - RUSH_AT) ? Math.round(GAP * RUSH_GAP) : GAP;
   }
 
   /* ---------- 出题 ---------- */
@@ -554,9 +573,12 @@
     resetHands();
     btnBg.className = 'act'; btnFg.className = 'act';
     btnBg.disabled = false; btnFg.disabled = false;
-    btnBg.querySelector('.s').textContent = '后台办：读窗口文本 / 列表 / 剪贴板';
-    btnFg.querySelector('.s').textContent = quota > 0 ? '接管前台，扣一格（剩 ' + quota + '）' : '配额空了，抢不动';
-    tq = performance.now();
+    // 验收垫片不解 HTML，querySelector('.s') 可能是空的：拿不到就不写字，别把整题卡死
+    var sb = btnBg.querySelector ? btnBg.querySelector('.s') : null;
+    var sf = btnFg.querySelector ? btnFg.querySelector('.s') : null;
+    if (sb) sb.textContent = '后台办：读窗口文本 / 列表 / 剪贴板';
+    if (sf) sf.textContent = quota > 0 ? '接管前台，扣一格（剩 ' + quota + '）' : '配额空了，抢不动';
+    tq = now();
     lock = false;
   }
 
@@ -567,11 +589,8 @@
   }
 
   function advance(extra) {
-    setTimeout(function () {
-      if (state !== 'running') return;
-      tip.className = 'tip'; tip.textContent = '';
-      nextQ();
-    }, gapNow() + (extra || 0));
+    // 过题间隙不挂墙钟：记时间点，由主循环在 SIM 到点时真的换题
+    pendNext = now() + gapNow() + (extra || 0);
   }
 
   function settle(kind, btn, byTime) {
@@ -607,7 +626,7 @@
       tip.innerHTML = pad + '这件该走<b style="color:#ffb347">' + (right === 'fg' ? '伸手抢' : '不伸手') + '</b>——' + cur.why + '<small>另一条路：' + cur.alt + '</small>';
     }
     reveal();
-    if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 520); return; }
+    if (miss >= MAX_MISS) { pendEnd = now() + 520; return; }
     advance(kind === right ? 0 : 320);
   }
 
@@ -627,7 +646,7 @@
       tip.className = 'tip show';
       tip.innerHTML = '配额空了，这件只能排队等——没抢就等于没干。' + cur.why + '<small>另一条路：' + cur.alt + '</small>';
       reveal();
-      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 520); return; }
+      if (miss >= MAX_MISS) { pendEnd = now() + 520; return; }
       advance();
       return;
     }
@@ -644,7 +663,7 @@
     tip.className = 'tip show';
     tip.innerHTML = '超时。这件该走<b style="color:#ffb347">' + (cur.a === 'fg' ? '伸手抢' : '不伸手') + '</b>——' + cur.why + '<small>另一条路：' + cur.alt + '</small>';
     reveal();
-    if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 520); return; }
+    if (miss >= MAX_MISS) { pendEnd = now() + 520; return; }
     advance();
   }
 
@@ -659,20 +678,27 @@
     setTimeout(function () { tone(980, 0.14, 'square', 0.05); }, 160);
   }
 
-  function loop(ts) {
+  function stepOnce(ts) {
     if (state !== 'running') return;
+    if (ts < t0) return;
+    runPend();
+    if (pendEnd && ts >= pendEnd) { pendEnd = 0; endGame(false); return; }
+    if (pendNext && ts >= pendNext) { pendNext = 0; tip.className = 'tip'; tip.textContent = ''; nextQ(); }
     var el = ts - t0;
     timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
     if (el >= DURATION) { endGame(true); return; }
     if (!rushOn && el > DURATION - RUSH_AT) enterRush();
     if (!lock && tq && (ts - tq) > winNow()) timeUp();
-    raf = requestAnimationFrame(loop);
+  }
+  function loop(ts) {
+    stepOnce(ts);
+    if (state === 'running') raf = requestAnimationFrame(loop);
   }
 
   /* 兜底：切走标签页时 rAF 会被浏览器停掉，靠这个半秒一跳的定时器把时间到判掉，回来不会停在半局 */
   function guardTick() {
     if (state !== 'running') return;
-    var el = performance.now() - t0;
+    var el = now() - t0;
     timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
     if (!rushOn && el > DURATION - RUSH_AT) enterRush();
     if (el >= DURATION) endGame(true);
@@ -681,7 +707,7 @@
   function startGame() {
     state = 'running';
     score = 0; hit = 0; miss = 0; streak = 0; bestStreak = 0; qno = 0; waited = 0;
-    quota = Q_START;
+    quota = Q_START; pendNext = 0; pendEnd = 0;
     pool = shuffle(Q);
     lock = false;
     rushOn = false;
@@ -690,7 +716,7 @@
     overlay.classList.add('hide');
     ovRank.textContent = ''; ovNums.textContent = '';
     nextQ();
-    t0 = performance.now();
+    t0 = now();
     sfxStart();
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
@@ -748,6 +774,97 @@ overlay.addEventListener('click', function (e) {
 
   loadBest(); renderSound(); renderRuns(readRuns()); renderQuota();
 
+  /* ---------------- 实验台 ---------------- */
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { SIM += d; stepOnce(SIM); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+
+  var LASTP = { dur: 60, win: 3, gap: 0.62, miss: 6, quota0: 3, qevery: 2 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { dur: Math.round(P.dur), win: P.win, gap: P.gap, miss: Math.round(P.miss),
+              quota0: Math.round(P.quota0), qevery: Math.round(P.qevery) };
+    DURATION = LASTP.dur * 1000;
+    WINDOW = Math.round(LASTP.win * 1000);
+    GAP = Math.round(LASTP.gap * 1000);
+    MAX_MISS = LASTP.miss;
+    Q_START = LASTP.quota0;
+    Q_MAX = Math.max(Q_START, LASTP.quota0 + 2);
+    Q_EVERY = Math.max(1, LASTP.qevery);
+  }
+  window.__applyLab = applyCfg;
+
+  window.DSH_LAB = window.LabKit.create({
+    id: 'dsh',
+    title: '接管时刻',
+    params: [
+      { k: 'dur',    name: '一局多少秒',   min: 20, max: 120, step: 5,   def: 60 },
+      { k: 'win',    name: '每件窗口 秒',  min: 1,  max: 8,   step: 0.5, def: 3 },
+      { k: 'gap',    name: '过件间隙 秒',  min: 0.2, max: 2,  step: 0.1, def: 0.62 },
+      { k: 'miss',   name: '失误上限',     min: 2,  max: 12,  step: 1,   def: 6 },
+      { k: 'quota0', name: '开局几格配额', min: 1,  max: 6,   step: 1,   def: 3 },
+      { k: 'qevery', name: '答对几件补一格', min: 1, max: 6,  step: 1,   def: 2 }
+    ],
+    presets: [
+      { name: '标准局', v: { dur: 60, win: 3, gap: 0.62, miss: 6, quota0: 3, qevery: 2 } },
+      { name: '紧配额', v: { dur: 60, win: 2, gap: 0.3, miss: 4, quota0: 1, qevery: 4 } },
+      { name: '慢练局', v: { dur: 120, win: 8, gap: 2, miss: 12, quota0: 6, qevery: 1 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      if (state === 'running') endGame(true);
+      PEND = []; pendNext = 0; pendEnd = 0;
+      startGame();
+      return { state: state };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, hit: p.hit, miss: p.miss, quota: p.quota, waited: p.waited };
+    },
+    missions: [
+      { k: 'base', name: '标准局：省着用配额', goalText: '得分 ≥ 60 · 失误 ≤ 2',
+        params: { dur: 60, win: 3, gap: 0.62, miss: 6, quota0: 3, qevery: 2 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 60) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.score | 0) >= 150 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'tight', name: '宽配额：只许错两次', goalText: '得分 ≥ 80 · 失误 ≤ 2',
+        params: { dur: 60, win: 3, gap: 0.62, miss: 2, quota0: 4, qevery: 1 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 80) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'long', name: '慢练局：两分钟一件不落', goalText: '答对 ≥ 20 件 · 失误 ≤ 1',
+        params: { dur: 120, win: 8, gap: 2, miss: 12, quota0: 6, qevery: 1 }, auto: true, ticks: 8000,
+        goal: function (m) {
+          if ((m.hit | 0) < 20) return { ok: false, stars: 0, why: '答对 ' + (m.hit | 0) };
+          if ((m.miss | 0) > 1) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '答对 ' + (m.hit | 0) };
+        } },
+      { k: 'rush', name: '窄窗：两秒一件', goalText: '一分十二秒以内的窄窗 · 得分 ≥ 40',
+        params: { dur: 45, win: 1.2, gap: 0.3, miss: 3, quota0: 3, qevery: 2 }, auto: true, ticks: 3200,
+        goal: function (m) {
+          if ((m.score | 0) < 40) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } }
+    ],
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        if (window.DSH_LAB && window.DSH_LAB.auto) window.__act();
+        window.__step(1000 / 60);
+        if (state === 'over') break;
+      }
+      return n;
+    }
+  });
+
   { // 验收入口常驻：钩子若藏在 ?dbg=1 后面，等于不加参数就查不到这一页
   /* ===== 验收入口（常驻；不藏在 ?dbg=1 后面，否则不加参数就查不到这一页） ===== */
   // 时间推进：这些页的画面挂在 rAF 上，验收不跑真 rAF，只把当前这屏真重绘一次
@@ -769,7 +886,12 @@ overlay.addEventListener('click', function (e) {
     return false;
   };
   // 动作：答当前这一题（走玩家点击的同一条路）
-  window.__act = function () { return (typeof window.__answer === 'function') ? window.__answer() : false; };
+  // 托管得像人：把这一件的窗口用掉一半再伸手（同页同名钩子只许有一个定义处）
+  window.__act = function () {
+    if (state !== 'running' || lock || !cur) return null;
+    if ((now() - tq) < winNow() * 0.5) return null;
+    return (typeof window.__answer === 'function') ? window.__answer() : false;
+  };
   // 开局：走本页自己的 startGame
   window.__start = function () { if (state === 'idle' || state === 'over') startGame(); return state; };
   // 一键结算：走本页自己的 endGame(true)，不是我直接把 state 写成 over
@@ -839,12 +961,13 @@ overlay.addEventListener('click', function (e) {
         quota: quota, score: score, hit: hit, miss: miss, streak: streak,
         waited: waited, lock: lock,
         win: winNow(), gap: gapNow(),
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+        elapsed: state === 'running' ? Math.round(now() - t0) : 0
       };
     };
     window.__answer = function () {
       if (state !== 'running' || !cur || lock) return 'x';
-      if (cur.a === 'fg') btnFg.click(); else btnBg.click();
+      // 玩家点这两个按钮分别走 onFg/onBg；垫片里 click() 不触发监听，所以直接调同一条路
+      if (cur.a === 'fg') onFg(); else onBg();
       return cur.a;
     };
   }
