@@ -1967,6 +1967,14 @@ const SMS = {
   all: {from:'四个人的消息同时进来', m:'内容各不相同，只有一句一样：明天早饭，回来吃。'}
 };
 
+/* 结局正文在源文件里是一整段带换行的字符串（60 条都这样），这里统一切成段落数组；
+   数组形态也接住，免得以后再出现「点进结局就报 nd.t.map is not a function」。 */
+function endParas(nd){
+  const raw = nd && nd.t;
+  if (Array.isArray(raw)) return raw.filter(x=>String(x).trim());
+  return String(raw||'').split('\n').map(s=>s.trim()).filter(Boolean);
+}
+
 function showEnding(nd){
   el.dialog.classList.add('hide'); el.hud.classList.add('hide');
   bgKey = 'epilogue';
@@ -1985,7 +1993,7 @@ function showEnding(nd){
     <div class="sub">${escapeHTML(nd.sub||'结局')}${isNew?' · 新收录':''}</div>
     <div class="tt">${escapeHTML(nd.title||'')}</div>
     <div class="rule"></div>
-    ${nd.t.map(p=>`<p>${escapeHTML(resolveTokens(p))}</p>`).join('')}
+    ${endParas(nd).map(p=>`<p>${escapeHTML(resolveTokens(p))}</p>`).join('')}
     ${(()=>{ const s = SMS[nd.char||'all']; if (!s) return '';
       return `<div class="sms"><div class="k">${escapeHTML(s.from)} · 刚刚</div><div class="m">${escapeHTML(s.m)}</div></div>`; })()}
     <div class="btns">
