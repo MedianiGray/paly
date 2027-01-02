@@ -47,10 +47,12 @@ const LAB_DRIVE = () => '(function(){'
   // A 组：常规摆法跑一段
   + 't("runA",function(){if(typeof __labRun!=="function")return null;'
   +   'var ns=(typeof __labPresetNames==="function")?__labPresetNames():[];if(ns.length)__labPreset(ns[0]);'
+  +   'if(typeof __labAuto==="function")__labAuto(true);'
   +   'var s=__labRun(600);__labSave("a");return s});'
   // B 组：极端摆法跑同一段
   + 't("runB",function(){if(typeof __labRun!=="function")return null;'
   +   'var ns=(typeof __labPresetNames==="function")?__labPresetNames():[];if(ns.length>1)__labPreset(ns[1]);else if(ns.length)__labPreset(ns[0]);'
+  +   'if(typeof __labAuto==="function")__labAuto(true);'
   +   'var s=__labRun(600);__labSave("b");return s});'
   + 't("cmp",function(){return (typeof __labCompare==="function")?__labCompare("a","b"):null});'
   // 反证：参数压平之后指标必须变；不变就是参数没真接进模拟
@@ -693,7 +695,7 @@ module.exports = {
   incparse: DEMO.page('incparse', '增量解析'),
   invert: DEMO.page('invert', '倒排索引'),
   jupyter: DEMO.page('jupyter', '可重复'),
-  layout: DEMO.page('layout', '并行布局'),
+  layout: labPage('layout', '并行布局'),
   lru: DEMO.page('lru', '页框置换'),
   merge: labPage('merge', '三方合并'),
   nginx: DEMO.page('nginx', '分派'),
@@ -702,7 +704,7 @@ module.exports = {
   pg: DEMO.page('pg', '版本可见'),
   raster: DEMO.page('raster', '栅格化', { noFail: true }),
   redis: DEMO.page('redis', '缓存倒计时'),
-  sched: DEMO.page('sched', '调度者'),
+  sched: labPage('sched', '调度者'),
   ssl: DEMO.page('ssl', 'TLS 密钥配对'),
   vim: DEMO.page('vim', 'hjkl 追格'),
 

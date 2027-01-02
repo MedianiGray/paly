@@ -20,9 +20,9 @@ const DRIVE = `(function(){
   T('shell', function(){ return (typeof __shell === 'function') ? __shell() : false; });
   T('feel', function(){ return (typeof __feel === 'function') ? __feel() : false; });
   T('step', function(){ return (typeof __step === 'function') ? __step(16.7) : false; });
-  T('drawErr', function(){ return window.__drawErr || ''; });
-  T('tickErr', function(){ return window.__tickErr || ''; });
-  T('stepErr', function(){ return window.__stepErr || ''; });
+  r.__drawErr = String(window.__drawErr || '').slice(0, 70);
+  r.__tickErr = String(window.__tickErr || '').slice(0, 70);
+  r.__stepErr = String(window.__stepErr || '').slice(0, 70);
   return r; })()`;
 
 const pages = process.argv.length > 2 ? process.argv.slice(2)

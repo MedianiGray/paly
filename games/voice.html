@@ -643,7 +643,10 @@ const G = {
   totalHits:0, totalMiss:0, totalWrong:0,
   blocks:[], parts:[], spawnAcc:0, botAcc:0, seed:70117, rate:1, bot:false,
   line:[], done:{}, chOk:{0:0,1:0,2:0}, flash:0, shake:0, inv:0,
-  events:[], hitsByLane:[0,0,0], log:[], blockSeq:0
+  events:[], hitsByLane:[0,0,0], log:[], blockSeq:0,
+  // 开局前 G.rnd 还是 undefined：无头推帧一进来就「G.rnd is not a function」。
+  // 先给一个合法发生器，beginLevel 会按关卡种子换掉它。
+  rnd: (function(){ var a = 70117; return function(){ a = (a*1103515245 + 12345) & 0x7fffffff; return a/0x7fffffff; }; })()
 };
 const SFX_KEY='paly.voice.set';
 const SET = lsJson(SFX_KEY, { sound:true });

@@ -87,6 +87,7 @@
 <meta name="twitter:description" content="并行布局 LAYOUT：改一个盒子只让该失效的几层重算，连累旁支就是白算。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
+<script src="../assets/labkit.js?v=20270104"></script>
 <!-- mobile-baseline:start -->
 <style>
 /* paly · mobile baseline · 只在窄屏 / 触屏生效，桌面零影响 */
@@ -870,6 +871,87 @@ window.__bot = null;
 
   // 这些函数声明在本段脚本内部，另一段 script 的入口看不见它们——交到 __inner
   window.__inner = Object.assign(window.__inner || {}, { draw: draw, update: update });
+
+  /* ---------------- 实验台 ---------------- */
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { update(d); return true; }             // 这一页的 update 吃毫秒（G.t/1000 才拿去和 dur 比）
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+  window.__act = function () { return (typeof window.__assignAll === 'function') ? window.__assignAll() : 0; };
+
+  window.LAYOUT_LAB = window.LabKit.create({
+    id: 'layout',
+    title: '布局引擎',
+    params: [
+      { k: 'threads', name: '线程数',     min: 1,  max: 4,   step: 1,   def: 2 },
+      { k: 'limit',   name: '卡住上限',   min: 10, max: 80,  step: 2,   def: 34 },
+      { k: 'depth',   name: '嵌套深度',   min: 1,  max: 5,   step: 1,   def: 2 },
+      { k: 'dur',     name: '本章时长 秒', min: 30, max: 160, step: 5,   def: 45 }
+    ],
+    presets: [
+      { k: 'normal', name: '单列', reset: true },
+      { k: 'grid',   name: '网格', v: { threads: 3, limit: 40, depth: 3, dur: 65 } },
+      { k: 'deep',   name: '深嵌', v: { threads: 3, limit: 48, depth: 4, dur: 85 } },
+      { k: 'single', name: '单线程', v: { threads: 1, limit: 60, depth: 3, dur: 90 } }
+    ],
+    apply: function (P) {
+      var c = CHAPTERS[G.ch] || CHAPTERS[0];
+      c.threads = Math.round(P.threads); c.limit = Math.round(P.limit);
+      c.depth = Math.round(P.depth); c.dur = Math.round(P.dur);
+    },
+    reset: function () { try { window.__jump(G.ch | 0); } catch (e) {} },
+    tick: function (n) {
+      var c = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < c; i++) {
+        if (!window.__step(1000 / 60)) break;
+        if (window.LAYOUT_LAB && window.LAYOUT_LAB.auto) window.__act();
+      }
+    },
+    read: function () {
+      var p = window.__probe ? window.__probe() : {};
+      return { score: p.score | 0, done: p.done | 0, stalls: p.stalls | 0, nodes: p.nodes | 0,
+        ready: p.ready | 0, t: Math.round((p.t || 0) * 10), frozen: p.frozen | 0 };
+    },
+    missions: [
+      { k: 'flow', name: '先跑通单列', auto: true, ticks: 900,
+        brief: '两线程、浅嵌套：先把一页布局从头做出来',
+        goalText: '完成 ≥ 8 个节点 · 卡住 0',
+        params: { threads: 2, limit: 34, depth: 2, dur: 60 },
+        goal: function (m) {
+          if ((m.stalls | 0) > 0) return { ok: false, stars: 0, why: '卡住 ' + (m.stalls | 0) + ' 次' };
+          if ((m.done | 0) < 8) return { ok: false, stars: 0, why: '只完成 ' + (m.done | 0) + ' 个' };
+          return { ok: true, stars: (m.done | 0) >= 16 ? 3 : 2, why: '完成 ' + (m.done | 0) };
+        } },
+      { k: 'grid', name: '网格并行', auto: true, ticks: 1200,
+        brief: '三线程跑网格：父子依赖没解干净，线程就得等',
+        goalText: '完成 ≥ 14 个 · 卡住 ≤ 1',
+        params: { threads: 3, limit: 40, depth: 3, dur: 80 },
+        goal: function (m) {
+          if ((m.stalls | 0) > 1) return { ok: false, stars: 0, why: '卡住 ' + (m.stalls | 0) + ' 次' };
+          if ((m.done | 0) < 14) return { ok: false, stars: 0, why: '只完成 ' + (m.done | 0) + ' 个' };
+          return { ok: true, stars: (m.done | 0) >= 22 ? 3 : 2, why: '完成 ' + (m.done | 0) };
+        } },
+      { k: 'deep', name: '深嵌', auto: true, ticks: 1500,
+        brief: '四层嵌套：越深，父节点不完成，下面全都动不了',
+        goalText: '这一页 16 个节点全部排完 · 卡住 ≤ 2',
+        params: { threads: 3, limit: 48, depth: 4, dur: 100 },
+        goal: function (m) {
+          if ((m.stalls | 0) > 2) return { ok: false, stars: 0, why: '卡住 ' + (m.stalls | 0) + ' 次' };
+          if ((m.done | 0) < (m.nodes | 0)) return { ok: false, stars: 0, why: '只完成 ' + (m.done | 0) + '/' + (m.nodes | 0) };
+          return { ok: true, stars: (m.score | 0) >= 1200 ? 3 : 2, why: '完成 ' + (m.done | 0) };
+        } },
+      { k: 'single', name: '单线程', auto: true, ticks: 1500,
+        brief: '只给你一条线程：靠顺序把这一页排完',
+        goalText: '完成 ≥ 10 个 · 分数 ≥ 400',
+        params: { threads: 1, limit: 70, depth: 3, dur: 120 },
+        goal: function (m) {
+          if ((m.done | 0) < 10) return { ok: false, stars: 0, why: '只完成 ' + (m.done | 0) + ' 个' };
+          if ((m.score | 0) < 400) return { ok: false, stars: 0, why: '分数只有 ' + (m.score | 0) };
+          return { ok: true, stars: (m.score | 0) >= 900 ? 3 : 2, why: '分 ' + (m.score | 0) };
+        } }
+    ]
+  });
 </script>
 <div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 

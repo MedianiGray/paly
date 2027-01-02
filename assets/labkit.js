@@ -326,6 +326,8 @@
     window.__labSet = function (k, v) { return lab.set(k, v); };
     window.__labPreset = function (n) { return lab.preset(n); };
     window.__labPresetNames = function () { return (cfg.presets || []).map(function (x) { return x.k || x.name; }); };
+    // 对照跑要不要带托管：A/B 是「比参数」，不是「比手速」，托管让指标真的动起来
+    window.__labAuto = function (on) { lab.auto = !!on; return lab.auto; };
     window.__labFlat = function () { return lab.flat(); };
     window.__labRun = function (n) { var s = lab.run(n); return s; };
     window.__labSave = function (slot) { return lab.save(slot || 'a'); };

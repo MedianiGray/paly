@@ -1337,7 +1337,8 @@ window.__btn = function(px,py){ return hitBtn(px,py); };
   window.__tick = function (dt, n) {
     var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
     var c = (n | 0) > 0 ? (n | 0) : 1;
-    try { for (var i = 0; i < c; i++) { CLK += d * 1000; tick(CLK); } return c; } catch (e) { window.__tickErr = String(e); return 0; }
+    // tick() 在另一个 script 块的作用域里，这里看不见：走页面自己交出来的 __mrgTick
+    try { for (var i = 0; i < c; i++) { CLK += d * 1000; window.__mrgTick(CLK); } return c; } catch (e) { window.__tickErr = String(e); return 0; }
   };
 })();
 </script>
