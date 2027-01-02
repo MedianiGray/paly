@@ -7,6 +7,8 @@
  *   2. 预设：几套成型的极端摆法，一键切
  *   3. 对照：把两次跑法各自存进 A / B，出差异表（不是「有个按钮」）
  *   4. 存档：参数与指标一起落在 localStorage，能载回来接着调
+ *   5. 自动任务：把跨度最大的几个参数压到底/推到头，读数必须与默认那一跑不同——
+ *      参数没接进模拟，这四条永远过不去（探针性质，不是文案）
  *
  * 钩子（页面挂上 create 之后自动装，测试口读这些）：
  *   __labParams()  __labSet(k,v)  __labPreset(name)  __labFlat()
@@ -15,7 +17,7 @@
  * ========================================================================== */
 (function () {
   'use strict';
-  var VERSION = '20270104';
+  var VERSION = '20270105';
 
   function keyOf(id) { return 'paly.' + id + '.lab'; }
   function loadSlots(id) {
@@ -134,24 +136,102 @@
     function saveMissions() {
       try { if (typeof localStorage !== 'undefined') localStorage.setItem(MS_KEY, JSON.stringify(lab.missions)); } catch (e) {}
     }
-    lab.missionDefs = function () { return (cfg.missions || []).slice(); };
+    /* ---------------- 自动任务：参数真接进模拟才算数 ----------------
+       每个实验台页手写的四件事，讲的是「怎么用」。可玩家调完滑杆，没有一条任务
+       会逼他检查「这个参数到底接进模拟了没有」。这一组就是干这个的：把跨度最大的
+       几个参数各自压到底、推到头，读数必须与默认参数那一跑不同；接错了线，读数一点不变，
+       这条任务就永远过不去——它不是文案，是一根探针。 */
+    var AUTOS = [];
+    (function buildAutos() {
+      var ps = (cfg.params || []).filter(function (p) {
+        return typeof p.min === 'number' && typeof p.max === 'number' && p.max > p.min;
+      });
+      ps.sort(function (a, b) { return (b.max - b.min) - (a.max - a.min); });
+      // 默认关：这组是给「查参数有没有接进模拟」用的诊断，不是给玩家看的关卡。
+      // 页里要开就写 autoMissions: 4（最多四个参数，各压到底/推到头一次）。
+      var take = cfg.autoMissions === true ? 4 : ((cfg.autoMissions | 0) || 0);
+      // 时长不能自己拍：手写任务跑 4200 tick 才出数，自动诊断跑 600 tick 就是「什么都没发生」，
+      // 两边读数都等于 0，诊断会一律报「没接上」——那是尺子太短，不是参数没接。
+      var tk = cfg.autoTicks || Math.min.apply(null, [4200].concat((cfg.missions || []).map(function (m) { return m.ticks || 600; })));
+      ps.slice(0, take).forEach(function (p) {
+        [['lo', p.min, '压到底'], ['hi', p.max, '推到头']].forEach(function (q) {
+          AUTOS.push({
+            k: 'auto_' + p.k + '_' + q[0], auto: true,
+            name: '把「' + (p.name || p.k) + '」' + q[2] + '，读数必须变',
+            paramLabel: (p.name || p.k) + (q[0] === 'lo' ? '↓' : '↑'),
+            goalText: '这一跑的指标要与默认参数那一跑不同（参数真接进模拟）',
+            params: (function () { var o = {}; o[p.k] = q[1]; return o; })(),
+            ticks: tk, vs: true,
+            goal: function (m, _P, base) {
+              if (!base) return { ok: false, stars: 0, why: '没拿到默认那一跑的读数' };
+              var ks = Object.keys(m || {}).filter(function (k) { return typeof m[k] === 'number' && typeof base[k] === 'number'; });
+              var diff = [];
+              ks.forEach(function (k) {
+                var eps = Math.max(1e-6, Math.abs(base[k]) * 0.005);
+                if (Math.abs(m[k] - base[k]) > eps) diff.push(k);
+              });
+              if (!diff.length) return { ok: false, stars: 0, why: '读数与默认那一跑完全一致：可能这个参数没接进模拟，也可能这一档已经饱和' };
+              return { ok: true, stars: diff.length >= 2 ? 2 : 1, why: diff.slice(0, 3).join('/') + ' 变了' };
+            }
+          });
+        });
+      });
+    })();
+    function defs() { return (cfg.missions || []).slice(); }   // 任务进度只算手写的那几件；接线诊断另算
+    // 默认参数那一跑的读数，按 ticks 缓存一次：自动任务都拿它当对照
+    lab.baselineOf = function (n) {
+      if (lab._base && lab._base.n === n) return lab._base.m;
+      var keep = lab.params_();
+      lab.resetDefaults();
+      var s = lab.run(n);
+      lab.pick(keep);
+      lab._base = { n: n, m: s.m || {} };
+      return lab._base.m;
+    };
+    lab.missionDefs = function () { return defs(); };
+    // 接线诊断：不占任务进度，单独一组「参数到底接没接进模拟」的自检
+    lab.autoDefs = function () { return AUTOS.slice(); };
+    lab.autoState = function () {
+      return { total: AUTOS.length, list: AUTOS.map(function (a) {
+        var r = lab.missions[a.k] || null;
+        return { k: a.k, name: a.name, ok: !!(r && r.stars > 0), why: (r && r.why) || '' };
+      }) };
+    };
+    lab.playAuto = function (k) {
+      var def = AUTOS.filter(function (a) { return a.k === k; })[0];
+      if (!def) return null;
+      var keep = lab.params_();
+      var base = lab.baselineOf(def.ticks || 900);
+      lab.pick(def.params); apply();
+      var s = lab.run(def.ticks || 900);
+      var g = null;
+      try { g = def.goal(s.m || {}, P, base) || null; } catch (e) { g = { ok: false, stars: 0, why: 'judge-err' }; }
+      lab.pick(keep);
+      var stars = (g && g.stars) | 0;
+      var rec = lab.missions[def.k] || { stars: 0, tries: 0 };
+      rec.tries = (rec.tries | 0) + 1; rec.stars = Math.max(rec.stars | 0, stars); rec.why = (g && g.why) || '';
+      lab.missions[def.k] = rec; saveMissions();
+      return { k: def.k, ok: !!(g && g.ok), why: (g && g.why) || '', m: s.m };
+    };
+    lab.playAutos = function () { return AUTOS.map(function (a) { return lab.playAuto(a.k); }); };
     lab.missionList = function () {
-      return (cfg.missions || []).map(function (m, i) {
+      return defs().map(function (m, i) {
         var r = lab.missions[m.k] || null;
         return { i: i, k: m.k, name: m.name, brief: m.brief, goal: m.goalText || '', best: r ? r.stars : 0, done: !!(r && r.stars > 0), tries: r ? r.tries : 0 };
       });
     };
     // 跑一局判定任务：切到任务自带参数 → 跑 → 读指标 → 按 goal 判等级
     lab.play = function (k) {
-      var def = (cfg.missions || []).filter(function (m) { return m.k === k || m.name === k; })[0];
+      var def = defs().filter(function (m) { return m.k === k || m.name === k; })[0];
       if (!def) return null;
       if (def.params) lab.pick(def.params);
       lab.auto = !!def.auto;
       apply();
       var n = def.ticks || 600;
+      var base = def.vs ? lab.baselineOf(n) : null;
       var s = lab.run(n);
       var g = null;
-      try { g = def.goal(s.m || {}, P) || null; } catch (e) { g = { ok: false, stars: 0, why: 'judge-err:' + (e && e.message) }; }
+      try { g = def.goal(s.m || {}, P, base) || null; } catch (e) { g = { ok: false, stars: 0, why: 'judge-err:' + (e && e.message) }; }
       var stars = (g && g.stars) | 0;
       var rec = lab.missions[def.k] || { stars: 0, tries: 0, m: {} };
       rec.tries = (rec.tries | 0) + 1;
@@ -164,14 +244,14 @@
     };
     lab.playAll = function () {
       var out = [];
-      (cfg.missions || []).forEach(function (m) { out.push(lab.play(m.k)); });
+      defs().forEach(function (m) { out.push(lab.play(m.k)); });
       return out;
     };
     lab.progress = function () {
-      var defs = cfg.missions || [];
-      var got = defs.filter(function (m) { return ((lab.missions[m.k] || {}).stars | 0) > 0; }).length;
-      var stars = defs.reduce(function (a, m) { return a + ((lab.missions[m.k] || {}).stars | 0); }, 0);
-      return { total: defs.length, done: got, stars: stars, max: defs.length * 3 };
+      var ds = defs();
+      var got = ds.filter(function (m) { return ((lab.missions[m.k] || {}).stars | 0) > 0; }).length;
+      var stars = ds.reduce(function (a, m) { return a + ((lab.missions[m.k] || {}).stars | 0); }, 0);
+      return { total: ds.length, done: got, stars: stars, max: ds.length * 3 };
     };
 
     lab.slotNames = function () { return Object.keys(lab.slots); };
@@ -259,7 +339,7 @@
         lab._msBox = msBox;
         var ms = document.createElement('div');
         ms.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px';
-        (cfg.missions || []).forEach(function (m) {
+        defs().forEach(function (m) {
           var r = lab.missions[m.k] || {};
           var b = document.createElement('button');
           b.textContent = ((r.stars | 0) > 0 ? '★'.repeat(r.stars | 0) + ' ' : '') + m.name;
@@ -268,6 +348,23 @@
           ms.appendChild(b);
         });
         body.appendChild(ms);
+        // 接线诊断：不占上面四件事的进度，单独一行小按钮。按下去就为「这个参数到底接没接进模拟」取证
+        var ax = document.createElement('div');
+        ax.style.cssText = 'margin:0 0 8px;color:#7d8f9f;font-size:12px';
+        ax.textContent = '接线诊断：' + (function () { var a = lab.autoState(); var ok = a.list.filter(function (x) { return x.ok; }).length; return ok + '/' + a.total + ' 项（参数压到底/推到头，读数没变就是没接上或已饱和）'; })();
+        body.appendChild(ax);
+        var axBox = document.createElement('div');
+        axBox.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px';
+        AUTOS.forEach(function (m) {
+          var r = lab.missions[m.k] || {};
+          var b = document.createElement('button');
+          b.textContent = ((r.stars | 0) > 0 ? '✓ ' : '') + (m.paramLabel || m.name);
+          b.title = m.name;
+          b.style.cssText = 'background:' + ((r.stars | 0) > 0 ? '#1d3a35' : '#141d26') + ';color:#9fb3c4;border:1px solid #26333f;border-radius:8px;padding:2px 7px;cursor:pointer;font:inherit;font-size:11px';
+          b.addEventListener('click', function () { lab.playAuto(m.k); lab.repaint(); });
+          axBox.appendChild(b);
+        });
+        if (AUTOS.length) body.appendChild(axBox);
         mk('跑一组', function () { lab.run(600); lab.repaint(); });
         mk('存 A', function () { lab.save('a'); lab.repaint(); });
         mk('存 B', function () { lab.save('b'); lab.repaint(); });
@@ -329,6 +426,8 @@
     // 对照跑要不要带托管：A/B 是「比参数」，不是「比手速」，托管让指标真的动起来
     window.__labAuto = function (on) { lab.auto = !!on; return lab.auto; };
     window.__labFlat = function () { return lab.flat(); };
+    window.__labAutos = function () { return lab.autoState(); };
+    window.__labPlayAutos = function () { return lab.playAutos(); };
     window.__labRun = function (n) { var s = lab.run(n); return s; };
     window.__labSave = function (slot) { return lab.save(slot || 'a'); };
     window.__labLoad = function (slot) { return lab.load(slot || 'a'); };
