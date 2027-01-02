@@ -282,7 +282,16 @@
   <div class="tinynote"><span id="noteL">高度 0 m</span><span id="noteR">时间 0.0 s</span></div>
 
   <div class="stage" id="stage">
-    <canvas id="cv" width="480" height="720"></canvas>
+    <canvas id="cv" width="480" height="720">
+  <div id="ascBar" style="position:fixed;left:12px;bottom:12px;z-index:60;display:flex;gap:7px;align-items:center;flex-wrap:wrap;font:11px/1.3 ui-monospace,Menlo,monospace;color:#9fb4c4;background:rgba(6,10,14,.9);border:1px solid #22303c;border-radius:9px;padding:6px 9px">
+    <b style="color:#8ff0dd">报路局</b>
+    <button id="ascHost" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:5px;padding:3px 7px;cursor:pointer">我盲跳 · 开房</button>
+    <input id="ascCode" maxlength="5" placeholder="房号" style="width:70px;background:#0b1116;border:1px solid #22303c;color:#dbe7ef;border-radius:5px;padding:3px 5px;font:11px ui-monospace,monospace">
+    <button id="ascJoin" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:5px;padding:3px 7px;cursor:pointer">我报路 · 进房</button>
+    <button id="ascOut" type="button" style="background:#1a1216;border:1px solid #40262c;color:#f0c3cb;border-radius:5px;padding:3px 7px;cursor:pointer">退出</button>
+    <span id="ascStat" style="color:#7f93a3">单机 · 平台看得见</span>
+  </div>
+  <pre id="ascList" style="display:none;position:fixed;left:12px;bottom:60px;z-index:60;width:250px;max-height:210px;overflow:auto;margin:0;padding:8px 10px;background:#05090c;border:1px solid #22303c;border-radius:8px;color:#cfe3ef;font:11px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap"></pre></canvas>
     <div class="stage-foot">
       <span id="footL">第 1 章 · 石阶</span>
       <span id="footR">种子 —</span>
@@ -365,6 +374,8 @@
 <div class="toast" id="toast"></div>
 <canvas id="cvStage" style="display:none"></canvas>
 
+<script src="../assets/netplay.js?v=20270105"></script>
+<script src="../assets/dualview.js?v=20270106"></script>
 <script>
 /* ============================================================================
  * paly kernel · 内核总线
@@ -1739,6 +1750,123 @@
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
 
+
+  /* ===== 报路局：平台只画在报路的人屏幕上，盲跳的人只有身位 ===== */
+  var DV = window.DualView ? window.DualView.create({ id: 'ascent' }) : null;
+  var ASV = { net:null, role:'', code:'', snap:null, drawn:0, tick:null };
+  function ascPlatHidden(){ return !!(DV && DV.on() && DV.role() === 'hand'); }
+  function ascStat(t){ var e=document.getElementById('ascStat'); if(e) e.textContent=t; }
+
+  function ascListDraw(){
+    var el=document.getElementById('ascList'); if(!el) return false;
+    var sn=ASV.snap;
+    if(!sn || !sn.plats){
+      el.textContent='等盲跳的人开局……\n(他那边看不见平台，只能听你的)';
+      ASV.drawn++; return true;
+    }
+    var lines=['身位 ('+(sn.x|0)+', '+(sn.y|0)+') · 第 '+(sn.ch+1)+' 章第 '+(sn.li+1)+' 关 · 按 '+(sn.onGround?'地面':'空中')+'',''];
+    if(!sn.plats.length) lines.push('头上这一段没有平台了——他要往上跳你知道吗？');
+    for(var i=0;i<sn.plats.length;i++){
+      var p=sn.plats[i];
+      var dir = p.dx > 30 ? '右' : (p.dx < -30 ? '左' : '正上');
+      lines.push((i+1)+'. '+dir+' '+Math.abs(p.dx|0)+' · 上 '+(p.dy|0)+' · 宽 '+(p.w|0)+' · '+p.kind);
+    }
+    lines.push('','念法：「右 76、上 140、宽 160 的实心台」。起跳要早报半句。');
+    el.textContent=lines.join('\n');
+    ASV.drawn++; return true;
+  }
+
+  function ascPush(){
+    if(!ASV.net || ASV.role!=='hand') return;
+    if(!G.lv || !G.st) return;
+    var st=G.st, out=[];
+    for(var i=0;i<G.lv.plats.length;i++){
+      var p=G.lv.plats[i];
+      if(p.gone) continue;
+      var pp=platPos(p, (G.t||0));
+      var dy = st.y - pp.y;
+      if(dy <= -20 || dy > 420) continue;            /* 只看头上这一屏多一点的 */
+      out.push({ dx: Math.round((pp.x + p.w/2) - (st.x + PW/2)), dy: Math.round(dy), w: p.w, kind: p.kind });
+    }
+    out.sort(function(a,b){ return a.dy - b.dy; });
+    if(out.length > 6) out = out.slice(0,6);
+    try{ ASV.net.send({ t:'asc-s', x:st.x, y:st.y, ch:G.ch, li:G.li, onGround:st.onGround, plats:out }); }catch(e){}
+  }
+
+  function ascHost(){
+    if(!window.NetPlay){ ascStat('联机层没上来'); return; }
+    ascOut();
+    DV.enter('hand'); ASV.role='hand';
+    ASV.net=NetPlay.host({}); ASV.code=ASV.net.code;
+    ASV.net.on('msg', function(m){ if(m.t==='asc-hi'){ ascPush(); ascStat('报路的人进房了 · '+ASV.code+' · 起跳前先听'); } });
+    if(ASV.tick) clearInterval(ASV.tick);
+    ASV.tick=setInterval(ascPush, 250);
+    ascStat('房号 '+ASV.code+' · 你盲跳，平台在别人屏幕上');
+  }
+
+  function ascJoin(){
+    if(!window.NetPlay){ ascStat('联机层没上来'); return; }
+    var el=document.getElementById('ascCode'), code=((el&&el.value)||'').trim().toUpperCase();
+    if(!code){ ascStat('先填房号'); return; }
+    ascOut();
+    DV.enter('eye'); ASV.role='eye';
+    var lst=document.getElementById('ascList'); if(lst) lst.style.display='block';
+    ASV.net=NetPlay.join(code,{}); ASV.code=code;
+    ASV.net.on('msg', function(m){ if(m.t==='asc-s'){ ASV.snap=m; ascListDraw(); if(DV) DV.sync(); } });
+    setTimeout(function(){ try{ ASV.net.send({ t:'asc-hi' }); }catch(e){} }, 240);
+    ascStat('房号 '+code+' · 你报路，看得见平台，跳不动');
+  }
+
+  function ascOut(){
+    if(ASV.tick){ clearInterval(ASV.tick); ASV.tick=null; }
+    if(ASV.net){ try{ ASV.net.close(); }catch(e){} }
+    ASV.net=null; ASV.role=''; ASV.code=''; ASV.snap=null;
+    var lst=document.getElementById('ascList'); if(lst) lst.style.display='none';
+    if(DV) DV.exit();
+    ascStat('单机 · 平台看得见');
+  }
+
+  function ascDualtest(){
+    var out={ ok:false, kind:'dualview' };
+    var save={ snap:ASV.snap, drawn:ASV.drawn };
+    try{
+      var core=DualView.selfTest({
+        inst: DV,
+        hand: function(){ return ascPlatHidden() === true; },
+        eye: function(){
+          ASV.snap={ x:100, y:200, ch:0, li:0, onGround:1, plats:[{dx:76,dy:140,w:160,kind:'solid'},{dx:-40,dy:220,w:90,kind:'ice'}] };
+          var d0=ASV.drawn; ascListDraw();
+          var el=document.getElementById('ascList');
+          return ASV.drawn>d0 && !!el && el.textContent.indexOf('宽 160')>=0 && el.textContent.indexOf('上 140')>=0;
+        },
+        blocked: function(){
+          function mk(){ return { x:50, y:300, vx:0, vy:0, onGround:1, coyote:0, buffer:0, jumpHeld:0, jumps:0, dashUsed:0,
+                   invul:0, hurt:0, land:0, squash:0, dashCool:0, onWall:0, wallStick:0, ridePlat:null, anim:0, face:1 }; }
+          var lv0={ plats:[], hazs:[], foes:[], stars:[], gems:[], W:2000, H:2000 };
+          var a=mk(), b=mk();
+          physStep(a, { left:0, right:0, jump:0, dash:0 }, lv0, 1/60, 0);   /* 不按：基准一帧 */
+          physStep(b, { left:0, right:0, jump:1, dash:1 }, lv0, 1/60, 0);   /* 按了：必须跟基准一模一样 */
+          return a.vy === b.vy && a.onGround === b.onGround;
+        },
+        solo: function(){ ascOut(); return ascPlatHidden() === false; }
+      });
+      core.labels={ hand:'盲跳的看不见平台', eye:'报路的看得见平台表', blocked:'报路的跳不动', now:'表画过 '+ASV.drawn+' 次' };
+      out.du=core; out.core=core;
+      Object.keys(core).forEach(function(k){ out[k]=core[k]; });
+      out.ok = core.ok === true;
+    }catch(e){ out.err=String((e&&e.message)||e); }
+    ASV.snap=save.snap; ASV.drawn=save.drawn;
+    return out;
+  }
+
+  window.__asc={
+    dv:function(){ return DV?DV.read():null; },
+    dvinst:function(){ return DV; },
+    host:ascHost, join:ascJoin, out:ascOut, push:ascPush,
+    list:ascListDraw, dualtest:ascDualtest,
+    hidden:ascPlatHidden, snap:function(){ return ASV.snap; }
+  };
+
   function physStep(st, inp, lv, dt, t) {
     // 时间类计时器
     if (st.invul > 0) st.invul -= dt;
@@ -1750,6 +1878,7 @@
     if (st.buffer > 0) st.buffer -= dt;
 
     var left = inp.left, right = inp.right, jump = inp.jump, dash = inp.dash;
+    if (DV && DV.on() && DV.role() === 'eye' && (jump || dash)) { DV.deny('报路的跳不动'); jump = 0; dash = 0; }
 
     // ---- 冲刺 ----
     if (dash && st.dashT <= 0 && st.dashCool <= 0 && !st.dashUsed && SAVE.abil.dash) {
@@ -3000,11 +3129,13 @@
       return !(x - camX + w < -40 || x - camX > VW + 40 || y - camY + h < -40 || y - camY > VH + 40);
     };
 
-    // 平台
-    for (var i = 0; i < G.lv.plats.length; i++) {
-      var p = G.lv.plats[i];
-      if (p.gone) continue;
-      drawPlat(p, t, inView);
+    // 平台（盲跳的人看不见这一层；碰撞照旧，所以只能问）
+    if (!ascPlatHidden()) {
+      for (var i = 0; i < G.lv.plats.length; i++) {
+        var p = G.lv.plats[i];
+        if (p.gone) continue;
+        drawPlat(p, t, inView);
+      }
     }
     drawHazards(t);
     drawGoal(t);
@@ -4264,6 +4395,12 @@
   }
 
   boot();
+  (function(){
+    var h=document.getElementById('ascHost'), j=document.getElementById('ascJoin'), o=document.getElementById('ascOut');
+    if(h) h.onclick=ascHost;
+    if(j) j.onclick=ascJoin;
+    if(o) o.onclick=ascOut;
+  })();
 
 })();
 </script>

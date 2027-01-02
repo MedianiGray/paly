@@ -85,6 +85,28 @@ const PAGES = [
     }
   },
   {
+    page: 'typing',
+    file: 'games/typing.html',
+    qs: '',
+    onlyJudges: ['dualview'],
+    probe: '(function(){var d=__tyv.dualtest();return {du:d.du||d}})()',
+    brk: {
+      // 分割没开：盲打的人那边原文立刻浮出来
+      dualview: '(function(){var d=__tyv.dvinst();d.on=function(){return false}})();'
+    }
+  },
+  {
+    page: 'ascent',
+    file: 'games/ascent.html',
+    qs: '',
+    onlyJudges: ['dualview'],
+    probe: '(function(){var d=__asc.dualtest();return {du:d.du||d}})()',
+    brk: {
+      // 分割没开：盲跳的人那边平台立刻浮出来
+      dualview: '(function(){var d=__asc.dvinst();d.on=function(){return false}})();'
+    }
+  },
+  {
     page: 'eventloop',
     file: 'games/eventloop.html',
     qs: '',
@@ -207,7 +229,7 @@ const JUDGES = {
     }
   },
   dualview: {
-    only: ['minesweeper', 'reaction', 'find', 'g2048', 'sweep', 'tower', 'memory', 'eventloop'],
+    only: ['minesweeper', 'reaction', 'find', 'g2048', 'sweep', 'tower', 'memory', 'eventloop', 'ascent', 'typing'],
     why: '信息分割要真分：眼看得见雷、按不动（按一次记一次拦），手看不见雷但点得动，单机回普通——缺一条就是假分割',
     test: (r) => {
       const u = (r && r.du) || {};

@@ -354,6 +354,15 @@
 
     <!-- 中：世界 -->
     <section class="world">
+      <div id="tyvBar" style="position:fixed;left:12px;bottom:12px;z-index:60;display:flex;gap:7px;align-items:center;flex-wrap:wrap;font:11px/1.3 ui-monospace,Menlo,monospace;color:#9fb4c4;background:rgba(6,10,14,.9);border:1px solid #22303c;border-radius:9px;padding:6px 9px">
+        <b style="color:#8ff0dd">念稿局</b>
+        <button id="tyvHost" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:5px;padding:3px 7px;cursor:pointer">我盲打 · 开房</button>
+        <input id="tyvCode" maxlength="5" placeholder="房号" style="width:70px;background:#0b1116;border:1px solid #22303c;color:#dbe7ef;border-radius:5px;padding:3px 5px;font:11px ui-monospace,monospace">
+        <button id="tyvJoin" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:5px;padding:3px 7px;cursor:pointer">我念稿 · 进房</button>
+        <button id="tyvOut" type="button" style="background:#1a1216;border:1px solid #40262c;color:#f0c3cb;border-radius:5px;padding:3px 7px;cursor:pointer">退出</button>
+        <span id="tyvStat" style="color:#7f93a3">单机 · 原文看得见</span>
+      </div>
+      <pre id="tyvList" style="display:none;position:fixed;left:12px;bottom:60px;z-index:60;width:300px;max-height:240px;overflow:auto;margin:0;padding:8px 10px;background:#05090c;border:1px solid #22303c;border-radius:8px;color:#cfe3ef;font:11px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap"></pre>
       <div class="viewbox"><canvas id="view" width="1200" height="640"></canvas></div>
       <p class="judge" id="judge">敲键盘开始 · 第 Ⅰ 章 手感</p>
       <div class="meta">
@@ -597,6 +606,8 @@
   </div>
 </div>
 
+<script src="../assets/netplay.js?v=20270105"></script>
+<script src="../assets/dualview.js?v=20270106"></script>
 <script src="../assets/syskit.js?v=20270102"></script>
 <script>
 (function () {
@@ -1125,7 +1136,13 @@ function noteKey(k, ok) {
   G.lastKey = k;
 }
 
+const DV = window.DualView ? window.DualView.create({ id: 'typing' }) : null;
+const TYV = { net:null, role:'', code:'', snap:null, drawn:0, tick:null };
+function tyvHidden(){ return !!(DV && DV.on() && DV.role() === 'hand'); }
+function tyvStat(t){ const e=document.getElementById('tyvStat'); if(e) e.textContent=t; }
+
 function typeKey(k) {
+  if (DV && DV.on() && DV.role() === 'eye') { DV.deny('念稿打不了字'); return; }
   if (G.mode !== 'work' || G.paused) return;
   if (G.phase !== 'typing') return;
   const exp = currentExpected();
@@ -1329,6 +1346,105 @@ function fitView() {
   computeLayout();
 }
 
+
+/* ===== 念稿局：稿子只给念的人，打字的人只看得见已经打过的字 ===== */
+function tyvListDraw(){
+  const el=document.getElementById('tyvList'); if(!el) return false;
+  const sn=TYV.snap;
+  if(!sn || typeof sn.text!=='string'){
+    el.textContent='等盲打的人开局……\n(他那边只剩一排点，稿子在你手上)';
+    TYV.drawn++; return true;
+  }
+  const pos = sn.pos|0, txt = sn.text;
+  const lines = ['第 '+(sn.lv+1)+' 关 · 已打 '+pos+' / '+txt.length+' 字符 · 错 '+((sn.err|0))+' 个',''];
+  lines.push('已打：' + txt.slice(Math.max(0,pos-40), pos));
+  lines.push('接着念：「' + txt.slice(pos, pos+30).replace(/\n/g,'↵') + '」');
+  lines.push('');
+  lines.push('念法：一个字一个字念，标点也要念；回车念「回车」。');
+  el.textContent = lines.join('\n');
+  TYV.drawn++; return true;
+}
+
+function tyvPush(){
+  if(!TYV.net || TYV.role!=='hand') return;
+  if(!G.text) return;
+  try{ TYV.net.send({ t:'tyv-s', text:G.text, pos:G.pos, err:G.errors, lv:G.lv, wpm:+(G.wpm||0) }); }catch(e){}
+}
+
+function tyvHost(){
+  if(!window.NetPlay){ tyvStat('联机层没上来'); return; }
+  tyvOut();
+  DV.enter('hand'); TYV.role='hand';
+  TYV.net=NetPlay.host({}); TYV.code=TYV.net.code;
+  TYV.net.on('msg', function(m){ if(m.t==='tyv-hi'){ tyvPush(); tyvStat('念稿的人进房了 · '+TYV.code+' · 他不会念错，别急'); } });
+  if(TYV.tick) clearInterval(TYV.tick);
+  TYV.tick=setInterval(tyvPush, 400);
+  tyvStat('房号 '+TYV.code+' · 你盲打，稿子在别人嘴上');
+}
+
+function tyvJoin(){
+  if(!window.NetPlay){ tyvStat('联机层没上来'); return; }
+  const el=document.getElementById('tyvCode'), code=((el&&el.value)||'').trim().toUpperCase();
+  if(!code){ tyvStat('先填房号'); return; }
+  tyvOut();
+  DV.enter('eye'); TYV.role='eye';
+  const lst=document.getElementById('tyvList'); if(lst) lst.style.display='block';
+  TYV.net=NetPlay.join(code,{}); TYV.code=code;
+  TYV.net.on('msg', function(m){ if(m.t==='tyv-s'){ TYV.snap=m; tyvListDraw(); if(DV) DV.sync(); } });
+  setTimeout(function(){ try{ TYV.net.send({ t:'tyv-hi' }); }catch(e){} }, 240);
+  tyvStat('房号 '+code+' · 你念稿，看得见原文，打不动字');
+}
+
+function tyvOut(){
+  if(TYV.tick){ clearInterval(TYV.tick); TYV.tick=null; }
+  if(TYV.net){ try{ TYV.net.close(); }catch(e){} }
+  TYV.net=null; TYV.role=''; TYV.code=''; TYV.snap=null;
+  const lst=document.getElementById('tyvList'); if(lst) lst.style.display='none';
+  if(DV) DV.exit();
+  tyvStat('单机 · 原文看得见');
+}
+
+function tyvDualtest(){
+  const out={ ok:false, kind:'dualview' };
+  const save={ snap:TYV.snap, drawn:TYV.drawn, mode:G.mode, phase:G.phase, pos:G.pos, text:G.text };
+  try{
+    const core=DualView.selfTest({
+      inst: DV,
+      hand: function(){ return tyvHidden() === true; },
+      eye: function(){
+        TYV.snap={ text:'hello world', pos:3, err:0, lv:0 };
+        const d0=TYV.drawn; tyvListDraw();
+        const el=document.getElementById('tyvList');
+        if(!(TYV.drawn>d0 && el)) return false;
+        const t=el.textContent;
+        return t.indexOf('接着念')>=0 && t.indexOf('lo world')>=0 && t.indexOf('已打 3 / 11')>=0;
+      },
+      blocked: function(){
+        G.mode='work'; G.phase='typing';
+        if(!G.text || !G.text.length){ G.text='a'; G.pos=0; G.typed=[]; G.errors=0; G.errLog={}; }
+        const pos0=G.pos, len0=G.typed.length;
+        typeKey(G.text.charAt(G.pos));
+        return G.pos===pos0 && G.typed.length===len0;
+      },
+      solo: function(){ tyvOut(); return tyvHidden() === false; }
+    });
+    core.labels={ hand:'盲打的看不见原文', eye:'念稿的看得见原文', blocked:'念稿的打不出字', now:'稿子画过 '+TYV.drawn+' 次' };
+    out.du=core; out.core=core;
+    Object.keys(core).forEach(function(k){ out[k]=core[k]; });
+    out.ok = core.ok === true;
+  }catch(e){ out.err=String((e&&e.message)||e); }
+  TYV.snap=save.snap; TYV.drawn=save.drawn; G.mode=save.mode; G.phase=save.phase; G.pos=save.pos; G.text=save.text;
+  return out;
+}
+
+window.__tyv={
+  dv:function(){ return DV?DV.read():null; },
+  dvinst:function(){ return DV; },
+  host:tyvHost, join:tyvJoin, out:tyvOut, push:tyvPush,
+  list:tyvListDraw, dualtest:tyvDualtest,
+  hidden:tyvHidden, snap:function(){ return TYV.snap; }
+};
+
 function computeLayout() {
   vctx.save();
   vctx.font = '500 ' + FS + 'px ui-monospace,"DejaVu Sans Mono","Cascadia Code",monospace';
@@ -1417,7 +1533,13 @@ function drawView() {
         if (blink) { vctx.fillStyle = C.caret; vctx.fillRect(x - 3, y - FS * 1.1, 3, FS * 1.5); }
       }
       vctx.fillStyle = color;
-      vctx.fillText(ch, x, y);
+      /* 盲打的人只看得见已经打过的字；没打的全是点，稿子在别人嘴上 */
+      if (tyvHidden() && idx >= G.pos) {
+        vctx.fillStyle = 'rgba(126,214,232,.20)';
+        vctx.fillText('·', x, y);
+      } else {
+        vctx.fillText(ch, x, y);
+      }
       if (idx < G.pos && G.typed[idx] && G.typed[idx].ok === false) {
         vctx.strokeStyle = 'rgba(255,95,109,.9)'; vctx.lineWidth = 2;
         vctx.beginPath(); vctx.moveTo(x, y + FS * .22); vctx.lineTo(x + cw, y + FS * .22); vctx.stroke();
@@ -2393,6 +2515,12 @@ function bindInput() {
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && t.id !== 'sink') return; // 控制台/成绩单自己处理
     handleKey(e);
   });
+  (function(){
+    const h=document.getElementById('tyvHost'), j=document.getElementById('tyvJoin'), o=document.getElementById('tyvOut');
+    if(h) h.onclick=tyvHost;
+    if(j) j.onclick=tyvJoin;
+    if(o) o.onclick=tyvOut;
+  })();
   sink.addEventListener('input', function () {
     const v = sink.value; sink.value = '';
     if (v) for (let i = 0; i < v.length; i++) typeKey(v.charAt(i));
