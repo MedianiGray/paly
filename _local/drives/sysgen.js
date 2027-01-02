@@ -99,6 +99,27 @@
   });
   t('world1', function () { return o.worldDrive || ((typeof __world === 'function') ? __world() : null); });
 
+  // 战区地图类作品：一盘一屏、几盘排成一片大雷场/大盘图。镜头要能在区之间挪，挪不到就是画死了
+  t('worldPan', function () {
+    if (typeof __pan !== 'function' || typeof __world !== 'function') return null;
+    var w0 = __world();
+    var n = (w0 && w0.sectors) || 1;
+    if (n < 2) return null;
+    // 只让镜头到位，不推进局面：多推几十帧会把后面几条判据的起点改掉
+    function settle() {
+      if (typeof __camSnap === 'function') { try { __camSnap(); } catch (e) {} }
+      if (typeof __draw === 'function') { try { __draw(1); } catch (e) {} }
+    }
+    try { __pan(0); } catch (e) {}
+    settle();
+    var a = __world();
+    try { __pan(n - 1); } catch (e) {}
+    settle();
+    var b = __world();
+    try { __pan(-1); } catch (e) {}          // 看完就回到正在扫的那一区，别把后头的判据带歪
+    settle();
+    return { a: a, b: b };
+  });
   // 四臂：同一页、四种模式各跑一段（内核自己换模式、自己重置，再比差）
   // __deep 返回的是 {arms, wins, spread}，驱动只留 arms 数组（判据要的是那四条臂）
   t('arms', function () { var r = __deep(240, 6); return (r && r.arms) ? r.arms : r; });
@@ -171,7 +192,14 @@
         scroll: +((b.hiY != null && b.loY != null ? Math.abs(b.hiY - b.loY) : Math.abs(dcy)) / Math.max(b.view.h || 1, 1)).toFixed(3),
         scrollOk: ((b.hiY != null && b.loY != null ? Math.abs(b.hiY - b.loY) : Math.abs(dcy)) / Math.max(b.view.h || 1, 1)) >= 0.15,
         playerMoved: +dP.toFixed(1),
-        worldRatio: +Math.max(b.w / Math.max(b.view.w, 1), (b.h || 0) / Math.max(b.view.h, 1)).toFixed(2)
+        worldRatio: +Math.max(b.w / Math.max(b.view.w, 1), (b.h || 0) / Math.max(b.view.h, 1)).toFixed(2),
+        // 区际平移：镜头在相邻区之间挪了多远（屏）；冻住相机这一项必然 0
+        pan: (function () {
+          var p = o.worldPan; if (!p || !p.a || !p.b || !p.a.view || !p.b.view) return null;
+          var dx = Math.abs((p.b.cam.x || 0) - (p.a.cam.x || 0)) / Math.max(p.a.view.w, 1);
+          var dy = Math.abs((p.b.cam.y || 0) - (p.a.cam.y || 0)) / Math.max(p.a.view.h, 1);
+          return +Math.max(dx, dy).toFixed(3);
+        })()
       };
     })()
   };

@@ -382,6 +382,9 @@ function sysPage(page, title, opts, base) {
           // 纵向世界（塔/深井）：镜头本来就只上下跟，横着推人不该指望镜头横移。
           // 这一档问的是另一件事：镜头在这段里竖直滑了至少一成半屏，且世界仍高过两屏。
           if (c.scrollOk) return true;
+          // 战区地图（雷场 / 盘链）：一盘一屏，几盘排成一片比视口大的地图，
+          // 镜头能在区之间挪动就是真世界；挪不动（画死了）这一档必然 0。
+          if (c.pan != null && c.pan >= 0.7) return true;
         }
         const s = b.scene, f = b.frame || {};
         const kinds = (s && s.kinds) | 0;
@@ -399,7 +402,7 @@ function sysPage(page, title, opts, base) {
       },
       read: (b) => {
         const c = b.worldCam, s = b.scene, f = b.frame || {};
-        if (c) return '世界/视口 ' + c.worldRatio + ' 倍 · 相机偏心 ' + c.follow + (c.lagRatio != null ? ' · 相对滞后 ' + c.lagRatio + '（相机走 ' + c.camMoved + ' / 人走 ' + c.playerMoved + '）' : '') + (c.scroll != null ? ' · 纵向滑动 ' + c.scroll + ' 屏' : '');
+        if (c) return '世界/视口 ' + c.worldRatio + ' 倍 · 相机偏心 ' + c.follow + (c.lagRatio != null ? ' · 相对滞后 ' + c.lagRatio + '（相机走 ' + c.camMoved + ' / 人走 ' + c.playerMoved + '）' : '') + (c.scroll != null ? ' · 纵向滑动 ' + c.scroll + ' 屏' : '') + (c.pan != null ? ' · 区际平移 ' + c.pan + ' 屏' : '');
         return '一屏房间（体裁上限）· 场景 ' + ((s && s.kinds) | 0) + ' 类 · ' + (f.colors | 0) + ' 色 / 覆盖 ' + Math.round((+f.viewCover || 0) * 100) + '%';
       }
     },
@@ -906,28 +909,20 @@ module.exports = {
         detail: () => '抹掉码之后结算判据必须判红，否则它只是在读「结束态」' }
     ];
     p.water = Object.assign({}, p.water, {
-      // 世界：这一页是「一屏房间」——六个阶段栏铺满一屏，没有大地图。
-      // BASIS §一.1 的硬证据（世界 ≥2 倍视口 + 相机贴人 + 镜头迁移）对它没有对象，
-      // 等效证据是这一屏铺得满不满、层次够不够，据此记量化档，不冒充已证。
+      // 世界：六栏已经从「挤进一屏」改成一条纵向回廊（世界 ≈2.3 屏高），镜头跟着当前栏往下走。
+      // 判据问的是「镜头在这段里竖直滑了没有」，把镜头钉死或把栏塞回一屏，滑动必然归零。
       world: {
         strength: 'proven',
-        why: '一屏房间：六个阶段栏 + 待排回调池铺满一屏；等效证据是帧覆盖、颜色层次与图元数（体裁上限，不适用大地图那三条）',
+        why: '六栏排成纵向回廊（世界 ≥2 倍视口高），镜头跟着「当前这一栏」竖直滑动；镜头冻住或栏塞回一屏，滑动即 0',
         probe: (b) => {
-          const f = b.frame || {};
-          const src = String(b.frameSource || '');
-          if (!/^(after|wake)/.test(src)) return false;
-          const kinds = (f.fill | 0) + (f.stroke | 0) + (f.texts | 0);
-          const layered = (f.colors | 0) >= 8 || (f.gradients | 0) >= 8;
-          if ((f.calls | 0) >= 20 && layered && (+f.viewCover || 0) >= 0.15 && kinds >= 8) {
-            return { ok: true, grade: 'measured' };
-          }
+          const c = b.worldCam;
+          if (!c || !(c.worldRatio >= 2)) return false;
+          if (c.scrollOk) return true;
           return false;
         },
         read: (b) => {
-          const f = b.frame || {};
-          const kinds = (f.fill | 0) + (f.stroke | 0) + (f.texts | 0);
-          return '一屏房间（体裁上限）· ' + (f.calls | 0) + ' 次绘制 / ' + (f.colors | 0) + ' 色 / 图元 ' + kinds +
-            ' / 覆盖 ' + Math.round((+f.viewCover || 0) * 100) + '%';
+          const c = b.worldCam || {};
+          return '世界/视口 ' + c.worldRatio + ' 倍 · 纵向滑动 ' + c.scroll + ' 屏（镜头 ' + c.loY + '→' + c.hiY + '）';
         }
       },
       // 入戏：开局是标题相位，按下开始才进 play；换相位这一步要真发生，读数来自探头而不是页面自述

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>事件循环 LOOP · Pro Max</title>
+<title>事件循环 LOOP · 回廊 · Pro Max</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23080c0f'/><circle cx='16' cy='16' r='9' fill='none' stroke='%238bd46a' stroke-width='2.4'/><circle cx='16' cy='7' r='2.4' fill='%238bd46a'/></svg>">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -59,11 +59,11 @@
 }
 </style>
 
-<meta name="description" content="事件循环 LOOP：把回调投进宏任务或微任务两栏，投错栏当场炸，三章读完一轮循环。">
+<meta name="description" content="事件循环 LOOP：六个阶段不再挤进一屏，排成一条纵向回廊——一屏只看得见两栏，镜头跟着「当前这一栏」往下走，走到底绕回顶上；待排回调在回廊尽头的接料口排队，投错栏当场炸。">
 <link rel="canonical" href="https://medianigray.github.io/paly/games/eventloop.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
 <meta property="og:title" content="事件循环 LOOP · Pro Max">
-<meta property="og:description" content="事件循环 LOOP：把回调投进宏任务或微任务两栏，投错栏当场炸，三章读完一轮循环。">
+<meta property="og:description" content="事件循环 LOOP：六个阶段不再挤进一屏，排成一条纵向回廊——一屏只看得见两栏，镜头跟着「当前这一栏」往下走，走到底绕回顶上；待排回调在回廊尽头的接料口排队，投错栏当场炸。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/eventloop.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
@@ -71,7 +71,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="事件循环 LOOP · Pro Max">
-<meta name="twitter:description" content="事件循环 LOOP：把回调投进宏任务或微任务两栏，投错栏当场炸，三章读完一轮循环。">
+<meta name="twitter:description" content="事件循环 LOOP：六个阶段不再挤进一屏，排成一条纵向回廊——一屏只看得见两栏，镜头跟着「当前这一栏」往下走，走到底绕回顶上；待排回调在回廊尽头的接料口排队，投错栏当场炸。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
 <script src="../assets/syskit.js?v=20270102"></script>
@@ -529,6 +529,37 @@ var ovTitle=document.getElementById('ovTitle'), ovCodex=document.getElementById(
 var PH_Y0 = 112, PH_H = 56, SLOT_X = 380, SLOT_W = 130, SLOT_GAP = 10, SLOT_H = 40;
 var POOL_Y = 452, POOL_W = 108, POOL_H = 34, POOL_GAP = 8;
 
+/* 六栏不再挤进一屏：排成一条纵向的回环长廊，一屏只看得见两栏，
+   镜头跟着「当前这一栏」往下走，走到底就绕回顶上重来；队列摆在长廊尽头的接料口 */
+var CAM = { y:0, max:0, world:0, top:112, q:452, band:56 };
+function layoutLoop(){
+  var band = Math.max(56, Math.round(H*0.30));
+  CAM.band = band;
+  CAM.top = Math.round(H*0.16) + PH_H;
+  CAM.loopH = CAM.top + 5*band + PH_H;
+  CAM.q = CAM.loopH + Math.round(H*0.18);
+  CAM.world = CAM.q + Math.round(H*0.22);
+  CAM.max = Math.max(0, CAM.world - H);
+  PH_Y0 = CAM.top; PH_H = band; POOL_Y = CAM.q;
+  if (CAM.y > CAM.max) CAM.y = CAM.max;
+}
+function phasePos(){
+  var C = CHAPTERS[Math.max(0,G.ch)];
+  var per = (C.turn*1000)/1.2;
+  return Math.min(5.999, (G.turnT / per) * 6);
+}
+function camTarget(){
+  if (G.mode !== 'play') return 0;
+  var pos = phasePos();
+  return Math.max(0, Math.min(CAM.max, PH_Y0 + pos*PH_H + PH_H*0.5 - H*0.5));
+}
+function stepCam(dt){
+  layoutLoop();
+  var t = camTarget();
+  CAM.y += (t - CAM.y) * Math.min(1, dt/1000*3.4);
+  if (Math.abs(t - CAM.y) < 0.4) CAM.y = t;
+}
+
 var el = {
   hCh:document.getElementById('hCh'), hRound:document.getElementById('hRound'),
   hPlaced:document.getElementById('hPlaced'), hMiss:document.getElementById('hMiss'),
@@ -550,6 +581,7 @@ function tickP(dt){
 }
 
 function update(dt){
+  stepCam(dt);
   if (G.mode!=='play') { tickP(dt); return; }
   if (G.frozenStart){
     G.boardT -= dt;
@@ -579,10 +611,13 @@ function draw(now){
   ctx.clearRect(0,0,W,H);
   if (G.shakeAmt>0.4) ctx.translate((Math.random()-0.5)*G.shakeAmt,(Math.random()-0.5)*G.shakeAmt);
 
+  layoutLoop();
+  ctx.save();
+  ctx.translate(0, -CAM.y);
   ctx.fillStyle = 'rgba(9,14,18,.45)';
-  ctx.fillRect(18, 96, 964, 344);
+  ctx.fillRect(18, CAM.top-56, W-36, CAM.world-CAM.top+34);
   ctx.strokeStyle = '#131c23'; ctx.lineWidth = 1;
-  ctx.strokeRect(18.5, 96.5, 963, 343);
+  ctx.strokeRect(18.5, CAM.top-56.5, W-37, CAM.world-CAM.top+33);
 
   var turnPos = Math.min(5.999, (G.turnT / ((C.turn*1000)/1.2)) * 6);
 
@@ -659,6 +694,8 @@ function draw(now){
 
   if (G.flash>0){ ctx.fillStyle='rgba(255,77,104,'+(G.flash*0.13)+')'; ctx.fillRect(0,0,W,H); }
 
+  ctx.restore();   // 后面这几层是压在屏幕上的（回合字、章头、闪光），不跟着镜头走
+
   if (G.gapT>0 && G.mode==='play' && !G.frozenStart){
     var ga = Math.min(0.16, G.gapT/760*0.16);
     ctx.globalAlpha = ga;
@@ -713,6 +750,8 @@ function syncHud(){
 var last = performance.now();
 function tick(now){
   var dt = (now-last)/1000;
+  // 时钟倒退（切标签页回来、或外部按固定步长推进时）先把基准对齐，否则会一直判「太短」卡死不动
+  if (dt <= 0) { last = now; return; }
   if (dt < 0.004) return;
   last = now;
   dt = Math.min(0.2, dt);
@@ -727,7 +766,7 @@ setInterval(function(){ tick(performance.now()); }, 60);
 function pickAt(ev){
   var rect = CV.getBoundingClientRect();
   var px = (ev.clientX-rect.left)*(W/rect.width);
-  var py = (ev.clientY-rect.top)*(H/rect.height);
+  var py = (ev.clientY-rect.top)*(H/rect.height) + CAM.y;   // 加回镜头位移，才点得中世界里的格子
 
   var n = G.pool.length;
   for (var i=0;i<n;i++){
@@ -835,6 +874,16 @@ window.__solve = function(){
   }
   return { placed:G.placed, miss:G.miss, round:G.round, mode:G.mode };
 };
+/* 世界：六栏长廊 + 接料口，比一屏高两倍多，镜头跟着当前栏走 */
+window.__world = function(){
+  layoutLoop();
+  var pos = phasePos();
+  return { w:W, h:CAM.world, cam:{ x:0, y:CAM.y }, view:{ w:W, h:H },
+           player:{ x:SLOT_X+SLOT_W/2, y:PH_Y0 + Math.floor(pos)*PH_H + SLOT_H/2 },
+           phase:Math.floor(pos), ratio:+(CAM.world/H).toFixed(3) };
+};
+window.__camDbg = function(){ return { mode:G.mode, frozen:!!G.frozenStart, turnT:+G.turnT.toFixed(1), t:+G.t.toFixed(0), y:+CAM.y.toFixed(1), tgt:+camTarget().toFixed(1), max:+CAM.max.toFixed(1), world:+CAM.world.toFixed(1), band:PH_H, top:PH_Y0 }; };
+window.__camSnap = function(){ CAM.y = camTarget(); return { y:+CAM.y.toFixed(2) }; };
 window.__place = function(slotIdx){ G.gapT = 0; G.sel = 0; placeTo(slotIdx); return { placed:G.placed, miss:G.miss }; };
 window.__skip = function(s){ G.frozenStart=false; G.boardT=0; G.t += s*1000; return Math.round(G.t); };
 window.__jump = function(n){ startChapter(n); G.frozenStart=false; G.boardT=0; return G.ch; };

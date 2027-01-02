@@ -86,5 +86,30 @@
   } catch (e) {
     out.err = String(e);
   }
+  // ---- 世界：六栏回廊 + 跟栏镜头，采 200 步里镜头的竖直位移峰值跨度 ----
+  try {
+    window.__jump(0);
+    var w0 = window.__world ? window.__world() : null;
+    if (w0) {
+      var hiY = w0.cam.y, loY = w0.cam.y, camFirst = w0.cam.y;
+      for (var i = 0; i < 200; i++) {
+        window.__tick(16, 2);
+        var w = window.__world();
+        if (w.cam.y > hiY) hiY = w.cam.y;
+        if (w.cam.y < loY) loY = w.cam.y;
+      }
+      var wEnd = window.__world();
+      var scroll = (hiY - loY) / Math.max(1, w0.view.h);
+      out.worldCam = {
+        worldRatio: +((w0.h / w0.view.h)).toFixed(3),
+        camMoved: +(Math.abs(wEnd.cam.y - camFirst) + Math.abs(hiY - loY)).toFixed(1),
+        scroll: +scroll.toFixed(3),
+        scrollOk: scroll >= 0.15 && w0.h / w0.view.h >= 2,
+        hiY: +hiY.toFixed(1), loY: +loY.toFixed(1),
+        camEnd: +wEnd.cam.y.toFixed(1)
+      };
+    }
+  } catch (e) { out.worldErr = String(e); }
+
   return out;
 })()

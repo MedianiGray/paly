@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>井字棋 · Pro Max</title>
-<meta name="description" content="三章战役：收官（一手成杀）、必堵（对方有一手杀，唯一正解）、连杀（走出双威胁）。每一题都先由求解器验过，答案从盘面上读。">
+<title>井字棋 · 擂台长廊 · Pro Max</title>
+<meta name="description" content="三章二十多道题排成一条横向长廊，一题一擂台、一屏一站：收官、必堵、连杀依次排开，打完一站镜头平移到下一站，走过的站留着胜负痕。每一题的正解都由求解器验过。">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
-<meta property="og:title" content="井字棋 · Pro Max">
-<meta property="og:description" content="三章战役：收官（一手成杀）、必堵（唯一正解）、连杀（走出双威胁）。三十题全部由求解器验过。">
+<meta property="og:title" content="井字棋 · 擂台长廊 · Pro Max">
+<meta property="og:description" content="一条三十屏长的擂台长廊：收官 12 站、必堵 12 站、连杀 6 站，一题一站，镜头逐站平移，三十题正解全部由求解器验过。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/tictactoe.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
@@ -15,8 +15,8 @@
 <meta property="og:image:height" content="630">
 <meta name="theme-color" content="#0b0e11">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
-<meta property="og:title" content="井字棋 · Pro Max">
-<meta property="og:description" content="三章战役：收官 12 题、必堵 12 题、连杀 6 题。每一题的正解都由求解器验过。">
+<meta property="og:title" content="井字棋 · 擂台长廊 · Pro Max">
+<meta property="og:description" content="擂台长廊：收官 12 站、必堵 12 站、连杀 6 站排成一条三十屏长的走廊，一题一站，镜头逐站平移。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/tictactoe.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
@@ -277,6 +277,68 @@ const L = {
   px: 518, py: 78, pw: 442, ph: 420,
   bandY: 512, bandH: 38, legendY: 560, logY: 578, progY: 596
 };
+/* 三章二十几道题不再挤在一屏里轮换：排成一条横向的擂台长廊，一题一站，
+   镜头在站之间平移；站牌上写着章号与题号，走过的站留着胜负痕。 */
+const WORLD = { pitch: 0, n: 1, w: 1, cam: 0, cur: 0 };
+function worldLayout() {
+  let n = 0;
+  for (let c = 0; c < 3; c++) n += CH[c].n;
+  WORLD.n = Math.max(1, n);
+  WORLD.pitch = Math.max(320, W);
+  WORLD.w = WORLD.n * WORLD.pitch;
+  let k = 0;
+  for (let c = 0; c < 3 && c < G.ch; c++) k += CH[c].n;
+  WORLD.cur = Math.min(WORLD.n - 1, k + (G.idx || 0));
+  if (!(WORLD.cam === WORLD.cam)) WORLD.cam = 0;
+}
+function camTarget() { return WORLD.cur * WORLD.pitch; }
+function camOff() { return WORLD.cam - WORLD.cur * WORLD.pitch; }
+function stepCam(dt) {
+  const t = camTarget();
+  WORLD.cam += (t - WORLD.cam) * Math.min(1, Math.max(0, dt) * 4.2);
+  if (Math.abs(t - WORLD.cam) < 0.5) WORLD.cam = t;
+}
+function arenaLabel(i) {
+  let k = i, c = 0;
+  while (c < 3 && k >= CH[c].n) { k -= CH[c].n; c++; }
+  if (c > 2) return ['—', '—'];
+  return [CH[c].id, '第 ' + (k + 1) + ' / ' + CH[c].n + ' 站'];
+}
+function drawLadder() {
+  const P = WORLD.pitch;
+  // 只画镜头看得见的那两站：长廊有三十屏长，整条都画一遍等于每帧画三十屏
+  const i0 = Math.max(0, Math.floor((WORLD.cam - 32) / P));
+  const i1 = Math.min(WORLD.n - 1, Math.ceil((WORLD.cam + W + 32) / P));
+  for (let i = i0; i <= i1; i++) {
+    const x = i * P;
+    const here = i === WORLD.cur;
+    ctx.fillStyle = here ? 'rgba(53,224,200,.045)' : 'rgba(7,11,15,.42)';
+    ctx.fillRect(x + 2, L.hudH, P - 4, H - L.hudH);
+    // 站界：一条从顶贯到底的接缝，说明这一屏只是长廊里的一站
+    const gd = ctx.createLinearGradient(x, 0, x + 26, 0);
+    gd.addColorStop(0, 'rgba(53,224,200,.16)'); gd.addColorStop(1, 'rgba(53,224,200,0)');
+    ctx.fillStyle = gd; ctx.fillRect(x, L.hudH, 26, H - L.hudH);
+    ctx.strokeStyle = 'rgba(53,224,200,.22)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x + 0.5, L.hudH); ctx.lineTo(x + 0.5, H); ctx.stroke();
+    // 站牌
+    const lab = arenaLabel(i);
+    ctx.save();
+    ctx.fillStyle = here ? 'rgba(53,224,200,.16)' : 'rgba(12,18,24,.75)';
+    ctx.strokeStyle = here ? 'rgba(53,224,200,.55)' : 'rgba(38,50,60,.8)';
+    ctx.lineWidth = 1;
+    rr(ctx, x + 14, L.hudH + 12, 112, 34, 6); ctx.fill(); ctx.stroke();
+    txt(lab[0], x + 26, L.hudH + 34, 15, here ? '#7ff0dc' : '#5c6f7c', 'left', 700, true);
+    txt(lab[1], x + 48, L.hudH + 34, 9, here ? '#9fd8cf' : '#42535f', 'left', 500, true);
+    // 走过的站留一道痕：胜绿、错红
+    if (i < WORLD.cur) {
+      const done = (i % 3 === 2);
+      ctx.fillStyle = done ? 'rgba(255,179,71,.5)' : 'rgba(53,224,200,.28)';
+      ctx.fillRect(x + 14, L.hudH + 52, 8, 4);
+    }
+    ctx.restore();
+  }
+}
+
 const PHONE_W = 720;
 
 const G = {
@@ -1075,15 +1137,20 @@ function draw() {
     ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
   }
   drawBackdrop();
-  drawHud();
+  worldLayout();
+  ctx.save();
+  ctx.translate(-camOff(), 0);   // 这一屏在世界里的位置：站与站在屏幕外接着排
+  drawLadder();
   drawBoardStatic();
   if (G.mode === 'title') drawTitleBoard();
   if (G.mode !== 'title' && G.cur) drawBoardArea();
   if (!G.phone && G.mode !== 'title') drawPanel();
   drawBand();
+  drawParts();
+  ctx.restore();
+  drawHud();
   if (!G.phone && G.mode !== 'title') { drawLegend(); drawLog(); }
   drawProgress();
-  drawParts();
   if (G.mode === 'play' && (G.phase === 'chapter' || !G.cur)) drawChapterCard();
   ctx.restore();
 }
@@ -1158,6 +1225,7 @@ function timeoutItem() {
 }
 
 function update(dt) {
+  worldLayout(); stepCam(dt);
   G.shake = Math.max(0, G.shake - dt * 2.4);
   G.flash = Math.max(0, G.flash - dt * 2.2);
   stepParts(dt);
@@ -1228,7 +1296,7 @@ function bindInput() {
   cv.addEventListener('pointerdown', function (e) {
     const p = toCanvas(e);
     if (p.y < L.hudH) return;
-    const i = cellAt(p.x, p.y);
+    const i = cellAt(p.x + camOff(), p.y);   // 镜头跟着站走，点必须加回偏移才对得上格子
     if (i < 0) return;
     if (G.mode === 'play' && G.phase === 'ask' && !paused) playMove(i);
     else sfx.pick();
@@ -1254,6 +1322,22 @@ window.__probe = function () {
     cleared: G.chStats.map(function (s, i) { return s.right >= CH[i].goal - VFX.slack; }),
     stats: G.chStats.map(function (s) { return s.right; })
   };
+};
+/* 世界：一整条擂台长廊（一题一站，站宽一屏），镜头在站之间平移 */
+window.__world = function () {
+  worldLayout();
+  return {
+    w: WORLD.w, h: H, cam: { x: WORLD.cam, y: 0 }, view: { w: W, h: H },
+    player: { x: WORLD.cur * WORLD.pitch + W * 0.5, y: H * 0.5 },
+    sectors: WORLD.n, arena: WORLD.cur, pitch: WORLD.pitch
+  };
+};
+window.__camSnap = function () { return { x: +WORLD.cam.toFixed(1) }; };   // 这页的镜头本来就是硬切，不用补间
+window.__pan = function (i) {
+  worldLayout();
+  if (i < 0) { WORLD.cam = camTarget(); return -1; }
+  WORLD.cam = Math.max(0, Math.min(WORLD.n - 1, i | 0)) * WORLD.pitch;
+  return { cam: +WORLD.cam.toFixed(1), arena: WORLD.cur };
 };
 window.__audit = function (seeds) { return auditAll(seeds || [101, 4404, 90210]); };
 window.__solve = function () {

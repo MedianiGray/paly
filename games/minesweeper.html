@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>扫雷 · Pro Max</title>
-<meta name="description" content="三章战役：盲扫 9×9 十雷、密雷 9×9 十八雷（旗要标对）、无猜 8×8（每一步都能推出来）。页面里记每一盘的账，答案从数字里读。">
+<title>扫雷 · 战区 · Pro Max</title>
+<meta name="description" content="一章几盘排成一条战线：盲扫、密雷、无猜几种雷场依次排开，扫完一盘镜头平移到下一盘，整片战区在页面上连成一张图；三章战役各自记每一盘的账。">
 <meta name="theme-color" content="#0b0e11">
 <link rel="icon" href="../favicon.ico">
 <style>
@@ -92,7 +92,7 @@
 
 <link rel="canonical" href="https://medianigray.github.io/paly/games/minesweeper.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
-<meta property="og:title" content="扫雷 · Pro Max">
+<meta property="og:title" content="扫雷 · 战区 · Pro Max">
 <meta property="og:description" content="三章战役：盲扫 9×9 十雷、密雷 9×9 十八雷、无猜 8×8 十雷。每一盘都记账。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/minesweeper.html">
@@ -100,7 +100,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="扫雷 · Pro Max">
+<meta name="twitter:title" content="扫雷 · 战区 · Pro Max">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <!-- mobile-baseline:start -->
 <style>
@@ -368,12 +368,48 @@
 
   /* ===== 棋盘几何 ===== */
   var GAP = 3;
+  /* 战区地图：一章的几盘不是「同一个框里换一批格子」，而是排在一片比视口大得多的雷场上。
+     盘面按固定格径画（不再缩到刚好塞进一屏），镜头在战区内平移，清一盘就切到下一盘的区。 */
+  var MAP = { cell: 46, pitch: 0, cols: 1, rows: 1, w: 0, h: 0, n: 1 };
+  var cam = { x: 0, y: 0, tx: 0, ty: 0 };
+  function mapLayout(cfg, n) {
+    MAP.n = Math.max(1, n | 0);
+    var span = Math.max(cfg.w, cfg.h, 9);
+    MAP.cell = Math.max(22, Math.floor(Math.min((L.bw - 24) / span, (L.bh - 24) / span)));
+    MAP.pitch = Math.round(MAP.cell * span + 62);
+    // 一排铺开成「战线」：三到五盘横着排，镜头左右推，不是在同一格里换格子
+    MAP.cols = MAP.n;
+    MAP.rows = 1;
+    MAP.w = MAP.cols * MAP.pitch;
+    MAP.h = MAP.rows * MAP.pitch;
+  }
+  function sectorOrigin(i) {
+    var c = i % MAP.cols, r = Math.floor(i / MAP.cols);
+    return { x: c * MAP.pitch, y: r * MAP.pitch };
+  }
   function boardMetrics(b) {
-    var padX = 8, padY = 8;
-    var availW = L.bw - padX * 2, availH = L.bh - padY * 2;
-    var cs = Math.min((availW - GAP * (b.w - 1)) / b.w, (availH - GAP * (b.h - 1)) / b.h);
+    var cs = MAP.cell || 40;
+    var o = sectorOrigin(G.pan != null ? G.pan : G.idx);
     var totalW = cs * b.w + GAP * (b.w - 1), totalH = cs * b.h + GAP * (b.h - 1);
-    return { cs: cs, x0: L.bx + padX + (availW - totalW) / 2, y0: L.by + padY + (availH - totalH) / 2 };
+    // 世界坐标先落到战区格子里，再减去镜头，最后加上盘面窗口原点
+    var wx = o.x + (MAP.pitch - totalW) / 2, wy = o.y + (MAP.pitch - totalH) / 2;
+    return { cs: cs, x0: L.bx + wx - cam.x, y0: L.by + wy - cam.y };
+  }
+  function camTarget() {
+    var i = (G.pan != null ? G.pan : G.idx);
+    var o = sectorOrigin(i);
+    var cx = o.x + MAP.pitch / 2, cy = o.y + MAP.pitch / 2;
+    var maxX = Math.max(0, MAP.w - L.bw), maxY = Math.max(0, MAP.h - L.bh);
+    cam.tx = Math.max(0, Math.min(maxX, cx - L.bw / 2));
+    cam.ty = Math.max(0, Math.min(maxY, cy - L.bh / 2));
+  }
+  function stepCam(dt) {
+    if (G.pan == null) { camTarget(); }
+    var k = 1 - Math.pow(0.0008, Math.max(0, Math.min(0.05, dt)));
+    cam.x += (cam.tx - cam.x) * k;
+    cam.y += (cam.ty - cam.y) * k;
+    if (Math.abs(cam.x - cam.tx) < 0.5) cam.x = cam.tx;
+    if (Math.abs(cam.y - cam.ty) < 0.5) cam.y = cam.ty;
   }
   function cellRect(b, i) {
     var mm = boardMetrics(b);
@@ -382,6 +418,8 @@
   }
   function cellAt(x, y) {
     var b = G.board; if (!b) return -1;
+    if (G.pan != null && G.pan !== G.idx) return -1;   // 镜头停在别的区时，这边点不到盘面
+
     var mm = boardMetrics(b);
     var c = Math.floor((x - mm.x0) / (mm.cs + GAP)), r = Math.floor((y - mm.y0) / (mm.cs + GAP));
     if (c < 0 || r < 0 || c >= b.w || r >= b.h) return -1;
@@ -588,6 +626,8 @@
 
   function startChapter(c) {
     G.ch = c; G.idx = 0;
+    mapLayout(CH[c], CH[c].n);
+    G.pan = null; camTarget();
     G.cur = { clear: 0, boom: 0, wrong: 0 };
     G.phase = 'intro'; G.phaseT = 1.35;
     judgeLine('CHAPTER ' + 'ⅠⅡⅢ'[c] + ' · ' + CH[c].cn + ' · ' + CH[c].sub, 'dim');
@@ -600,6 +640,9 @@
 
   function beginBoard() {
     var cfg = CH[G.ch];
+    mapLayout(cfg, cfg.n);
+    G.pan = null;                       // 镜头回到正在扫的这一区
+    camTarget();
     G.board = buildBoard(cfg, boardSeed(G.ch, G.idx));
     G.phase = 'play'; G.phaseT = 0;
     G.boardStart = performance.now();
@@ -719,6 +762,7 @@
   /* ===== 主循环 update ===== */
   function update(dt) {
     G.t += dt;
+    stepCam(dt);
     if (G.parts.length) {
       for (var i = 0; i < G.parts.length; i++) {
         var p = G.parts[i];
@@ -784,6 +828,8 @@
     ctx.fillStyle = '#0e1419'; ctx.fill();
     ctx.strokeStyle = '#1c242c'; ctx.lineWidth = 1; ctx.stroke();
 
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L.bx, L.by, L.bw, L.bh); ctx.clip();
     var b = G.board;
     if (!b) {
       text('等待开局', L.bx + L.bw / 2, L.by + L.bh / 2, '13px ' + MONO, '#3f4c58', 'center');
@@ -849,6 +895,7 @@
         text('' + b.nums[i], cx, rc.y + rc.h * 0.62, '700 ' + Math.round(rc.w * 0.42) + 'px ' + MONO, NUMCOL[b.nums[i]] || '#e9eff5', 'center');
       }
     }
+    ctx.restore();
   }
 
   function drawPanel() {
@@ -1396,6 +1443,19 @@
 
 // 统一的时间推进：一次调用推进 c 个逻辑步。没有这个入口，
 // 「按下动作到可见变化用了几个逻辑步」就永远无法测，手感只能靠嘴说
+window.__world = function () {
+  return { w: MAP.w, h: MAP.h, sectors: MAP.n, cam: { x: cam.x, y: cam.y }, view: { w: L.bw, h: L.bh },
+    player: { x: sectorOrigin(G.idx).x + MAP.pitch / 2, y: sectorOrigin(G.idx).y + MAP.pitch / 2 } };
+};
+window.__camSnap = function () { cam.x = cam.tx; cam.y = cam.ty; return { x: cam.x, y: cam.y }; };
+// 把镜头挪到第 i 区（玩家真能用：清完一盘切下一盘走的就是这条路；也用来回看已扫的区）
+window.__pan = function (i) {
+  var n = MAP.n || 1;
+  if (i < 0) { G.pan = null; camTarget(); return -1; }   // 回到正在扫的那一区
+  G.pan = Math.max(0, Math.min(n - 1, (i | 0))) | 0;
+  camTarget();
+  return G.pan;
+};
 window.__tick = function (dt, n) { var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
   var c = (n | 0) > 0 ? (n | 0) : 1; for (var i = 0; i < c; i++) { update(d); } return c; };
 // 探针/截图的唯一入口：把当前这一屏真画一次。没这个钩子的页，阀门拍不到任何一帧
