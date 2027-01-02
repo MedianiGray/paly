@@ -1,5 +1,5 @@
 {
- "updated": "11:06:13",
+ "updated": "11:15:30",
  "status": "running",
  "current": null,
  "board": {
@@ -927,14 +927,6 @@
  },
  "journal": [
   {
-   "at": "19:04:26",
-   "job": "j024",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P5-3 · 被观测 recall 11 → 16（管线 expand，6 步）"
-  },
-  {
    "at": "19:04:28",
    "job": "j024",
    "role": "—",
@@ -1245,6 +1237,14 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-39 的判赢口径两种管线都接不住（世界状态键 148 → 185；新键全在正文里有出处；真写率 100%；probe_w539 全 PASS；verify 两万周目全绿）"
+  },
+  {
+   "at": "11:15:30",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-40 的判赢口径两种管线都接不住（条件分支 155 → 195；每道门两态实测 5%–95%；probe_cond_ui 115 条全 PASS；verify 两万周目全绿）"
   }
  ],
  "seats": {
