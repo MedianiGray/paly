@@ -76,10 +76,10 @@
   },
   "revisit_nodes": {
    "label": "回访节点",
-   "target": 16,
+   "target": 20,
    "step": 3,
    "unit": "个",
-   "note": "2027-01-02 13/13 达标（城市开场/急救走廊/财团电梯间三处 across 支，探针三处两态全 PASS），上调一档到 16"
+   "note": "2027-01-02 16/16 达标（P5-63 三处回访：store 第三次 x6a→rv_store3 实测 30.7%、base 第二次 w3a→rv_base2、corridor 跨周目 gx1→rv_corridor 挂 across=1/min9 与既有八处同形；三处目标各接回宿主本来的下一站，不是死胡同；probe_revisit_p563 数据层 3 处 + 触发率 + 引擎层三态全 PASS），按 serve_rule 上调一档"
   },
   "cross_events": {
    "label": "跨角色事件",
