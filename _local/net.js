@@ -63,6 +63,17 @@ const PAGES = [
     }
   },
   {
+    page: 'find',
+    file: 'games/find.html',
+    qs: '',
+    onlyJudges: ['dualview'],
+    probe: '(function(){var f=__find.fdv.dualtest();return {fb:f,fr:__find.dv()}})()',
+    brk: {
+      // 同样是「分割没开」：手那边的任务单立刻不再是空的
+      dualview: '(function(){var d=__find.dvinst();d.on=function(){return false}})();'
+    }
+  },
+  {
     page: 'minesweeper',
     file: 'games/minesweeper.html',
     qs: '?selftest=1',
@@ -141,9 +152,14 @@ const JUDGES = {
     }
   },
   dualview: {
-    only: ['minesweeper', 'reaction'],
+    only: ['minesweeper', 'reaction', 'find'],
     why: '信息分割要真分：眼看得见雷、按不动（按一次记一次拦），手看不见雷但点得动，单机回普通——缺一条就是假分割',
     test: (r) => {
+      const f = (r && r.fb) || {};
+      if (f.ok !== undefined) {
+        return !!(f.ok === true && f.handMasked === true && f.handHidden === true
+          && f.eyeSeesTask === true && f.eyeBlocked === true && f.soloPlain === true);
+      }
       const b = (r && r.rb) || {};
       if (b.ok !== undefined) {
         return !!(b.ok === true && b.handHidden === true && b.handScored === true
@@ -156,6 +172,11 @@ const JUDGES = {
         && w.ok === true && w.sameBoard === true && w.eyeSaw === true && w.followed === true);
     },
     read: (r) => {
+      const f = (r && r.fb) || {};
+      if (f.ok !== undefined) {
+        return '手的单子是空的 ' + (f.handMasked === true) + ' · 客户看得见单子 ' + (f.eyeSeesTask === true)
+          + ' · 客户按不动 ' + (f.eyeBlocked === true) + ' · 退出回普通 ' + (f.soloPlain === true);
+      }
       const b = (r && r.rb) || {};
       if (b.ok !== undefined) {
         return '手没信号灯 ' + (b.handHidden === true) + ' · 手按得出数 ' + (b.handScored === true)
