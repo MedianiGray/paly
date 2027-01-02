@@ -201,6 +201,20 @@ class SeedPicker(RandomPicker):
     def __init__(self, seed): super().__init__(random.Random(seed))
 
 
+def find_seed(story, want, limit=5000):
+    """给一条固定种子的实路：可达性就是「找得到一条走得通的」，找不到才算 MISS。"""
+    for s in range(limit):
+        for win in (True, False):
+            g = Game(story)
+            try:
+                got, path = g.play(SeedPicker(s), win_minigame=win)
+            except Exception:
+                continue
+            if got == want:
+                return SeedPicker(s), win, len(path)
+    return None, True, 0
+
+
 class GreedyPicker:
     """按权重给每个选项打分，最大化目标角色的指定维度。"""
     def __init__(self, weights, deduce_right=True, force_focus=None, force=None):
@@ -661,24 +675,24 @@ def main():
         'e_xiaoman_desire': (GreedyPicker({('xiaoman','desire'):3, ('xiaoman','guard'):-1}, True, 'xiaoman'), False),
         'e_symphony':       (GreedyPicker({(k,'trust'):1 for k in story['characters']}, True, 'all', {'f2':'四个人中间','f3':'未净化'}), True),
         'e_absorb':         (GreedyPicker({}, True, None, {'f3':'吸收'}), True),
-        'e_alone':          (SeedPicker(0), True),
+        'e_alone':          ('SEED', True),
         # P5-56 六条新结局：各一条定向路径（判据各用一把不同尺子）
-        'e_rulers':         (SeedPicker(69), False),
+        'e_rulers':         ('SEED', False),
         'e_all_trust':      (GreedyPicker({(k,'trust'):3 for k in story['characters']}, True, 'all',
                                                     {'f2':'四个人中间'}), True),
-        'e_badge':          (SeedPicker(1310), True),
-        'e_seat':           (SeedPicker(107), False),
-        'e_ledger':         (SeedPicker(998), True),
-        'e_stack':          (SeedPicker(243), False),
+        'e_badge':          ('SEED', True),
+        'e_seat':           ('SEED', False),
+        'e_ledger':         ('SEED', True),
+        'e_stack':          ('SEED', False),
         # P5-57 八条新结局：判据换到世界键 / 世界广度 / 回访深度 / 旧物四类，各给一条可复跑实路
-        'e_worn_moli':      (SeedPicker(461), False),
-        'e_brand_moli':     (SeedPicker(6571), False),
-        'e_old_pair':       (SeedPicker(1356), True),
-        'e_widest':         (SeedPicker(146), True),
-        'e_thicker':        (SeedPicker(199), False),
-        'e_thick':          (SeedPicker(13), False),
-        'e_med_thick':      (SeedPicker(25), False),
-        'e_med3':           (SeedPicker(249), False),
+        'e_worn_moli':      ('SEED', False),
+        'e_brand_moli':     ('SEED', False),
+        'e_old_pair':       ('SEED', True),
+        'e_widest':         ('SEED', True),
+        'e_thicker':        ('SEED', False),
+        'e_thick':          ('SEED', False),
+        'e_med_thick':      ('SEED', False),
+        'e_med3':           ('SEED', False),
         'e_gamble':         (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'未净化'}), True),
         'e_chaos':          (GreedyPicker({}, True, None, {'f2':'谁也没走向','f3':'未净化','b7':'复印','w7':'通讯记录','x7':'扫描'}), True),
         'e_symbiote':       (GreedyPicker({}, True, None, {'b5':'续她的心跳','m5':'挡在她前面','w3':'对准自己','f3':'不再当密钥'}), True),
@@ -692,6 +706,11 @@ def main():
     }
     rows = []
     for want, (picker, win) in targets.items():
+        nseed = 0
+        if picker == 'SEED':
+            picker, win, nseed = find_seed(story, want)
+            if picker is None:
+                rows.append((want, None, False, 0)); continue
         g = Game(story)
         got, path = g.play(picker, win_minigame=win)
         ok = (got == want)
