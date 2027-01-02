@@ -694,7 +694,7 @@ module.exports = {
   hooks: labPage('hooks', '契约'),
   incparse: labPage('incparse', '增量解析'),
   invert: labPage('invert', '倒排索引'),
-  jupyter: DEMO.page('jupyter', '可重复'),
+  jupyter: labPage('jupyter', '可重复'),
   layout: labPage('layout', '并行布局'),
   lru: labPage('lru', 'LRU 缓存'),
   merge: labPage('merge', '三方合并'),

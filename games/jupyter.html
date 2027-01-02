@@ -55,6 +55,7 @@
     @keyframes mobHint { 0%,72%{opacity:1} 100%{opacity:0; visibility:hidden} }
   }
 </style>
+<script src="../assets/labkit.js?v=20270104"></script>
 <script src="../assets/net.js?v=20261201n"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -123,6 +124,7 @@
   /* ---------- 题库 ----------
      每条：cells 每格一段（可含换行），runs 上次的执行顺序（格序号），
      vars 当前内核变量，flags 三个灯，q 题面，a 正解，why 理由 */
+  var CLK = 0;   /* 页面时钟：rAF 与探针都往它上面推，无头下靠 __step */
   var CH = [
     { name:'Ⅰ · SEED',  sub:'种子与随机流', n:8,  t:86, per:10  },
     { name:'Ⅱ · STATE', sub:'旧状态与重绑定', n:9, t:76, per:7.5 },
@@ -425,7 +427,7 @@
 
     if (right || key === 'SKIP') G.chRight += right ? 1 : 0;
 
-    G.lastKey = key; G.lastOk = right; G.lastAt = performance.now();
+    G.lastKey = key; G.lastOk = right; G.lastAt = CLK;
     G.lastWhy = right ? ('对：' + q.why) : ('错，正解 ' + q.a + '（' + keyCn(q.a) + '）：' + q.why);
     log('[' + (right ? 'ok' : 'no') + '] ' + key + ' · ' + q.id + ' → ' + q.a);
 
@@ -434,7 +436,7 @@
     if (G.fatals >= 2) { chapterEnd(false, 'panic'); return right; }
 
     G.idx++;
-    G.hold = performance.now() + 980;
+    G.hold = CLK + 980;
     return right;
   }
   function keyCn(k) { for (var i = 0; i < KEYS.length; i++) if (KEYS[i].k === k) return KEYS[i].cn; return k; }
@@ -442,7 +444,7 @@
   /* ---------- 章末 ---------- */
   function chapterEnd(win, kind) {
     G.mode = 'board';
-    G.boardUntil = performance.now() + 1600;
+    G.boardUntil = CLK + 1600;
     var good = win !== false;
     G.board = { win: good, kind: kind || (good ? 'clear' : 'broken'),
                 score: G.score, chScore: G.chScore,
@@ -465,7 +467,9 @@
   /* ---------- 主循环 ---------- */
   var last = 0;
   function tick(now) {
-    var dt = last ? Math.min(60, now - last) : 16;
+    // 墙钟与 CLK 混用：时间倒退就把锚点拉回来，否则 dt 为负、倒计时越减越大
+    if (!last || now < last) last = now - 16;
+    var dt = Math.min(60, now - last);
     last = now;
 
     if (G.mode === 'title') {
@@ -473,7 +477,7 @@
     } else if (G.mode === 'play') {
       G.t -= dt;
       if (!G.hold) G.qLeft -= dt / 1000;
-      if (G.hold && performance.now() > G.hold) {
+      if (G.hold && CLK > G.hold) {
         G.hold = 0;
         if (G.idx >= CH[G.ch].n) chapterEnd(true); else nextQ(false);
       }
@@ -486,11 +490,11 @@
         G.lastWhy = '超时，按半对结账。正解 ' + q.a + '：' + q.why;
         log('[late] 超时 · ' + q.id + ' → ' + q.a);
         G.idx++;
-        G.hold = performance.now() + 980;
+        G.hold = CLK + 980;
       }
       if (G.t <= 0) { chapterEnd(false, 'timeout'); }
     } else if (G.mode === 'board') {
-      if (performance.now() > G.boardUntil) {
+      if (CLK > G.boardUntil) {
         if (G.ch < CH.length - 1 && G.board.win) startChapter(G.ch + 1);
         else if (G.board.win) { G.mode = 'end'; }
         else { G.mode = 'end'; }
@@ -820,7 +824,7 @@
   function drawBtns() {
     for (var i = 0; i < KEYS.length; i++) {
       var x = BTN_X0 + i * (BTN_W + BTN_GAP), y = BTN_Y, k = KEYS[i];
-      var hot = (G.lastKey === k.k && performance.now() - (G.lastAt || 0) < 900);
+      var hot = (G.lastKey === k.k && CLK - (G.lastAt || 0) < 900);
       CX.fillStyle = '#0b1219'; CX.fillRect(x, y, BTN_W, BTN_H);
       CX.strokeStyle = hot ? k.c : '#1e2a35'; CX.lineWidth = hot ? 1.6 : 1;
       CX.strokeRect(x + .5, y + .5, BTN_W - 1, BTN_H - 1);
@@ -947,7 +951,7 @@
       CX.fillText(rs[r][1], 664, 306 + r * 26);
     }
 
-    var pulse = 0.5 + 0.5 * Math.sin(performance.now() / 400);
+    var pulse = 0.5 + 0.5 * Math.sin(CLK / 400);
     CX.fillStyle = 'rgba(240,106,58,' + (0.10 + 0.08 * pulse) + ')';
     roundRect(60, 500, 240, 52, 4); CX.fill();
     CX.strokeStyle = '#f06a3a'; roundRect(60, 500, 240, 52, 4); CX.stroke();
@@ -985,7 +989,7 @@
     var p = px(ev);
     if (G.mode === 'title') { startChapter(0); return; }
     if (G.mode === 'board') {
-      if (performance.now() > G.boardUntil + 200) {
+      if (CLK > G.boardUntil + 200) {
         if (G.ch < CH.length - 1 && G.board.win) startChapter(G.ch + 1);
         else G.mode = 'end';
       }
@@ -1022,6 +1026,99 @@
 
   /* ---------- 探针（沿用全站约定） ---------- */
   G.probe = false;
+  /* ---------------- 实验台 ---------------- */
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { CLK += d; tick(CLK); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+  // 托管：先让这一题在屏上停一会儿（和玩家一样看题），再按正解结账；走页面自己的 answer()
+  window.__act = function () {
+    if (G.mode !== 'play' || G.hold || !G.cur) return null;
+    var per = (CH[G.ch] && CH[G.ch].per) || 8;
+    if ((per - G.qLeft) < per * 0.5) return null;
+    return window.__solve();
+  };
+
+  var CH_BASE = CH.map(function (c) { return { n: c.n, t: c.t, per: c.per }; });
+  var LASTP = { ch: 0, n: 8, dur: 86, per: 10, hard: 0 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { ch: Math.max(0, Math.min(2, P.ch | 0)), n: Math.max(4, Math.round(P.n)),
+              dur: Math.round(P.dur), per: Math.max(2, +P.per), hard: P.hard ? 1 : 0 };
+    for (var i = 0; i < CH.length; i++) {
+      CH[i].n = LASTP.n;
+      CH[i].t = LASTP.dur;
+      CH[i].per = LASTP.per;
+    }
+  }
+  window.__applyLab = applyCfg;
+
+  window.JP_LAB = window.LabKit.create({
+    id: 'jupyter',
+    title: '笔记本内核',
+    params: [
+      { k: 'ch',  name: '打第几章（0/1/2）', min: 0, max: 2, step: 1, def: 0 },
+      { k: 'n',   name: '一章几题', min: 4, max: 20, step: 1, def: 8 },
+      { k: 'dur', name: '一章多少秒', min: 30, max: 160, step: 8, def: 86 },
+      { k: 'per', name: '每题窗口（秒）', min: 2, max: 20, step: 0.5, def: 10 }
+    ],
+    presets: [
+      { name: '第一章', v: { ch: 0, n: 8, dur: 86, per: 10, hard: 0 } },
+      { name: '第三章', v: { ch: 2, n: 10, dur: 70, per: 6, hard: 0 } },
+      { name: '抢答', v: { ch: 1, n: 16, dur: 90, per: 3, hard: 0 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      CLK = 0; last = 0;
+      window.__jump(LASTP.ch);
+      return { mode: G.mode, ch: G.ch };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, idx: p.idx, perfect: p.perfect, blind: p.blind, fatals: p.fatals };
+    },
+    missions: [
+      { k: 'seed', name: '种子与随机流', goalText: '满分 ≥ 6 · 致命 0',
+        params: { ch: 0, n: 8, dur: 86, per: 10, hard: 0 }, auto: true, ticks: 5400,
+        goal: function (m) {
+          if ((m.perfect | 0) < 6) return { ok: false, stars: 0, why: '满分 ' + (m.perfect | 0) };
+          if ((m.fatals | 0) > 0) return { ok: false, stars: 0, why: '致命 ' + (m.fatals | 0) };
+          return { ok: true, stars: (m.perfect | 0) >= 8 ? 3 : 2, why: '满分 ' + (m.perfect | 0) };
+        } },
+      { k: 'env', name: '环境与浮点', goalText: '满分 ≥ 8 · 致命 0',
+        params: { ch: 2, n: 10, dur: 70, per: 6, hard: 0 }, auto: true, ticks: 4400,
+        goal: function (m) {
+          if ((m.perfect | 0) < 8) return { ok: false, stars: 0, why: '满分 ' + (m.perfect | 0) };
+          if ((m.fatals | 0) > 0) return { ok: false, stars: 0, why: '致命 ' + (m.fatals | 0) };
+          return { ok: true, stars: (m.perfect | 0) >= 10 ? 3 : 2, why: '满分 ' + (m.perfect | 0) };
+        } },
+      { k: 'rush', name: '抢答：每题三秒', goalText: '满分 ≥ 10 · 致命 0',
+        params: { ch: 1, n: 16, dur: 90, per: 3, hard: 0 }, auto: true, ticks: 5600,
+        goal: function (m) {
+          if ((m.perfect | 0) < 10) return { ok: false, stars: 0, why: '满分 ' + (m.perfect | 0) };
+          if ((m.fatals | 0) > 0) return { ok: false, stars: 0, why: '致命 ' + (m.fatals | 0) };
+          return { ok: true, stars: (m.perfect | 0) >= 14 ? 3 : 2, why: '满分 ' + (m.perfect | 0) };
+        } },
+      { k: 'long', name: '长章：二十题', goalText: '满分 ≥ 14',
+        params: { ch: 0, n: 20, dur: 150, per: 6, hard: 0 }, auto: true, ticks: 9600,
+        goal: function (m) {
+          if ((m.perfect | 0) < 14) return { ok: false, stars: 0, why: '满分 ' + (m.perfect | 0) };
+          return { ok: true, stars: (m.perfect | 0) >= 18 ? 3 : 2, why: '满分 ' + (m.perfect | 0) };
+        } }
+    ],
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        if (window.JP_LAB && window.JP_LAB.auto) window.__act();
+        window.__step(1000 / 60);
+        if (G.mode !== 'play') break;
+      }
+      return n;
+    }
+  });
+
   window.__probe = function () {
     return { mode: G.mode, ch: G.ch, t: Math.round(G.t), score: G.score, streak: G.streak,
              idx: G.idx, perfect: G.perfect, blind: G.blind, fatals: G.fatals,
@@ -1085,7 +1182,7 @@
     }
     return null;
   };
-  window.__frame = function () { tick(performance.now()); return true; };
+  window.__frame = function () { tick(CLK); return true; };
 
   /* 启动 */
   log('[boot] 内核启动 · 二十六段 notebook 待判');
