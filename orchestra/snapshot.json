@@ -1,5 +1,5 @@
 {
- "updated": "15:47:32",
+ "updated": "16:07:42",
  "status": "running",
  "current": null,
  "board": {
@@ -1035,22 +1035,6 @@
  },
  "journal": [
   {
-   "at": "09:27:42",
-   "job": "—",
-   "role": "策划",
-   "kind": "skip",
-   "code": null,
-   "text": "立不了：P5-29 的判赢口径两种管线都接不住（engine 的 GAMES 里真有 13 种 kind；每种都在正文里有节点挂载；每种带一条技术映射与一条探针；verify 全绿、node --check 通过、四态浏览器探针全 PASS）"
-  },
-  {
-   "at": "09:36:06",
-   "job": "—",
-   "role": "策划",
-   "kind": "skip",
-   "code": null,
-   "text": "立不了：P5-30 的判赢口径两种管线都接不住（world.json 的键数 ≥75；每个新键至少在一处 wreq/wset 出现；verify 全绿；世界态探针两态（条件满足 / 不满足）都跑过并截图）"
-  },
-  {
    "at": "09:42:27",
    "job": "—",
    "role": "策划",
@@ -1353,6 +1337,22 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-59 的判赢口径两种管线都接不住（）"
+  },
+  {
+   "at": "16:01:42",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-60 的判赢口径两种管线都接不住（）"
+  },
+  {
+   "at": "16:07:42",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-61 的判赢口径两种管线都接不住（条件分支 ≥936；新门条件仍只用故事旗标两两合取（排除 *Ok/*Bad/deduce_*/abyss_* 机械旗标）；门距实测 ≥10%，不许出现零门距）"
   }
  ],
  "seats": {
