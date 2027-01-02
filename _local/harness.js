@@ -425,7 +425,26 @@ function ctxOf(cv) {
   return cv.__ctxView;
 }
 
+// 探针要给同一页同一份随机序列：页面里的 Math.random 决定「这一局掉什么、AI 怎么走」，
+// 真随机会让同一条判据两次跑出两个结论（分派页的张力就因此一次成立一次不成立）。
+// 用固定种子的 mulberry32 顶上：同一页无论如何重跑，序列一致；破坏改了代码，依旧打得红。
+function seededMath(seed) {
+  let a = seed >>> 0;
+  const rnd = function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  let h = 2166136261;
+  for (let i = 0; i < file.length; i++) { h ^= file.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const M = Object.create(Math);
+  M.random = rnd;
+  return M;
+}
+
 const sandbox = {
+  Math: seededMath(0x9e3779b9),
   console: { log: () => { }, warn: () => { }, error: () => { }, info: () => { } },
   document: documentStub, localStorage: localStorageStub, sessionStorage: localStorageStub,
   navigator: { userAgent: 'harness', maxTouchPoints: 0, hardwareConcurrency: 8, platform: 'Win32', vibrate() { return true; } },

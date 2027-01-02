@@ -207,10 +207,17 @@ var DBG = /dbg=1/.test(location.search);
 
 /* ---------------- constants ---------------- */
 var CHAPTERS = [
-  { key:'Ⅰ', name:'一轮六个阶段 ONE TURN',    dur:90,  rounds:6, n:4, limit:12, turn:2.6, bpm:72 },
-  { key:'Ⅱ', name:'微任务插队 MICRO FIRST',   dur:100, rounds:6, n:6, limit:16, turn:2.2, bpm:92 },
-  { key:'Ⅲ', name:'边界回调 BOUNDARY',        dur:110, rounds:7, n:8, limit:20, turn:1.8, bpm:112 }
+  { key:'Ⅰ', name:'一轮六个阶段 ONE TURN',      dur:90,  rounds:6, n:4,  limit:12, turn:2.6,  bpm:72 },
+  { key:'Ⅱ', name:'微任务插队 MICRO FIRST',     dur:100, rounds:6, n:6,  limit:16, turn:2.5,  bpm:92 },
+  { key:'Ⅲ', name:'边界回调 BOUNDARY',          dur:110, rounds:7, n:7,  limit:18, turn:2.4,  bpm:104 },
+  // 第四章是「墙」：回调密度翻一倍，前两章靠眼熟能混过去，这一章开始必须真记住六个阶段的次序
+  { key:'Ⅳ', name:'微任务饥饿 MICRO STARVATION', dur:120, rounds:7, n:9,  limit:20, turn:1.55, bpm:118 },
+  { key:'Ⅴ', name:'轮询饥饿 POLL STARVATION',    dur:130, rounds:7, n:10, limit:22, turn:1.55, bpm:128 },
+  { key:'Ⅵ', name:'关闭与终结 CLOSE & EXIT',     dur:140, rounds:8, n:12, limit:26, turn:1.5,  bpm:136 }
 ];
+// 压力 = 每秒要排的回调数（n / turn）。这是这一章真正的难，不是「章节号变大」：
+// Ⅰ 1.5 → Ⅳ 5.8 是墙，Ⅴ、Ⅵ 再往上顶。张力台阶就按这个数判，不按章数判。
+CHAPTERS.forEach(function (c) { c.speed = +(c.n / c.turn).toFixed(2); });
 
 var PHASES = [
   { name:'NEXT TICK',      desc:'process.nextTick · 本轮最先，插在一切之前' },
@@ -408,7 +415,10 @@ function placeTo(slotIdx){
 /* ---------------- chapter ---------------- */
 function startChapter(n){
   var _sys = window.__sys || null, _fx = _sys ? _sys.fx() : null, _mode = _sys ? _sys.mode : 'campaign';
-  G.ch = Math.max(0,Math.min(2,n));
+  // 开局就把声音接上：玩家按「开始」那一下已经是手势，每排一个回调都该有回响。
+  // 等到第一次放错才建图，前几轮就是哑的。
+  audio();
+  G.ch = Math.max(0,Math.min(CHAPTERS.length-1,n));
   G.seed = (_mode === 'daily') ? (function(){ var d=new Date(); return (d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate())>>>0; })() : ((Date.now() % 100000)>>>0);
   G.fxScore = _fx ? (_fx.score || 1) : 1;
   G.durScale = _fx ? (_fx.limit || 1) : 1;
@@ -461,7 +471,7 @@ function chapterEnd(clear){
       }).join('') : '';
 
   var btn = document.getElementById('btnAgain');
-  if (clear && G.ch<2) btn.textContent = '进入 CHAPTER ' + CHAPTERS[G.ch+1].key;
+  if (clear && G.ch<CHAPTERS.length-1) btn.textContent = '进入 CHAPTER ' + CHAPTERS[G.ch+1].key;
   else btn.textContent = clear ? '再排一遍' : '重排这一章';
 
   G.endClear = clear;
@@ -475,7 +485,7 @@ function chapterEnd(clear){
       window.__sys.settle(clear ? (G.miss === 0 ? 'clean' : 'quit') : (G.miss > CHAPTERS[G.ch].limit ? 'poison' : 'time'));
     }
   } catch (e) { window.__sysErr = String(e); }
-  if (clear && G.ch===2) unlock('deep');
+  if (clear && G.ch===CHAPTERS.length-1) unlock('deep');
   if (G.placed >= 20) unlock('speed');
   ovEnd.classList.add('on');
 }
@@ -784,7 +794,7 @@ document.getElementById('btnResume').addEventListener('click', function(){ ovPau
 document.getElementById('btnQuit').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='title'; musicStop(); ovTitle.classList.add('on'); renderTitleBoard(); });
 document.getElementById('btnAgain').addEventListener('click', function(){
   audio();
-  if (G.endClear && G.ch<2) startChapter(G.ch+1);
+  if (G.endClear && G.ch<CHAPTERS.length-1) startChapter(G.ch+1);
   else if (G.endClear) startChapter(0);
   else startChapter(G.ch);
 });
@@ -871,7 +881,7 @@ window.__shot = function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(
     });
 
     var MODES = [
-      { k: 'campaign', name: '闯关', rule: '三章依次，失误超限作废' },
+      { k: 'campaign', name: '闯关', rule: '六章依次，失误超限作废' },
       { k: 'challenge', name: '计时', rule: '章时长 ×0.6，分更高' },
       { k: 'daily', name: '每日', rule: '按日锁题池，一次机会' },
       { k: 'hard', name: '硬核', rule: '每轮多两个回调，失误上限不变' }
@@ -884,7 +894,7 @@ window.__shot = function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(
     ];
 
     var LEVELS = CHAPTERS.map(function (c, i) {
-      return { lg: i + 1, name: c.name, dur: c.dur, rounds: c.rounds, n: c.n, limit: c.limit };
+      return { lg: i + 1, name: c.name, dur: c.dur, rounds: c.rounds, n: c.n, limit: c.limit, speed: c.speed };
     });
 
     return window.SysKit.create({

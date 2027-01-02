@@ -114,6 +114,10 @@ const LAB_BRK = {
     // 台阶来自 A/B/压平三跑：让跑局不看参数、次次返回同一份读数，台阶就不存在了
     + 'if(typeof window.__labRun==="function")window.__labRun=function(){return {m:{score:7,steps:7,keys:7},p:{}}};'
     + 'if(typeof window.__labCompare==="function")window.__labCompare=function(){return {changed:0,diff:{},pa:{},pb:{}}};'
+    // 系统层页的台阶读的是关表：把关表全复制成同一关，台阶必须塌。
+    // 只钉 __probe/__state 打不到读关表的判据——那是「破坏挑错了地方」，不是判据绿得有理
+    + 'if(typeof window.__levels==="function"){var L=window.__levels();if(L&&L.length){var one=L[0],out=[];'
+    + 'for(var i=0;i<L.length;i++)out.push(Object.assign({},one));window.__levels=function(){return out}}}'
     + 'return 1})()',
   // 深度靠四件事：章读数有差、任务四档、A/B 换档、跨局累积。四件一起抽空
   depth: '(function(){window.__probe=function(){return {}};window.__state=function(){return {}};'
@@ -143,9 +147,13 @@ const LAB_BRK = {
 };
 
 const BRK_DEMO = {
-  // 演示档的张力曲线量的是「第 1 步 / 第 2 步 / 末态」三处不同；
-  // 把状态读数钉成常量，这三处就必然相同
-  tension: '(function(){var C={mode:"x",k:1};window.__probe=function(){return C};return 1})()',
+  // 演示档的张力曲线原本量的是「第 1 步 / 第 2 步 / 末态」三处不同，
+  // 把状态读数钉成常量就塌。但装了系统层内核的演示页（事件循环）改读关表压力台阶——
+  // 只钉状态打不到它，关表也得一起压平，否则这条反证是「打错地方」而不是「判据站得住」。
+  tension: '(function(){var C={mode:"x",k:1};window.__probe=function(){return C};'
+    + 'if(typeof window.__levels==="function"){var L=window.__levels();if(L&&L.length){var one=L[0],out=[];'
+    + 'for(var i=0;i<L.length;i++)out.push(Object.assign({},one));window.__levels=function(){return out}}}'
+    + 'return 1})()',
   // 演示档的深度量的是「状态字段数 + 页面自检断言数」；两样都抽掉
   depth: '(function(){window.__probe=function(){return {}};'
     + 'window.__audit=function(){return {total:0}};return 1})()',

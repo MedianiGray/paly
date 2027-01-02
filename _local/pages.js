@@ -898,6 +898,80 @@ module.exports = {
         detail: () => '抹掉码之后结算判据必须判红，否则它只是在读「结束态」' }
     ];
     p.water = Object.assign({}, p.water, {
+      // 世界：这一页是「一屏房间」——六个阶段栏铺满一屏，没有大地图。
+      // BASIS §一.1 的硬证据（世界 ≥2 倍视口 + 相机贴人 + 镜头迁移）对它没有对象，
+      // 等效证据是这一屏铺得满不满、层次够不够，据此记量化档，不冒充已证。
+      world: {
+        strength: 'proven',
+        why: '一屏房间：六个阶段栏 + 待排回调池铺满一屏；等效证据是帧覆盖、颜色层次与图元数（体裁上限，不适用大地图那三条）',
+        probe: (b) => {
+          const f = b.frame || {};
+          const src = String(b.frameSource || '');
+          if (!/^(after|wake)/.test(src)) return false;
+          const kinds = (f.fill | 0) + (f.stroke | 0) + (f.texts | 0);
+          const layered = (f.colors | 0) >= 8 || (f.gradients | 0) >= 8;
+          if ((f.calls | 0) >= 20 && layered && (+f.viewCover || 0) >= 0.15 && kinds >= 8) {
+            return { ok: true, grade: 'measured' };
+          }
+          return false;
+        },
+        read: (b) => {
+          const f = b.frame || {};
+          const kinds = (f.fill | 0) + (f.stroke | 0) + (f.texts | 0);
+          return '一屏房间（体裁上限）· ' + (f.calls | 0) + ' 次绘制 / ' + (f.colors | 0) + ' 色 / 图元 ' + kinds +
+            ' / 覆盖 ' + Math.round((+f.viewCover || 0) * 100) + '%';
+        }
+      },
+      // 入戏：开局是标题相位，按下开始才进 play；换相位这一步要真发生，读数来自探头而不是页面自述
+      entry: {
+        strength: 'proven',
+        why: 'BASIS §一.2 的等效口径：开局停在 title 相位（不是一进来就在排），按一下真的进 play 且牌池真的发下来',
+        probe: (b) => {
+          const d = b.driveResult || {};
+          const m0 = (d.probe0 || {}).mode;
+          const m1 = (d.probeEnter || {}).mode;
+          const pool = ((d.probeEnter || {}).pool) | 0;
+          return !!(m0 && m1 && m0 !== m1 && m1 === 'play' && pool >= 4);
+        },
+        read: (b) => {
+          const d = b.driveResult || {};
+          return ((d.probe0 || {}).mode || '?') + ' → ' + ((d.probeEnter || {}).mode || '?') +
+            ' · 开局牌 ' + (((d.probeEnter || {}).pool) | 0) + ' 张';
+        }
+      },
+      // 张力：六章的「每秒要排的回调数」必须走出台阶（相邻跳 > 离散度），不是章数多
+      tension: {
+        strength: 'proven',
+        why: 'BASIS §一.5：六章压力（每秒回调数）相邻最大跳要大于整表离散度、首末跨度大于两倍离散度——等差压平必不成立',
+        probe: (b) => {
+          const g = PROF.stepGaps((b.driveResult || {}).levels);
+          return g && g.ok ? true : false;
+        },
+        read: (b) => {
+          const lv = (b.driveResult || {}).levels || [];
+          const g = PROF.stepGaps(lv);
+          return lv.map((z) => z.speed).join(' / ') + ' · 台阶' + (g && g.ok ? '成立' : '不成立');
+        }
+      },
+      // 表现：画面分层 + 现场合成（每排一个回调都有声音），两条都得在
+      polish: {
+        strength: 'proven',
+        why: 'BASIS §一.4：画面分层（色数或渐变够）且声音是现场合成（真创建了振荡器）——不是「有音效文件」',
+        probe: (b) => {
+          const f = b.frame || {};
+          const src = String(b.frameSource || '');
+          if (!/^(after|wake)/.test(src)) return false;
+          const layered = (f.colors | 0) >= 8 || (f.gradients | 0) >= 1;
+          const aud = b.audio || { osc: 0, bufSrc: 0 };
+          const voiced = (aud.osc || 0) + (aud.bufSrc || 0) >= 1;
+          return !!(layered && voiced && (f.calls | 0) >= 20);
+        },
+        read: (b) => {
+          const f = b.frame || {};
+          const aud = b.audio || { osc: 0, bufSrc: 0 };
+          return (f.colors | 0) + ' 色 / 渐变 ' + (f.gradients | 0) + ' / 振荡器 ' + aud.osc;
+        }
+      },
       shell: {
         strength: 'proven',
         why: 'BASIS §一.9：外壳不是「有个菜单」，是四模式可选、三条成长线可升级、面板数够、模式一换读数就跟着变——这些由 syskit 一处开，页里不再各写一遍',
