@@ -62,17 +62,17 @@
   },
   "world_keys": {
    "label": "世界状态键",
-   "target": 712,
+   "target": 890,
    "step": 12,
    "unit": "个",
-   "note": "2027-01-02 569/569 达标（P5-49 八章十一节共 114 键，每节 wtext 四行只读本节之外的键，终章挂 wreq 门在序章数过的封条上；probe_w549 25 判全 PASS），按 serve_rule 上调一档到 712"
+   "note": "2027-01-02 713/712 达标（P5-54 十二节各 12 键 + 2–3 行补句，一节挂跨章门两态；probe_w554 17 判全 PASS），按 serve_rule 上调一档到 890"
   },
   "world_refs": {
    "label": "读世界状态的节点",
-   "target": 8,
+   "target": 20,
    "step": 8,
    "unit": "个",
-   "note": "口径已改（蓝图 §三 两档）：门槛型 wreq ≥8 不得下降；正文型 wtext ≥30 节点另计，不塞进这一项"
+   "note": "2027-01-02 实测 16/8（早已越线，本轮一并按 serve_rule 上调一档到 20）"
   },
   "revisit_nodes": {
    "label": "回访节点",
