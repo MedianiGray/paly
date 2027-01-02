@@ -298,6 +298,14 @@
 <!-- mobile-baseline:end -->
 </head>
 <body>
+<div id="dgeBar" style="position:fixed;left:14px;bottom:12px;z-index:45;display:flex;gap:7px;align-items:center;font:12px/1.3 ui-monospace,Menlo,monospace;color:#9fb4c4;background:rgba(8,13,18,.88);border:1px solid #223040;border-radius:10px;padding:7px 10px">
+  <b style="color:#8ff0dd;letter-spacing:.06em">报闸局</b>
+  <button id="dgeHand" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:6px;padding:4px 8px;cursor:pointer">我当手 · 走位</button>
+  <button id="dgeEye" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:6px;padding:4px 8px;cursor:pointer">我当眼 · 报缝</button>
+  <button id="dgeOut" type="button" style="background:#1a1216;border:1px solid #40262c;color:#f0c3cb;border-radius:6px;padding:4px 8px;cursor:pointer">退出</button>
+  <span id="dgeSay" style="color:#7f93a3">单机 · 看得见全部</span>
+</div>
+<div id="dgeList" style="position:fixed;right:14px;top:74px;z-index:45;display:none;width:236px;background:rgba(8,13,18,.9);border:1px solid #223040;border-radius:10px;padding:9px 11px;font:12px/1.55 ui-monospace,Menlo,monospace;color:#cfe3ef;white-space:pre-wrap"></div>
 <div class="app">
   <header class="hud">
     <a class="mark" href="../index.html" title="回站首页">G</a>
@@ -528,6 +536,7 @@
 </div>
 
 <script src="../assets/syskit.js?v=20270102"></script>
+<script src="../assets/dualview.js?v=20270107"></script>
 <script>
 (function () {
   'use strict';
@@ -969,6 +978,18 @@
       const lg = vctx.createLinearGradient(0, bm.y, 0, bm.y + geo.beamH);
       lg.addColorStop(0, '#d9e6e8'); lg.addColorStop(1, '#93a6ab');
       vctx.fillStyle = lg;
+      if (dgeGapHidden()) {
+        /* 缝在别人的嘴上：这一条连成整根梁，只留一个问号 */
+        vctx.fillRect(geo.pad, bm.y, geo.railW, geo.beamH);
+        vctx.strokeStyle = 'rgba(10,14,18,.55)'; vctx.lineWidth = 1;
+        vctx.strokeRect(geo.pad, bm.y, geo.railW, geo.beamH);
+        vctx.fillStyle = 'rgba(255,95,109,.9)';
+        vctx.font = '700 ' + Math.round(Math.max(13, geo.beamH * .62)) + 'px ui-monospace,monospace';
+        vctx.textAlign = 'center';
+        vctx.fillText('?', geo.pad + geo.railW / 2, bm.y + geo.beamH * .8);
+        DGE.drawn++;
+        continue;
+      }
       vctx.fillRect(geo.pad, bm.y, gapL - geo.pad, geo.beamH);
       vctx.fillRect(gapR, bm.y, geo.pad + geo.railW - gapR, geo.beamH);
       vctx.strokeStyle = 'rgba(10,14,18,.55)'; vctx.lineWidth = 1;
@@ -1005,7 +1026,7 @@
       if (bm.y + geo.beamH >= geo.groundY) continue;
       if (!near || bm.y > near.y) near = bm;
     }
-    if (near) {
+    if (near && !dgeGapHidden()) {
       const lx = near.gapX * geo.worldW - near.gapW * geo.worldW / 2, lw = near.gapW * geo.worldW;
       const gl = vctx.createLinearGradient(0, near.y + geo.beamH, 0, geo.groundY);
       gl.addColorStop(0, 'rgba(51,221,197,.13)'); gl.addColorStop(1, 'rgba(51,221,197,.01)');
@@ -1160,6 +1181,7 @@
       update(dt);
       draw();
       if (G.mode === 'work' && ++G.kFrame >= 5) { G.kFrame = 0; renderKpis(); }
+      if (DV && DV.on() && now - (DGE.at || 0) >= 120) { DGE.at = now; dgePlateDraw(); }
     } catch (err) {
       window.__lerr = String(err && err.stack || err);
     } finally {
@@ -1538,8 +1560,127 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
   function tap(nx, ny) {
     if (G.mode === 'title') { hideAllOv(); startRun(Date.now() >>> 0); return false; }
     if (G.mode !== 'work' || G.paused || G.phase !== 'run') return false;
+    if (dgeGuard()) return false;
     G.player.target = clamp(nx * VW, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2);
+    if (DV && DV.on()) DV.act();
     return true;
+  }
+
+
+  /* ================= 报闸局：缝在哪只写在一张嘴上 =================
+     闸自己看得见（天上掉下来的横梁），缝看不见。走位的人只能听：「缝在 42%，宽 18%，一秒二落地」。
+     眼位报得越快，手位站得越准；报晚了就是真撞上去——物理一点没改，改的只是画不画那道缝。 */
+  var DV = (window.DualView && DualView.create) ? DualView.create({ id: 'dodge' }) : null;
+  var DGE = { drawn: 0, said: 0 };
+
+  function dgeGapHidden() { return !!(DV && DV.on() && !DV.seesHidden()); }
+  function dgeWho() {
+    if (!DV || !DV.on()) return '单机 · 看得见全部';
+    var r = DV.role();
+    return r === 'eye' ? '眼位 · 看得见缝，一步都走不动' : (r === 'hand' ? '手位 · 走位，看不见缝' : '旁观 · 都看得见，都不许动');
+  }
+  function dgeSay(t) {
+    var el = document.getElementById('dgeSay');
+    if (el) el.textContent = t || dgeWho();
+  }
+  function dgeSync() {
+    var st = DV ? DV.read() : null;
+    var box = document.getElementById('dgeList');
+    if (box) box.style.display = (st && st.seesHidden) ? 'block' : 'none';
+    ['dgeHand', 'dgeEye', 'dgeOut'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (!b) return;
+      var mine = (id === 'dgeHand' && st && st.role === 'hand') || (id === 'dgeEye' && st && st.role === 'eye') || (id === 'dgeOut' && (!st || !st.on));
+      b.style.background = mine ? '#1d3a35' : '#12202a';
+      b.style.color = mine ? '#8ff0dd' : '#cfe3ef';
+    });
+    dgeSay();
+    dgePlateDraw();
+  }
+  /* 报闸表：把「下一道闸长什么样」写成嘴能念的话，不让眼睛替手走位 */
+  function dgePlateDraw() {
+    var box = document.getElementById('dgeList');
+    if (!box || box.style.display === 'none') return;
+    var list = [];
+    for (var i = 0; i < G.beams.length; i++) {
+      var bm = G.beams[i];
+      if (!bm.active || bm.dead || bm.passed) continue;
+      if (bm.y + geo.beamH >= geo.groundY) continue;
+      list.push(bm);
+    }
+    list.sort(function (a, b) { return b.y - a.y; });   // y 越大越靠近地面，先念它
+    var ox = G.player.x / (geo.worldW || 1);
+    var out = [];
+    for (var j = 0; j < Math.min(3, list.length); j++) {
+      var b = list[j];
+      var pct = Math.round(b.gapX * 100), wpc = Math.round(b.gapW * 100);
+      var fall = Math.max(0, (geo.groundY - (b.y + geo.beamH)) / Math.max(1, G.beamSpeed || 260));
+      var d = Math.round(b.gapX * 100 - ox * 100);
+      out.push('第 ' + (j + 1) + ' 道 · 缝在 ' + pct + '%（你 ' + Math.round(ox * 100) + '%，差 '
+        + (d > 0 ? '右 ' : (d < 0 ? '左 ' : '正好 ')) + Math.abs(d) + '）· 宽 ' + wpc + ' 格 · 约 ' + fall.toFixed(1) + ' 秒落地');
+    }
+    if (!out.length) out.push('现在没有闸 · 站住等下一道');
+    out.push('念法：先说左右差几个，再说还剩几秒。');
+    var txt = out.join('\n');
+    if (box.textContent !== txt) { box.textContent = txt; DGE.said++; }
+  }
+  /* 挡：眼位一步都走不动（这是「只能喊」的全部含义） */
+  function dgeGuard() {
+    if (!DV || !DV.on() || DV.canAct()) return false;
+    DV.deny('报闸的走不动');
+    dgeSay('你是眼 —— 走不动。把缝念给手位，让他挪。');
+    return true;
+  }
+
+  /* 自测：四问，走统一骨架（先摆一道假闸，免得标题页上「没有闸」把题做空） */
+  function dgeSampleBeam() {
+    return { active: true, dead: false, passed: false, gapX: .42, gapW: .18,
+             y: geo.groundY - geo.beamH - 60, hitDone: false, idx: 0 };
+  }
+  function dgeDualtest() {
+    if (!DV) return { ok: false, kind: 'dualview', why: 'dualview.js 没加载' };
+    var keepRole = DV.read().role, t0 = G.beams.length;
+    var out = DualView.selfTest({
+      inst: DV,
+      /* 手位：画出来的是整根梁（缝被抹掉），而且真的抹过一次 */
+      hand: function () {
+        var before = DGE.drawn;
+        G.beams.push(dgeSampleBeam());
+        try { draw(); } catch (e) {}
+        G.beams.length = t0;
+        return !!(dgeGapHidden() && DGE.drawn > before);
+      },
+      /* 眼位：报闸表真写着「缝在 42%」 */
+      eye: function () {
+        G.beams.push(dgeSampleBeam());
+        DV.enter('eye'); dgeSync();
+        var box = document.getElementById('dgeList');
+        var txt = (box && box.textContent) || '';
+        G.beams.length = t0;
+        return !!(box && box.style.display === 'block' && /缝在\s*\d+%/.test(txt) && /秒落地/.test(txt));
+      },
+      /* 眼位：走不动。挡的那一处就是键盘/触摸共用的那个闸 */
+      blocked: function () {
+        DV.enter('eye');
+        var b0 = DV.read().blocked;
+        var was = G.player.target;
+        var blockedNow = dgeGuard();          /* 闸本身：eye 位必须拦下来 */
+        var moved = tap(.5, .5);              /* 再试真正的那条走位入口：此刻在标题页，本来就不动 */
+        return !!(blockedNow === true && DV.read().blocked === b0 + 1 && G.player.target === was);
+      },
+      /* 单机：缝回画面上，报闸表收起 */
+      solo: function () {
+        DV.exit(); dgeSync();
+        G.beams.push(dgeSampleBeam());
+        try { draw(); } catch (e) {}
+        var hid = dgeGapHidden();
+        G.beams.length = t0;
+        var box = document.getElementById('dgeList');
+        return !!(!hid && (!box || box.style.display === 'none'));
+      }
+    });
+    DV.enter(keepRole || 'solo'); dgeSync();
+    return out;
   }
 
   function bindInput() {
@@ -1551,19 +1692,21 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
       if (k === 'Escape') { e.preventDefault(); if (ovOn('ovPause')) { G.paused = false; hideAllOv(); focusSink(); } else togglePause(); return; }
       if (G.mode === 'title') { if (k.length === 1 || k.indexOf('Arrow') === 0) { hideAllOv(); startRun(Date.now() >>> 0); } return; }
       if (k === ' ') { e.preventDefault(); togglePause(); return; }
-      if (k === 'ArrowLeft' || k === 'a') { e.preventDefault(); G.player.target = clamp(G.player.x - 34, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2); return; }
-      if (k === 'ArrowRight' || k === 'd') { e.preventDefault(); G.player.target = clamp(G.player.x + 34, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2); return; }
+      if (k === 'ArrowLeft' || k === 'a') { e.preventDefault(); if (dgeGuard()) return; G.player.target = clamp(G.player.x - 34, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2); return; }
+      if (k === 'ArrowRight' || k === 'd') { e.preventDefault(); if (dgeGuard()) return; G.player.target = clamp(G.player.x + 34, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2); return; }
       if (k === 'r' || k === 'R') { startReplay(1); }
     });
     view.addEventListener('pointermove', function (e) {
       if (e.buttons || e.pointerType === 'touch') {
         const rect = view.getBoundingClientRect();
+        if (dgeGuard()) return;
         G.player.target = clamp((e.clientX - rect.left) / rect.width * VW, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2);
       }
     });
     view.addEventListener('pointerdown', function (e) {
       focusSink();
       const rect = view.getBoundingClientRect();
+      if (dgeGuard()) return;
       G.player.target = clamp((e.clientX - rect.left) / rect.width * VW, geo.pad + G.player.w / 2, geo.pad + geo.railW - G.player.w / 2);
     });
     document.querySelectorAll('#chips b').forEach(chip => chip.addEventListener('click', function () {
@@ -1904,6 +2047,15 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     G.best = lsJson(K.best, {});
     renderBook(); renderLevels(); syncSound();
     bindInput(); bindButtons();
+    (function () {
+      var h = document.getElementById('dgeHand'), e = document.getElementById('dgeEye'), o = document.getElementById('dgeOut');
+      if (h) h.addEventListener('click', function () { if (DV) DV.enter('hand'); dgeSync(); });
+      if (e) e.addEventListener('click', function () { if (DV) DV.enter('eye'); dgeSync(); });
+      if (o) o.addEventListener('click', function () { if (DV) DV.exit(); dgeSync(); });
+      dgeSync();
+    })();
+    window.__dge = { dv: function () { return DV; }, dvtest: dgeDualtest, plate: dgePlateDraw,
+      hidden: dgeGapHidden, who: dgeWho, tap: tap, guard: dgeGuard, drawn: function () { return DGE.drawn; } };
     G.beams = [];
     computeGeometry();
     G.player.x = VW / 2;

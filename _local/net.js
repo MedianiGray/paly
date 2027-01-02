@@ -286,7 +286,7 @@ const JUDGES = {
     }
   },
   dualview: {
-    only: ['minesweeper', 'reaction', 'find', 'g2048', 'sweep', 'tower', 'memory', 'eventloop', 'ascent', 'typing', 'wild'],
+    only: ['minesweeper', 'reaction', 'find', 'g2048', 'sweep', 'tower', 'memory', 'eventloop', 'ascent', 'typing', 'wild', 'dodge'],
     why: '信息分割要真分：眼看得见雷、按不动（按一次记一次拦），手看不见雷但点得动，单机回普通——缺一条就是假分割',
     test: (r) => {
       const u = (r && r.du) || {};
@@ -346,6 +346,16 @@ const JUDGES = {
     read: (r) => { const g = (r && r.gr) || {}; return '停表 ' + (g.paused === true) + ' · 宽限 ' + (g.left | 0) + 'ms · 回来接着打 ' + (g.resumed === true); }
   }
 };
+
+PAGES.push({
+  page: 'dodge',
+  file: 'games/dodge.html',
+  qs: '',
+  onlyJudges: ['dualview'],     // 这页还没有联机层，只判分割这一条
+  probe: '(function(){return {du:window.__dge.dvtest()}})()',
+  // 破坏点落在「分割还开着吗」：关掉分割，缝就回到画面上，手位那条必须当场翻脸
+  brk: { dualview: '(function(){var d=window.__dge.dv();d.on=function(){return false}})();' }
+});
 
 LABKIT_PAGES.forEach((name) => {
   PAGES.push({
