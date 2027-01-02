@@ -36,31 +36,31 @@
 | e_xiaoman_desire | e_xiaoman_desire | OK | 428 |
 | e_symphony | e_symphony | OK | 434 |
 | e_absorb | e_absorb | OK | 427 |
-| e_alone | e_alone | OK | 419 |
-| e_two_short | e_two_short | OK | 431 |
-| e_once_thin | e_once_thin | OK | 422 |
-| e_twice_full | e_twice_full | OK | 425 |
-| e_twice_thick | e_twice_thick | OK | 432 |
-| e_twice_uncalm | e_twice_uncalm | OK | 437 |
-| e_unasked_pending | e_unasked_pending | OK | 419 |
-| e_once_notube | e_once_notube | OK | 437 |
-| e_twice_eighteen | e_twice_eighteen | OK | 427 |
-| e_twice_600 | e_twice_600 | OK | 429 |
-| e_once_allasked | e_once_allasked | OK | 416 |
-| e_rulers | e_rulers | OK | 428 |
+| e_alone | e_alone | OK | 428 |
+| e_two_short | e_two_short | OK | 436 |
+| e_once_thin | e_once_thin | OK | 427 |
+| e_twice_full | e_twice_full | OK | 431 |
+| e_twice_thick | e_twice_thick | OK | 430 |
+| e_twice_uncalm | e_twice_uncalm | OK | 433 |
+| e_unasked_pending | e_unasked_pending | OK | 418 |
+| e_once_notube | e_once_notube | OK | 424 |
+| e_twice_eighteen | e_twice_eighteen | OK | 428 |
+| e_twice_600 | e_twice_600 | OK | 428 |
+| e_once_allasked | e_once_allasked | OK | 421 |
+| e_rulers | e_rulers | OK | 429 |
 | e_all_trust | e_all_trust | OK | 434 |
-| e_badge | e_badge | OK | 437 |
-| e_seat | e_seat | OK | 425 |
-| e_ledger | e_ledger | OK | 424 |
-| e_stack | e_stack | OK | 431 |
-| e_worn_moli | e_worn_moli | OK | 430 |
-| e_brand_moli | e_brand_moli | OK | 437 |
-| e_old_pair | e_old_pair | OK | 429 |
+| e_badge | e_badge | OK | 434 |
+| e_seat | e_seat | OK | 421 |
+| e_ledger | e_ledger | OK | 416 |
+| e_stack | e_stack | OK | 434 |
+| e_worn_moli | e_worn_moli | OK | 427 |
+| e_brand_moli | e_brand_moli | OK | 444 |
+| e_old_pair | e_old_pair | OK | 425 |
 | e_widest | e_widest | OK | 422 |
-| e_thicker | e_thicker | OK | 437 |
-| e_thick | e_thick | OK | 437 |
+| e_thicker | e_thicker | OK | 436 |
+| e_thick | e_thick | OK | 435 |
 | e_med_thick | e_med_thick | OK | 433 |
-| e_med3 | e_med3 | OK | 424 |
+| e_med3 | e_med3 | OK | 427 |
 | e_gamble | e_gamble | OK | 428 |
 | e_chaos | e_chaos | OK | 425 |
 | e_symbiote | e_symbiote | OK | 427 |
@@ -75,53 +75,53 @@
 
 | 结局 | 次数 | 占比 |
 |---|---|---|
-| e_absorb | 6643 | 33.22% |
-| e_gamble | 5841 | 29.20% |
-| e_mingyan_desire | 900 | 4.50% |
-| e_xiaoman_desire | 836 | 4.18% |
-| e_symphony | 769 | 3.84% |
-| e_bailing_trust | 677 | 3.38% |
-| e_unforgiven | 515 | 2.57% |
-| e_wuzi_trust | 490 | 2.45% |
-| e_handover | 442 | 2.21% |
-| e_chaos | 395 | 1.98% |
-| e_alone | 222 | 1.11% |
-| e_widest | 216 | 1.08% |
-| e_swap | 207 | 1.03% |
+| e_absorb | 6571 | 32.86% |
+| e_gamble | 5992 | 29.96% |
+| e_xiaoman_desire | 943 | 4.71% |
+| e_mingyan_desire | 913 | 4.57% |
+| e_symphony | 730 | 3.65% |
+| e_bailing_trust | 656 | 3.28% |
+| e_unforgiven | 500 | 2.50% |
+| e_wuzi_trust | 461 | 2.31% |
+| e_handover | 457 | 2.28% |
+| e_chaos | 291 | 1.46% |
+| e_alone | 244 | 1.22% |
+| e_widest | 215 | 1.07% |
 | e_thick | 203 | 1.01% |
-| e_twice_uncalm | 175 | 0.88% |
-| e_rulers | 135 | 0.68% |
-| e_med3 | 128 | 0.64% |
-| e_thicker | 122 | 0.61% |
-| e_twice_thick | 93 | 0.46% |
-| e_twice_600 | 92 | 0.46% |
-| e_once_notube | 89 | 0.45% |
-| e_symbiote | 86 | 0.43% |
-| e_bailing_desire | 79 | 0.40% |
-| e_twice_full | 55 | 0.27% |
-| e_all_trust | 54 | 0.27% |
-| e_observer | 53 | 0.27% |
-| e_unasked_pending | 52 | 0.26% |
-| e_twice_eighteen | 50 | 0.25% |
-| e_once_allasked | 43 | 0.21% |
-| e_once_thin | 42 | 0.21% |
-| e_seat | 41 | 0.21% |
-| e_ledger | 40 | 0.20% |
-| e_kiosk | 39 | 0.19% |
-| e_mingyan_guard | 36 | 0.18% |
-| e_two_short | 22 | 0.11% |
-| e_xiaoman_guard | 22 | 0.11% |
-| e_old_pair | 19 | 0.10% |
-| e_badge | 17 | 0.08% |
-| e_worn_moli | 16 | 0.08% |
-| e_cb_wuzi | 7 | 0.03% |
-| e_med_thick | 6 | 0.03% |
-| e_cb_bailing | 6 | 0.03% |
-| e_cb_mingyan | 5 | 0.03% |
-| e_cb_xiaoman | 5 | 0.03% |
-| e_brand_moli | 5 | 0.03% |
-| e_stack | 4 | 0.02% |
-| e_heir | 3 | 0.01% |
-| e_wuzi_desire | 3 | 0.01% |
+| e_swap | 201 | 1.00% |
+| e_twice_uncalm | 191 | 0.95% |
+| e_med3 | 185 | 0.92% |
+| e_rulers | 112 | 0.56% |
+| e_thicker | 109 | 0.55% |
+| e_twice_600 | 102 | 0.51% |
+| e_once_notube | 85 | 0.43% |
+| e_twice_thick | 84 | 0.42% |
+| e_bailing_desire | 83 | 0.41% |
+| e_seat | 58 | 0.29% |
+| e_observer | 55 | 0.27% |
+| e_symbiote | 54 | 0.27% |
+| e_twice_eighteen | 52 | 0.26% |
+| e_ledger | 51 | 0.26% |
+| e_twice_full | 49 | 0.24% |
+| e_all_trust | 45 | 0.22% |
+| e_unasked_pending | 43 | 0.21% |
+| e_mingyan_guard | 39 | 0.19% |
+| e_once_allasked | 34 | 0.17% |
+| e_kiosk | 28 | 0.14% |
+| e_once_thin | 26 | 0.13% |
+| e_two_short | 21 | 0.10% |
+| e_old_pair | 18 | 0.09% |
+| e_worn_moli | 17 | 0.08% |
+| e_cb_wuzi | 16 | 0.08% |
+| e_xiaoman_guard | 16 | 0.08% |
+| e_med_thick | 11 | 0.06% |
+| e_badge | 10 | 0.05% |
+| e_cb_bailing | 8 | 0.04% |
+| e_cb_xiaoman | 6 | 0.03% |
+| e_cb_mingyan | 6 | 0.03% |
+| e_brand_moli | 4 | 0.02% |
+| e_stack | 2 | 0.01% |
+| e_heir | 2 | 0.01% |
+| e_wuzi_desire | 1 | 0.01% |
 
 - 随机周目未出现的结局：无

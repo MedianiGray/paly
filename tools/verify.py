@@ -689,10 +689,10 @@ def main():
         'e_badge':          ('SEED', True),
         'e_seat':           ('SEED', False),
         'e_ledger':         ('SEED', True),
-        'e_stack':          ('SEED', False),
+        'e_stack':          ('SEED', False, 12000),
         # P5-57 八条新结局：判据换到世界键 / 世界广度 / 回访深度 / 旧物四类，各给一条可复跑实路
         'e_worn_moli':      ('SEED', False),
-        'e_brand_moli':     ('SEED', False),
+        'e_brand_moli':     ('SEED', False, 12000),
         'e_old_pair':       ('SEED', True),
         'e_widest':         ('SEED', True),
         'e_thicker':        ('SEED', False),
@@ -711,10 +711,14 @@ def main():
         'e_cb_xiaoman':     (GreedyPicker({('xiaoman','desire'):3, ('xiaoman','guard'):-2}, True, 'xiaoman', {'x7':'越界','f3':'越界'}), False),
     }
     rows = []
-    for want, (picker, win) in targets.items():
+    for want, spec in targets.items():
+        picker, win = spec[0], spec[1]
         nseed = 0
+        lim = 5000
+        if spec[0] == 'SEED' and len(spec) == 3:
+            win, lim = spec[1], spec[2]
         if picker == 'SEED':
-            picker, win, nseed = find_seed(story, want)
+            picker, win, nseed = find_seed(story, want, lim)
             if picker is None:
                 rows.append((want, None, False, 0)); continue
         g = Game(story)
