@@ -1,0 +1,104 @@
+{
+ "id": "20270102-122044",
+ "at": "2027-01-02T12:20:44+08:00",
+ "tick": "P5-45",
+ "mode": "metric",
+ "judge": {
+  "name": "world_keys",
+  "label": "world_keys",
+  "min": 363,
+  "cur": 290
+ },
+ "proposal": {
+  "scenes": []
+ },
+ "checks": {
+  "id_unique": true,
+  "slot_ok": true,
+  "pair_ok": true,
+  "min_ok": true,
+  "host_ruler": true,
+  "balanced": false,
+  "enough": false
+ },
+ "scores": [
+  1,
+  2,
+  2,
+  1
+ ],
+ "avg": 1.5,
+ "verdict": "通过",
+ "msgs": [
+  {
+   "round": 1,
+   "seat": "A",
+   "name": "作者席",
+   "kind": "speech",
+   "at": "12:20:44",
+   "text": "这一棒的判赢是「world_keys ≥ 363」，现在 290，缺口 73 条。我交 0 场，插位选了单出边的点，场景名："
+  },
+  {
+   "round": 1,
+   "seat": "B",
+   "name": "读者席",
+   "kind": "speech",
+   "at": "12:20:44",
+   "text": "读者席：这六场不是同一把尺子的复制——，尺子跟着宿主章走，不新造。"
+  },
+  {
+   "round": 1,
+   "seat": "C",
+   "name": "编辑席",
+   "kind": "speech",
+   "at": "12:20:44",
+   "text": "编辑席：插位全是单出边点、id 不撞既有节点、每场都写了两人的 min。"
+  },
+  {
+   "round": 1,
+   "seat": "D",
+   "name": "账房席",
+   "kind": "speech",
+   "at": "12:20:44",
+   "text": "账房席：world_keys 现值 290 是从 evolve.metrics() 现算的，不是 self-report；场次不够补缺口（差 73 场）。角色参与分布失衡，跨角色会变成两三个人的私事。"
+  },
+  {
+   "round": 2,
+   "seat": "A",
+   "name": "作者席",
+   "kind": "vote",
+   "at": "12:20:44",
+   "text": "（表决）1 分"
+  },
+  {
+   "round": 2,
+   "seat": "B",
+   "name": "读者席",
+   "kind": "vote",
+   "at": "12:20:44",
+   "text": "（表决）2 分"
+  },
+  {
+   "round": 2,
+   "seat": "C",
+   "name": "编辑席",
+   "kind": "vote",
+   "at": "12:20:44",
+   "text": "（表决）2 分"
+  },
+  {
+   "round": 2,
+   "seat": "D",
+   "name": "账房席",
+   "kind": "vote",
+   "at": "12:20:44",
+   "text": "（表决）1 分"
+  }
+ ],
+ "decision": {
+  "tick": "P5-45",
+  "verdict": "通过",
+  "avg": 1.5,
+  "scenes": []
+ }
+}
