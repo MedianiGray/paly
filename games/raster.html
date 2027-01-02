@@ -88,6 +88,7 @@
 <meta name="twitter:description" content="栅格化 RASTER：把图形切成像素格子，切错边界就露锯齿，看能不能一次填满。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
+<script src="../assets/labkit.js?v=20270104"></script>
 <!-- mobile-baseline:start -->
 <style>
 /* paly · mobile baseline · 只在窄屏 / 触屏生效，桌面零影响 */
@@ -852,6 +853,87 @@ window.__bot = null;
 
   // 这些函数声明在本段脚本内部，另一段 script 的入口看不见它们——交到 __inner
   window.__inner = Object.assign(window.__inner || {}, { draw: draw, update: update });
+
+  /* ---------------- 实验台 ---------------- */
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { update(d); return true; }     // 这一页的 update 吃毫秒
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+  window.__act = function () { return (typeof window.__assignAll === 'function') ? window.__assignAll() : 0; };
+
+  window.RASTER_LAB = window.LabKit.create({
+    id: 'raster',
+    title: '光栅化',
+    params: [
+      { k: 'rate',    name: '瓦片速率 个/秒', min: 0.8, max: 9.0, step: 0.1, def: 2.2 },
+      { k: 'burst',   name: '突发瓦片',       min: 0,   max: 14,  step: 1,   def: 0 },
+      { k: 'workers', name: '工作线程',       min: 1,   max: 6,   step: 1,   def: 4 },
+      { k: 'limit',   name: '卡顿预算 ms',    min: 16,  max: 120, step: 2,   def: 45 }
+    ],
+    presets: [
+      { k: 'normal', name: '首屏', reset: true },
+      { k: 'scroll', name: '滚动', v: { rate: 4.2, burst: 7, workers: 4, limit: 75 } },
+      { k: 'anim',   name: '动画', v: { rate: 5.6, burst: 9, workers: 3, limit: 85 } },
+      { k: 'thin',   name: '缺线程', v: { rate: 3.0, burst: 0, workers: 1, limit: 60 } }
+    ],
+    apply: function (P) {
+      var c = CHAPTERS[G.ch] || CHAPTERS[0];
+      c.rate = +P.rate; c.burst = +P.burst;
+      c.workers = Math.round(P.workers); c.limit = Math.round(P.limit);
+    },
+    reset: function () { try { window.__jump(G.ch | 0); } catch (e) {} },
+    tick: function (n) {
+      var c = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < c; i++) {
+        if (!window.__step(1000 / 60)) break;
+        if (window.RASTER_LAB && window.RASTER_LAB.auto) window.__act();
+      }
+    },
+    read: function () {
+      var p = window.__probe ? window.__probe() : {};
+      return { score: p.score | 0, tiles: p.tiles | 0, dirty: p.dirty | 0, busy: p.busy | 0,
+        stutter: p.stutter | 0, mem: p.mem | 0, memMax: p.memMax | 0, t: Math.round((p.t || 0) / 100) };
+    },
+    missions: [
+      { k: 'first', name: '首屏', auto: true, ticks: 900,
+        brief: '慢速率、四线程：先把第一屏铺满',
+        goalText: '瓦片 ≥ 25 · 卡顿 0',
+        params: { rate: 2.2, burst: 0, workers: 4, limit: 45 },
+        goal: function (m) {
+          if ((m.stutter | 0) > 0) return { ok: false, stars: 0, why: '卡了 ' + (m.stutter | 0) + ' 次' };
+          if ((m.tiles | 0) < 25) return { ok: false, stars: 0, why: '只铺了 ' + (m.tiles | 0) + ' 块' };
+          return { ok: true, stars: (m.tiles | 0) >= 35 ? 3 : 2, why: '瓦片 ' + (m.tiles | 0) };
+        } },
+      { k: 'scroll', name: '滚动突发', auto: true, ticks: 1200,
+        brief: '滚起来的时候脏区会成批冒出来，线程不够就堆着',
+        goalText: '卡顿 ≤ 45 帧 · 瓦片 ≥ 55',
+        params: { rate: 4.2, burst: 7, workers: 4, limit: 75 },
+        goal: function (m) {
+          if ((m.stutter | 0) > 45) return { ok: false, stars: 0, why: '卡了 ' + (m.stutter | 0) + ' 帧' };
+          if ((m.tiles | 0) < 55) return { ok: false, stars: 0, why: '只铺了 ' + (m.tiles | 0) + ' 块' };
+          return { ok: true, stars: (m.stutter | 0) <= 25 ? 3 : 2, why: '瓦片 ' + (m.tiles | 0) + ' · 卡 ' + (m.stutter | 0) };
+        } },
+      { k: 'anim', name: '动画帧', auto: true, ticks: 1500,
+        brief: '每帧都在重绘：预算只有 85ms，堆一块就掉帧',
+        goalText: '卡顿 ≤ 80 · 瓦片 ≥ 70',
+        params: { rate: 5.0, burst: 9, workers: 4, limit: 85 },
+        goal: function (m) {
+          if ((m.stutter | 0) > 80) return { ok: false, stars: 0, why: '卡了 ' + (m.stutter | 0) + ' 次' };
+          if ((m.tiles | 0) < 70) return { ok: false, stars: 0, why: '只铺了 ' + (m.tiles | 0) + ' 块' };
+          return { ok: true, stars: (m.stutter | 0) <= 50 ? 3 : 2, why: '瓦片 ' + (m.tiles | 0) };
+        } },
+      { k: 'thin', name: '单线程', auto: true, ticks: 1500,
+        brief: '只给一个线程：活还是那么多，看你怎么排',
+        goalText: '瓦片 ≥ 30 · 内存不冒顶',
+        params: { rate: 3.0, burst: 0, workers: 1, limit: 60 },
+        goal: function (m) {
+          if ((m.tiles | 0) < 30) return { ok: false, stars: 0, why: '只铺了 ' + (m.tiles | 0) + ' 块' };
+          if ((m.mem | 0) >= (m.memMax | 0)) return { ok: false, stars: 0, why: '内存 ' + (m.mem | 0) + '/' + (m.memMax | 0) };
+          return { ok: true, stars: (m.tiles | 0) >= 45 ? 3 : 2, why: '瓦片 ' + (m.tiles | 0) };
+        } }
+    ]
+  });
 </script>
 <div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
 
@@ -907,7 +989,8 @@ window.__bot = null;
   window.__tick = function (dt, n) {
     var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
     var c = (n | 0) > 0 ? (n | 0) : 1;
-    try { for (var i = 0; i < c; i++) { (window.__inner&&window.__inner.update)(d); } return c; } catch (e) { window.__tickErr = String(e); return 0; }
+    // 这一页的 update 吃毫秒；原来把 1/60 秒当毫秒传，整页推不动
+    try { for (var i = 0; i < c; i++) { (window.__inner&&window.__inner.update)(d * 1000); } return c; } catch (e) { window.__tickErr = String(e); return 0; }
   };
 
   // ---- 逐章状态自检（audit-wire.js 注入）：只读页面已公开的 __jump / __probe ----

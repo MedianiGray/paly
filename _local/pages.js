@@ -702,7 +702,7 @@ module.exports = {
   orbit: DEMO.page('orbit', '深空拖船'),
   ownership: DEMO.page('ownership', '归属'),
   pg: DEMO.page('pg', '版本可见'),
-  raster: DEMO.page('raster', '栅格化', { noFail: true }),
+  raster: labPage('raster', '栅格化', { noFail: true }),
   redis: DEMO.page('redis', '缓存倒计时'),
   sched: labPage('sched', '调度者'),
   ssl: DEMO.page('ssl', 'TLS 密钥配对'),
