@@ -1,8 +1,8 @@
 {
  "v": 1,
- "updated": "2027-01-02T17:59:28+08:00",
- "stage": "P5 世界层 · 世界键 941 → 1121",
- "why": "世界键 941/1120（84%），做法与探针都已定型，这一棒把它补到收口。",
+ "updated": "2027-01-02T18:11:30+08:00",
+ "stage": "P5 世界层 · 回访节点 16 → 20",
+ "why": "世界键已收口并抬档；回访 16/20 是同档里唯一还没补过的「跨周目」机制。",
  "items": [
   {
    "id": "P2-1",
@@ -2290,6 +2290,15 @@
    "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/1121');sys.exit(0 if n>=1121 else 3)\"",
    "est": "1 轮",
    "closed": true
+  },
+  {
+   "id": "P5-68",
+   "title": "回访节点 16 → 20（四处「上一周目来过」才说得出的话）",
+   "why": "回访 16/20（80%）是被漏掉的一条线：它才是「跨周目记得你」的机制，比继续摊薄并排句更值钱",
+   "done": "回访 ≥20：四个宿主挂 revisit（across 1 / min 9），变体沿用同 place、接回宿主原下一跳、把宿主 wset 原样带上；两局对跑触发率 ≥95%；探针 A/B/C/D 全 PASS",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['revisit_nodes'];print(f'回访节点 {n}/20');sys.exit(0 if n>=20 else 3)\"",
+   "est": "1 轮",
+   "closed": true
   }
  ],
  "blocked": [],
@@ -3185,8 +3194,20 @@
    "at": "2027-01-02T17:59:28+08:00",
    "id": "P5-67",
    "note": "世界键 941→1121：十五处各 12 键观测块（序章门禁台/值班桌、一章托盘与输液记录与贴片胶布、二章付款凭证与金属片罐子、三章弹壳记分纸与三张规矩、间章推车、四章小票与糖纸按痕、五章熔金层与四道门槛、终章四种心跳），宿主全选无 choices 且到达率≥99% 的干路；worldCount 门槛同步 +180；另清掉三处历史悬空回声（event:vault→place:vault 两处、place:store→visit:store 一处），现在全仓 wtext 引用的键零悬空"
+  },
+  {
+   "at": "2027-01-02T18:11:26+08:00",
+   "id": "P5-68",
+   "beat": "P5-68",
+   "title": "回访节点 16 → 20（四处「上一周目来过」才说得出的话）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['revisit_nodes'];print(f'回访节点 {n}/20');sys.exit(0 if n>=20 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T18:11:30+08:00",
+   "id": "P5-68",
+   "note": "回访 16→20：四处上一周目来过才说得出的（m3a 木料间雨夜/z1 传唤单/z5 波形/z6 出监察室），变体沿用同 place、接回原下一跳、把宿主 wset 带上；真发现：引擎的跨周目账在 localStorage meta，verify 看不到，探针必须按 place 节点自己折一份 prev_visits（引 visit: 键会量出 0%）"
   }
  ],
  "user_note": "",
- "current": "P5-67"
+ "current": "P5-68"
 }
