@@ -26,7 +26,7 @@ const PAGES = [
     page: 'snake',
     file: 'games/snake.html',
     qs: '?selftest=1',
-    probe: '(function(){var a=__duel.selftest(),b=__duel.offcase(),m=__duel.matchtest();return {st:a,off:b,rm:(m||{}).again,wt:(m||{}).watch,gr:(m||{}).grace}})()',
+    probe: '(function(){var a=__duel.selftest(),b=__duel.offcase(),m=__duel.matchtest(),f=__duel.fogtest();return {st:a,off:b,rm:(m||{}).again,wt:(m||{}).watch,gr:(m||{}).grace,fg:f}})()',
     brk: {
       code: '(function(){var H=NetPlay.host;NetPlay.host=function(o){var n=H(o||{});n.code="";return n}})();',
       updown: '(function(){var J=NetPlay.join;NetPlay.join=function(c,o){var n=J(c,o);if(n._bc){try{n._bc.close()}catch(e){}n._bc=null}return n}})();',
@@ -35,7 +35,9 @@ const PAGES = [
       // 蛇页的这三样长在页面自己身上，破坏点就落在按钮真正调用的那个口上
       rematch: '(function(){window.__duel.again=function(){return false}})();',
       watch: '(function(){window.__duel.watch=function(){return false}})();',
-      grace: '(function(){window.__duel.D.graceMs=0})();'
+      grace: '(function(){window.__duel.D.graceMs=0})();',
+      // 报点局：把视野半径抬到 999 就等于没有雾，远点立刻「看得见」
+      fog: '(function(){window.__duel.D.viewR=999})();'
     }
   },
   {
@@ -105,6 +107,20 @@ const JUDGES = {
       const seen = (w.round | 0) + (w.rounds | 0);
       const blocked = (w.canSubmit === false) || (w.canPress === false);
       return '观战看到进程 ' + seen + ' · 看得到按不动 ' + blocked + ' · 身份 ' + (w.role || (w.watch ? 'watch' : '?'));
+    }
+  },
+  fog: {
+    only: ['snake'],
+    why: '报点局要真有信息分割：视野半径之外的格与食物看不见、关掉就全可见、单机一律完整视野（降级）、观战/指挥按不动——否则「互相报点」只是文案',
+    test: (r) => {
+      const f = (r && r.fg) || {};
+      return !!(f.ok === true && f.near === true && f.far === false && f.noFog === true
+        && f.cmdBlocked === true && (f.radius | 0) >= 3 && (f.foodsHidden | 0) > 0 && f.soloFog === false);
+    },
+    read: (r) => {
+      const f = (r && r.fg) || {};
+      return '视野半径 ' + (f.radius | 0) + ' · 身边可见 ' + (f.near === true) + ' · 远点可见 ' + (f.far === true)
+        + ' · 关掉全可见 ' + (f.noFog === true) + ' · 藏住食物 ' + (f.foodsHidden | 0) + ' 份 · 指挥按不动 ' + (f.cmdBlocked === true);
     }
   },
   grace: {
@@ -189,7 +205,7 @@ if (asJson) {
 } else {
   console.log('联机闸门 · 版本 ' + selfHash);
   out.pages.forEach((r) => {
-    const line = Object.keys(r.results).map((k) => k + (r.results[k].ok ? '✓' : '✗') + '(' + r.results[k].read + ')').join(' · ');
+    const line = Object.keys(r.results).map((k) => k + (r.results[k].na ? '—' : (r.results[k].ok ? '✓' : '✗')) + '(' + r.results[k].read + ')').join(' · ');
     console.log('  ' + r.page + '  ' + line);
   });
   console.log('合计 ' + out.pass + ' 通过 / ' + out.fail + ' 失败');

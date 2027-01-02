@@ -451,7 +451,11 @@
     </div>
     <div class="start" style="gap:10px;flex-wrap:wrap;margin-top:10px">
       <button class="btn pri" id="duelAgain" type="button" style="display:none">再来一场</button>
-      <button class="btn" id="duelWatch" type="button">看别人打</button>
+      <button class="btn" id="duelWatch" type="button">看别人打（全图，按不动）</button>
+      <button class="btn" id="duelHand" type="button">当手（看不见全局）</button>
+      <label style="font-family:ui-monospace,monospace;font-size:12px;color:#8b98a5;align-self:center;display:flex;gap:6px;align-items:center">
+        <input type="checkbox" id="duelFog"> 报点局 · 各自只看得见自己附近
+      </label>
       <span id="duelGrace" style="font-family:ui-monospace,monospace;font-size:12px;color:#ffb347"></span>
     </div>
     <div class="tiny" id="duelStatus"></div>
@@ -2860,7 +2864,9 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     note: '', net: null, snaps: 0, ins: 0,
     /* 对局产品层：系列赛、断线宽限、观战位 */
     series: 0, wins: { a: 0, b: 0 }, graceMs: 8000, paused: false, graceUntil: 0,
-    peer: false, watchers: 0, watch: false
+    peer: false, watchers: 0, watch: false,
+    /* 报点局：信息分割——各自只看得见自己蛇附近，全局要靠嘴报 */
+    fog: false, viewR: 5
   };
 
   function duelMake(x, y, dx, dy, name, color) {
@@ -3139,6 +3145,7 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
       : kind === 'couch' ? '同屏双人（方向键 vs WASD）'
       : kind === 'net' ? ('联机 · ' + (opt.role === 'guest' ? '进房 ' + (opt.code || '') : '房主 ' + (DUEL.code || ''))) : kind;
     DUEL.srcText = src;
+    if (kind !== 'net') { DUEL.fog = false; DUEL.viewR = 5; }   // 单机不吃报点局：完整视野（降级）
     duelReset(kind, opt);
     G.mode = 'duel'; G.phase = 'duel';
     logLine('对决开始 · ' + src + ' · 先到 ' + DUEL.target + ' 口 · 种子 ' + DUEL.seed, 'ok');
@@ -3159,6 +3166,8 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     if (DUEL.net && !netOverride) { try { DUEL.net.close(); } catch (e) {} }
     var net = netOverride || NetPlay.host({});
     DUEL.peer = false;
+    var fg = document.getElementById('duelFog');
+    DUEL.fog = !!(fg && fg.checked);
     DUEL.net = net; DUEL.code = net.code; DUEL.role = 'host';
     net.on('join', function () {
       DUEL.status = '有人进房了 · 正在同步…'; renderDuelPanel();
@@ -3186,7 +3195,7 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
       if (m.t === 'hello') {
         if (m.w) { DUEL.watchers++; DUEL.status = '有人来看 · 观战位 ' + DUEL.watchers + ' 个'; renderDuelPanel(); }
         else { DUEL.peer = true; DUEL.status = '对方已进房 · 开局'; renderDuelPanel(); duelRun('net', { role: 'host' }); }
-        net.send({ t: 'welcome', code: net.code, target: DUEL.target, seed: DUEL.seed, series: DUEL.series, wa: DUEL.wins.a, wb: DUEL.wins.b });
+        net.send({ t: 'welcome', code: net.code, target: DUEL.target, seed: DUEL.seed, series: DUEL.series, wa: DUEL.wins.a, wb: DUEL.wins.b, fog: DUEL.fog ? 1 : 0 });
         duelSendSnap();
       }
       else if (m.t === 'in' && m.d) { duelPushDir('b', m.d); }
@@ -3203,9 +3212,13 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     DUEL.net = net; DUEL.code = net.code; DUEL.role = 'guest';
     net.on('msg', function (m) {
       if (m.t === 'welcome') {
-        DUEL.status = '进房成功 · 等 host 发第一帧'; renderDuelPanel();
         // guest 用 host 的种子重摆同一个瓶子：墙与食物位置必须一模一样，否则看见的不是同一局
         duelRun('net', { role: 'guest', code: net.code, seed: m.seed });
+        if (m.fog) DUEL.fog = true;
+        DUEL.status = DUEL.fog
+          ? '报点局 · 你只看得见自己附近 ' + (DUEL.viewR * 2 + 1) + '×' + (DUEL.viewR * 2 + 1) + ' 格，其余靠报点'
+          : '进房成功 · 等 host 发第一帧';
+        renderDuelPanel();
       }
       else if (m.t === 'snap') { duelApplySnap(m); }
       else if (m.t === 'seal') { DUEL.peerSeal = m.seal || ''; }
@@ -3246,6 +3259,15 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     return true;
   }
 
+  /* 当手：进房操作，但画面被雾遮住，全局只能靠对面报点 */
+  function duelHand(code, netOverride) {
+    DUEL.fog = true;
+    var r = duelJoinRoom(code, netOverride);
+    DUEL.fog = true;
+    if (document.getElementById('duelFog')) document.getElementById('duelFog').checked = true;
+    return r;
+  }
+
   /* 观战：只收快照、只画，不报输入、不报成绩 */
   function duelWatch(code, netOverride) {
     if (!window.NetPlay) { DUEL.status = '联机层没加载上来'; return renderDuelPanel(); }
@@ -3281,6 +3303,35 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
   }
 
   /* ---- 画 ---- */
+  /* 报点局的视野判定：本地操作的那条蛇周围 viewR 格内才看得见 */
+  function duelMe() {
+    if (DUEL.watch || DUEL.role === 'watch') return null;
+    return DUEL.role === 'guest' ? DUEL.b : DUEL.a;
+  }
+  function duelVisible(x, y) {
+    if (!DUEL.fog) return true;
+    var me = duelMe();
+    if (!me || !me.body || !me.body.length) return false;
+    var h = me.body[0];
+    return Math.max(Math.abs(x - h.x), Math.abs(y - h.y)) <= DUEL.viewR;
+  }
+
+  function duelDrawFog(cell) {
+    var W = DUEL.world;
+    for (var y = 0; y < W.rows; y++) for (var x = 0; x < W.cols; x++) {
+      if (duelVisible(x, y)) continue;
+      vctx.fillStyle = 'rgba(4,7,9,.93)';
+      vctx.fillRect(geo.ox + x * cell, geo.oy + y * cell, cell, cell);
+    }
+    var me = duelMe();
+    if (me && me.body && me.body.length) {
+      var h = me.body[0];
+      vctx.strokeStyle = 'rgba(53,224,200,.22)'; vctx.lineWidth = 1.5;
+      vctx.strokeRect(geo.ox + (h.x - DUEL.viewR) * cell, geo.oy + (h.y - DUEL.viewR) * cell,
+        cell * (DUEL.viewR * 2 + 1), cell * (DUEL.viewR * 2 + 1));
+    }
+  }
+
   function duelDrawSnake(s, cell) {
     if (!s || !s.body.length) return;
     var col = s.color;
@@ -3323,6 +3374,7 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
 
     for (var i = 0; i < DUEL.foods.length; i++) {
       var f = DUEL.foods[i], def = foodOf(f.kind) || FOODS[0];
+      if (!duelVisible(f.x, f.y)) continue;
       var cx = geo.cx(f.x), cy = geo.cy(f.y);
       var pulse = 1 + Math.sin(DUEL.t * 5 + i) * .12;
       var grd = vctx.createRadialGradient(cx, cy, 0, cx, cy, cell * .6 * pulse);
@@ -3335,6 +3387,7 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
 
     duelDrawSnake(DUEL.b, cell);
     duelDrawSnake(DUEL.a, cell);
+    if (DUEL.fog) duelDrawFog(cell);
 
     /* HUD：双方比分条 + 房间/来源/延迟 */
     var top = geo.oy - Math.max(34, cell * .9), bw = cell * W.cols, half = bw / 2 - 6;
@@ -3471,7 +3524,46 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     join: duelJoinRoom,
     again: duelAgain,
     watch: duelWatch,
+    hand: duelHand,
     D: DUEL,
+    /* 报点局实测：视野半径真生效、关掉就全可见、观战/指挥按不动 */
+    fogtest: function () {
+      var out = { ok: false };
+      try {
+        DUEL.watch = false;                 // 前面观战那一段会把 watch 位打开，先收回
+        duelRun('net', { role: 'guest', seed: 20270105 });
+        DUEL.role = 'guest'; DUEL.watch = false;
+        /* 不要在这里重设 viewR：闸门会把它改掉来反证「雾真的在起作用」，重设等于把反证拆了 */
+        DUEL.fog = true;
+        var h = DUEL.b.body[0];
+        out.radius = DUEL.viewR;
+        out.near = duelVisible(h.x, h.y);
+        /* 找一个确实在视野外的格子（不许用钳位后的近点冒充远点） */
+        var far = null;
+        for (var y2 = 0; y2 < DUEL.world.rows && !far; y2++) for (var x2 = 0; x2 < DUEL.world.cols; x2++) {
+          if (Math.max(Math.abs(x2 - h.x), Math.abs(y2 - h.y)) > DUEL.viewR + 2) { far = { x: x2, y: y2 }; break; }
+        }
+        out.farCell = far;
+        out.far = far ? duelVisible(far.x, far.y) : null;
+        DUEL.fog = false;
+        out.noFog = far ? duelVisible(far.x, far.y) : null;
+        DUEL.fog = true;
+        DUEL.watch = true; DUEL.role = 'watch';
+        var before = DUEL.b.next.length;
+        duelPushDir('a', { x: 1, y: 0 });
+        out.cmdBlocked = DUEL.b.next.length === before;
+        DUEL.watch = false; DUEL.role = 'guest';
+        out.foodsHidden = (function () {
+          var n = 0;
+          for (var i = 0; i < DUEL.foods.length; i++) if (!duelVisible(DUEL.foods[i].x, DUEL.foods[i].y)) n++;
+          return n;
+        })();
+        duelRun('ai', { ai: 1 });
+        out.soloFog = DUEL.fog === true;
+        out.ok = true;
+      } catch (e) { out.why = String((e && e.message) || e); }
+      return out;
+    },
     /* 对局产品三样的实测：真开一间房、真打完一场、真点再来一场、真掉一次线、真有人观战 */
     matchtest: function () {
       if (!window.NetPlay) return { ok: false, why: '没有 NetPlay' };
@@ -3560,6 +3652,11 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
       duelJoinRoom(v.trim());
     });
     if (g('duelAgain')) g('duelAgain').addEventListener('click', function () { window.__duel.again(); });
+    if (g('duelHand')) g('duelHand').addEventListener('click', function () {
+      var v = (g('duelCode') && g('duelCode').value) || '';
+      if (!v.trim()) { DUEL.status = '先输要进的房间码'; renderDuelPanel(); return; }
+      hideAllOv(); window.__duel.hand(v.trim());
+    });
     if (g('duelWatch')) g('duelWatch').addEventListener('click', function () {
       var v = (g('duelCode') && g('duelCode').value) || '';
       if (!v.trim()) { DUEL.status = '先输要看的房间码'; renderDuelPanel(); return; }

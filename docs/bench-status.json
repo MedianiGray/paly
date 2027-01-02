@@ -5,8 +5,8 @@
   "scope": "assets/ + games/（只看代码，不收总览页的说明文字）",
   "total": 17,
   "done": 1,
-  "sparse": 0,
-  "gap": 16,
+  "sparse": 1,
+  "gap": 15,
   "withParts": 16,
   "rows": [
     {
@@ -238,16 +238,18 @@
       "id": "social-friction",
       "name": "社交摩擦（必须互相喊）",
       "layer": "社交 / 联机",
-      "have": "不对称|信息分割|看不见",
-      "gap": "双人专属|soloDegraded",
-      "haveFiles": 15,
-      "havePages": 15,
-      "gapFiles": 0,
-      "gapPages": 0,
-      "gapSample": [],
-      "state": "gap",
+      "have": "信息分割|不对称",
+      "gap": "duelFog|报点局",
+      "haveFiles": 1,
+      "havePages": 1,
+      "gapFiles": 1,
+      "gapPages": 1,
+      "gapSample": [
+        "games/snake.html"
+      ],
+      "state": "sparse",
       "base": "parts",
-      "claim": "联机层已有房间、再来一场、观战、宽限，但两边做的是同一件事：没有『一人看得见按不了、一人按得了看不见』这类信息/操作权分割",
+      "claim": "蛇页已有报点局样板（各自只看得见自己附近 5 格、单机降级为完整视野、指挥/观战按不动），其余页还没有",
       "source": "https://gaming-st.com/pc-games/friendslop-coop-productive-friction-2026/",
       "evidence": "R.E.P.O. 物理+近距语音；Big Walk 声音可达范围；We Were Here 信息分割；WARDOGS 协作才给钱——每家只用一种摩擦"
     },
