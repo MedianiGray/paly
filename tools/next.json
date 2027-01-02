@@ -1593,6 +1593,20 @@
     "min": 10
    },
    "est": "1 轮",
+   "closed": true
+  },
+  {
+   "id": "P5-26",
+   "title": "技术映射 39 → 47（八行，每行一条能算的支线与一条零成本探针）",
+   "why": "小游戏写满 10 后队列清空，水位最低换成技术映射 39/47（83%）与 recall 16/20（80%）；映射是本作与伪科技的分界线，先补它。八行都要从现有技术谱的边角里拆出可算支线（不新造名词），每行配一条 Python 标准库或 numpy 探针实跑，结论写清「测到什么/没测到什么」",
+   "done": "mapping_rows ≥47；技术映射总表与探针卡各 +8；probe_run 实跑条数随之增加且 docs/探针记录.md 重新生成；verify 全绿、390 视口溢出 0",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['mapping_rows'];print(f'技术映射 {n}/47');sys.exit(0 if n>=47 else 3)\"",
+   "metric": {
+    "name": "mapping_rows",
+    "label": "技术映射条目",
+    "min": 47
+   },
+   "est": "1 轮",
    "closed": false
   }
  ],
@@ -1973,6 +1987,18 @@
    "at": "2027-01-02T08:40:10+08:00",
    "id": "P5-24",
    "note": "回访 10→13：rv_city 三次预判两次准/刷卡第一下就绿、rv_lab 缺的是 04 号管/编号从 01 重念、rv_auction 权限多一格「回访」/记住你迟了四分钟；新探针 probe_revisit_ui 三处两态全 PASS"
+  },
+  {
+   "at": "2027-01-02T08:54:47+08:00",
+   "id": "P5-25",
+   "beat": "P5-25",
+   "title": "小游戏机制 8 → 10（补两种新玩法：光谱配平 / 线路复用，各带真规则与失败态）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['game_types'];print(f'小游戏 {n}/10');sys.exit(0 if n>=10 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T08:54:47+08:00",
+   "id": "P5-25",
+   "note": "小游戏 8→10：spectrum 三通道 512 状态/0.20% 命中、busroute 64 排法只剩 4 种合规；探针 probe_games25 两游戏各两态+在画+继续全 PASS；tech 9 条实跑"
   }
  ],
  "user_note": ""

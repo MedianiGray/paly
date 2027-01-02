@@ -888,6 +888,49 @@ def probe_qubitmem():
         'limits': '内存按单精度复数态矢量估（16 B/振幅），不含门操作的临时副本与网络通信；退火侧用的是最朴素的 2-opt，'
                   '不是真量子退火，也没有和 D-Wave 类硬件的真实数据比——这里只比"资源形状"，不比"谁更强"。'}
 
+def probe_spectrum():
+    """比色（三通道配平）→ Beer–Lambert 与"人眼辨色"的真实分辨率。"""
+    from itertools import product
+    states = list(product(range(8), repeat=3))
+    hit_random = 1.0 / len(states)
+    need = abs(3-5) + abs(3-3) + abs(3-2)
+    step_conc = 1/7                      # 一档 = 1/7 满量程
+    # 吸光度分辨率：分光光度计 ΔA≈0.003 可信，人眼比色 ΔA≈0.02 才稳
+    eps_l = 2.0                          # 取 εl = 2.0 /(g/L)，任意设定但标明
+    dA_eye = 0.02
+    c_min_eye = dA_eye / eps_l           # 人能分辨的最低浓度差
+    return {'id':'spectrum','ok':True,
+        'headline': (f'三通道各 8 档，共 {len(states)} 种状态，乱点撞上标准色（R5·G3·B2）的概率只有 {hit_random*100:.2f}%；'
+                     f'从初值 [3,3,3] 起最少 {need} 次改动就能配平。可一档偏差 = {step_conc*100:.0f}% 满量程，'
+                     f'换到浓度上就是 {step_conc*100:.0f}% 的系统偏差——比色能"看出一致"，不能"量出多少"：'
+                     f'人眼可靠辨色要到 ΔA≈{dA_eye}（对应 {c_min_eye:.3f} 个 εl 单位），分光光度计能到 ΔA≈0.003。'
+                     '这游戏里三根柱子配平只是"入册"的门槛，真实浓度得靠仪器读数。'),
+        'numbers': {'状态数':len(states),'随机命中率':round(hit_random,4),'最少改动次数':need,
+                    '一档偏差_百分比':round(step_conc*100,1),'人眼可辨ΔA':dA_eye,'仪器可辨ΔA':0.003},
+        'limits': 'εl=2.0 是设定值，不是某台仪器的实测参数；人眼 ΔA≈0.02 的经验值随光源与色卡质量浮动。'
+                  '这里比的是"人眼 vs 仪器"的分辨率量级，不是某次比色的真实误差。'}
+
+def probe_busroute():
+    """巡检梯排班 → 约束满足问题的解空间有多大。"""
+    from itertools import product
+    ok = tot = 0
+    for p in product(range(4), repeat=3):
+        tot += 1
+        if len(set(p)) == 3 and abs(p[0]-p[1]) >= 2 and abs(p[1]-p[2]) >= 2:
+            ok += 1
+    # 放宽：只要求不同格（不要求间隔）
+    loose = sum(1 for p in product(range(4), repeat=3) if len(set(p)) == 3)
+    # 时段加一格（5 时段）
+    ok5 = sum(1 for p in product(range(5), repeat=3)
+              if len(set(p)) == 3 and abs(p[0]-p[1]) >= 2 and abs(p[1]-p[2]) >= 2)
+    return {'id':'busroute','ok':True,
+        'headline': (f'三趟梯 4 个时段，全部排法 {tot} 种：只要求"不同格"有 {loose} 种（{loose/tot*100:.0f}%），'
+                     f'再加上"相邻两趟至少隔一格"就只剩 **{ok} 种（{ok/tot*100:.1f}%）**；时段加到 5 格也只回涨到 {ok5} 种。'
+                     '——安全规程不是"多加一条更保险"，它是**把可选空间砍掉一个数量级**：三条规矩一起，就是 6% 的存活率。'),
+        'numbers': {'排法总数':tot,'只不同格':loose,'两条规矩都过':ok,'占比':round(ok/tot,3),'5时段合格':ok5},
+        'limits': '只算了"三趟梯、每趟占一格"的纯排布，不含运行时长、检修窗口与人的换班限制；真实调度是带时间窗的排程问题，'
+                  '解空间比这小得多，也硬得多。'}
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--check', action='store_true'); a = ap.parse_args()
     t0 = datetime.datetime.now().astimezone()
@@ -897,7 +940,8 @@ def main():
                probe_mem(), probe_gem(), probe_ruler(), probe_across(), probe_bayes(),
                probe_fusion(), probe_multimodal(), probe_esp(), probe_tms(), probe_dedup(), probe_camouflage(),
                probe_aoa(), probe_physio(), probe_plasma(), probe_hyperthermia(), probe_mergeconflict(),
-               probe_rcs(), probe_layered(), probe_qubitmem()]
+               probe_rcs(), probe_layered(), probe_qubitmem(),
+               probe_spectrum(), probe_busroute()]
     ok = [r for r in results if r.get('ok')]
     print(f'跑完 {len(ok)}/{len(results)} 条探针（{t0.strftime("%Y-%m-%d %H:%M %Z")}，git {git_rev()}）')
     for r in results:
