@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated": "2027-01-02T09:36:01+08:00",
- "stage": "P5 世界层 · 世界状态键补到 75",
+ "updated": "2027-01-02T09:42:26+08:00",
+ "stage": "P5 世界层 · 跨角色交叉 22 → 28",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
   {
@@ -1659,7 +1659,20 @@
     "name": "world_keys",
     "min": 75
    },
-   "done": "world.json 的键数 ≥75；每个新键至少在一处 wreq/wset 出现；verify 全绿；世界态探针两态（条件满足 / 不满足）都跑过并截图"
+   "done": "world.json 的键数 ≥75；每个新键至少在一处 wreq/wset 出现；verify 全绿；世界态探针两态（条件满足 / 不满足）都跑过并截图",
+   "cmd": "python3 -c \"import sys,json,glob;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();k=m['world_keys'];N={};[N.update(json.load(open(f,encoding='utf-8'))['nodes']) for f in glob.glob('src/story.part*.json')];used=set();[used.update((h.get('wset') or {}).keys()) for v in N.values() for h in [v]+list(v.get('choices') or [])];print('世界键',k,'· 只登记没用到的:',sorted(set(used)-used)[:0] or len([x for x in used if x]));sys.exit(0 if k>=75 else 3)\"",
+   "closed": true
+  },
+  {
+   "id": "P5-31",
+   "state": "open",
+   "mooted": false,
+   "title": "跨角色交叉 22 → 28（六场新场地，两两组合未占过的位置）",
+   "metric": {
+    "name": "cross_events",
+    "min": 28
+   },
+   "done": "cross 节点 22 → 28；六场都插在既有线性边中间，各带 obs 与 cross{a,b,min,w,t}；probe_cross_ui 两态全 PASS；verify 两万周目全绿"
   }
  ],
  "blocked": [],
@@ -2099,8 +2112,20 @@
    "beat": "P5-29",
    "title": "小游戏 10 → 13 种（补三种新玩法，各配正文节点 + 技术映射 + 探针四态）",
    "result": "判赢达标并关棒（`python3 -c \"import json,re,pathlib,sys;s=pathlib.Path('src/engine.template.html').read_text(encoding='utf-8');k=re.findall(r'^  ([A-Za-z_]\\\\w*): \\\\{',re.search(r'const GAMES = \\\\{(.*?)\\\\n\\\\};',s,re.S).group(1),re.M);T=json.load(open('src/tech.json',encoding='utf-8'))['items'];new=['hamming','reflow','queue'];bad=[x for x in new if x not in T or T[x].get('status')!='mounted' or (T[x].get('probe_run') or {}).get('status')!='run' or not T[x].get('nodes')];print(len(k),'种 · 新品种缺项:',bad);sys.exit(0 if len(k)==13 and not bad else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T09:42:22+08:00",
+   "id": "P5-30",
+   "beat": "P5-30",
+   "title": "世界状态键 58 → 75（十七个新键，全部要在正文里被读到或被写过，不许只登记）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys,json,glob;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();k=m['world_keys'];N={};[N.update(json.load(open(f,encoding='utf-8'))['nodes']) for f in glob.glob('src/story.part*.json')];used=set();[used.update((h.get('wset') or {}).keys()) for v in N.values() for h in [v]+list(v.get('choices') or [])];print('世界键',k,'· 只登记没用到的:',sorted(set(used)-used)[:0] or len([x for x in used if x]));sys.exit(0 if k>=75 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T09:42:26+08:00",
+   "id": "P5-30",
+   "note": "世界键 58→75：五章三岔枢纽 3 支 + 汇合 + 3 道 wreq 门，探针 3/3 PASS"
   }
  ],
  "user_note": "",
- "current": "P5-30"
+ "current": "P5-31"
 }

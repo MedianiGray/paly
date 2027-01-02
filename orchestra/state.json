@@ -3142,8 +3142,16 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-30 的判赢口径两种管线都接不住（world.json 的键数 ≥75；每个新键至少在一处 wreq/wset 出现；verify 全绿；世界态探针两态（条件满足 / 不满足）都跑过并截图）"
+  },
+  {
+   "at": "09:42:27",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-31 的判赢口径两种管线都接不住（docs/技术映射.md 总表行数 ≥59、探针卡同数；每条新行在 tech.json 有对应条目并挂正文节点；probe_run 全绿；verify 全绿）"
   }
  ],
- "updated": "09:36:06",
+ "updated": "09:42:27",
  "started": "2026-12-31T23:58:20"
 }
