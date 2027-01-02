@@ -134,6 +134,7 @@
 <meta name="twitter:title" content="投屏延迟 · Pro Max">
 <meta name="twitter:description" content="投屏的因果：跟不上就丢帧保延迟，但一旦开始丢，就得丢到下一个关键帧才能重新同步。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<script src="../assets/labkit.js?v=20270104"></script>
 <script src="../assets/net.js?v=20261201n"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -240,6 +241,17 @@
 (function () {
   'use strict';
 
+  /* 页面自己的时钟：无头下不靠墙钟 */
+  var SIM = 0;
+  function now() { return SIM; }
+  var PEND = [];
+  function later(ms, fn) { PEND.push({ at: SIM + Math.max(0, ms | 0), fn: fn }); }
+  function runPend() {
+    if (!PEND.length) return;
+    var keep = [], i, e;
+    for (i = 0; i < PEND.length; i++) { e = PEND[i]; if (e.at <= SIM) { try { e.fn(); } catch (x) { window.__pendErr = String(x && x.stack || x); } } else keep.push(e); }
+    PEND = keep;
+  }
   var DURATION = 60000;
   var MAX_MISS = 6;
   var BUDGET = 100;
@@ -272,6 +284,7 @@
 
   var state = 'idle';
   var lat = START_LAT, skipping = false;
+  var pendNext = 0, pendEnd = 0;
   var fr = null;                 // 当前帧 {type, enc, net, dec, cost, expect}
   var score = 0, taken = 0, dropped = 0, miss = 0, streak = 0, bestStreak = 0;
   var lock = false;
@@ -412,7 +425,7 @@
   }
   function winNow() {
     if (state !== 'running') return WINDOW;
-    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(WINDOW * RUSH_WIN) : WINDOW;
+    return (now() - t0 > DURATION - RUSH_AT) ? Math.round(WINDOW * RUSH_WIN) : WINDOW;
   }
 
   /* ---------- 帧生成 ---------- */
@@ -456,7 +469,7 @@
     takeSub.textContent = fr.type === 'I' ? '收下 → 延迟清零，重新同步' : '延迟会变 ' + Math.round(lat + fr.cost) + 'ms';
     dropSub.textContent = fr.type === 'I' ? '丢掉 → 画面停在上一帧' : '延迟保持 ' + Math.round(Math.max(0, lat - 10)) + 'ms';
     paint();
-    tq = performance.now();
+    tq = now();
     q += 1;
   }
 
@@ -507,17 +520,17 @@
         tip.textContent = '当前 ' + Math.round(lat) + 'ms 加这一帧 ' + fr.cost + 'ms ＝ ' + Math.round(lat + fr.cost) + 'ms，超了 100，只能丢。';
       }
       if (miss >= MAX_MISS) {
-        setTimeout(function () { endGame(false); }, 420);
+        later(420, function () { endGame(false); });
         return;
       }
     }
-    setTimeout(function () {
+    later(300, function () {
       if (state !== 'running') return;
       lock = false;
       tip.className = 'tip';
       tip.textContent = '';
       showFrame();
-    }, 300);
+    });
   }
 
   function timeUp() {
@@ -530,13 +543,13 @@
     lat = Math.max(0, lat - 10);
     tip.className = 'tip show';
     tip.textContent = '超时没决定：这一帧按丢弃处理，进入丢帧态。';
-    setTimeout(function () {
+    later(320, function () {
       if (state !== 'running') return;
       lock = false;
       tip.className = 'tip'; tip.textContent = '';
       if (miss >= MAX_MISS) { endGame(false); return; }
       showFrame();
-    }, 320);
+    });
   }
 
   takeBtn.addEventListener('click', function () { decide('take'); });
@@ -558,8 +571,10 @@
     setTimeout(function () { tone(980, 0.14, 'square', 0.05); }, 160);
   }
 
-  function loop(ts) {
+  function stepOnce(ts) {
     if (state !== 'running') return;
+    if (ts < t0) return;
+    runPend();
     var el = ts - t0;
     var p = Math.min(1, el / DURATION);
     timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
@@ -567,13 +582,16 @@
     if (!rushOn && el > DURATION - RUSH_AT) enterRush();
     var left = 1 - (ts - tq) / winNow();
     if (left <= 0) timeUp();
-    raf = requestAnimationFrame(loop);
+  }
+  function loop(ts) {
+    stepOnce(ts);
+    if (state === 'running') raf = requestAnimationFrame(loop);
   }
 
   /* 兜底：切走标签页时 rAF 会被停掉，半秒一跳的定时器把时间到判掉 */
   function guardTick() {
     if (state !== 'running') return;
-    var el = performance.now() - t0;
+    var el = now() - t0;
     timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
     if (!rushOn && el > DURATION - RUSH_AT) enterRush();
     if (el >= DURATION) endGame(true);
@@ -581,7 +599,7 @@
 
   function startGame() {
     state = 'running';
-    lat = START_LAT; skipping = false;
+    lat = START_LAT; skipping = false; pendNext = 0; pendEnd = 0;
     rushOn = false;
     rushChip.className = 'chip'; hWin.textContent = '1.5';
     score = 0; taken = 0; dropped = 0; miss = 0; streak = 0; bestStreak = 0; q = 0; lock = false;
@@ -590,7 +608,7 @@
     ovRank.textContent = ''; ovNums.textContent = '';
     tip.className = 'tip'; tip.textContent = '';
     showFrame();
-    t0 = performance.now();
+    t0 = now();
     sfxStart();
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
@@ -636,6 +654,95 @@ overlay.addEventListener('click', function (e) {
   loadBest(); renderSound(); renderRuns(readRuns());
   paint();
 
+  /* ---------------- 实验台 ---------------- */
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { SIM += d; stepOnce(SIM); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+
+  var LASTP = { dur: 60, win: 1.5, budget: 100, lat0: 40, miss: 6 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { dur: Math.round(P.dur), win: P.win, budget: Math.round(P.budget),
+              lat0: Math.round(P.lat0), miss: Math.round(P.miss) };
+    DURATION = LASTP.dur * 1000;
+    WINDOW = Math.round(LASTP.win * 1000);
+    BUDGET = LASTP.budget;
+    START_LAT = LASTP.lat0;
+    MAX_MISS = LASTP.miss;
+  }
+  window.__applyLab = applyCfg;
+
+  window.SCR_LAB = window.LabKit.create({
+    id: 'scrcpy',
+    title: '投屏延迟',
+    params: [
+      { k: 'dur',    name: '一局多少秒',    min: 20,  max: 120, step: 5,  def: 60 },
+      { k: 'win',    name: '每帧判定窗 秒', min: 0.5, max: 4,   step: 0.25, def: 1.5 },
+      { k: 'budget', name: '延迟预算 ms',   min: 60,  max: 180, step: 10, def: 100 },
+      { k: 'lat0',   name: '开局延迟 ms',   min: 0,   max: 80,  step: 10, def: 40 },
+      { k: 'miss',   name: '失误上限',      min: 2,   max: 12,  step: 1,  def: 6 }
+    ],
+    presets: [
+      { name: '标准局', v: { dur: 60, win: 1.5, budget: 100, lat0: 40, miss: 6 } },
+      { name: '紧预算', v: { dur: 60, win: 1, budget: 60, lat0: 80, miss: 4 } },
+      { name: '宽练局', v: { dur: 120, win: 4, budget: 180, lat0: 0, miss: 12 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      if (state === 'running') endGame(true);
+      PEND = []; pendNext = 0; pendEnd = 0;
+      startGame();
+      return { state: state };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, taken: p.taken, dropped: p.dropped, miss: p.miss, lat: p.lat };
+    },
+    missions: [
+      { k: 'base', name: '标准局：100ms 预算下收放', goalText: '得分 ≥ 60 · 失误 ≤ 2',
+        params: { dur: 60, win: 1.5, budget: 100, lat0: 40, miss: 6 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 60) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.score | 0) >= 120 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'tight', name: '紧预算：60ms、起步就快满', goalText: '得分 ≥ 40 · 失误 ≤ 2',
+        params: { dur: 60, win: 1, budget: 60, lat0: 80, miss: 4 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 40) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'long', name: '宽练局：两分钟一帧不落', goalText: '判过 ≥ 25 帧 · 失误 ≤ 1',
+        params: { dur: 120, win: 4, budget: 180, lat0: 0, miss: 12 }, auto: true, ticks: 8000,
+        goal: function (m) {
+          var n = (m.taken | 0) + (m.dropped | 0);
+          if (n < 25) return { ok: false, stars: 0, why: '判了 ' + n + ' 帧' };
+          if ((m.miss | 0) > 1) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '判了 ' + n + ' 帧' };
+        } },
+      { k: 'narrow', name: '窄窗：只有半秒决定', goalText: '得分 ≥ 30 · 失误 ≤ 3',
+        params: { dur: 45, win: 0.5, budget: 120, lat0: 30, miss: 5 }, auto: true, ticks: 3200,
+        goal: function (m) {
+          if ((m.score | 0) < 30) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 3) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) <= 1 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } }
+    ],
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        if (window.SCR_LAB && window.SCR_LAB.auto) window.__act();
+        window.__step(1000 / 60);
+        if (state === 'over') break;
+      }
+      return n;
+    }
+  });
+
   { // 验收入口常驻：钩子若藏在 ?dbg=1 后面，等于不加参数就查不到这一页
   /* ===== 验收入口（常驻；不藏在 ?dbg=1 后面，否则不加参数就查不到这一页） ===== */
   // 时间推进：这些页的画面挂在 rAF 上，验收不跑真 rAF，只把当前这屏真重绘一次
@@ -657,7 +764,12 @@ overlay.addEventListener('click', function (e) {
     return false;
   };
   // 动作：答当前这一题（走玩家点击的同一条路）
-  window.__act = function () { return (typeof window.__answer === 'function') ? window.__answer() : false; };
+  // 托管得像人：把这一帧的判定窗用掉一半再落判（同页同名钩子只许有一个定义处）
+  window.__act = function () {
+    if (state !== 'running' || lock || !fr) return null;
+    if ((now() - tq) < winNow() * 0.5) return null;
+    return (typeof window.__answer === 'function') ? window.__answer() : false;
+  };
   // 开局：走本页自己的 startGame
   window.__start = function () { if (state === 'idle' || state === 'over') startGame(); return state; };
   // 一键结算：走本页自己的 endGame(true)，不是我直接把 state 写成 over
@@ -728,12 +840,13 @@ overlay.addEventListener('click', function (e) {
         cost: fr ? fr.cost : 0, expect: fr ? fr.expect : '',
         score: score, taken: taken, dropped: dropped, miss: miss, streak: streak, q: q,
         win: winNow(),
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+        elapsed: state === 'running' ? Math.round(now() - t0) : 0
       };
     };
     window.__answer = function () {
       if (state !== 'running' || !fr) return 'x';
-      if (fr.expect === 'take') takeBtn.click(); else dropBtn.click();
+      // 玩家点按钮 → decide('take'|'drop')；垫片里 click() 不触发监听，直接调同一条路
+      decide(fr.expect === 'take' ? 'take' : 'drop');
       return fr.expect;
     };
   }

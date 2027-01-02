@@ -353,7 +353,7 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- **接上实验台：20 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`（各四关任务 + 评级 + 存档）。
+- **接上实验台：21 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`、`scrcpy`（各四关任务 + 评级 + 存档）。
 - 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
 
 ### 本轮全站体检（新工具，逐页跑的不是抽的）
@@ -495,3 +495,11 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 这两处的修法是一致的：**纯装饰元素一律先判空再动**（`if (mouseEl) …`、`if (!el || !el.classList) return;`），判定与计分一行不动。凡是「只影响好看」的代码，都不许有权掐断这一局。
 
 6 个旋钮：一局秒数、每件窗口、过件间隙、失误上限、开局几格配额、答对几件补一格。配额这条最直观——把「开局 1 格 + 4 件补 1 格」交给机器人，它会连着空等 4 次直接把局打崩（失误 4、配额 0），反过来放宽到 4 格就一路顺。四关：标准局、宽配额只许错两次、慢练局(两分钟 20 件)、窄窗(1.2 秒一件)。实测 4/4 过、星 10/12，A/B 差 5 项。
+
+## 第三十四页：投屏延迟（scrcpy）· 预算这个旋钮是天生就咬指标的
+
+这一页的判定规则本身就是一条可以交到手上的公式：**当前延迟 + 这一帧的解码代价 > 预算，就该丢；关键帧永远收；已经在丢帧态就连续丢**。所以 `BUDGET` 直接当旋钮用，一动就改判定结果，不需要额外造复杂度。
+
+5 个旋钮：一局秒数、每帧判定窗、延迟预算（60–180ms）、开局延迟、失误上限。四关：标准局(100ms 预算)、紧预算(60ms 且起步 80ms 就快满)、宽练局(两分钟判过 25 帧)、窄窗(半秒决定)。实测一次过 4/4、星 12/12，A/B 差 4 项（score/taken/dropped）。
+
+接线这一页没出新坑，是前面几条规矩直接套用：`takeBtn.click()/dropBtn.click()` 换成直接调 `decide('take'|'drop')`；三处相位延时（超时 320、换代 300、失误满 420）换 `later`；托管把判定窗用掉一半再落判。
