@@ -1,8 +1,8 @@
 # 心渊密钥 · 验证报告
 
-- 节点 725 · 结局 60 · 角色 4
+- 节点 741 · 结局 75 · 角色 4
 - 结构检查：通过
-- 随机周目 20000 次：失败 0 次，命中结局 60 种
+- 随机周目 20000 次：失败 0 次，命中结局 75 种
 - 世界层：状态键 1121 · 读状态（门槛 wreq）20 · 读状态（正文 wtext）146 · 回访 20 · 交叉 69
 - 探针实跑：12 条（docs/探针记录.md）
 - 技术谱：15 条 · 已挂正文 15 条 · 待执笔 0 条（分母不扣：无）· 覆盖节点 27
@@ -16,10 +16,10 @@
 | 第三章 · 规矩与余量 | 102 | 18559 |
 | 间章 · 对峙（三号监察室） | 64 | 11517 |
 | 第四章 · 雪色救赎（下） | 97 | 17215 |
-| 终章 · 星轨尽头 | 72 | 11594 |
-| 结局 · 余音 | 68 | 26511 |
+| 终章 · 星轨尽头 | 73 | 11641 |
+| 结局 · 余音 | 83 | 31005 |
 | 第五章 · 谎花绽放（下） | 85 | 16083 |
-| **合计** | **725** | **146190** |
+| **合计** | **741** | **150731** |
 - 章间短信：4 条 · 16 档文案（按关系阶段切换）
 
 ## 定向可达性
@@ -35,7 +35,7 @@
 | e_xiaoman_guard | e_xiaoman_guard | OK | 455 |
 | e_xiaoman_desire | e_xiaoman_desire | OK | 455 |
 | e_symphony | e_symphony | OK | 463 |
-| e_absorb | e_absorb | OK | 454 |
+| e_absorb | e_absorb | OK | 455 |
 | e_alone | e_alone | OK | 456 |
 | e_two_short | e_two_short | OK | 464 |
 | e_once_thin | e_once_thin | OK | 456 |
@@ -75,19 +75,29 @@
 
 | 结局 | 次数 | 占比 |
 |---|---|---|
-| e_absorb | 6291 | 31.45% |
-| e_gamble | 5758 | 28.79% |
-| e_mingyan_desire | 911 | 4.55% |
-| e_xiaoman_desire | 865 | 4.32% |
+| e_absorb | 2385 | 11.92% |
+| e_gamble | 1412 | 7.06% |
+| e_absorb_mingyan | 1011 | 5.05% |
+| e_absorb_xiaoman | 992 | 4.96% |
+| e_absorb_bailing | 969 | 4.84% |
+| e_gamble_xiaoman | 957 | 4.78% |
+| e_gamble_bailing | 935 | 4.67% |
+| e_gamble_mingyan | 935 | 4.67% |
+| e_absorb_wuzi | 934 | 4.67% |
+| e_gamble_wuzi | 922 | 4.61% |
 | e_symphony | 741 | 3.71% |
 | e_bailing_trust | 620 | 3.10% |
+| e_one_betrayal | 597 | 2.99% |
+| e_mingyan_trust | 483 | 2.42% |
+| e_xiaoman_trust | 454 | 2.27% |
 | e_unforgiven | 449 | 2.25% |
 | e_handover | 441 | 2.21% |
+| e_mingyan_desire | 428 | 2.14% |
 | e_wuzi_trust | 423 | 2.11% |
+| e_xiaoman_desire | 411 | 2.05% |
 | e_chaos | 297 | 1.49% |
 | e_pv_hearing | 245 | 1.23% |
 | e_widest | 212 | 1.06% |
-| e_alone | 207 | 1.03% |
 | e_thick | 193 | 0.97% |
 | e_swap | 176 | 0.88% |
 | e_med3 | 176 | 0.88% |
@@ -98,11 +108,13 @@
 | e_rulers | 93 | 0.46% |
 | e_thicker | 91 | 0.46% |
 | e_pv_photo | 84 | 0.42% |
+| e_alone | 83 | 0.41% |
 | e_once_notube | 72 | 0.36% |
 | e_pv_reaper | 72 | 0.36% |
 | e_twice_eighteen | 67 | 0.34% |
-| e_bailing_desire | 59 | 0.29% |
+| e_none_tremble | 61 | 0.30% |
 | e_pv_brand_wound | 59 | 0.29% |
+| e_store_third | 58 | 0.29% |
 | e_twice_thick | 57 | 0.29% |
 | e_pv_wound_open | 56 | 0.28% |
 | e_pv_dressing | 54 | 0.27% |
@@ -117,8 +129,10 @@
 | e_once_allasked | 36 | 0.18% |
 | e_mingyan_guard | 35 | 0.18% |
 | e_kiosk | 33 | 0.17% |
+| e_bailing_desire | 32 | 0.16% |
 | e_once_thin | 29 | 0.14% |
 | e_two_short | 28 | 0.14% |
+| e_bailing_guard | 27 | 0.14% |
 | e_pv_brand | 23 | 0.11% |
 | e_twice_full | 22 | 0.11% |
 | e_pv_pass | 21 | 0.10% |
@@ -128,6 +142,7 @@
 | e_cb_wuzi | 10 | 0.05% |
 | e_worn_moli | 9 | 0.04% |
 | e_cb_xiaoman | 5 | 0.03% |
+| e_none_moli | 5 | 0.03% |
 | e_cb_bailing | 5 | 0.03% |
 | e_cb_mingyan | 5 | 0.03% |
 | e_badge | 3 | 0.01% |

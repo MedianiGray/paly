@@ -672,9 +672,13 @@ def main():
         'e_wuzi_trust':     (GreedyPicker({('wuzi','trust'):3, ('wuzi','desire'):1}, True, 'wuzi'), True),
         'e_wuzi_desire':    (GreedyPicker({('wuzi','desire'):3, ('wuzi','trust'):-2}, True, 'wuzi'), False),
         'e_xiaoman_guard':  (GreedyPicker({('xiaoman','guard'):3, ('xiaoman','desire'):1}, True, 'xiaoman'), True),
-        'e_xiaoman_desire': (GreedyPicker({('xiaoman','desire'):3, ('xiaoman','guard'):-1}, True, 'xiaoman'), False),
+        # P5-71：新条 e_xiaoman_trust（trust 为最大维且不 calm）会抢在 desire 兜底之前，
+        # 要走到「欲望」这一支必须把 trust 一起压低，否则 desire 拱不过 trust，永远被劫走。
+        'e_xiaoman_desire': (GreedyPicker({('xiaoman','desire'):3, ('xiaoman','guard'):-1, ('xiaoman','trust'):-3}, True, 'xiaoman'), False),
         'e_symphony':       (GreedyPicker({(k,'trust'):1 for k in story['characters']}, True, 'all', {'f2':'四个人中间','f3':'未净化'}), True),
-        'e_absorb':         (GreedyPicker({}, True, None, {'f3':'吸收'}), True),
+        # P5-71：f_absorb 里四条 focus 分支吃掉了所有「恋着某个人」的吸收局，
+        # 兜底的 e_absorb 只剩 focus=all/none，所以这条路要把 f2 钉在「谁也没走向」那一格。
+        'e_absorb':         (GreedyPicker({}, True, 'all', {'f3':'吸收'}), True),
         'e_alone':          ('SEED', True),
         # P5-59 十条新结局只切兜底桶：同样各给一条可复跑实路
         'e_two_short':      ('SEED', True), 'e_once_thin':   ('SEED', True),
