@@ -73,17 +73,17 @@
   },
   "revisit_nodes": {
    "label": "回访节点",
-   "target": 13,
+   "target": 16,
    "step": 3,
    "unit": "个",
-   "note": "2027-01-02 10/10 达标（vx7 金库 / vx8 雨棚两组，八组十六节点全双侧实测），按 serve_rule 上调一档"
+   "note": "2027-01-02 13/13 达标（城市开场/急救走廊/财团电梯间三处 across 支，探针三处两态全 PASS），上调一档到 16"
   },
   "cross_events": {
    "label": "跨角色事件",
-   "target": 22,
+   "target": 28,
    "step": 6,
    "unit": "个",
-   "note": "2027-01-02 17/17 达标（拍卖场/军械间/临床中心/回廊收窄四处），按 serve_rule 上调一档"
+   "note": "2027-01-02 22/22 达标（五场没交叉过的场地，探针十五条两态全 PASS），上调一档到 28"
   },
   "recall_items": {
    "label": "被观测（recall）条目",

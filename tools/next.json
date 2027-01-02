@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T08:31:10+08:00",
+ "updated": "2027-01-02",
  "stage": "P5 世界层 · 跨周目回访",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1567,7 +1567,7 @@
     "min": 13
    },
    "est": "1 轮",
-   "closed": false,
+   "closed": true,
    "council": {
     "meeting": "20270102-083110",
     "at": "2027-01-02T08:31:10+08:00",
@@ -1580,6 +1580,20 @@
      "每场两人的 trust 门槛 min 由场景自己写死"
     ]
    }
+  },
+  {
+   "id": "P5-25",
+   "title": "小游戏机制 8 → 10（补两种新玩法：光谱配平 / 线路复用，各带真规则与失败态）",
+   "why": "回访写满 13 后队列清空，水位最低换成技术映射 37/47（79%）与小游戏 8/10（80%）；先抬小游戏，因为它同时给映射补两行。两种新玩法要与既有八种（gem/heartbeat/ledger/mem/star/wire/ruler/roster）机制不重样：光谱配平考的是三通道叠加后的目标色（连续量），线路复用考的是同一条线上两趟车不能同刻（离散排布）",
+   "done": "GAMES 增到 10 种，每种能在引擎里四态跑通（正解 / 错解 / 超时 / 跳过），verify 的 ENGINE_GAMES 现读到 10，探针截图 pageerror 0、390 视口溢出 0",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['game_types'];print(f'小游戏 {n}/10');sys.exit(0 if n>=10 else 3)\"",
+   "metric": {
+    "name": "game_types",
+    "label": "小游戏机制",
+    "min": 10
+   },
+   "est": "1 轮",
+   "closed": false
   }
  ],
  "blocked": [],
@@ -1947,6 +1961,18 @@
    "at": "2027-01-02T08:30:30+08:00",
    "id": "P5-23",
    "note": "交叉 17→22：cx7 放映机停七下/零点八秒四道缝、cx8 四门七张缺一/三道咬痕、cx9 七根火柴/对折两次毯、cx10 三枚指纹/十七个仿品、cx11 十一挂钩四空钩/晃半下新水泥；探针 15 条全 PASS"
+  },
+  {
+   "at": "2027-01-02T08:40:10+08:00",
+   "id": "P5-24",
+   "beat": "P5-24",
+   "title": "跨周目回访 10 → 13（三处旧节点各挂一个 across 回访支，二周目才开口）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['revisit_nodes'];print(f'回访 {n}/13');sys.exit(0 if n>=13 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T08:40:10+08:00",
+   "id": "P5-24",
+   "note": "回访 10→13：rv_city 三次预判两次准/刷卡第一下就绿、rv_lab 缺的是 04 号管/编号从 01 重念、rv_auction 权限多一格「回访」/记住你迟了四分钟；新探针 probe_revisit_ui 三处两态全 PASS"
   }
  ],
  "user_note": ""

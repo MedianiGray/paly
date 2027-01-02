@@ -3000,8 +3000,16 @@
    "kind": "delegate",
    "code": null,
    "text": "交出去了：orchestra/outbox/j026-2.md"
+  },
+  {
+   "at": "08:40:22",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-25 的判赢口径两种管线都接不住（GAMES 增到 10 种，每种能在引擎里四态跑通（正解 / 错解 / 超时 / 跳过），verify 的 ENGINE_GAMES 现读到 10，探针截图 pageerror 0、390 视口溢出 0）"
   }
  ],
- "updated": "08:31:11",
+ "updated": "08:40:22",
  "started": "2026-12-31T23:58:20"
 }
