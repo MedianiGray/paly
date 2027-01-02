@@ -20,7 +20,9 @@ for (const r of rows) {
   const cov = w ? (+w[1] + (+w[2] || 0) + (+w[3] || 0) + (+w[4] || 0)) : 0;
   const hard = w ? +w[1] : 0;
   const naT = w ? (+w[2] || 0) : 0;
-  if (cov === 9) { waterFull.push(r.page); weak.push({ page: r.page, hard: hard, na: naT }); }
+  // 实验台页多了一项 lab（十项）：九项是被验过，第十项是「这一屏能被亲手改」。
+  // 只认 cov===9 会把 29 个实验台页全记成「溢出」，所以要放宽到 9 或 10。
+  if (cov === 9 || cov === 10) { waterFull.push(r.page); weak.push({ page: r.page, hard: hard, na: naT }); }
   else waterGap.push({ page: r.page, cov: cov, sum: r.sum });
 }
 

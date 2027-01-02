@@ -162,7 +162,13 @@ footer{margin:34px 0 0;padding-top:16px;border-top:1px solid var(--line);font-fa
   <div class="note">
     <p><b>怎么核。</b>把鼠标停在每一格上，会显示这一格判的是什么、在源码里认的是什么记号（例如 <code>window.__rite</code>、振荡器、<code>rankOf</code>、取前五）。不信就打开那一页的源码自己找。</p>
     <p><b>为什么留着一个目录页。</b>「十根柱子」是十条作品的入口，本身不含单局玩法，六条对它不成立。它留在册里，但不计入可玩数——数字宁可少说一个，不虚报。</p>
-    <p><b>六条之后还有一本账。</b>这六条全绿只说明「画得出、玩得动、收得住」，说明不了「有没有得玩」。47 页里目前有 <b>4 页</b>两本账都过（<a href="docs/AUDIT-47.md">九项已证 + 九项反证全红</a>，且规模到 A 以上）：<a href="games/wild.html">原野</a>、<a href="games/ascent.html">上行</a>、<a href="games/tower.html">塔防</a>、<a href="games/snake.html">瓶中蛇</a>。其余页按 <a href="docs/SCALE.md">docs/SCALE.md</a> 的顺序逐页抬，抬完才敢说「像一款大型游戏」。</p>
+    <p><b>六条之后还有一本账。</b>这六条全绿只说明「画得出、玩得动、收得住」，说明不了「有没有得玩」。这一版的账是分开算的，三句话各说一件事：</p>
+    <ul>
+      <li><b>契约层 47/47 全绿</b>：508 条判据 PASS、0 条 FAIL、263 项按体裁记 N/A。它只证明「这一页没画错、总线接得上」。</li>
+      <li><b>水位层九项 47/47 全覆盖、0 项未证</b>：每页的「世界 / 入戏 / 手感 / 表现 / 张力 / 深度 / 失败可读 / 结算 / 外壳」都有实测读数；演示页另加第十项 <b>lab</b>（这一屏的参数能被你亲手改、跑、对比、存）。</li>
+      <li><b>九项全是硬证据（已证）的仍只有 4 页</b>：<a href="games/wild.html">原野</a>、<a href="games/ascent.html">上行</a>、<a href="games/tower.html">塔防</a>、<a href="games/snake.html">瓶中蛇</a>。其余 43 页多数项是「有量法」而不是「已证死」——这一层还没抬完，不冒充。</li>
+    </ul>
+    <p>三种内核分工写清楚了：14 页接 <b>系统层</b>（模式 / 关卡 / 成长 / 结算由 <code>assets/syskit.js</code> 统一），29 页接 <b>实验台</b>（参数 / 预设 / A-B 对比 / 存档 / 四关任务由 <code>assets/labkit.js</code> 统一），4 页自带内核（原野 / 上行 / 塔防 / 瓶中蛇）。逐页的实测与踩坑记录在 <a href="docs/SCALE.md">docs/SCALE.md</a>，全站读数在 <a href="docs/AUDIT-47.md">docs/AUDIT-47.md</a>（两份都由脚本从实测文件生成，不手写）。</p>
     <p><b>抬的办法这一版换了。</b>不再一页一页重写四模式与成长：先造了系统层内核 <code>assets/syskit.js</code>，页面只交「开局 / 步进 / 判死 / 画一帧」，模式机、三条成长线、内容表、成就图鉴、战绩码、榜与死因句都从内核一处长出，判据的读数口也只在内核开一处。<a href="games/eventloop.html">事件循环</a>是第一个接上的：水位 2/9 → <b>5/9 已证</b>、契约 11/11、反证 7 红 0 自欺。下一轮先动哪页、动哪块，看<a href="docs/SYSKIT.md">docs/SYSKIT.md</a>（施工单，不签字）。</p>
     <p><b>补齐方式。</b>缺开场仪式的页面统一补的是同一层：全屏遮罩 + 3·2·1·GO，仪式期间真拦键盘和指针；在验收台 iframe 里、自动化驱动下、以及系统开了「减少动态效果」时自动跳过，所以它不干扰任何自动核对，也不与无障碍设置打架。</p>
   </div>

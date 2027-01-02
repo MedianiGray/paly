@@ -36,10 +36,11 @@ for (const r of gate) {
     if (it.strength === 'proven') proved++;
   }
   // 「九项全覆盖」= 九项都被判过且没有未证项（有未证的页计入缺口，与 gate-summary 同口径）
-  covered = (w.length === KEYS.length && !w.some((x) => x.strength === 'unproved')) ? KEYS.length : 0;
+  // 实验台页有十项（九项 + lab）：按「至少九项且无未证」判覆盖，不按条数严格相等
+  covered = (w.length >= KEYS.length && !w.some((x) => x.strength === 'unproved')) ? w.length : 0;
   provedDist[proved] = (provedDist[proved] || 0) + 1;
   if (proved === 9) provedPages++;
-  if (covered === 9) coveredPages++;
+  if (covered >= KEYS.length) coveredPages++;
 }
 const cfRows = [];
 for (const p of Object.keys(cf.pages || {})) {

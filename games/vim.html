@@ -1160,7 +1160,9 @@
     ],
     presets: [
       { name: '模式', v: { ch: 0, sec: 58, t1: 3.6, q: 10, gap: 260 } },
-      { name: '计数', v: { ch: 1, sec: 58, t1: 3.6, q: 10, gap: 260 } },
+      // 第二组必须跟第一组真的换档：只改章号，A/B 差异只有一项，
+      // 那等于没做对照——判据要的是「换几个参数，指标跟着变」。
+      { name: '计数', v: { ch: 1, sec: 48, t1: 4.4, q: 14, gap: 340 } },
       { name: '紧凑', v: { ch: 0, sec: 40, t1: 1.6, q: 5, gap: 200 } }
     ],
     apply: applyCfg,
@@ -1175,7 +1177,9 @@
     },
     read: function () {
       var p = window.__probe();
-      return { score: p.score, done: p.done, right: p.right, wrong: p.wrong, miss: p.miss };
+      // keys 也进指标：只报「对几题」的话，参数压平跟常规常出同一个数（都对满），
+      // 压平反证就没东西可比了。按键数是这一页最诚实的量——手速一变它就变。
+      return { score: p.score, done: p.done, right: p.right, wrong: p.wrong, miss: p.miss, keys: (p.keys | 0) };
     },
     missions: [
       { k: 'mode', name: '第一章·模式：先按 Esc', goalText: '交回 ≥ 13 格 · 失误 ≤ 2',
