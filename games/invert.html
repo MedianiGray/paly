@@ -74,6 +74,7 @@
 <meta name="twitter:description" content="倒排索引 INVERTED：一个词指向它出现过的所有文档，漏一条、多一条都查得出来。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
+<script src="../assets/labkit.js?v=20270104"></script>
 <!-- mobile-baseline:start -->
 <style>
 /* paly · mobile baseline · 只在窄屏 / 触屏生效，桌面零影响 */
@@ -204,6 +205,8 @@ var ctx = CV.getContext('2d');
 var W = 1000, H = 640;
 
 var DBG = /dbg=1/.test(location.search);
+/* 页面自己的时钟：无头下不靠墙钟 */
+var SIM = 0;
 
 /* ---------------- constants ---------------- */
 var CHAPTERS = [
@@ -815,8 +818,10 @@ function syncHud() {
 }
 
 /* ---------------- loop ---------------- */
-var last = performance.now();
+var last = SIM;
 function tick(now) {
+  // 时间倒退（真 rAF 跑过一帧后由 SIM 接管）就把锚点拉回上一帧
+  if (now < last) last = now - 16.7;
   var dt = (now - last) / 1000;
   if (dt < 0.004) return;
   last = now;
@@ -826,7 +831,7 @@ function tick(now) {
 }
 function frame(now) { tick(now); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
-setInterval(function () { tick(performance.now()); }, 60);
+setInterval(function () { SIM += 16.7; tick(SIM); }, 60);
 
 /* ---------------- input ---------------- */
 function rowHit(ev) {
@@ -936,6 +941,111 @@ window.__jump = function (n) { startChapter(n); G.frozenStart = false; G.boardT 
 window.__forceEnd = function (c) { chapterEnd(c !== false); return G.mode; };
 window.__defrost = function () { G.chains.forEach(function (c) { c.frozen = 0; }); G.frozen = -1; G.freezeNext = 1e9; return true; };
 window.__shot = function () { try { return CV.toDataURL('image/jpeg', 0.62); } catch (e) { return 'ERR ' + e.message; } };
+
+  /* ---------------- 实验台 ---------------- */
+  // update 吃毫秒（boardT -= dt、c.frozen -= dt），__step 按毫秒进
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { SIM += d; tick(SIM); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+  // 玩家的动作就是「推某一条链」：托管永远推当前最小那条（这是唯一不漏召的推法）
+  window.__act = function () {
+    if (G.mode !== 'play' || G.frozenStart) return null;
+    if (typeof focusData === 'function' && !focusData()) return null;
+    var mi = minIndex();
+    var ok = advance(mi, true);
+    return { idx: mi, ok: !!ok };
+  };
+
+  var LASTP = { ch: 0, dur: 60, limit: 14, freeze: 0, terms: 2 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { ch: P.ch | 0, dur: Math.round(P.dur), limit: Math.round(P.limit), freeze: P.freeze | 0, terms: Math.round(P.terms) };
+    var C = CHAPTERS[Math.max(0, Math.min(2, LASTP.ch))];
+    C.dur = LASTP.dur; C.limit = LASTP.limit; C.freeze = LASTP.freeze; C.terms = LASTP.terms; C.target = 12 + LASTP.terms * 7;
+  }
+  window.__applyLab = applyCfg;
+
+  window.INVERT_LAB = window.LabKit.create({
+    id: 'invert',
+    title: '倒排求交',
+    params: [
+      { k: 'ch',     name: '哪一章',     min: 0,    max: 2,  step: 1,   def: 0 },
+      { k: 'terms',  name: '几条链',     min: 2,    max: 5,  step: 1,   def: 2 },
+      { k: 'dur',    name: '本章时长 秒', min: 30,  max: 180, step: 10, def: 60 },
+      { k: 'limit',  name: '漏召上限',   min: 4,    max: 40, step: 1,   def: 14 },
+      { k: 'freeze', name: '段冻结',     min: 0,    max: 1,  step: 1,   def: 0 }
+    ],
+    presets: [
+      { name: '两词查询', v: { ch: 0, terms: 2, dur: 60, limit: 14, freeze: 0 } },
+      { name: '五词布尔', v: { ch: 2, terms: 5, dur: 100, limit: 24, freeze: 1 } },
+      { name: '硬扫带合并', v: { ch: 1, terms: 4, dur: 60, limit: 6, freeze: 1 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      window.__jump(P.ch | 0);
+      G.frozenStart = false; G.boardT = 0;
+      return { ch: G.ch, terms: G.chains.length };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, hits: p.hits, miss: p.miss, combo: p.combo, terms: p.terms, t: p.t };
+    },
+    missions: [
+      {
+        k: 'two', name: '第一章：两词查询不许漏',
+        goalText: '命中 ≥ 20 · 漏召 0',
+        params: { ch: 0, terms: 2, dur: 60, limit: 14, freeze: 0 }, auto: true, ticks: 2400,
+        goal: function (m) {
+          if ((m.hits | 0) < 20) return { ok: false, stars: 0, why: '命中 ' + (m.hits | 0) };
+          if ((m.miss | 0) > 0) return { ok: false, stars: 0, why: '漏召 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.hits | 0) >= 26 ? 3 : 2, why: '命中 ' + (m.hits | 0) };
+        }
+      },
+      {
+        k: 'five', name: '第二章：五链同推',
+        goalText: '五条链 · 命中 ≥ 20',
+        params: { ch: 1, terms: 5, dur: 90, limit: 20, freeze: 0 }, auto: true, ticks: 2600,
+        goal: function (m) {
+          if ((m.terms | 0) !== 5) return { ok: false, stars: 0, why: '链数 ' + (m.terms | 0) };
+          if ((m.hits | 0) < 20) return { ok: false, stars: 0, why: '命中 ' + (m.hits | 0) };
+          return { ok: true, stars: (m.hits | 0) >= 28 ? 3 : 2, why: '命中 ' + (m.hits | 0) };
+        }
+      },
+      {
+        k: 'frozen', name: '第三章：段冻结也要答完',
+        goalText: '带合并 · 命中 ≥ 18 · 漏召 ≤ 4',
+        params: { ch: 2, terms: 4, dur: 110, limit: 24, freeze: 1 }, auto: true, ticks: 3000,
+        goal: function (m) {
+          if ((m.hits | 0) < 18) return { ok: false, stars: 0, why: '命中 ' + (m.hits | 0) };
+          if ((m.miss | 0) > 4) return { ok: false, stars: 0, why: '漏召 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '漏召 ' + (m.miss | 0) };
+        }
+      },
+      {
+        k: 'hard', name: '窄漏召上限：只许漏两次',
+        goalText: '漏召上限 6 · 命中 ≥ 15',
+        params: { ch: 1, terms: 4, dur: 80, limit: 6, freeze: 1 }, auto: true, ticks: 2600,
+        goal: function (m) {
+          if ((m.hits | 0) < 15) return { ok: false, stars: 0, why: '命中 ' + (m.hits | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '漏召 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '漏召 ' + (m.miss | 0) };
+        }
+      }
+    ],
+    // n 是「跑多少帧」，不是「一帧多久」
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        if (window.INVERT_LAB && window.INVERT_LAB.auto) window.__act();
+        window.__step(1000 / 60);
+        if (G.mode !== 'play') break;
+      }
+      return n;
+    }
+  });
 
   // 这些函数声明在本段脚本内部，另一段 script 的入口看不见它们——交到 __inner
   window.__inner = Object.assign(window.__inner || {}, { draw: draw });

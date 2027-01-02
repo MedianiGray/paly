@@ -353,7 +353,7 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- **接上实验台：7 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`（各四关任务 + 评级 + 存档）。
+- **接上实验台：8 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`（各四关任务 + 评级 + 存档）。
 - 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
 
 ### 本轮全站体检（新工具，逐页跑的不是抽的）
@@ -428,3 +428,11 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 3. **帧数是一个批**。`labkit` 的 `tick(n, P)` 里 n 是「跑多少帧」，不是「一帧多久」。写成单帧推进会让 `G.t` 永远是 0，四关全判「判对 0」。
 
 四关：单向持有(判对 5/环 0)、双向与闭包(判对 8/得分 600+)、窄窗零泄漏(窗口 3.6s/判对 6/环 0)、长班(条数 30/判对 12+)。实测 4/4 过、星 9/12。
+
+## 第二十一页：倒排求交 · 动作口不在时间里
+
+`invert` 是这一批里最干净的：玩家的动作是「推某一条链」，`advance(idx, true)` 本身就是一帧无关的操作，所以托管不需要模拟手速——它只要每次推当前最小的那条（这是唯一不漏召的推法）。参数（几条链 / 本章时长 / 漏召上限 / 段冻结开关）会直接改本章参数，四关全过、星 12/12。
+
+一条顺手记下的经验：**演示页的动作口是不是「在时间里」，决定了接台要写多少托管代码。** `orbit` 要推箭头键、要刹车避障；`ownership` 要「读一半窗口再落判」；`invert` 只要选对下标。接台前先找这个动作口，能省掉一半无用功。
+
+至此实验台 8 页、系统层 15 页、自成基准 2 页，剩余 22 个演示页按同一套路继续。

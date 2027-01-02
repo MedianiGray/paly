@@ -693,7 +693,7 @@ module.exports = {
   git: DEMO.page('git', '提交链'),
   hooks: DEMO.page('hooks', '契约'),
   incparse: DEMO.page('incparse', '增量解析'),
-  invert: DEMO.page('invert', '倒排索引'),
+  invert: labPage('invert', '倒排索引'),
   jupyter: DEMO.page('jupyter', '可重复'),
   layout: labPage('layout', '并行布局'),
   lru: DEMO.page('lru', '页框置换'),
