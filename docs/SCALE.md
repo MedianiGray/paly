@@ -353,4 +353,42 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- 剩下的是 22 个技术演示页与若干工具页，口径按「可交互世界 + 参数实验台 + 存档对比」，不硬塞关卡。
+- **接上实验台：2 页**——`gc`、`merge`（自定四关任务 + 评级 + 存档）。
+- 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
+
+### 本轮全站体检（新工具，逐页跑的不是抽的）
+
+`_local/scope-scan.js` 静态找「入口引用了本段脚本看不见的名字」，`_local/hook-smoke.js` 进真页面把每个入口各调一次记结果。两份合起来查出 **17 页存在跨 script 块的死入口**，已批量修 8 页（invert、jupyter、layout、merge、orbit、ownership、raster、sched），修法统一：主 IIFE 末尾 `window.__inner = Object.assign(window.__inner||{}, {…})`，外层钩子改走 `__inner`。另有 `voice` 的 `__tick` 抛 `G.rnd is not a function`，待修。
+
+这三条已经写成通用判据（不算「这一页的技巧」）：
+1. 统一入口必须和它要调的函数同作用域，或者经 `window.__inner` 显式转交——`try/catch` 吞掉 ReferenceError 会让验收台把空转读成通过。
+2. 过场/相位推进只认页面自有时钟（`SIM`），不认 `performance.now()`。
+3. 参数压平要压到与默认值不同的档位，否则反证空转。
+
+## 第十四页：垃圾回收 · 演示页缺的不是关卡，是「交到手上」
+
+`gc` 原状：契约 9/9、水位 1/9。它能画、能跑、能结算，就是没有一件东西是玩家能拿在手里的。演示页的「大型」不按关卡数算，按这条算：**这一屏的参数在你手上，改一个数、跑一段、指标真的变；两组能存能对照；压平参数后指标必须变；还要有带目标的任务和评级。**
+
+做法是新建一层 `assets/labkit.js`（`window.LabKit.create`）：参数（真滑杆，接进模拟不是摆样子）、预设（一键切）、A/B 两槽存指标并出差异表、`localStorage` 存档、压平反证、右下角可折叠面板、任务层（每关一条目标 + 星级 + 最好成绩落盘）。自动装 `__labParams / __labSet / __labPreset / __labPresetNames / __labFlat / __labRun / __labSave / __labLoad / __labSlots / __labCompare / __labMissions / __labPlay / __labPlayAll / __labProgress / __labPanel`。
+
+`gc` 的四个旋钮是分配速率、红占比、停顿预算、本章时长，`apply` 直接改 `CHAPTERS[G.ch]`（页面每帧读它，所以真生效）。四关任务：稳住堆、泄漏风暴、紧池、长跑，判据读真指标（回池数、红的数、罚分、分数）。
+
+这一页踩出三条以后每页都要注意的：
+
+1. **跨 script 块的统一入口一直是空转**。`window.__draw/__tick` 写在第二段 `<script>`，要调的 `draw()/update()` 声明在第一段 IIFE 里，第二段根本看不见——每次调用都是 ReferenceError，被 `try/catch` 吞成 `return false`，验收台照样报「画出了一帧」（那一帧是页面自己的 rAF 画的）。修法：在主 IIFE 末尾把内层函数交到 `window.__gc*`，钩子改走它；再给一个只推逻辑、不画不碰 DOM 的 `__step(ms)`——无头对照必须走这条，走 `__tick` 会连 `draw()/syncHud()` 一起走，假 DOM 下必抛。
+2. **压平取区间中点，等于没压**。默认值正好是中点，压平后参数与常规一模一样，反证空转。改成压到贴下界那一档。
+3. **`if (dt < 0.004) return` 配「`last` 是加载时取的」**：无头推帧的时间基从 0 起，`now < last` 使每一帧都被挡掉，整局停在第一帧。时间倒退就把锚点拉回来。
+
+顺带把托管接到和玩家完全同一条动作口上：`__tapGood` 走页面自己的 `tapCell`，不另造加分通道；任务因此要求「真点真回池」，不是读常量。
+
+修完：契约 10/10、水位 2/9（+量化 5）、四关任务 4/4 过（星 9/12）。
+
+## 第十五页：三方合并 · 过场不许挂墙钟（第三次）
+
+`merge` 已经是九项齐的一页，缺的同样是「交到手上」。接 `LabKit` 后四关：一遍过、窄窗、长程、硬核，判据读连击、判对数、误判、丢线、分数。
+
+同一处老病第三次发作：`G.boardUntil / G.fb.until / G.nextAt` 全用 `performance.now()` 与 `now` 算，无头里永远差几毫秒 → 判完一块就卡在过场，`t` 停在 33 毫秒。修法：页面自己一个 `var SIM` 时钟，`update(dt)` 里 `SIM += dt`，所有相位门读 `SIM`。这也是第 13 页反应那一页的同一类根因，至此按「过场只认页面自有时钟」写成硬约束。
+
+动作口 `__act()` 走页面自己的 `judge(k)`（按本题正确答案作答，代表「真会判的玩家」），不另造加分通道。
+
+修完：契约 10/10、水位 2/9（+量化 5 +结构 1）、四关任务 4/4 过（星 9/12）。

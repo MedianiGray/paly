@@ -74,6 +74,7 @@
 <meta name="twitter:description" content="三方合并 MERGE：两边都动了同一段代码，判该留谁、该并成什么，六种处置逐个考。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
+<script src="../assets/labkit.js?v=20270104"></script>
 <!-- mobile-baseline:start -->
 <style>
 /* paly · mobile baseline · 只在窄屏 / 触屏生效，桌面零影响 */
@@ -585,7 +586,7 @@ function startChapter(n){
   G.hunks = buildHunks(G.ch);
   G.cur=null; G.qLeft=0; G.nextAt=0; G.fb=null;
   G.particles=[]; G.log=[]; G.shakeAmt=0; G.flash=0;
-  G.boardUntil = performance.now() + 2600;
+  G.boardUntil = SIM + 2600;
   G.frozenStart = true;
   G.mode='play';
   document.getElementById('ovTitle').classList.remove('on');
@@ -683,10 +684,10 @@ function judge(k, isTimeout){
   }
 
   if (G.score<0) G.score=0;
-  G.fb = { k:k, ok:res.ok, until: performance.now() + 520 };
+  G.fb = { k:k, ok:res.ok, until: SIM + 520 };
   G.cur = null;
   G.qLeft = 0;
-  G.nextAt = performance.now() + 900;
+  G.nextAt = SIM + 900;
   G.idx++;
   return res;
 }
@@ -888,7 +889,11 @@ function nextHunk(){
   return true;
 }
 
+// 页面自己的时钟：所有「过多少毫秒进下一段」都读它，不读 performance.now()。
+// 挂墙钟的过场在无头里永远差几毫秒，切后台也会卡在过场。
+var SIM = 0;
 function update(dt){
+  SIM += dt;
   if (G.mode!=='play'){ tickP(dt); return; }
   if (G.frozenStart){ tickP(dt); return; }
   var C=CHAPTERS[G.ch];
@@ -898,8 +903,7 @@ function update(dt){
     else chapterEnd(true,'survive');
     return;
   }
-  var now = performance.now();
-  if (!G.cur && now >= G.nextAt) nextHunk();
+  if (!G.cur && SIM >= G.nextAt) nextHunk();
   if (G.cur){
     G.qLeft -= dt;
     if (G.qLeft <= 0){
@@ -909,7 +913,7 @@ function update(dt){
       judge('mine', true);
     }
   }
-  if (G.fb && now > G.fb.until) G.fb = null;
+  if (G.fb && SIM > G.fb.until) G.fb = null;
   tickP(dt);
   if (G.shakeAmt>0) G.shakeAmt*=0.87;
   if (G.flash>0) G.flash -= dt/220;
@@ -1040,14 +1044,113 @@ function tick(now){
   if (dt < 0.004) return;
   last = now;
   dt = Math.min(0.2, dt);
-  if (G.mode==='play' && G.frozenStart && now >= (G.boardUntil||0)){
+  if (G.mode==='play' && G.frozenStart && SIM >= (G.boardUntil||0)){
     G.frozenStart = false;
-    G.nextAt = now + 400;
+    G.nextAt = SIM + 400;
     logLine('[mrg] go · 三份文本在眼前，判这块怎么过', '#e8833a');
   }
   update(dt*1000);
   draw(now); syncHud();
 }
+/* ---------------- 实验台：参数、任务、对照 ---------------- */
+// 动作口和玩家按判定键走同一条路：judge(k) 是页面自己的判分函数，
+// 不另造「测试专用」的加分通道。
+window.__act = function () {
+  if (!G.cur) return null;
+  var a = G.cur.ans;
+  var k = (a === 'autoO' || a === 'autoT' || a === 'same') ? 'auto' : a;
+  return judge(k);
+};
+// 只推逻辑、不画、不碰 DOM：无头对照跑的是同一段 update
+window.__step = function (ms) {
+  var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+  try {
+    // tick() 里那道「开局板子先亮着」的解锁门，走 __step 时要一并走，
+    // 否则无头推帧永远停在 startChapter 那一帧
+    if (G.mode === 'play' && G.frozenStart && SIM + d >= (G.boardUntil || 0)) {
+      G.frozenStart = false; G.nextAt = SIM + 400;
+    }
+    update(d); return true;
+  } catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+};
+window.__mrgTick = tick; window.__mrgDraw = draw;
+
+window.MRG_LAB = window.LabKit.create({
+  id: 'merge',
+  title: '三方合并',
+  params: [
+    { k: 'gap',   name: '判定窗口 ms', min: 2600, max: 12000, step: 200, def: 6500 },
+    { k: 'target', name: '过关题数',   min: 4,    max: 24,    step: 1,   def: 12 },
+    { k: 'dur',   name: '本章时长 秒', min: 40,   max: 180,   step: 5,   def: 92 },
+    { k: 'force', name: '连错几线算崩', min: 1,  max: 5,     step: 1,   def: 3 }
+  ],
+  presets: [
+    { k: 'normal', name: '常规', reset: true },
+    { k: 'tight',  name: '窄窗', v: { gap: 3200, target: 14, dur: 92, force: 2 } },
+    { k: 'marathon', name: '长程', v: { gap: 8000, target: 22, dur: 160, force: 4 } },
+    { k: 'brutal', name: '硬核', v: { gap: 2600, target: 18, dur: 120, force: 1 } }
+  ],
+  apply: function (P) {
+    var c = CHAPTERS[G.ch] || CHAPTERS[0];
+    c.gap = Math.round(P.gap);
+    c.target = Math.round(P.target);
+    c.dur = Math.round(P.dur);
+    c.maxForce = Math.round(P.force);
+  },
+  reset: function () { try { window.__jump((G.ch | 0) + 1); } catch (e) {} },
+  tick: function (n) {
+    var c = (n | 0) > 0 ? (n | 0) : 240;
+    for (var i = 0; i < c; i++) {
+      if (!window.__step(1000 / 60)) break;
+      if (window.MRG_LAB && window.MRG_LAB.auto) window.__act();
+    }
+  },
+  read: function () {
+    var p = window.__probe ? window.__probe() : {};
+    return { score: p.score | 0, streak: p.streak | 0, perfect: p.perfect | 0,
+      lost: p.lost | 0, markMis: p.markMis | 0, order: p.order | 0, idx: p.idx | 0,
+      t: p.t | 0, errs: p.errs | 0 };
+  },
+  missions: [
+    { k: 'clean', name: '一遍过', auto: true, ticks: 600,
+      brief: '窗口给够，先确认你真的会判：连线不断',
+      goalText: '连击 ≥ 8 · 误判 0',
+      params: { gap: 6500, target: 12, dur: 92, force: 3 },
+      goal: function (m) {
+        if ((m.streak | 0) < 8) return { ok: false, stars: 0, why: '连击只到 ' + (m.streak | 0) };
+        if ((m.markMis | 0) > 0) return { ok: false, stars: 0, why: '误判 ' + (m.markMis | 0) + ' 次' };
+        return { ok: true, stars: (m.streak | 0) >= 14 ? 3 : 2, why: '连击 ' + (m.streak | 0) };
+      } },
+    { k: 'narrow', name: '窄窗', auto: true, ticks: 600,
+      brief: '窗口压到 3.2 秒：慢一次就超时，看你还剩多少准头',
+      goalText: '连击 ≥ 6 · 超时 ≤ 2',
+      params: { gap: 3200, target: 14, dur: 92, force: 3 },
+      goal: function (m) {
+        if ((m.streak | 0) < 6) return { ok: false, stars: 0, why: '连击只到 ' + (m.streak | 0) };
+        if ((m.lost | 0) > 2) return { ok: false, stars: 0, why: '丢线 ' + (m.lost | 0) };
+        return { ok: true, stars: (m.streak | 0) >= 10 ? 3 : 2, why: '连击 ' + (m.streak | 0) };
+      } },
+    { k: 'long', name: '长程', auto: true, ticks: 1500,
+      brief: '这一章的冲突块就那么几份，全判对、一次不断',
+      goalText: '本章冲突块全判对（≥12）· 误判 0',
+      params: { gap: 8000, target: 12, dur: 160, force: 5 },
+      goal: function (m) {
+        if ((m.markMis | 0) > 0) return { ok: false, stars: 0, why: '误判 ' + (m.markMis | 0) };
+        if ((m.perfect | 0) < 12) return { ok: false, stars: 0, why: '只判对 ' + (m.perfect | 0) + ' 块' };
+        return { ok: true, stars: (m.score | 0) >= 1400 ? 3 : 2, why: '判对 ' + (m.perfect | 0) };
+      } },
+    { k: 'brutal', name: '硬核', auto: true, ticks: 600,
+      brief: '一次误判就崩：窗口 2.6 秒、连错线 1',
+      goalText: '误判 0 · 判对 ≥ 10',
+      params: { gap: 2600, target: 18, dur: 120, force: 1 },
+      goal: function (m) {
+        if ((m.markMis | 0) > 0) return { ok: false, stars: 0, why: '误判 ' + (m.markMis | 0) };
+        if ((m.perfect | 0) < 10) return { ok: false, stars: 0, why: '只判对 ' + (m.perfect | 0) };
+        return { ok: true, stars: (m.perfect | 0) >= 16 ? 3 : 2, why: '判对 ' + (m.perfect | 0) };
+      } }
+  ]
+});
+
 function frame(now){ tick(now); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 setInterval(function(){ tick(performance.now()); }, 60);
@@ -1174,6 +1277,9 @@ window.__jump = function(n){ startChapter(n); G.frozenStart=false; G.boardUntil=
 window.__forceEnd = function(c){ chapterEnd(c!==false, c===false?'lost':null); return G.mode; };
 window.__shot = function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(e){ return 'ERR '+e.message; } };
 window.__btn = function(px,py){ return hitBtn(px,py); };
+
+  // 这些函数声明在本段脚本内部，另一段 script 的入口看不见它们——交到 __inner
+  window.__inner = Object.assign(window.__inner || {}, { draw: draw });
 })();
 </script>
 <div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
@@ -1227,7 +1333,7 @@ window.__btn = function(px,py){ return hitBtn(px,py); };
   // ---- 统一内核入口（wire.js 注入）：让这一页也能被同一个探针拍帧、推时间 ----
   // 绘制：调页面自己的 draw()；推进：调自己的 tick(now)。没有另造逻辑。
   var CLK = 0;
-  window.__draw = function () { try { draw(); return true; } catch (e) { window.__drawErr = String(e); return false; } };
+  window.__draw = function () { try { (window.__inner&&window.__inner.draw)(); return true; } catch (e) { window.__drawErr = String(e); return false; } };
   window.__tick = function (dt, n) {
     var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
     var c = (n | 0) > 0 ? (n | 0) : 1;

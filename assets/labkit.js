@@ -1,0 +1,352 @@
+/* ==========================================================================
+ * assets/labkit.js —— 技术演示页的「实验台」内核
+ *
+ * 演示页不是动作游戏：把它们硬掰成十二关是假的。这类页真正缺的是同一件事——
+ * **世界能被亲手改**。所以这里给的是一套实验台：
+ *   1. 参数：滑杆真接到模拟上（改一个值，跑一段，看得见指标变）
+ *   2. 预设：几套成型的极端摆法，一键切
+ *   3. 对照：把两次跑法各自存进 A / B，出差异表（不是「有个按钮」）
+ *   4. 存档：参数与指标一起落在 localStorage，能载回来接着调
+ *
+ * 钩子（页面挂上 create 之后自动装，测试口读这些）：
+ *   __labParams()  __labSet(k,v)  __labPreset(name)  __labFlat()
+ *   __labRun(n)    __labSave(slot) __labLoad(slot)  __labSlots()
+ *   __labCompare() __labPanel()
+ * ========================================================================== */
+(function () {
+  'use strict';
+  var VERSION = '20270104';
+
+  function keyOf(id) { return 'paly.' + id + '.lab'; }
+  function loadSlots(id) {
+    try {
+      var v = JSON.parse(localStorage.getItem(keyOf(id)) || 'null');
+      return v && typeof v === 'object' ? v : {};
+    } catch (e) { return {}; }
+  }
+  function saveSlots(id, o) {
+    try { localStorage.setItem(keyOf(id), JSON.stringify(o)); } catch (e) {}
+  }
+  function num(x) { return (typeof x === 'number' && isFinite(x)) ? x : null; }
+
+  function create(cfg) {
+    cfg = cfg || {};
+    var id = cfg.id || 'lab';
+    var P = {};
+    (cfg.params || []).forEach(function (p) {
+      P[p.k] = (p.def != null) ? p.def : p.min;
+    });
+
+    var lab = {
+      id: id,
+      title: cfg.title || '实验台',
+      params: cfg.params || [],
+      presets: cfg.presets || [],
+      p: P,
+      slots: loadSlots(id),
+      err: null,
+      runs: []
+    };
+
+    function apply() { try { cfg.apply && cfg.apply(P); } catch (e) { lab.err = String(e && e.message || e); } }
+    function measure() { try { return (cfg.read && cfg.read()) || {}; } catch (e) { lab.err2 = String(e && e.message || e); return {}; } }
+    function tick(n) {
+      try {
+        if (cfg.tick) cfg.tick(n || 240, P);
+        else if (typeof window.__tick === 'function') window.__tick(1 / 60, n || 240);
+      } catch (e) { lab.err3 = String(e && e.message || e); }
+    }
+    function snap() {
+      var p = {}, m = measure();
+      Object.keys(P).forEach(function (k) { p[k] = P[k]; });
+      return { p: p, m: m };
+    }
+
+    lab.set = function (k, v) {
+      if (!(k in P)) return null;
+      P[k] = v;
+      apply();
+      return lab.params_();
+    };
+    lab.pick = function (o) {
+      Object.keys(o || {}).forEach(function (k) { if (k in P) P[k] = o[k]; });
+      apply();
+      return lab.params_();
+    };
+    lab.params_ = function () {
+      var o = {};
+      Object.keys(P).forEach(function (k) { o[k] = P[k]; });
+      return o;
+    };
+    lab.preset = function (name) {
+      var pr = (cfg.presets || []).filter(function (x) { return x.k === name || x.name === name; })[0];
+      if (!pr) return null;
+      if (pr.v) lab.pick(pr.v);
+      else { lab.resetDefaults(); }
+      if (pr.reset !== false) { try { cfg.reset && cfg.reset(P); } catch (e) {} }
+      return lab.params_();
+    };
+    lab.resetDefaults = function () {
+      (cfg.params || []).forEach(function (p) { P[p.k] = (p.def != null) ? p.def : p.min; });
+      apply();
+      return lab.params_();
+    };
+    // 压平：把所有参数推到中位。这是反证用的——参数真接进模拟时，压平后指标必变
+    lab.flat = function () {
+      (cfg.params || []).forEach(function (p) {
+        // 压到「贴着下界」的那一档：默认值可能正好是区间中点，压平若也用中点，
+        // 就等于没压——反证会因此空转
+        if (typeof P[p.k] === 'number') P[p.k] = p.min + (p.max - p.min) * 0.06;
+      });
+      apply();
+      return lab.params_();
+    };
+    lab.auto = false;
+    lab.run = function (n) {
+      if (cfg.reset) { try { cfg.reset(P); } catch (e) {} }
+      apply();
+      tick(n || 240);
+      var s = snap();
+      lab.last = s;
+      lab.runs.push({ p: s.p, m: s.m, at: Date.now() });
+      if (lab.runs.length > 8) lab.runs.shift();
+      return s;
+    };
+    lab.save = function (slot) {
+      var s = snap();
+      lab.slots[slot || 'a'] = { p: s.p, m: s.m, at: Date.now() };
+      saveSlots(id, lab.slots);
+      return lab.slotNames();
+    };
+    lab.load = function (slot) {
+      var r = lab.slots[slot || 'a'];
+      if (!r || !r.p) return null;
+      lab.pick(r.p);
+      return lab.params_();
+    };
+    /* ---------------- 任务层：把这一屏变成一局有目标的工程 ----------------
+       演示页光有滑杆还只是「可以调」。要成系统，得给玩家任务：什么条件算过、
+       过成什么等级、过没过去要记下来。目标一律由 cfg.missions 里的 goal 读
+       真指标判断，判据不写在面板上，也不靠人眼看。 */
+    var MS_KEY = 'paly.' + id + '.lab.missions';
+    lab.missions = [];
+    try { lab.missions = JSON.parse((typeof localStorage !== 'undefined' && localStorage.getItem(MS_KEY)) || '{}') || {}; } catch (e) { lab.missions = {}; }
+    function saveMissions() {
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem(MS_KEY, JSON.stringify(lab.missions)); } catch (e) {}
+    }
+    lab.missionDefs = function () { return (cfg.missions || []).slice(); };
+    lab.missionList = function () {
+      return (cfg.missions || []).map(function (m, i) {
+        var r = lab.missions[m.k] || null;
+        return { i: i, k: m.k, name: m.name, brief: m.brief, goal: m.goalText || '', best: r ? r.stars : 0, done: !!(r && r.stars > 0), tries: r ? r.tries : 0 };
+      });
+    };
+    // 跑一局判定任务：切到任务自带参数 → 跑 → 读指标 → 按 goal 判等级
+    lab.play = function (k) {
+      var def = (cfg.missions || []).filter(function (m) { return m.k === k || m.name === k; })[0];
+      if (!def) return null;
+      if (def.params) lab.pick(def.params);
+      lab.auto = !!def.auto;
+      apply();
+      var n = def.ticks || 600;
+      var s = lab.run(n);
+      var g = null;
+      try { g = def.goal(s.m || {}, P) || null; } catch (e) { g = { ok: false, stars: 0, why: 'judge-err:' + (e && e.message) }; }
+      var stars = (g && g.stars) | 0;
+      var rec = lab.missions[def.k] || { stars: 0, tries: 0, m: {} };
+      rec.tries = (rec.tries | 0) + 1;
+      if (stars > (rec.stars | 0)) { rec.stars = stars; rec.m = s.m; rec.at = Date.now(); }
+      lab.missions[def.k] = rec;
+      saveMissions();
+      lab.lastVerdict = { k: def.k, stars: stars, why: (g && g.why) || '' };
+      lab.repaint();
+      return { k: def.k, stars: stars, best: rec.stars, ok: !!(g && g.ok), why: (g && g.why) || '', m: s.m };
+    };
+    lab.playAll = function () {
+      var out = [];
+      (cfg.missions || []).forEach(function (m) { out.push(lab.play(m.k)); });
+      return out;
+    };
+    lab.progress = function () {
+      var defs = cfg.missions || [];
+      var got = defs.filter(function (m) { return ((lab.missions[m.k] || {}).stars | 0) > 0; }).length;
+      var stars = defs.reduce(function (a, m) { return a + ((lab.missions[m.k] || {}).stars | 0); }, 0);
+      return { total: defs.length, done: got, stars: stars, max: defs.length * 3 };
+    };
+
+    lab.slotNames = function () { return Object.keys(lab.slots); };
+    lab.compare = function (a, b) {
+      var A = lab.slots[a || 'a'], B = lab.slots[b || 'b'];
+      if (!A || !B) return null;
+      var keys = {}, diff = {}, out = {};
+      [A.m || {}, B.m || {}].forEach(function (m) { Object.keys(m).forEach(function (k) { keys[k] = 1; }); });
+      Object.keys(keys).forEach(function (k) {
+        var x = num((A.m || {})[k]), y = num((B.m || {})[k]);
+        if (x === null || y === null) return;
+        out[k] = [x, y];
+        if (x !== y) diff[k] = [x, y, +(y - x).toFixed(3)];
+      });
+      return { a: out, diff: diff, changed: Object.keys(diff).length, pa: A.p, pb: B.p };
+    };
+
+    /* ---------------- 面板：真滑杆，不是截图 ---------------- */
+    lab.mount = function () {
+      try {
+        if (!document || !document.body || typeof document.createElement !== 'function') return false;
+        if (document.getElementById('lab-' + id)) return true;
+        var box = document.createElement('div');
+        box.id = 'lab-' + id;
+        box.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:60;width:268px;max-height:70vh;overflow:auto;'
+          + 'background:rgba(9,13,17,.94);border:1px solid #24313d;border-radius:12px;color:#dbe7f2;'
+          + 'font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;box-shadow:0 10px 30px rgba(0,0,0,.45)';
+        var head = document.createElement('div');
+        head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #1e2a35;cursor:pointer';
+        head.innerHTML = '<b style="color:#35e0c8">实验台</b><span style="color:#6b7884">' + lab.title + ' ▾</span>';
+        var body = document.createElement('div');
+        body.style.cssText = 'padding:8px 10px 12px';
+        box.appendChild(head); box.appendChild(body);
+
+        var row = function (label) {
+          var d = document.createElement('div');
+          d.style.cssText = 'display:flex;justify-content:space-between;color:#8b98a5;margin:6px 0 2px';
+          d.textContent = label;
+          return d;
+        };
+
+        (cfg.params || []).forEach(function (p) {
+          var wrap = document.createElement('div');
+          var head2 = row(p.name);
+          var val = document.createElement('span');
+          val.style.color = '#35e0c8';
+          val.textContent = String(P[p.k]);
+          head2.appendChild(val);
+          var r = document.createElement('input');
+          r.type = 'range'; r.min = p.min; r.max = p.max; r.step = p.step || 1; r.value = P[p.k];
+          r.style.cssText = 'width:100%;accent-color:#35e0c8';
+          r.addEventListener('input', function () {
+            P[p.k] = +r.value;
+            val.textContent = String(+r.value);
+            apply();
+          });
+          wrap.appendChild(head2); wrap.appendChild(r);
+          body.appendChild(wrap);
+        });
+
+        var chips = document.createElement('div');
+        chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:8px 0';
+        (cfg.presets || []).forEach(function (pr) {
+          var b = document.createElement('button');
+          b.textContent = pr.name;
+          b.style.cssText = 'background:#16212b;color:#cfe3f1;border:1px solid #26333f;border-radius:999px;padding:3px 9px;cursor:pointer;font:inherit';
+          b.addEventListener('click', function () { lab.preset(pr.k || pr.name); lab.repaint(); });
+          chips.appendChild(b);
+        });
+        body.appendChild(chips);
+
+        var btns = document.createElement('div');
+        btns.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+        var mk = function (t, fn, tone) {
+          var b = document.createElement('button');
+          b.textContent = t;
+          b.style.cssText = 'background:' + (tone || '#16212b') + ';color:#dbe7f2;border:1px solid #26333f;border-radius:8px;padding:4px 9px;cursor:pointer;font:inherit';
+          b.addEventListener('click', fn);
+          btns.appendChild(b);
+          return b;
+        };
+        var msBox = document.createElement('div');
+        msBox.style.cssText = 'margin:0 0 8px;color:#9fb3c4;white-space:pre-wrap;font-size:12px';
+        body.appendChild(msBox);
+        lab._msBox = msBox;
+        var ms = document.createElement('div');
+        ms.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px';
+        (cfg.missions || []).forEach(function (m) {
+          var r = lab.missions[m.k] || {};
+          var b = document.createElement('button');
+          b.textContent = ((r.stars | 0) > 0 ? '★'.repeat(r.stars | 0) + ' ' : '') + m.name;
+          b.style.cssText = 'background:' + ((r.stars | 0) > 0 ? '#1d3a35' : '#16212b') + ';color:#dbe7f2;border:1px solid #26333f;border-radius:8px;padding:4px 9px;cursor:pointer;font:inherit';
+          b.addEventListener('click', function () { lab.play(m.k); });
+          ms.appendChild(b);
+        });
+        body.appendChild(ms);
+        mk('跑一组', function () { lab.run(600); lab.repaint(); });
+        mk('存 A', function () { lab.save('a'); lab.repaint(); });
+        mk('存 B', function () { lab.save('b'); lab.repaint(); });
+        mk('对照', function () { lab.repaint(true); }, '#1d3a35');
+        mk('载回 A', function () { lab.load('a'); lab.repaint(); });
+        body.appendChild(btns);
+
+        var table = document.createElement('div');
+        table.style.cssText = 'margin-top:8px;color:#9fb3c4;white-space:pre-wrap';
+        body.appendChild(table);
+        lab._table = table;
+        lab._valSpans = {};
+
+        head.addEventListener('click', function () {
+          body.style.display = body.style.display === 'none' ? 'block' : 'none';
+        });
+        document.body.appendChild(box);
+        lab._box = box;
+        lab.mountOk = true;
+        lab.repaint();
+        return true;
+      } catch (e) { lab.mountErr = String(e && e.message || e); return false; }
+    };
+
+    lab.repaint = function (withCompare) {
+      try {
+        if (!lab._table) return;
+        var l = lab.last;
+        var lines = [];
+        if (l) {
+          lines.push('这一组指标：' + Object.keys(l.m).map(function (k) { return k + '=' + Math.round(l.m[k] * 1000) / 1000; }).join(' · '));
+        }
+        if (withCompare || (lab.slots.a && lab.slots.b)) {
+          var c = lab.compare('a', 'b');
+          if (c) lines.push('A→B 差 ' + c.changed + ' 项：' + Object.keys(c.diff).map(function (k) { return k + ' ' + c.diff[k][0] + '→' + c.diff[k][1]; }).join(' · '));
+          else lines.push('还没有 A / B 两组');
+        }
+        var pg = lab.progress();
+        if (pg.total) lines.push('任务 ' + pg.done + '/' + pg.total + ' 过 · 星 ' + pg.stars + '/' + pg.max +
+          (lab.lastVerdict ? '\n上一判：' + lab.lastVerdict.k + ' → ' + (lab.lastVerdict.stars ? '★' + lab.lastVerdict.stars : '没过') + (lab.lastVerdict.why ? '（' + lab.lastVerdict.why + '）' : '') : ''));
+        lab._table.textContent = lines.join('\n');
+        // 滑杆位置跟着载入/预设一起动，别让面板显示和真值脱钩
+        var rs = lab._box ? lab._box.querySelectorAll('input[type=range]') : [];
+        for (var i = 0; i < rs.length && i < (cfg.params || []).length; i++) {
+          rs[i].value = P[(cfg.params || [])[i].k];
+        }
+      } catch (e) {}
+    };
+
+    apply();
+
+    /* ---------------- 钩子：create 时就自动装上 ---------------- */
+    window.__labKit = VERSION;
+    window.__labId = id;
+    window.__labParams = function () { return lab.params_(); };
+    window.__labSet = function (k, v) { return lab.set(k, v); };
+    window.__labPreset = function (n) { return lab.preset(n); };
+    window.__labPresetNames = function () { return (cfg.presets || []).map(function (x) { return x.k || x.name; }); };
+    window.__labFlat = function () { return lab.flat(); };
+    window.__labRun = function (n) { var s = lab.run(n); return s; };
+    window.__labSave = function (slot) { return lab.save(slot || 'a'); };
+    window.__labLoad = function (slot) { return lab.load(slot || 'a'); };
+    window.__labSlots = function () { return lab.slotNames(); };
+    window.__labCompare = function (a, b) { return lab.compare(a, b); };
+    window.__labPanel = function () { return !!(lab.mountOk || lab._box); };
+    window.__labMount = function () { return lab.mount(); };
+    window.__labReset = function () { return lab.resetDefaults(); };
+    window.__labMissions = function () { return lab.missionList(); };
+    window.__labPlay = function (k) { return lab.play(k); };
+    window.__labPlayAll = function () { return lab.playAll(); };
+    window.__labProgress = function () { return lab.progress(); };
+    window.__labInterpret = function () {
+      // 这组参数意味着什么——死读数字不算，要能读出后果
+      try { return (cfg.interpret && cfg.interpret(P, lab.last && lab.last.m)) || null; } catch (e) { return null; }
+    };
+
+    try { lab.mount(); } catch (e) {}
+    return lab;
+  }
+
+  window.LabKit = { version: VERSION, create: create };
+})();

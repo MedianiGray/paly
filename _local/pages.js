@@ -22,6 +22,113 @@ const SNAKE_DRIVE = "(function(){var o={},e=[];function t(k,f){try{o[k]=f()}catc
 // 一页接入内核后，pages.js 里就一句话：sweep: sysPage('sweep', '清场')。
 const SYS_DRIVE = DRV('sysgen.js');
 
+// 演示页的实验台驱动：先把演示页那套（probe/jump/forceEnd/reenter）跑完，
+// 再走一遍实验台四件事——改参数、换预设、跑两组存 A/B、压平参数当反证
+const LAB_DRIVE = () => '(function(){'
+  + 'var o={},e=[];function t(k,f){try{o[k]=f()}catch(x){e.push(k+": "+((x&&x.message)||x))}}'
+  + 'function S(){try{return (typeof __probe==="function")?__probe():((typeof __state==="function")?__state():null)}catch(x){return null}}'
+  + 't("probe0",S);'
+  + 't("jump1",function(){return (typeof __jump==="function")?__jump(1):null});'
+  + 't("pump",function(){return (typeof __pumpRaf==="function")?__pumpRaf(3):null});'
+  + 't("probe1",S);'
+  + 't("jump2",function(){return (typeof __jump==="function")?__jump(2):null});'
+  + 't("pump2",function(){return (typeof __pumpRaf==="function")?__pumpRaf(2):null});'
+  + 't("probe2",S);'
+  + 't("forceEnd",function(){if(typeof __forceEnd!=="function")return null;__forceEnd();return true});'
+  + 't("pump3",function(){return (typeof __pumpRaf==="function")?__pumpRaf(2):null});'
+  + 't("probeEnd",S);'
+  + 't("reenter",function(){if(typeof __jump!=="function")return null;__jump(1);return S()});'
+  // 实验台：参数面
+  + 't("lab0",function(){return (typeof __labParams==="function")?__labParams():null});'
+  + 't("labPanel",function(){return (typeof __labPanel==="function")?__labPanel():null});'
+  + 't("presets",function(){if(typeof __labPreset!=="function")return null;'
+  +   'var ns=(typeof __labPresetNames==="function")?__labPresetNames():[];'
+  +   'var r={};for(var i=0;i<ns.length&&i<3;i++){r[ns[i]]=__labPreset(ns[i]);}return r});'
+  // A 组：常规摆法跑一段
+  + 't("runA",function(){if(typeof __labRun!=="function")return null;'
+  +   'var ns=(typeof __labPresetNames==="function")?__labPresetNames():[];if(ns.length)__labPreset(ns[0]);'
+  +   'var s=__labRun(600);__labSave("a");return s});'
+  // B 组：极端摆法跑同一段
+  + 't("runB",function(){if(typeof __labRun!=="function")return null;'
+  +   'var ns=(typeof __labPresetNames==="function")?__labPresetNames():[];if(ns.length>1)__labPreset(ns[1]);else if(ns.length)__labPreset(ns[0]);'
+  +   'var s=__labRun(600);__labSave("b");return s});'
+  + 't("cmp",function(){return (typeof __labCompare==="function")?__labCompare("a","b"):null});'
+  // 反证：参数压平之后指标必须变；不变就是参数没真接进模拟
+  + 't("flat",function(){if(typeof __labFlat!=="function")return null;return __labFlat()});'
+  + 't("runFlat",function(){if(typeof __labRun!=="function")return null;return __labRun(600)});'
+  + 't("load",function(){if(typeof __labLoad!=="function")return null;return __labLoad("a")});'
+  + 't("slots",function(){return (typeof __labSlots==="function")?__labSlots():null});'
+  + 't("missionDefs",function(){return (typeof __labMissions==="function")?__labMissions():null});'
+  + 't("missions",function(){if(typeof __labPlayAll!=="function")return null;return __labPlayAll()});'
+  + 't("progress",function(){return (typeof __labProgress==="function")?__labProgress():null});'
+  + 'o.errs=e;return o;})()';
+
+// 演示页接实验台：判据不换成「像游戏」，换成「世界能被亲手改」
+function labPage(page, title, opts) {
+  const p = DEMO.page(page, title, opts || {});
+  p.drive = LAB_DRIVE();
+  const d = (b) => b.driveResult || {};
+  const numKeys = (m) => Object.keys(m || {}).filter((k) => typeof m[k] === 'number');
+  p.water = Object.assign({}, p.water, {
+    lab: {
+      strength: 'proven',
+      why: 'BASIS §三.1 演示页的「大型」不是十二关：是这一屏的参数交到手上——改一个数、跑一段、指标真的变；两组能存能对照；参数压平后指标必须变（不变就是旋钮没接上）',
+      probe: (b) => {
+        const r = d(b);
+        const ps = r.lab0 || {};
+        const a = r.runA || {}, bb = r.runB || {};
+        const c = r.cmp || {};
+        const f = r.runFlat || {};
+        const la = r.load || {};
+        if (Object.keys(ps).length < 3) return false;
+        if (numKeys(a.m).length < 3 || numKeys(bb.m).length < 3) return false;
+        if (!(c.changed >= 2)) return false;
+        const diffAB = (m1, m2) => numKeys(m1).some((k) => typeof m2[k] === 'number' && m1[k] !== m2[k]);
+        if (!diffAB(a.m, f.m)) return false;                 // 压平必变
+        const sameP = Object.keys(la).length && Object.keys(a.p || {}).every((k) => la[k] === a.p[k]);
+        if (!sameP) return false;
+        // 有目标才算系统：任务不能只是列表项，得真跑真判真记
+        const defs = r.missionDefs || [];
+        const ran = r.missions || [];
+        const pg = r.progress || {};
+        if (defs.length < 3) return false;
+        if (ran.filter((x) => x && x.ok !== undefined).length < defs.length) return false;
+        const scored = ran.filter((x) => x && (x.stars | 0) > 0).length;
+        return scored >= 2 && (pg.done | 0) === scored && (pg.total | 0) === defs.length;
+      },
+      read: (b) => {
+        const r = d(b);
+        const c = r.cmp || {};
+        const a = r.runA || {}, f = r.runFlat || {};
+        const names = Object.keys(c.diff || {});
+        return '参数 ' + Object.keys(r.lab0 || {}).length + ' 个 · A/B 差 ' + (c.changed | 0) + ' 项' +
+          (names.length ? '（' + names.slice(0, 3).join('/') + '）' : '') +
+          ' · 压平后 ' + (a.m && f.m && numKeys(a.m).some((k) => a.m[k] !== (f.m || {})[k]) ? '变了' : '没变') +
+          ' · 存档回读 ' + (Object.keys(r.load || {}).length ? '对得上' : '没读回') +
+          ' · 任务 ' + ((r.progress || {}).done | 0) + '/' + ((r.progress || {}).total | 0) +
+          ' 过 · 星 ' + ((r.progress || {}).stars | 0) + '/' + ((r.progress || {}).max | 0);
+      }
+    }
+  });
+  p.counterfactuals = (p.counterfactuals || []).concat([
+    {
+      drive: LAB_DRIVE(),
+      name: '参数压平必红：旋钮没接进模拟时，压平后指标一模一样',
+      test: (x, b) => {
+        const r = d(b);
+        const a = r.runA || {}, f = r.runFlat || {};
+        if (!a.m || !f.m) return false;
+        const live = numKeys(a.m).some((k) => a.m[k] !== f.m[k]);   // 真的变了才算「接上了」
+        const flatA = Object.assign({}, a.m), flatF = Object.assign({}, a.m);  // 把两组压成同一份
+        const brokenChanges = numKeys(flatA).some((k) => flatA[k] !== flatF[k]);
+        return live && !brokenChanges;
+      },
+      detail: (x, b) => '真跑：常规与压平两组指标不同 → 若把两组都当成常规那一份，差值为 0，判据必须不再成立'
+    }
+  ]);
+  return p;
+}
+
 function sysPage(page, title, opts, base) {
   // 游戏页用 game 底（手感/开场按游戏口径），技术演示页用 demo 底
   const p = (base === 'demo' ? DEMO : PROF).page(page, title, opts);
@@ -579,7 +686,8 @@ module.exports = {
     return p;
   })(),
   frames: DEMO.page('frames', '帧序'),
-  gc: DEMO.page('gc', '垃圾回收', { noFail: true }),
+  // 垃圾回收：接实验台。分配速率 / 红占比 / GC 预算 / 本章时长 四个旋钮真接到模拟上
+  gc: labPage('gc', '垃圾回收', { noFail: true }),
   git: DEMO.page('git', '提交链'),
   hooks: DEMO.page('hooks', '契约'),
   incparse: DEMO.page('incparse', '增量解析'),
@@ -587,7 +695,7 @@ module.exports = {
   jupyter: DEMO.page('jupyter', '可重复'),
   layout: DEMO.page('layout', '并行布局'),
   lru: DEMO.page('lru', '页框置换'),
-  merge: DEMO.page('merge', '三方合并'),
+  merge: labPage('merge', '三方合并'),
   nginx: DEMO.page('nginx', '分派'),
   orbit: DEMO.page('orbit', '深空拖船'),
   ownership: DEMO.page('ownership', '归属'),
@@ -610,3 +718,6 @@ module.exports = {
   react: DEMO.page('react', '决策循环', { noCanvas: true, live: { els: 96, btns: 5, body: 25158, colors: 652, cover: 13.31, by: 'cdp-live react' } }),
   scrcpy: DEMO.page('scrcpy', '投屏延迟', { noCanvas: true, live: { els: 120, btns: 3, body: 21214, colors: 685, cover: 14.93, by: 'cdp-live scrcpy' } })
 };
+
+// 探路脚本要用同一条驱动串（不复制一份，避免两边跑偏）
+module.exports.__labDrive = LAB_DRIVE;

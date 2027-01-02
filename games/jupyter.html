@@ -1090,6 +1090,9 @@
   /* 启动 */
   log('[boot] 内核启动 · 二十六段 notebook 待判');
   requestAnimationFrame(tick);
+
+  // 这些函数声明在本段脚本内部，另一段 script 的入口看不见它们——交到 __inner
+  window.__inner = Object.assign(window.__inner || {}, { draw: draw });
 })();
 </script>
 <div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>
@@ -1143,7 +1146,7 @@
   // ---- 统一内核入口（wire.js 注入）：让这一页也能被同一个探针拍帧、推时间 ----
   // 绘制：调页面自己的 draw()；推进：调自己的 tick(now)。没有另造逻辑。
   var CLK = 0;
-  window.__draw = function () { try { draw(); return true; } catch (e) { window.__drawErr = String(e); return false; } };
+  window.__draw = function () { try { (window.__inner&&window.__inner.draw)(); return true; } catch (e) { window.__drawErr = String(e); return false; } };
   window.__tick = function (dt, n) {
     var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
     var c = (n | 0) > 0 ? (n | 0) : 1;

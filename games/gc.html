@@ -194,6 +194,7 @@
   </div>
 </div>
 
+<script src="../assets/labkit.js?v=20270104"></script>
 <script>
 (function () {
 'use strict';
@@ -485,6 +486,14 @@ function tapCell(i){
   }
 }
 
+// 玩家在页面上点蓝格，走的就是 tapCell；托管与判据读同一个动作口，
+// 不许另造一条「只在测试里存在」的快捷方式。
+window.__tapAt = function (i) { tapCell(i | 0); return true; };
+window.__tapGood = function () {
+  for (var i = 0; i < CELLS; i++) if (G.cells[i] && G.cells[i].type === 0) { tapCell(i); return i; }
+  return -1;
+};
+
 /* ---------------- update ---------------- */
 function tickP(dt){
   for(var i=G.particles.length-1;i>=0;i--){
@@ -681,6 +690,9 @@ function syncHud(){
 /* ---------------- loop ---------------- */
 var last = performance.now();
 function tick(now){
+  // 无头推帧的时间基从 0 起，而 last 是页面加载时取的：now<last 会让每一帧都被
+  // 「dt 太小」挡掉，整局永远停在第一帧。时间倒退就把锚点拉回来。
+  if (!(now >= last)) last = now - 16.7;
   var dt = (now-last)/1000;
   if (dt < 0.004) return;
   last = now;
@@ -695,6 +707,9 @@ function tick(now){
 function frame(now){ tick(now); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 setInterval(function(){ tick(performance.now()); }, 60);
+// 第二段 script 在另一个作用域，看不见 update/tick/draw：整组统一入口一直是空转。
+// 在主 IIFE 里把内层函数交出去，钩子才真的接上页面。
+window.__gcUpdate = update; window.__gcTick = tick; window.__gcDraw = draw;
 
 /* ---------------- input ---------------- */
 CV.addEventListener('pointerdown', function(ev){
@@ -794,6 +809,99 @@ window.__fill = function(n,type){
 window.__maxGC = function(){ return CHAPTERS[G.ch].limit; };
 window.__skip = function(s){ G.frozenStart=false; G.boardT=0; G.t += s*1000; return Math.round(G.t); };
 window.__jump = function(n){ startChapter(n); G.frozenStart=false; G.boardT=0; return G.ch; };
+
+/* ================= 实验台：把这一屏的参数交到手上 ================= */
+/* 演示页不是动作游戏，硬拆十二关是假的。这一页真正缺的是「亲手改」：
+   分配速率、红占比、GC 预算、本章时长——四个旋钮真接到模拟上，
+   跑两组存 A/B 出差异表，压平参数指标必变（反证）。 */
+if (window.LabKit) {
+  window.GC_LAB = window.LabKit.create({
+    id: 'gc',
+    title: '堆与回收',
+    params: [
+      { k:'spawn', name:'分配速率 ms/个', min:200, max:1600, step:20,  def:900 },
+      { k:'leak',  name:'红占比（泄漏）',  min:0,   max:0.95, step:0.01, def:0.26 },
+      { k:'limit', name:'GC 停顿预算',     min:2,   max:20,   step:1,   def:8 },
+      { k:'dur',   name:'本章时长 秒',     min:30,  max:180,  step:5,   def:90 }
+    ],
+    presets: [
+      { k:'normal', name:'常规', reset:true },
+      { k:'spike',  name:'波峰', v:{ spawn:600, leak:0.42, limit:10, dur:100 } },
+      { k:'leak',   name:'泄漏', v:{ spawn:420, leak:0.80, limit:12, dur:110 } },
+      { k:'tight',  name:'小堆', v:{ spawn:800, leak:0.30, limit:3,  dur:60 } }
+    ],
+    apply: function (P) {
+      var c = CHAPTERS[G.ch] || CHAPTERS[0];
+      c.spawn = Math.round(P.spawn);
+      c.leakP = P.leak;
+      c.limit = Math.round(P.limit);
+      c.dur = Math.round(P.dur);
+    },
+    // 任务：不是拿滑杆乱玩，是有目标的四关——找出一组参数，让这堆东西按你的意思活着
+    missions: [
+      { k: 'steady', name: '稳住堆', preset: 'normal', auto: true,
+        brief: '常规速率下把堆撑过 9 秒，蓝的要真回池',
+        goalText: '撑满 9 秒 · 回池 ≥ 8 个',
+        params: { spawn: 900, leak: 0.26, limit: 8, dur: 90 },
+        goal: function (m) {
+          if ((m.t | 0) < 9000) return { ok: false, stars: 0, why: '还没撑到 9 秒' };
+          if ((m.pooled | 0) < 8) return { ok: false, stars: 0, why: '只回池 ' + (m.pooled | 0) + ' 个' };
+          return { ok: true, stars: (m.pooled | 0) >= 16 ? 3 : ((m.pooled | 0) >= 12 ? 2 : 1), why: '回池 ' + (m.pooled | 0) };
+        } },
+      { k: 'storm', name: '泄漏风暴', preset: 'leak', auto: true,
+        brief: '泄漏开到 80%，红的一定会多。点错的代价要自己扛',
+        goalText: '红的 ≥ 8（泄漏真发生）· 罚分 ≤ 12',
+        params: { spawn: 420, leak: 0.80, limit: 12, dur: 110 },
+        goal: function (m) {
+          var red = m.red | 0;
+          if (red < 8) return { ok: false, stars: 0, why: '泄漏没被造出来（红 ' + red + '）' };
+          var pen = -((m.score | 0));
+          if ((m.score | 0) < 0) return { ok: false, stars: 0, why: '罚到负分 ' + (m.score | 0) };
+          return { ok: true, stars: (m.score | 0) >= 40 ? 3 : ((m.score | 0) >= 20 ? 2 : 1), why: '分 ' + (m.score | 0) + ' · 红 ' + red };
+        } },
+      { k: 'tight', name: '紧池', preset: 'tight', auto: true,
+        brief: '停顿预算只有 3：手慢一点，蓝的就先被清扫掉了',
+        goalText: '冻结 0 次 · 回池 ≥ 5 个',
+        params: { spawn: 800, leak: 0.30, limit: 3, dur: 60 },
+        goal: function (m) {
+          if ((m.freeze | 0) > 0) return { ok: false, stars: 0, why: '冻结了 ' + (m.freeze | 0) + ' 次' };
+          if ((m.pooled | 0) < 5) return { ok: false, stars: 0, why: '只回池 ' + (m.pooled | 0) + ' 个' };
+          return { ok: true, stars: (m.red | 0) <= 2 ? 3 : 2, why: '格 ' + (m.occ | 0) };
+        } },
+      { k: 'marathon', name: '长跑', preset: 'normal', auto: true,
+        brief: '本章拉到 180 秒，分配更快：撑得越久越难',
+        goalText: '撑满 9 秒 · 回池 ≥ 20 个',
+        params: { spawn: 300, leak: 0.30, limit: 10, dur: 180 },
+        goal: function (m) {
+          if ((m.t | 0) < 9000) return { ok: false, stars: 0, why: '没撑到 9 秒' };
+          if ((m.pooled | 0) < 20) return { ok: false, stars: 0, why: '只回池 ' + (m.pooled | 0) + ' 个' };
+          return { ok: true, stars: (m.score | 0) >= 120 ? 3 : 2, why: '分 ' + (m.score | 0) };
+        } }
+    ],
+    reset: function () { try { window.__jump(G.ch + 1); } catch (e) {} },
+    tick: function (n) {
+      var c = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < c; i++) {
+        if (window.__step && !window.__step(1000 / 60)) break;
+        if (window.GC_LAB && window.GC_LAB.auto) window.__tapGood();
+      }
+    },
+    read: function () {
+      var p = window.__probe ? window.__probe() : {};
+      return { gc: p.gc | 0, pooled: p.pooled | 0, red: p.red | 0, occ: occupied(), freeze: Math.round(p.freeze || 0), score: p.score | 0,
+        t: Math.round(G.t), mode: G.mode === 'play' ? 1 : 0, frozen: G.frozenStart ? 1 : 0,
+        err: window.__tickErr ? 1 : 0, steps: window.__stepN | 0, serr: (window.__stepErr||'').slice(0,90) };
+    },
+    interpret: function (P, m) {
+      if (!m) return null;
+      if (P.leak >= 0.7) return '红占比 ' + Math.round(P.leak * 100) + '%：泄漏对象压过池子，这一档基本只能看着堆满。';
+      if (P.limit <= 4) return 'GC 预算只剩 ' + Math.round(P.limit) + ' 次：前面省下的停顿，后面要用堆满来还。';
+      if (P.spawn <= 400) return '分配快到 ' + Math.round(P.spawn) + 'ms 一个：池子回收跟不上，先看池子在不在满。';
+      return '这一组偏向稳态：分配不急、红占比可控，考验的是池子复用。';
+    }
+  });
+}
+
 window.__forceEnd = function(c){ chapterEnd(c!==false, c===false?'oom':null); return G.mode; };
 window.__shot = function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(e){ return 'ERR '+e.message; } };
 })();
@@ -849,11 +957,18 @@ window.__shot = function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(
   // ---- 统一内核入口（wire.js 注入）：让这一页也能被同一个探针拍帧、推时间 ----
   // 绘制：调页面自己的 draw()；推进：调自己的 tick(now)。没有另造逻辑。
   var CLK = 0;
-  window.__draw = function () { try { draw(); return true; } catch (e) { window.__drawErr = String(e); return false; } };
+  // 只推逻辑、不画、不碰 DOM 的推进口：实验台要在无头环境里跑对照，
+  // 走页面的 tick(now) 会连 draw()/syncHud() 一起走，假 DOM 下必抛。
+  window.__step = function (ms) {
+    window.__stepN = (window.__stepN || 0) + 1;
+    try { window.__gcUpdate(typeof ms === 'number' && ms > 0 ? ms : 16.7); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+  window.__draw = function () { try { return window.__gcDraw ? window.__gcDraw() : true; } catch (e) { window.__drawErr = String(e); return false; } };
   window.__tick = function (dt, n) {
     var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
     var c = (n | 0) > 0 ? (n | 0) : 1;
-    try { for (var i = 0; i < c; i++) { CLK += d * 1000; tick(CLK); } return c; } catch (e) { window.__tickErr = String(e); return 0; }
+    try { for (var i = 0; i < c; i++) { CLK += d * 1000; window.__gcTick(CLK); } return c; } catch (e) { window.__tickErr = String(e); return 0; }
   };
 
   // ---- 逐章状态自检（audit-wire.js 注入）：只读页面已公开的 __jump / __probe ----
