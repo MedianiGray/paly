@@ -1,0 +1,104 @@
+{
+ "id": "20270102-083110",
+ "at": "2027-01-02T08:31:10+08:00",
+ "tick": "P5-24",
+ "mode": "metric",
+ "judge": {
+  "name": "revisit_nodes",
+  "label": "回访节点",
+  "min": 13,
+  "cur": 10
+ },
+ "proposal": {
+  "scenes": []
+ },
+ "checks": {
+  "id_unique": true,
+  "slot_ok": true,
+  "pair_ok": true,
+  "min_ok": true,
+  "host_ruler": true,
+  "balanced": false,
+  "enough": false
+ },
+ "scores": [
+  1,
+  2,
+  2,
+  1
+ ],
+ "avg": 1.5,
+ "verdict": "通过",
+ "msgs": [
+  {
+   "round": 1,
+   "seat": "A",
+   "name": "作者席",
+   "kind": "speech",
+   "at": "08:31:10",
+   "text": "这一棒的判赢是「回访节点 ≥ 13」，现在 10，缺口 3 条。我交 0 场，插位选了单出边的点，场景名："
+  },
+  {
+   "round": 1,
+   "seat": "B",
+   "name": "读者席",
+   "kind": "speech",
+   "at": "08:31:10",
+   "text": "读者席：这六场不是同一把尺子的复制——，尺子跟着宿主章走，不新造。"
+  },
+  {
+   "round": 1,
+   "seat": "C",
+   "name": "编辑席",
+   "kind": "speech",
+   "at": "08:31:10",
+   "text": "编辑席：插位全是单出边点、id 不撞既有节点、每场都写了两人的 min。"
+  },
+  {
+   "round": 1,
+   "seat": "D",
+   "name": "账房席",
+   "kind": "speech",
+   "at": "08:31:10",
+   "text": "账房席：回访节点 现值 10 是从 evolve.metrics() 现算的，不是 self-report；场次不够补缺口（差 3 场）。角色参与分布失衡，跨角色会变成两三个人的私事。"
+  },
+  {
+   "round": 2,
+   "seat": "A",
+   "name": "作者席",
+   "kind": "vote",
+   "at": "08:31:10",
+   "text": "（表决）1 分"
+  },
+  {
+   "round": 2,
+   "seat": "B",
+   "name": "读者席",
+   "kind": "vote",
+   "at": "08:31:10",
+   "text": "（表决）2 分"
+  },
+  {
+   "round": 2,
+   "seat": "C",
+   "name": "编辑席",
+   "kind": "vote",
+   "at": "08:31:10",
+   "text": "（表决）2 分"
+  },
+  {
+   "round": 2,
+   "seat": "D",
+   "name": "账房席",
+   "kind": "vote",
+   "at": "08:31:10",
+   "text": "（表决）1 分"
+  }
+ ],
+ "decision": {
+  "tick": "P5-24",
+  "verdict": "通过",
+  "avg": 1.5,
+  "scenes": []
+ }
+}

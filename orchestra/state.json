@@ -2,7 +2,7 @@
  "status": "running",
  "paused_reason": "",
  "current": null,
- "seq": 25,
+ "seq": 26,
  "board": {
   "todo": [],
   "doing": [],
@@ -168,6 +168,60 @@
      "orchestra/outbox/j025-2.md"
     ],
     "note": "待产出：orchestra/outbox/j025-2.md"
+   },
+   {
+    "id": "j026",
+    "type": "expand",
+    "title": "P5-24 · 跨周目回访 10 → 13（三处旧节点各挂一个 across 回访支，二周目才开口）",
+    "params": {
+     "tick": "P5-24"
+    },
+    "cursor": 1,
+    "attempts": 0,
+    "status": "waiting",
+    "created": "08:31:08",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [
+     "orchestra/outbox/j026-2.md"
+    ],
+    "note": "待产出：orchestra/outbox/j026-2.md"
    }
   ],
   "review": [],
@@ -2898,8 +2952,56 @@
    "kind": "delegate",
    "code": null,
    "text": "交出去了：orchestra/outbox/j025-2.md"
+  },
+  {
+   "at": "08:31:08",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P5-24 跨周目回访 10 → 13（三处旧节点各挂一个 across 回访支，二周目才开口）（管线 expand）"
+  },
+  {
+   "at": "08:31:08",
+   "job": "j026",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P5-24 · 跨周目回访 10 → 13（三处旧节点各挂一个 across 回访支，二周目才开口）（管线 expand，6 步）"
+  },
+  {
+   "at": "08:31:08",
+   "job": "j026",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P5-24 · 跨周目回访 10 → 13（三处旧节点各挂一个 across 回访支，二周目才开口）"
+  },
+  {
+   "at": "08:31:09",
+   "job": "j026",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "08:31:10",
+   "job": "j026",
+   "role": "策划",
+   "kind": "out",
+   "code": 0,
+   "text": "决议已写回 P5-24（均分 1.5）：0 条场景"
+  },
+  {
+   "at": "08:31:11",
+   "job": "j026",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j026-2.md"
   }
  ],
- "updated": "08:19:19",
+ "updated": "08:31:11",
  "started": "2026-12-31T23:58:20"
 }
