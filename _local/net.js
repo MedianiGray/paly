@@ -44,7 +44,7 @@ const PAGES = [
     page: 'reaction',
     file: 'games/reaction.html',
     qs: '?selftest=1',
-    probe: '(function(){var a=__rv.selftest(),b=__rv.offcase();return {st:a,off:b,rm:a.rematch,wt:a.watch,gr:a.grace}})()',
+    probe: '(function(){var a=__rv.selftest(),b=__rv.offcase(),d=__rv.rvb.dualtest();return {st:a,off:b,rm:a.rematch,wt:a.watch,gr:a.grace,rb:d}})()',
     brk: {
       code: '(function(){var H=NetPlay.host;NetPlay.host=function(o){var n=H(o||{});n.code="";return n}})();',
       updown: '(function(){var J=NetPlay.join;NetPlay.join=function(c,o){var n=J(c,o);if(n._bc){try{n._bc.close()}catch(e){}n._bc=null}return n}})();',
@@ -56,7 +56,10 @@ const PAGES = [
       /* 对局产品三条：再来一场 / 观战 / 宽限——各自打一件事 */
       rematch: '(function(){var R=NetPlay.roundMatch;NetPlay.roundMatch=function(c){var m=R(c);m.rematch=function(){return false};return m}})();',
       watch: '(function(){var R=NetPlay.roundMatch;NetPlay.roundMatch=function(c){var m=R(c);var S=m.spectate;m.spectate=function(n){var r=S(n);r.role="guest";return r};return m}})();',
-      grace: '(function(){var R=NetPlay.roundMatch;NetPlay.roundMatch=function(c){var o={};for(var k in (c||{}))o[k]=c[k];o.graceMs=0;var m=R(o);return m}})();'
+      grace: '(function(){var R=NetPlay.roundMatch;NetPlay.roundMatch=function(c){var o={};for(var k in (c||{}))o[k]=c[k];o.graceMs=0;var m=R(o);return m}})();',
+      // 盲按局：把「我该看得见信号」钉成永远 true，手那边就不再是黑的——判据必须红
+      // 「分割根本没开」：on 永远是 false，手那边就会把信号灯亮出来 —— 判据必须红
+      dualview: '(function(){var d=__rv.dvinst();d.on=function(){return false}})();'
     }
   },
   {
@@ -138,9 +141,14 @@ const JUDGES = {
     }
   },
   dualview: {
-    only: ['minesweeper'],
+    only: ['minesweeper', 'reaction'],
     why: '信息分割要真分：眼看得见雷、按不动（按一次记一次拦），手看不见雷但点得动，单机回普通——缺一条就是假分割',
     test: (r) => {
+      const b = (r && r.rb) || {};
+      if (b.ok !== undefined) {
+        return !!(b.ok === true && b.handHidden === true && b.handScored === true
+          && b.eyeSees === true && b.eyeBlocked === true && b.soloPlain === true);
+      }
       const d = (r && r.dv) || {};
       const w = (r && r.w) || {};
       return !!(d.ok === true && d.eyeSees === true && d.eyeSawMine === true && d.eyeBlocked === true
@@ -148,6 +156,12 @@ const JUDGES = {
         && w.ok === true && w.sameBoard === true && w.eyeSaw === true && w.followed === true);
     },
     read: (r) => {
+      const b = (r && r.rb) || {};
+      if (b.ok !== undefined) {
+        return '手没信号灯 ' + (b.handHidden === true) + ' · 手按得出数 ' + (b.handScored === true)
+          + ' · 眼看得见灯 ' + (b.eyeSees === true) + ' · 眼按不动 ' + (b.eyeBlocked === true)
+          + ' · 退出回普通 ' + (b.soloPlain === true);
+      }
       const d = (r && r.dv) || {};
       const w = (r && r.w) || {};
       return '眼看到雷 ' + (d.eyeSawMine === true) + ' · 眼按不动 ' + (d.eyeBlocked === true)

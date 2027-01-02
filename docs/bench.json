@@ -205,7 +205,7 @@
    "evidence": "R.E.P.O. 物理+近距语音；Big Walk 声音可达范围；We Were Here 信息分割；WARDOGS 协作才给钱——每家只用一种摩擦",
    "source": "https://gaming-st.com/pc-games/friendslop-coop-productive-friction-2026/",
    "paly": {
-    "claim": "两页有信息分割：蛇页「报点局」（各自 5 格视野、单机降级）、扫雷「对讲局」（眼看得见雷按不动、手看不见但点得动，只传动作不传真相），公共底座 assets/dualview.js"
+    "claim": "三页有信息分割：蛇页「报点局」、扫雷「对讲局」、反应页「盲按局」（信号只亮在眼那边、手全黑），公共底座 assets/dualview.js，判据 dualview 17 条全绿"
    },
    "check": {
     "have": "信息分割|不对称",

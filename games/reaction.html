@@ -203,6 +203,18 @@
       亮起之前按下去算抢跑，本回合按 1500ms 记——不是罚站，是让手学会等。<br>
       同机两个窗口走浏览器同源广播；两台机器走 WebRTC 直连（信令借公开中继）。连不上会在这里如实说。
     </div>
+    <div style="margin:16px 0 6px;font:600 13px/1.4 ui-monospace,monospace;color:#8ff0dd;letter-spacing:.08em">盲按局 · 一个看、一个按</div>
+    <div class="desc" style="margin-top:0">
+      信号只亮在<b>眼</b>那台屏幕上；<b>手</b>那边从头到尾一片黑，只能照着口令按下去。<br>
+      所以这一局量的不是谁手快，是<b>两个人之间那点传话的延迟</b>。眼按不动，手看不见——谁也替不了谁。
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px">
+      <button class="btn" id="rvbHost" type="button">我当手 · 开房</button>
+      <input id="rvbCode" maxlength="5" placeholder="房号" style="font-family:ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;background:#0b1116;border:1px solid #24323c;color:#dbe7ef;border-radius:8px;padding:8px 10px;width:110px;font-size:13px">
+      <button class="btn" id="rvbJoin" type="button">我当眼 · 进房</button>
+      <button class="btn" id="rvbOut" type="button">退出盲按</button>
+      <span id="rvbStat" style="font:12px/1.4 ui-monospace,monospace;color:#7f93a3;align-self:center">单机</span>
+    </div>
     <div class="btns">
       <button class="btn pri" id="rvHost" type="button">开房</button>
       <button class="btn" id="rvJoin" type="button">进房</button>
@@ -280,6 +292,7 @@
 </body>
 </html>
 <script src="../assets/netplay.js?v=20270105"></script>
+<script src="../assets/dualview.js?v=20270106"></script>
 <script src="../assets/syskit.js?v=20270103"></script>
 <script>
 (function () {
@@ -1522,6 +1535,8 @@ try { installSys(); } catch(e){ window.__sysErr = String(e); }
    一个毫秒数，由 host 按同一份数据判，再把结果播回去；一局结束时双方各自算码，
    算出来一致才写榜。抢跑按 1500ms 记，是被罚的一手，不是白按。
    ====================================================================== */
+var DV = window.DualView ? window.DualView.create({ id: 'reaction' }) : null;
+var RVB = { net: null, role: '', code: '', cueOn: false, t0: 0, rounds: 0, best: null, list: [], over: false, timer: null };
 var RV = { M: null, phase: 'idle', t0: 0, at: 0, timer: null, mine: null, theirs: null,
            lastW: '', over: null, agree: null, note: '', solo: false, msList: [] };
 function rvNow() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
@@ -1691,6 +1706,7 @@ function bindRv() {
     if (RV.M.role !== 'host') { rvNote('发令的是房主'); return; }
     RV.M.go(900 + Math.random() * 900);
   });
+  bind('rvbHost', rvbHost); bind('rvbJoin', rvbJoin); bind('rvbOut', rvbOut);
   var pad = rvEl('rvPad');
   if (pad) {
     pad.addEventListener('pointerdown', function (e) { e.preventDefault(); rvTap(); });
@@ -1698,10 +1714,134 @@ function bindRv() {
   }
 }
 
+/* ===== 盲按局：一个看、一个按 =====
+   信号只亮在「眼」的屏幕上；「手」的屏幕始终一片黑，只能照口令按。
+   双方不传真相，只传「这一回合几毫秒后亮」和「手按出来多少」。
+   眼按不动——这一条不是文案，rvbTap 里当场挡。 */
+function rvbPadText() { var p = rvEl('rvPad'); return p ? p.textContent : ''; }
+function rvbStat(t) { var e = rvEl('rvbStat'); if (e) e.textContent = t; }
+function rvbBlind() { return !!(DV && DV.on() && RVB.role === 'hand'); }
+
+/* 信号到点：手那边不亮，只把「已经开始计时」记下来 */
+function rvbSignal() {
+  RVB.cueOn = true; RVB.t0 = rvNow();
+  if (rvbBlind()) rvPad('等口令', '#0b1116', '#7f93a3');
+  else rvPad('按！', '#35e0c8', '#04120f');
+}
+
+/* 按下：眼/旁观按不动（记一次拦），手才算分 */
+function rvbTap() {
+  if (DV && !DV.canAct()) { DV.deny('眼位按不动'); rvNote('你是眼 —— 按不动，喊给手'); return null; }
+  if (RVB.role !== 'hand') return null;
+  var ms;
+  if (!RVB.cueOn) ms = 1500;                     // 抢跑照样记，罚时
+  else ms = Math.max(0, Math.round(rvNow() - RVB.t0));
+  RVB.cueOn = false;
+  RVB.list.push(ms); RVB.rounds++;
+  if (RVB.best === null || ms < RVB.best) RVB.best = ms;
+  rvPad(ms + ' ms', '#131c22', '#dbe7ef');
+  rvbStat('第 ' + RVB.rounds + ' 下 · ' + ms + ' ms · 最好 ' + RVB.best + ' ms');
+  if (RVB.net) { try { RVB.net.send({ t: 'rvy-tap', ms: ms, n: RVB.rounds }); } catch (e) {} }
+  return ms;
+}
+
+function rvbArm(delay) {
+  if (RVB.timer) { clearTimeout(RVB.timer); RVB.timer = null; }
+  RVB.cueOn = false;
+  rvPad('等信号', '#0b1116', '#7f93a3');
+  RVB.timer = setTimeout(function () {
+    RVB.timer = null;
+    rvbSignal();
+    if (DV && DV.seesHidden()) rvbStat('信号亮了 —— 喊！');
+  }, Math.max(0, delay));
+}
+
+function rvbHost() {
+  if (!window.NetPlay) { rvbStat('联机层没上来'); return; }
+  rvbOut();
+  if (DV) DV.enter('hand');
+  RVB.role = 'hand';
+  RVB.net = NetPlay.host({}); RVB.code = RVB.net.code;
+  RVB.net.on('msg', function (m) {
+    if (m.t === 'rvy-hello') {
+      try { RVB.net.send({ t: 'rvy-ready', code: RVB.code }); } catch (e) {}
+      rvbStat('眼已进房 · ' + RVB.code + ' · 你当手');
+    }
+  });
+  rvbStat('房号 ' + RVB.code + ' · 你当手，屏幕不亮，听口令');
+}
+
+function rvbJoin() {
+  if (!window.NetPlay) { rvbStat('联机层没上来'); return; }
+  var el = rvEl('rvbCode'), code = ((el && el.value) || '').trim().toUpperCase();
+  if (!code) { rvbStat('先填房号'); return; }
+  rvbOut();
+  if (DV) DV.enter('eye');
+  RVB.role = 'eye';
+  RVB.net = NetPlay.join(code, {}); RVB.code = code;
+  RVB.net.on('msg', function (m) {
+    if (m.t === 'rvy-arm') rvbArm(m.delay | 0);
+    else if (m.t === 'rvy-tap') {
+      var ms = m.ms | 0;
+      RVB.list.push(ms); RVB.rounds = m.n | 0;
+      if (RVB.best === null || ms < RVB.best) RVB.best = ms;
+      rvPad(ms + ' ms', '#131c22', '#dbe7ef');
+      rvbStat('手按了 ' + ms + ' ms · 第 ' + RVB.rounds + ' 下');
+      if (DV) DV.sync();
+    }
+  });
+  setTimeout(function () { try { RVB.net.send({ t: 'rvy-hello' }); } catch (e) {} }, 240);
+  rvbStat('房号 ' + code + ' · 你当眼，看得见信号，按不动');
+}
+
+function rvbOut() {
+  if (RVB.timer) { clearTimeout(RVB.timer); RVB.timer = null; }
+  if (RVB.net) { try { RVB.net.close(); } catch (e) {} }
+  RVB.net = null; RVB.role = ''; RVB.code = ''; RVB.cueOn = false;
+  if (DV) DV.exit();
+  rvbStat('单机');
+}
+
+/* 自测：手真看不见信号却真能按；眼真看得见信号却真按不动；退出真回到普通 */
+function rvbDualtest() {
+  var out = { ok: false };
+  try {
+    var saveRole = RVB.role, saveCue = RVB.cueOn;
+    RVB.list = []; RVB.rounds = 0; RVB.best = null;
+
+    DV.enter('hand'); RVB.role = 'hand'; RVB.cueOn = false;
+    rvbSignal();
+    out.handPad = rvbPadText(); out.handHidden = out.handPad !== '按！';
+    var ms = rvbTap();
+    out.handScored = (typeof ms === 'number' && ms >= 0 && ms < 1500);
+
+    DV.enter('eye'); RVB.role = 'eye'; RVB.cueOn = false;
+    rvbSignal();
+    out.eyePad = rvbPadText(); out.eyeSees = out.eyePad === '按！';
+    var b0 = DV.read().blocked, t = rvbTap();
+    out.eyeBlocked = (t === null) && (DV.read().blocked === b0 + 1);
+
+    DV.exit(); RVB.role = ''; RVB.cueOn = false;
+    rvbSignal();
+    out.soloPad = rvbPadText(); out.soloPlain = (out.soloPad === '按！') && (DV.on() === false);
+
+    RVB.cueOn = false; RVB.role = saveRole; RVB.cueOn = saveCue;
+    rvPad('等信号', '#0b1116', '#7f93a3');
+    out.ok = !!(out.handHidden && out.handScored && out.eyeSees && out.eyeBlocked && out.soloPlain);
+  } catch (e) { out = { ok: false, err: String((e && e.message) || e) }; }
+  return out;
+}
+
 /* 验收口：不靠猜，直接读；selftest 用一条假通道把两个实例接起来打满一局 */
 window.__rv = {
   open: rvOpen, host: rvHost, join: rvJoin, solo: rvSoloStart, tap: rvTap, leave: rvLeave,
   go: function () { if (RV.M && RV.M.role === 'host') return RV.M.go(10); return null; },
+  /* 盲按局 */
+  rvb: { host: rvbHost, join: rvbJoin, out: rvbOut, arm: rvbArm, tap: rvbTap, signal: rvbSignal,
+         dualtest: rvbDualtest, pad: rvbPadText,
+         state: function () { return { role: RVB.role, code: RVB.code, rounds: RVB.rounds, best: RVB.best, list: RVB.list.slice(0, 8) }; } },
+  dv: function () { return DV ? DV.read() : null; },
+  dvinst: function () { return DV; },
   state: function () {
     var m = RV.M;
     return { phase: RV.phase, solo: RV.solo, mine: RV.mine, theirs: RV.theirs, over: RV.over, agree: RV.agree,
