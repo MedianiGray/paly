@@ -1,5 +1,5 @@
 {
- "updated": "09:53:37",
+ "updated": "10:05:16",
  "status": "running",
  "current": null,
  "board": {
@@ -927,14 +927,6 @@
  },
  "journal": [
   {
-   "at": "03:14:54",
-   "job": "—",
-   "role": "策划",
-   "kind": "skip",
-   "code": null,
-   "text": "立不了：P3-1 的判赢口径两种管线都接不住（wtext ≥30 节点、41 句、probe_world 第④条探针 0 条哑）"
-  },
-  {
    "at": "03:15:04",
    "job": "—",
    "role": "策划",
@@ -1245,6 +1237,14 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-32 的判赢口径两种管线都接不住（docs/技术映射.md 总表 ≥59 行且探针卡同数；每条新行在 tech.json 有条目并挂正文节点；probe_run 全绿；verify 全绿）"
+  },
+  {
+   "at": "10:05:16",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-33 的判赢口径两种管线都接不住（世界状态键 75 → 94；每个新键都能在正文里被写到、至少被一处 wreq/wtext 读到；两万周目里全部真被写过；verify 全绿）"
   }
  ],
  "seats": {
