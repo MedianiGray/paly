@@ -2,7 +2,7 @@
  "status": "running",
  "paused_reason": "",
  "current": null,
- "seq": 29,
+ "seq": 31,
  "board": {
   "todo": [],
   "doing": [],
@@ -384,9 +384,116 @@
      "orchestra/outbox/j029-2.md"
     ],
     "note": "待产出：orchestra/outbox/j029-2.md"
+   },
+   {
+    "id": "j030",
+    "type": "world",
+    "title": "P5-62 · 跨角色事件 44 → 55（十一处两人并排反应）",
+    "params": {
+     "tick": "P5-62"
+    },
+    "cursor": 1,
+    "attempts": 0,
+    "status": "waiting",
+    "created": "16:25:38",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/probe_world.py",
+      "expect": "事件池"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 这一棒的判赢口径把世界层补齐：声明过的 event:* 每条都要有节点在 wset 里点亮，且四种确定性玩法里至少一种真的走到；死内容（四种玩法都进不去的变体节点）也要么给路、要么去掉。不动既有正文。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_world.py --assert",
+      "expect": "事件池结论"
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [
+     "orchestra/outbox/j030-2.md"
+    ],
+    "note": "待产出：orchestra/outbox/j030-2.md"
    }
   ],
-  "review": [],
+  "review": [
+   {
+    "id": "j031",
+    "type": "expand",
+    "title": "P5-63 · 回访节点 13 → 16（三处再来一次才有的话）",
+    "params": {
+     "tick": "P5-63"
+    },
+    "cursor": 0,
+    "attempts": 0,
+    "status": "review",
+    "created": "16:40:25",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/moot.py --apply",
+      "expect": "决议已写回"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 里这一棒的 council 决议写正文：节点 id、插在哪、预算字数、尺子，全部照决议；每个新节点带 obs 和一个可数动作；不动既有分支与既有文本。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_recall.py",
+      "optional": true
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [],
+    "note": "第 1 步「策划」没过：决议已写回｜原话：  'kw': ['可', '数', '的', '词'], 'probe': \"grep -o '词\\|词' src/story.part2.json | wc -l\"},"
+   }
+  ],
   "done": [
    {
     "id": "j001",
@@ -1035,94 +1142,6 @@
   ]
  },
  "journal": [
-  {
-   "at": "00:02:12",
-   "job": "—",
-   "role": "策划",
-   "kind": "auto",
-   "code": null,
-   "text": "板空了，自己立活：P2-5 终章加厚"
-  },
-  {
-   "at": "00:02:12",
-   "job": "j005",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P2-5 · 终章加厚（管线 expand，6 步）"
-  },
-  {
-   "at": "00:02:12",
-   "job": "j005",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-5 · 终章加厚"
-  },
-  {
-   "at": "00:02:13",
-   "job": "j005",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "00:02:13",
-   "job": "j005",
-   "role": "策划",
-   "kind": "out",
-   "code": 0,
-   "text": "决议已写回 tools/next.json（P2-5）并刷新 docs/接力.md"
-  },
-  {
-   "at": "00:02:15",
-   "job": "j005",
-   "role": "执笔",
-   "kind": "delegate",
-   "code": null,
-   "text": "交出去了：orchestra/outbox/j005-2.md"
-  },
-  {
-   "at": "00:06:31",
-   "job": "j005",
-   "role": "—",
-   "kind": "cancel",
-   "code": null,
-   "text": "人取消了这件活"
-  },
-  {
-   "at": "00:06:31",
-   "job": "j006",
-   "role": "—",
-   "kind": "task",
-   "code": null,
-   "text": "投活：P2-5 · 终章加厚（管线 expand，6 步）"
-  },
-  {
-   "at": "00:06:32",
-   "job": "j006",
-   "role": "—",
-   "kind": "start",
-   "code": null,
-   "text": "开工：P2-5 · 终章加厚"
-  },
-  {
-   "at": "00:06:33",
-   "job": "j006",
-   "role": "策划",
-   "kind": "run",
-   "code": null,
-   "text": "$ python3 tools/moot.py --apply"
-  },
-  {
-   "at": "00:06:34",
-   "job": "j006",
-   "role": "策划",
-   "kind": "out",
-   "code": 0,
-   "text": "决议已写回 tools/next.json（P2-5）并刷新 docs/接力.md"
-  },
   {
    "at": "00:06:35",
    "job": "j006",
@@ -3434,8 +3453,96 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-61 的判赢口径两种管线都接不住（条件分支 ≥936；新门条件仍只用故事旗标两两合取（排除 *Ok/*Bad/deduce_*/abyss_* 机械旗标）；门距实测 ≥10%，不许出现零门距）"
+  },
+  {
+   "at": "16:25:38",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P5-62 跨角色事件 44 → 55（十一处两人并排反应）（管线 world）"
+  },
+  {
+   "at": "16:25:38",
+   "job": "j030",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P5-62 · 跨角色事件 44 → 55（十一处两人并排反应）（管线 world，6 步）"
+  },
+  {
+   "at": "16:25:38",
+   "job": "j030",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P5-62 · 跨角色事件 44 → 55（十一处两人并排反应）"
+  },
+  {
+   "at": "16:25:40",
+   "job": "j030",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/probe_world.py"
+  },
+  {
+   "at": "16:25:40",
+   "job": "j030",
+   "role": "策划",
+   "kind": "out",
+   "code": 1,
+   "text": "事件池：声明 859 条，亮过 859 条，死事件 0 条（门槛 ≥20）"
+  },
+  {
+   "at": "16:25:42",
+   "job": "j030",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j030-2.md"
+  },
+  {
+   "at": "16:40:25",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P5-63 回访节点 13 → 16（三处再来一次才有的话）（管线 expand）"
+  },
+  {
+   "at": "16:40:25",
+   "job": "j031",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P5-63 · 回访节点 13 → 16（三处再来一次才有的话）（管线 expand，6 步）"
+  },
+  {
+   "at": "16:40:25",
+   "job": "j031",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P5-63 · 回访节点 13 → 16（三处再来一次才有的话）"
+  },
+  {
+   "at": "16:40:27",
+   "job": "j031",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/moot.py --apply"
+  },
+  {
+   "at": "16:40:27",
+   "job": "j031",
+   "role": "策划",
+   "kind": "fail",
+   "code": 2,
+   "text": "这一棒的口径既不是节点/字数、也没有 metric 声明：回访节点 ≥16；每处至少两种触发（同周目次数 / 跨周目次数），两点态探针全 PASS"
   }
  ],
- "updated": "16:07:42",
+ "updated": "16:40:27",
  "started": "2026-12-31T23:58:20"
 }

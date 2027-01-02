@@ -315,3 +315,14 @@
 {"at": "15:47:32", "job": "—", "role": "策划", "kind": "skip", "code": null, "text": "立不了：P5-59 的判赢口径两种管线都接不住（）"}
 {"at": "16:01:42", "job": "—", "role": "策划", "kind": "skip", "code": null, "text": "立不了：P5-60 的判赢口径两种管线都接不住（）"}
 {"at": "16:07:42", "job": "—", "role": "策划", "kind": "skip", "code": null, "text": "立不了：P5-61 的判赢口径两种管线都接不住（条件分支 ≥936；新门条件仍只用故事旗标两两合取（排除 *Ok/*Bad/deduce_*/abyss_* 机械旗标）；门距实测 ≥10%，不许出现零门距）"}
+{"at": "16:25:38", "job": "—", "role": "策划", "kind": "auto", "code": null, "text": "板空了，自己立活：P5-62 跨角色事件 44 → 55（十一处两人并排反应）（管线 world）"}
+{"at": "16:25:38", "job": "j030", "role": "—", "kind": "task", "code": null, "text": "投活：P5-62 · 跨角色事件 44 → 55（十一处两人并排反应）（管线 world，6 步）"}
+{"at": "16:25:38", "job": "j030", "role": "—", "kind": "start", "code": null, "text": "开工：P5-62 · 跨角色事件 44 → 55（十一处两人并排反应）"}
+{"at": "16:25:40", "job": "j030", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/probe_world.py"}
+{"at": "16:25:40", "job": "j030", "role": "策划", "kind": "out", "code": 1, "text": "事件池：声明 859 条，亮过 859 条，死事件 0 条（门槛 ≥20）"}
+{"at": "16:25:42", "job": "j030", "role": "执笔", "kind": "delegate", "code": null, "text": "交出去了：orchestra/outbox/j030-2.md"}
+{"at": "16:40:25", "job": "—", "role": "策划", "kind": "auto", "code": null, "text": "板空了，自己立活：P5-63 回访节点 13 → 16（三处再来一次才有的话）（管线 expand）"}
+{"at": "16:40:25", "job": "j031", "role": "—", "kind": "task", "code": null, "text": "投活：P5-63 · 回访节点 13 → 16（三处再来一次才有的话）（管线 expand，6 步）"}
+{"at": "16:40:25", "job": "j031", "role": "—", "kind": "start", "code": null, "text": "开工：P5-63 · 回访节点 13 → 16（三处再来一次才有的话）"}
+{"at": "16:40:27", "job": "j031", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/moot.py --apply"}
+{"at": "16:40:27", "job": "j031", "role": "策划", "kind": "fail", "code": 2, "text": "这一棒的口径既不是节点/字数、也没有 metric 声明：回访节点 ≥16；每处至少两种触发（同周目次数 / 跨周目次数），两点态探针全 PASS"}
