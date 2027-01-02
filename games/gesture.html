@@ -93,6 +93,7 @@
 <meta name="twitter:title" content="手势连线 · Pro Max">
 <meta name="twitter:description" content="一笔画。手指不离开，按编号顺序把点连完，粒子跟着你的指尖走。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<script src="../assets/labkit.js?v=20270104"></script>
 <script src="../assets/net.js?v=20261201n"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -181,9 +182,20 @@
 (function () {
   'use strict';
 
+  /* 页面自己的时钟：无头下不靠墙钟 */
+  var SIM = 0;
+  function now() { return SIM; }
+  var PEND = [];
+  function later(ms, fn) { PEND.push({ at: SIM + Math.max(0, ms | 0), fn: fn }); }
+  function runPend() {
+    if (!PEND.length) return;
+    var keep = [], i, e;
+    for (i = 0; i < PEND.length; i++) { e = PEND[i]; if (e.at <= SIM) { try { e.fn(); } catch (x) {} } else keep.push(e); }
+    PEND = keep;
+  }
   var DURATION = 60000;
   var MAX_MISS = 8;
-  var MIN_LEN = 3, MAX_LEN = 8;
+  var MIN_LEN = 3, MAX_LEN = 8, GROW = 1;
   /* 尾段收紧：最后十五秒一笔的点数一次加两档，台阶立刻变陡 */
   var RUSH_AT = 15000, RUSH_STEP = 2, rushOn = false;
   var HIT_R = 19;
@@ -489,11 +501,11 @@
     spawnparts(r0.left + W / 2, r0.top + H / 2, '#ff5f6d', 12);
     shakeScreen();
     if (miss >= MAX_MISS) { endGame(false); return; }
-    setTimeout(function () {
+    later(260, function () {
       if (state !== 'running') return;
       layoutDots(len);
       render();
-    }, 260);
+    });
     render();
   }
 
@@ -506,35 +518,32 @@
     for (var i = 0; i < dots.length; i++) {
       spawnparts(r0.left + dots[i].x, r0.top + dots[i].y, i % 2 ? '#ffb347' : '#35e0c8', 4);
     }
-    len = Math.min(MAX_LEN, len + (rushOn ? RUSH_STEP : 1));
+    len = Math.min(MAX_LEN, len + (rushOn ? Math.max(RUSH_STEP, GROW) : GROW));   // 每次过关加几节，接台后可调
     hLen.textContent = String(len);
     trail = [];
     cur = order.length;
     render();
-    setTimeout(function () {
+    later(170, function () {
       if (state !== 'running') return;
       layoutDots(len);
       render();
-    }, 170);
+    });
   }
 
-  cv.addEventListener('pointerdown', function (e) {
-    if (state !== 'running') return;
-    e.preventDefault();
-    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
-    var p = toLocal(e);
+  // 一笔的三个动作按「世界坐标」拆出来：真玩家走事件，自动化走同一条函数
+  function beginAt(p) {
+    if (state !== 'running') return false;
     var lab = nearLabel(p);
-    if (!lab) return;
-    if (lab !== order[0]) { fail('start'); return; }
+    if (!lab) return false;
+    if (lab !== order[0]) { fail('start'); return false; }
     drawing = true; cur = 1; trail = [p];
     sfxTouch(0);
     render();
-  });
+    return true;
+  }
 
-  cv.addEventListener('pointermove', function (e) {
-    if (state !== 'running' || !drawing) return;
-    e.preventDefault();
-    var p = toLocal(e);
+  function moveTo(p) {
+    if (state !== 'running' || !drawing) return false;
     trail.push(p);
     if (trail.length > 90) trail.shift();
     var lab = nearLabel(p);
@@ -542,21 +551,37 @@
       if (lab === order[cur]) {
         cur += 1;
         sfxTouch(cur);
-        if (cur >= order.length) { succeed(); return; }
+        if (cur >= order.length) { succeed(); return true; }
       } else if (indexOfLabel(order.slice(0, cur), lab) < 0) {
         // 碰到了不是这一笔该走的点
         fail('wrong');
-        return;
+        return false;
       }
     }
     render();
-  });
+    return true;
+  }
 
-  function pointerEnd(e) {
+  function endStroke() {
     if (state !== 'running') return;
     if (drawing && cur < order.length) { fail('early'); return; }
     drawing = false; trail = [];
     render();
+  }
+
+  cv.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    beginAt(toLocal(e));
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (state !== 'running' || !drawing) return;
+    e.preventDefault();
+    moveTo(toLocal(e));
+  });
+
+  function pointerEnd(e) {
+    endStroke();
   }
   cv.addEventListener('pointerup', pointerEnd);
   cv.addEventListener('pointercancel', pointerEnd);
@@ -574,21 +599,26 @@
     if (!drawing) { layoutDots(len); render(); }
   }
 
-  function loop(ts) {
+  function stepOnce(ts) {
     if (state !== 'running') return;
+    if (ts < t0) return;
+    runPend();
     var el = ts - t0;
     var p = Math.min(1, el / DURATION);
     timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
     if (el >= DURATION) { endGame(true); return; }
     if (!rushOn && el > DURATION - RUSH_AT) enterRush();
     if (!drawing) render();
-    raf = requestAnimationFrame(loop);
+  }
+  function loop(ts) {
+    stepOnce(ts);
+    if (state === 'running') raf = requestAnimationFrame(loop);
   }
 
   /* 兜底：切走标签页时 rAF 会被停掉，半秒一跳的定时器把时间到判掉 */
   function guardTick() {
     if (state !== 'running') return;
-    var el = performance.now() - t0;
+    var el = now() - t0;
     timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
     if (!rushOn && el > DURATION - RUSH_AT) enterRush();
     if (el >= DURATION) endGame(true);
@@ -603,7 +633,7 @@
     hScore.textContent = '0'; hDone.textContent = '0'; hMiss.textContent = '0'; hLen.textContent = String(len);
     overlay.classList.add('hide');
     ovRank.textContent = ''; ovNums.textContent = '';
-    t0 = performance.now();
+    t0 = now();
     layoutDots(len);
     render();
     sfxStart();
@@ -655,6 +685,95 @@ overlay.addEventListener('click', function (e) {
   fit();
   layoutDots(4);
   render();
+
+  /* ---------------- 实验台 ---------------- */
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { SIM += d; stepOnce(SIM); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+
+  var LASTP = { dur: 60, len0: 3, lenMax: 8, grow: 1, cool: 420 };
+  var COOL = 420, coolAt = 0;
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { dur: Math.round(P.dur), len0: Math.round(P.len0), lenMax: Math.round(P.lenMax),
+              grow: Math.round(P.grow), cool: Math.round(P.cool) };
+    DURATION = LASTP.dur * 1000;
+    MIN_LEN = LASTP.len0; MAX_LEN = LASTP.lenMax; COOL = LASTP.cool;
+    GROW = LASTP.grow;
+  }
+  window.__applyLab = applyCfg;
+
+  window.GEST_LAB = window.LabKit.create({
+    id: 'gesture',
+    title: '手势连线',
+    params: [
+      { k: 'dur',    name: '一局多少秒',   min: 20,  max: 120, step: 5,   def: 60 },
+      { k: 'len0',   name: '起步几节',     min: 2,   max: 4,   step: 1,   def: 3 },
+      { k: 'lenMax', name: '最多几节',     min: 4,   max: 12,  step: 2,   def: 8 },
+      { k: 'grow',   name: '每过一笔加几节', min: 1, max: 3,   step: 1,   def: 1 },
+      { k: 'cool',   name: '两笔之间毫秒', min: 120, max: 900, step: 20,  def: 420 }
+    ],
+    presets: [
+      { name: '标准局', v: { dur: 60, len0: 3, lenMax: 8, grow: 1, cool: 420 } },
+      { name: '快手局', v: { dur: 45, len0: 2, lenMax: 6, grow: 1, cool: 150 } },
+      { name: '长链局', v: { dur: 120, len0: 4, lenMax: 12, grow: 3, cool: 700 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      if (state === 'running') endGame(true);
+      PEND = []; coolAt = 0;
+      startGame();
+      return { state: state };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, done: p.done, miss: p.miss, len: p.len };
+    },
+    missions: [
+      { k: 'base', name: '标准局：一笔一笔连下去', goalText: '得分 ≥ 600 · 失误 0',
+        params: { dur: 60, len0: 3, lenMax: 8, grow: 1, cool: 420 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 600) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 0) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.score | 0) >= 1000 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'fast', name: '快手局：两笔只隔 150 毫秒', goalText: '连过 ≥ 240 笔',
+        params: { dur: 45, len0: 2, lenMax: 6, grow: 1, cool: 150 }, auto: true, ticks: 3200,
+        goal: function (m) {
+          if ((m.done | 0) < 240) return { ok: false, stars: 0, why: '过了 ' + (m.done | 0) + ' 笔' };
+          return { ok: true, stars: (m.done | 0) >= 280 ? 3 : 2, why: '过了 ' + (m.done | 0) + ' 笔' };
+        } },
+      { k: 'long', name: '长链局：一条 12 节', goalText: '节数摸到 10 · 连过 ≥ 100 笔',
+        params: { dur: 120, len0: 4, lenMax: 12, grow: 3, cool: 700 }, auto: true, ticks: 8000,
+        goal: function (m) {
+          if ((m.done | 0) < 100) return { ok: false, stars: 0, why: '过了 ' + (m.done | 0) + ' 笔' };
+          if ((m.len | 0) < 10) return { ok: false, stars: 0, why: '只长到 ' + (m.len | 0) + ' 节' };
+          return { ok: true, stars: (m.len | 0) >= 12 ? 3 : 2, why: '长到 ' + (m.len | 0) + ' 节' };
+        } },
+      { k: 'tight', name: '窄漏：起步就四节', goalText: '得分 ≥ 1200 · 失误 0',
+        params: { dur: 60, len0: 4, lenMax: 10, grow: 2, cool: 300 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 1200) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 0) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.score | 0) >= 1700 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } }
+    ],
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        window.__step(1000 / 60);
+        if (state === 'over') break;
+        if (window.GEST_LAB && window.GEST_LAB.auto && !drawing && SIM >= coolAt) {
+          try { window.__drawPerfect(); } catch (e) {}
+          coolAt = SIM + COOL;
+        }
+      }
+      return n;
+    }
+  });
 
   { // 验收入口常驻：钩子若藏在 ?dbg=1 后面，等于不加参数就查不到这一页
   /* ===== 验收入口（常驻；不藏在 ?dbg=1 后面，否则不加参数就查不到这一页） ===== */
@@ -749,11 +868,15 @@ overlay.addEventListener('click', function (e) {
         dots: dots.map(function (d) { return d.label + '@' + Math.round(d.x) + ',' + Math.round(d.y); }),
         next: cur < order.length ? order[cur] : null,
         rush: rushOn ? RUSH_STEP : 1,
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+        elapsed: state === 'running' ? Math.round(now() - t0) : 0
       };
     };
     // 给自动化用：按编号模拟一笔（依次 pointerdown/move/up）
     window.__drawPerfect = function () {
+      var ptOf = function (id) {
+        for (var i = 0; i < dots.length; i++) if (dots[i].label === id) return { x: dots[i].x, y: dots[i].y };
+        return null;
+      };
       var hit = function (id, type) {
         var dot = null;
         for (var i = 0; i < dots.length; i++) if (dots[i].label === id) dot = dots[i];
@@ -767,10 +890,12 @@ overlay.addEventListener('click', function (e) {
         cv.dispatchEvent(e);
       };
       if (state !== 'running') return 'x';
+      // 验收垫片里 dispatchEvent 不会真的把事件送到监听器上，
+      // 所以这里直接调玩家那一笔走的三个函数（同一段判定代码）
       var seq = order.slice();
-      hit(seq[0], 'pointerdown');
-      for (var i = 1; i < seq.length; i++) hit(seq[i], 'pointermove');
-      hit(seq[seq.length - 1], 'pointerup');
+      if (!beginAt(ptOf(seq[0]))) return 'x';
+      for (var i = 1; i < seq.length; i++) moveTo(ptOf(seq[i]));
+      endStroke();
       return 'ok';
     };
   }

@@ -353,7 +353,7 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- **接上实验台：18 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`（各四关任务 + 评级 + 存档）。
+- **接上实验台：19 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`（各四关任务 + 评级 + 存档）。
 - 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
 
 ### 本轮全站体检（新工具，逐页跑的不是抽的）
@@ -473,3 +473,14 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 2. **`__act` 又写了两个定义处**。实验台块里那个带节奏门，页面自己的「验收入口」块在后面又写一遍，后者把前者顶掉——加的门等于没加，四关读数还是 70 条线/158 步这种超人数字。**这条现在按硬规矩执行：先定位页面自己的 `window.__act`，只在那一处改，实验台块里不再重复定义同名钩子。**
 
 三处相位推进（答对 230ms、走完一条线 320ms、答错 1100ms、超时 560ms）全部从 `setTimeout` 换成 `later(ms, fn)` 待办队列，由主循环在 `SIM` 到点时触发。四关：标准局、限时局(2.2 秒/步)、宽练局(两分钟走完 6 条)、窄漏(失误上限 2)。实测 4/4 过、星 11/12，A/B 差 3 项。
+
+## 第三十二页：手势连线（gesture）· 垫片里 `dispatchEvent` 也是空转
+
+`gesture` 的玩法是用一笔把编号点按顺序连起来，判定散落在 `pointerdown/pointermove/pointerup` 三个匿名监听里。页面自带的 `__drawPerfect` 原本是「造一个真 `PointerEvent` 再 `dispatchEvent`」——这条在真浏览器里成立，在验收垫片里完全不成立：事件根本没送到监听器上，四关读出来全是 0 笔、0 失误、连空跑都不算。
+
+修法不是绕开判定，而是**把判定从事件里拆出来**：
+
+1. `beginAt(p)` / `moveTo(p)` / `endStroke()` 三个函数吃世界坐标，玩家的事件监听只负责把 `clientX/Y` 换算成坐标再调它们。
+2. `__drawPerfect` 直接从 `dots` 里取每个编号的坐标，依次调这三个函数——和玩家一笔走过的是**同一段判定代码**，不是另写一套「假装通关」。
+
+顺手接上的 5 个旋钮：一局秒数、起步几节、最多几节、每过一笔加几节、两笔之间毫秒（`COOL` 也是真的节流，不然就是无影手）。四关：标准局(600 分/零失误)、快手局(150 毫秒两笔/240 笔)、长链局(12 节/100 笔)、窄漏(起步四节/1200 分)。实测 4/4 过、星 12/12，A/B 差 3 项（score/done/len）。
