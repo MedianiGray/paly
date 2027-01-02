@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T10:45:05+08:00",
+ "updated": "2027-01-02T11:05:58+08:00",
  "stage": "P5 世界层 · 条件分支 63 → 79",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1776,7 +1776,20 @@
     "min": 155
    },
    "done": "条件分支 124 → 155；新增门里至少三分之一挂世界层读数（wreq 式世界键判断写进 if 也行）；两态实测 5%–95%；probe_cond_ui 全 PASS；verify 两万周目全绿",
-   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/155');sys.exit(0 if n>=155 else 3)\""
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/155');sys.exit(0 if n>=155 else 3)\"",
+   "closed": true
+  },
+  {
+   "id": "P5-39",
+   "state": "open",
+   "mooted": false,
+   "title": "世界状态键 148 → 185（三十七键：往三章规矩与终章秒数上补，读数写在各自支里）",
+   "metric": {
+    "name": "world_keys",
+    "min": 185
+   },
+   "done": "世界状态键 148 → 185；新键全在正文里有出处；真写率 100%；probe_w539 全 PASS；verify 两万周目全绿",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/185');sys.exit(0 if n>=185 else 3)\""
   }
  ],
  "blocked": [],
@@ -2312,6 +2325,18 @@
    "at": "2027-01-02T10:45:05+08:00",
    "id": "P5-37",
    "note": "往一二四章日常补四节：b37a 病历四十一页(8键)/b37b 窗台茉莉(8)/b37c 三叔信托(7)/b37d 日历红圈(7)，共 30 键；读数就地做在同章 wtext，b37b 读 b37a 写下的病历键形成链条；两万周目四节各 20000 次到达、键 100% 写满；probe_w537 10/10 PASS"
+  },
+  {
+   "at": "2027-01-02T11:05:58+08:00",
+   "id": "P5-38",
+   "beat": "P5-38",
+   "title": "条件分支 124 → 155（三十一道门：把闸门往「读数」上挂，世界键不合就说不出口）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/155');sys.exit(0 if n>=155 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T11:05:58+08:00",
+   "id": "P5-38",
+   "note": "条件分支 124→155：九处老岔口各再叠三道（单旗标/两旗标合/三旗标凑两条），另在井口汇合处插入新叉 b38x 带四道门与四节 b38a-d；三十一门实测 15%–63% 无死门；probe_cond_ui 84→115 条全 PASS"
   }
  ],
  "user_note": "",
