@@ -60,6 +60,7 @@
 <meta name="twitter:title" content="hjkl 追格 · Pro Max">
 <meta name="twitter:description" content="同一次按键在不同模式下意思不同；计数把 5 次移动压成 1 次；操作符把删除写成动词。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<script src="../assets/labkit.js?v=20270104"></script>
 <script src="../assets/net.js?v=20261201p"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -750,7 +751,7 @@
   function bot() {
     var n = now();
     if (n < G.botT) return;
-    G.botT = n + 260;
+    G.botT = n + ((window.VM_LAB && window.VM_LAB.__gap && window.VM_LAB.__gap()) || 260);
     if (G.mode !== 'play' || G.ansShow) return;
     if (!G.botQ.length) return;
     handleKey(G.botQ.shift());
@@ -1126,6 +1127,99 @@
   renderSound();
 
   /* ===== 探针 ===== */
+  /* ================= 实验台 ================= */
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { window.__tick(d / 1000, 1); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+  window.__act = function () { if (G.mode === 'play' && !G.bot) { G.bot = true; G.botT = 0; } return !!G.bot; };
+
+  var CH_BASE = CH.map(function (c) { return c.sec; });
+  var LASTP = { ch: 0, sec: 58, t1: 3.6, q: 10, gap: 260 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { ch: Math.max(0, Math.min(2, P.ch | 0)), sec: Math.round(P.sec),
+              t1: Math.max(1, +P.t1), q: Math.max(1, +P.q), gap: Math.max(120, Math.round(P.gap)) };
+    for (var i = 0; i < CH.length; i++) CH[i].sec = LASTP.sec;
+    T1_SEC = LASTP.t1;
+    Q_SEC = LASTP.q;
+  }
+  window.__applyLab = applyCfg;
+  window.__botGap = function () { return LASTP.gap; };
+
+  window.VM_LAB = window.LabKit.create({
+    id: 'vim',
+    title: 'vi 三章',
+    params: [
+      { k: 'ch',  name: '打第几章（0/1/2）', min: 0, max: 2, step: 1, def: 0 },
+      { k: 'sec', name: '一章多少秒', min: 30, max: 140, step: 6, def: 58 },
+      { k: 't1',  name: '模式章每题几秒', min: 1.4, max: 8, step: 0.2, def: 3.6 },
+      { k: 'q',   name: '计数/操作符每题几秒', min: 3, max: 24, step: 1, def: 10 },
+      { k: 'gap', name: '我两次按键隔多少毫秒', min: 120, max: 900, step: 20, def: 260 }
+    ],
+    presets: [
+      { name: '模式', v: { ch: 0, sec: 58, t1: 3.6, q: 10, gap: 260 } },
+      { name: '计数', v: { ch: 1, sec: 58, t1: 3.6, q: 10, gap: 260 } },
+      { name: '紧凑', v: { ch: 0, sec: 40, t1: 1.6, q: 5, gap: 200 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      __clkOff = 0;
+      G.bot = false; G.botT = 0;
+      startAll();
+      beginCh(LASTP.ch);
+      G.bot = true;
+      return { mode: G.mode, ch: G.ch };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, done: p.done, right: p.right, wrong: p.wrong, miss: p.miss };
+    },
+    missions: [
+      { k: 'mode', name: '第一章·模式：先按 Esc', goalText: '交回 ≥ 13 格 · 失误 ≤ 2',
+        params: { ch: 0, sec: 58, t1: 3.6, q: 10, gap: 260 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.done | 0) < 13) return { ok: false, stars: 0, why: '交回 ' + (m.done | 0) + ' 格' };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.done | 0) >= 18 ? 3 : 2, why: '交回 ' + (m.done | 0) + ' 格' };
+        } },
+      { k: 'count', name: '第二章·计数：5j 是一步到', goalText: '对 ≥ 4 · 错 ≤ 1',
+        params: { ch: 1, sec: 58, t1: 3.6, q: 10, gap: 260 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.right | 0) < 4) return { ok: false, stars: 0, why: '对 ' + (m.right | 0) };
+          if ((m.wrong | 0) > 1) return { ok: false, stars: 0, why: '错 ' + (m.wrong | 0) };
+          return { ok: true, stars: (m.right | 0) >= 5 && (m.wrong | 0) === 0 ? 3 : 2, why: '对 ' + (m.right | 0) };
+        } },
+      { k: 'op', name: '第三章·操作符：d 后面还得跟动作', goalText: '对 ≥ 4 · 错 ≤ 1',
+        params: { ch: 2, sec: 58, t1: 3.6, q: 10, gap: 260 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.right | 0) < 4) return { ok: false, stars: 0, why: '对 ' + (m.right | 0) };
+          if ((m.wrong | 0) > 1) return { ok: false, stars: 0, why: '错 ' + (m.wrong | 0) };
+          return { ok: true, stars: (m.right | 0) >= 5 && (m.wrong | 0) === 0 ? 3 : 2, why: '对 ' + (m.right | 0) };
+        } },
+      { k: 'tight', name: '紧凑：每题只给一秒半', goalText: '交回 ≥ 8 格',
+        params: { ch: 0, sec: 46, t1: 1.6, q: 5, gap: 200 }, auto: true, ticks: 3400,
+        goal: function (m) {
+          if ((m.done | 0) < 8) return { ok: false, stars: 0, why: '交回 ' + (m.done | 0) + ' 格' };
+          if ((m.miss | 0) > 6) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.done | 0) >= 13 ? 3 : 2, why: '交回 ' + (m.done | 0) + ' 格' };
+        } }
+    ],
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        if (window.VM_LAB && window.VM_LAB.auto) { G.bot = true; G.botGap = LASTP.gap; window.__act(); }
+        window.__step(1000 / 60);
+        if (G.mode === 'end') break;
+      }
+      return n;
+    }
+  });
+
+  window.VM_LAB.__gap = window.__botGap;
+
   window.__probe = function () {
     var st = G.st, q = G.q, o = {
       mode: G.mode, ch: G.ch, score: G.score, done: G.done, miss: G.miss,

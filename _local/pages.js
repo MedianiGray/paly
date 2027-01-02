@@ -706,7 +706,7 @@ module.exports = {
   redis: labPage('redis', '键过期'),
   sched: labPage('sched', '调度者'),
   ssl: labPage('ssl', 'TLS 密钥配对'),
-  vim: DEMO.page('vim', 'hjkl 追格'),
+  vim: labPage('vim', 'hjkl 追格'),
 
   // ---- 原来 8 页「有 __probe 但入口族藏在 ?dbg=1 后面」的页，现在入口常驻 ----
   // 都已经补上 __jump/__tick/__forceEnd/__close/__report/__audit 六件，
