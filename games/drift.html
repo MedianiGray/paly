@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>漂移 · 一屏 · Pro Max</title>
-<meta name="description" content="一条程序化生成的环形赛道，一辆只认甩尾的车。车头与轮胎方向分开走，夹角越大分越多；撞墙断连击。12 关三章，一屏一个世界。">
+<title>漂移 · 三屏赛道 · Pro Max</title>
+<meta name="description" content="一条近三屏大的环形赛道，一辆只认甩尾的车。车头与轮胎方向分开走，夹角越大分越多；撞墙断连击。12 关三章，镜头跟着车走。">
 <meta name="theme-color" content="#0b0e11">
 <link rel="icon" href="../favicon.ico">
 <style>
@@ -91,7 +91,7 @@
 <link rel="canonical" href="https://medianigray.github.io/paly/games/drift.html">
 <meta property="og:site_name" content="GODLIKE INVINCIBLE FUN ZONE · PRO MAX">
 <meta property="og:title" content="漂移 · 一屏 · Pro Max">
-<meta property="og:description" content="程序化生成的环形赛道，只认甩尾的车。车头与轮胎方向分开走，夹角越大分越多。">
+<meta property="og:description" content="程序化生成的环形赛道，赛道直径近三屏，镜头跟车；车头与轮胎方向分开走，夹角越大分越多。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://medianigray.github.io/paly/games/drift.html">
 <meta property="og:image" content="https://medianigray.github.io/paly/assets/og.png">
@@ -145,7 +145,7 @@
   </header>
 
   <h1>漂移 <em>· drift</em></h1>
-  <p class="goal"><b>目标</b>车头朝哪儿，轮胎不一定往哪儿走——中间那段夹角就是漂移。方向键转向，按住空格甩尾，让车身横着蹭过弯。夹角越大、吃得越久，分涨得越快；碰一次边墙，连击清零、分往下掉。12 关三章，一关 20 秒，每关有自己的赛道形状与目标分；每过一章另赏 300。前面是宽道，后面是窄巷，第三章的路只够一辆车横着过。</p>
+  <p class="goal"><b>目标</b>车头朝哪儿，轮胎不一定往哪儿走——中间那段夹角就是漂移。方向键转向，按住空格甩尾，让车身横着蹭过弯。夹角越大、吃得越久，分涨得越快；碰一次边墙，连击清零、分往下掉。12 关三章，一关 20 秒，赛道比屏幕大得多——镜头跟着车走，弯道从画面外拐进来；每关有自己的赛道形状与目标分；每过一章另赏 300。前面是宽道，后面是窄巷，第三章的路只够一辆车横着过。</p>
 
   <div class="bar">
     <span class="chip">关<b id="hLv">1/12</b></span>
@@ -292,6 +292,8 @@
     maxAngle: 0
   };
   var car = { x: 0, y: 0, ang: 0, vx: 0, vy: 0, sp: 0 };
+  // 相机：镜头中心在世界里的坐标，跟车走；先松后紧，甩尾时能看出车在横向滑
+  var cam = { x: 0, y: 0 };
   var track = null;
   var keys = { left: false, right: false, hb: false };
   var raf = 0, lastTs = 0, smoke = [];
@@ -315,7 +317,10 @@
 
   function buildTrack(seed, li) {
     var L = LEVELS[li];
-    var R = Math.min(W, H) * 0.335;
+    // 赛道放大到 2.9 屏，车速得同比放大，否则一关 20 秒连半圈都跑不完
+    var K = 1.45 / 0.335;
+    // 一圈不再是「刚好塞进一屏」：半径推到 1.45 倍短边，赛道直径近三屏，得开着车去看
+    var R = Math.min(W, H) * 1.45;
     var sd = (seed >>> 0) + li * 977 + 13;
     function rnd() { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }
     var ph = rnd() * Math.PI * 2, ph2 = rnd() * Math.PI * 2;
@@ -342,7 +347,7 @@
       pts = sample(a1, a2);
     }
     var wv = L.width * (VFX.narrow || 1);
-    return { pts: pts, width: wv, half: wv / 2, shrink: tries };
+    return { pts: pts, width: wv * K, half: wv * K / 2, shrink: tries, R: R, k: K };
   }
 
   /* 点到中心线最近距离 + 该处切线方向 */
@@ -564,10 +569,11 @@
     acc = 0; lastTs = 0;
     track = buildTrack(G.seed, i);
     var p0 = track.pts[0], p1 = track.pts[1];
-    car.x = p0.x; car.y = p0.y;
+    var K2 = track.k || 1;
+    car.x = p0.x; car.y = p0.y; cam.x = p0.x; cam.y = p0.y;
     car.ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
-    car.vx = Math.cos(car.ang) * L.vmax * 0.5;
-    car.vy = Math.sin(car.ang) * L.vmax * 0.5;
+    car.vx = Math.cos(car.ang) * L.vmax * K2 * 0.5;
+    car.vy = Math.sin(car.ang) * L.vmax * K2 * 0.5;
     smoke = [];
     keys.left = keys.right = keys.hb = false;
     G.mode = 'run';
@@ -597,7 +603,7 @@
     var L = LEVELS[G.li];
     var steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     var speed = Math.hypot(car.vx, car.vy);
-    var spdFactor = 0.55 + 0.45 * Math.min(1, speed / L.vmax);
+    var spdFactor = 0.55 + 0.45 * Math.min(1, speed / (L.vmax * (track && track.k || 1)));
     car.ang += steer * TURN * dt * spdFactor;
 
     var fx = Math.cos(car.ang), fy = Math.sin(car.ang);
@@ -606,7 +612,7 @@
     var vSide = car.vx * rx + car.vy * ry;
 
     // 油门：普通状态补到上限；手刹压到一个较低的维持速度（不熄火）
-    var tgtV = (keys.hb ? L.vmax * 0.70 : L.vmax) * VFX.vmax;
+    var tgtV = (keys.hb ? L.vmax * 0.70 : L.vmax) * (track && track.k || 1) * VFX.vmax;
     vAlong += (tgtV - vAlong) * Math.min(1, dt * (keys.hb ? 1.3 : 1.7));
 
     // 侧向摩擦：手刹压低抓地，横向速度留得住 → 车身横滑
@@ -618,6 +624,9 @@
     car.vy = fy * vAlong + ry * vSide;
     car.x += car.vx * dt;
     car.y += car.vy * dt;
+    var ck = 1 - Math.pow(0.0006, dt);
+    cam.x += (car.x - cam.x) * ck;
+    cam.y += (car.y - cam.y) * ck;
 
     car.sp = Math.hypot(car.vx, car.vy);
 
@@ -691,10 +700,15 @@
     // 同心参考圈
     ctx.strokeStyle = 'rgba(53,224,200,.035)';
     ctx.lineWidth = 1;
-    for (var rr = 60; rr < Math.min(W, H); rr += 60) {
+    ctx.save(); ctx.translate(W / 2 - cam.x, H / 2 - cam.y);
+    for (var rr = 60; rr < Math.min(W, H) * 3; rr += 60) {
       ctx.beginPath(); ctx.arc(CX, CY, rr, 0, Math.PI * 2); ctx.stroke();
     }
+    ctx.restore();
     if (!track) return;
+
+    ctx.save();
+    ctx.translate(W / 2 - cam.x, H / 2 - cam.y);      // 画的是整条赛道，镜头跟着车走
 
     var pts = track.pts, n = pts.length;
     // 赛道外缘
@@ -788,6 +802,8 @@
       ctx.lineWidth = 2;
       ctx.stroke();
     }
+
+    ctx.restore();                                    // 以下回屏幕坐标
 
     // 残留计时环
     ctx.beginPath();
@@ -989,7 +1005,9 @@
       for (var li = 0; li < LV_N; li++) {
         var tk = buildTrack(list[si], li), n = tk.pts.length, L2 = LEVELS[li];
         ok(n === SAMPLES, '种子' + list[si] + ' LV' + (li + 1) + ' 采样点应 72');
-        ok(tk.width === L2.width, '种子' + list[si] + ' LV' + (li + 1) + ' 宽度不符');
+        // 路面宽度按世界倍率同步放大：关卡表里写的是「一屏时代的像素宽」，这里按 tk.k 换算
+        ok(Math.abs(tk.width - L2.width * tk.k) < 0.51, '种子' + list[si] + ' LV' + (li + 1) + ' 宽度不符');
+        ok(tk.R / Math.min(W, H) >= 1.2, '种子' + list[si] + ' LV' + (li + 1) + ' 赛道半径不到 1.2 屏（世界太小）');
         // 自适应压平后，最小曲率半径必须够车拐过去
         var needR = (L2.vmax / TURN) * 1.05;
         var realR = curvatureMin(tk.pts);
@@ -1235,6 +1253,19 @@ function installSys() {
 }
 
 // 位置读数：这一关的进度 + 横向偏移，按下方向就会变
+window.__world = function () {
+  var pts = track ? track.pts : [];
+  var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (var i = 0; i < pts.length; i++) {
+    var q = pts[i];
+    if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x;
+    if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y;
+  }
+  var pad = track ? track.width : 30;
+  if (!pts.length) { x0 = y0 = 0; x1 = W; y1 = H; }
+  return { w: (x1 - x0) + pad * 2, h: (y1 - y0) + pad * 2, cam: { x: cam.x, y: cam.y }, view: { w: W, h: H },
+    player: { x: car.x, y: car.y } };
+};
 window.__pos = function () {
   return { x: Math.round(G.score) + (G.hits | 0), y: Math.round((car.x || 0) * 10) + G.li, a: G.li, mode: G.mode, li: G.li };
 };
