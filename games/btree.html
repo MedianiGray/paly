@@ -278,7 +278,7 @@
 
   var G = {
     mode: 'intro', ch: 0,
-    tEnd: 0, briefT: 0, holdEnd: 0, qEnd: 0, t1End: 0,
+    tEnd: 0, briefT: 0, holdEnd: 0, qEnd: 0, t1End: 0, t0: 0, to: 0,
     score: 0, done: 0, miss: 0, right: 0, wrong: 0,
     tree: null, q: null, pool: [], tpl1: 0, tpl2: 0, tpl3: 0, qIdx: 0,
     ansKey: '', pick: -1, ansShow: false, chPass: false, why: '',
@@ -494,6 +494,7 @@
     nextItem();
     G.briefT = now() + 1400;
     G.tEnd = now() + CH[i].sec * 1000;
+    G.t0 = now();
     G.mode = 'brief';
     sfxStart();
   }
@@ -952,6 +953,7 @@
     if (G.mode === 'play') {
       if (G.ch === 0 && !G.ansShow && n >= G.t1End) {
         G.ansShow = true;
+        G.to = (G.to | 0) + 1;          // 超时次数：这是「本章秒数」这档参数唯一能改写的读数
         G.miss++; G.score = Math.max(0, G.score - 6);
         sfxBad(); shakeScreen();
         log('超时 · 键 ' + G.tree.ins + ' 该走第 ' + (G.tree.j + 1) + ' 页', 'bad');
@@ -1041,6 +1043,7 @@
     return {
       mode: G.mode, ch: G.ch, score: G.score,
       done: G.done, miss: G.miss, right: G.right, wrong: G.wrong,
+      to: G.to | 0, tUsed: +((now() - (G.t0 || 0)) / 1000).toFixed(1), cap: CH1_CAP,
       tree: G.tree ? { root: G.tree.root, pages: G.tree.pages, ins: G.tree.ins, j: G.tree.j, hit: G.tree.hit } : null,
       q: G.q ? { keys: G.q.keys, ins: G.q.ins, root: G.q.root || null } : null,
       pool: G.pool.map(function (c) { return c.good ? 'G' : '-'; }).join(''),
@@ -1184,7 +1187,7 @@
     },
     read: function () {
       var p = window.__probe();
-      return { score: p.score, done: p.done, right: p.right, wrong: p.wrong, miss: p.miss, qIdx: p.qIdx };
+      return { score: p.score, done: p.done, right: p.right, wrong: p.wrong, miss: p.miss, qIdx: p.qIdx, to: p.to, tUsed: p.tUsed, cap: p.cap };
     },
     missions: [
       { k: 'route', name: '第一章：落位', goalText: '落位 18 个 · 选错 ≤ 2',

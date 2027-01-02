@@ -67,16 +67,23 @@
   // 世界读数：这一页若真开了 __world 口（世界尺寸 + 相机 + 玩家），采开局与推完之后的两帧。
   // 以前这份驱动根本不采，于是所有系统层页的「世界」一律落到「一屏房间」等效档——
   // 有世界的页被当成没有，是尺子没看，不是页没长。
-  t('world0', function () { return (typeof __world === 'function') ? __world() : null; });
+  t('world0', function () { if (typeof __draw === 'function') { try { __draw(1); } catch (e) {} } return (typeof __world === 'function') ? __world() : null; });
   t('before', function () { return __state(); });
   t('warm', function () { return __tick(1 / 60, 30); });
   t('after', function () { return __state(); });
   // 采第二帧世界：真按住前推一秒，让相机跟一段。不按住只会有「世界没动」的假读数
   t('worldDrive', function () {
     if (typeof __world !== 'function') return null;
+    // 先把局面拉回「在跑」：有的页上一步已经结算/回标题，按前推只是在菜单上按键，位移为 0
+    if (typeof __startRun === 'function') { try { __startRun(); } catch (e) {} }
+    else if (typeof __jump === 'function') { try { __jump(0, 0); } catch (e) {} }
+    if (typeof __tick === 'function') __tick(1 / 60, 90);
     if (typeof __press === 'function') __press('fwd');
-    if (typeof __tick === 'function') __tick(1 / 60, 60);
+    if (typeof __tick === 'function') __tick(1 / 60, 120);
     if (typeof __press === 'function') __press('fwd', false);
+    // 相机通常在「画一帧」里跟人：不画不跟。要把这一帧画出来再读，否则读到的是没跟过的相机
+    // 相机是逐帧追的平滑跟车：一帧只挪一小步，得多画几帧才跟到位
+    if (typeof __draw === 'function') { for (var i = 0; i < 24; i++) { try { __draw(1); } catch (e) {} } }
     return __world();
   });
   t('world1', function () { return o.worldDrive || ((typeof __world === 'function') ? __world() : null); });
@@ -145,7 +152,10 @@
       return {
         moved: dP > 1 || dC > 1, ratio: +r.toFixed(4),
         follow: +(Math.abs(b.cam.x + b.view.w / 2 - b.player.x) / Math.max(b.view.w, 1)).toFixed(3),
-        lag: +Math.abs(dC - dP) / Math.max(b.view.w, 1).toFixed(3),
+        lag: +(Math.abs(dC - dP) / Math.max(b.view.w, 1)).toFixed(3),
+        // 相对滞后：相机走过的距离与走过的距离差几成。冻住相机这一项等于 1，打得住假
+        lagRatio: +(Math.abs(dC - dP) / Math.max(dP, 1)).toFixed(3),
+        camMoved: +dC.toFixed(1),
         playerMoved: +dP.toFixed(1),
         worldRatio: +Math.max(b.w / Math.max(b.view.w, 1), (b.h || 0) / Math.max(b.view.h, 1)).toFixed(2)
       };

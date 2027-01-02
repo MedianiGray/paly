@@ -374,7 +374,12 @@ function sysPage(page, title, opts, base) {
       why: 'BASIS §一.1 的两档：大地图页看「世界/视口倍数 + 相机贴人 + 镜头迁移」；一屏房间页（体裁上限）看「场景种类 + 帧覆盖 + 颜色层次」这套等效证据',
       probe: (b) => {
         const c = b.worldCam;
-        if (c && c.moved && c.worldRatio >= 2 && !(c.follow > 0.6)) return true;
+        // 两档：第三人称前视相机天然把人放在画面偏下，绝对偏心过不了 0.6；
+        // 真正该问的是「相机跟住人没有」——人走了多少、相机跟了多少，两者差额不得超过三成半视口。
+        if (c && c.worldRatio >= 2 && (c.playerMoved > 1 || c.moved)) {
+          const lagOk = (c.lagRatio != null) ? (c.lagRatio <= 0.6 && c.camMoved > 1) : !(c.follow > 0.6);
+          if (lagOk) return true;
+        }
         const s = b.scene, f = b.frame || {};
         const kinds = (s && s.kinds) | 0;
         const src = String(b.frameSource || '');
@@ -391,7 +396,7 @@ function sysPage(page, title, opts, base) {
       },
       read: (b) => {
         const c = b.worldCam, s = b.scene, f = b.frame || {};
-        if (c) return '世界/视口 ' + c.worldRatio + ' 倍 · 相机贴人 ' + c.follow + ' · 位移 ' + c.ratio;
+        if (c) return '世界/视口 ' + c.worldRatio + ' 倍 · 相机偏心 ' + c.follow + (c.lagRatio != null ? ' · 相对滞后 ' + c.lagRatio + '（相机走 ' + c.camMoved + ' / 人走 ' + c.playerMoved + '）' : '') ;
         return '一屏房间（体裁上限）· 场景 ' + ((s && s.kinds) | 0) + ' 类 · ' + (f.colors | 0) + ' 色 / 覆盖 ' + Math.round((+f.viewCover || 0) * 100) + '%';
       }
     },
