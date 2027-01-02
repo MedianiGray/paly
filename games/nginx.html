@@ -58,6 +58,7 @@
 <meta name="twitter:title" content="分派 · Pro Max">
 <meta name="twitter:description" content="四个 worker，每个六格槽。均匀、尖峰、慢连接三章：容量怎么被吃掉，不排队这件事到底意味着什么。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<script src="../assets/labkit.js?v=20270104"></script>
 <script src="../assets/net.js?v=20261201n"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -294,7 +295,9 @@
     G.streak = 0; G.streakMark = now();
     G.log = [];
   }
-  function now() { return performance.now(); }
+  /* 页面自己的时钟：无头下不靠墙钟。这一页原本只有一处 now()，换成 SIM 即可 */
+  var SIM = 0;
+  function now() { return SIM; }
 
   function log(s, c) {
     var t = now(), h = G.log[0];
@@ -763,11 +766,16 @@
   function wy(i) { return 128 + i * 72; }
 
   var lastT = 0;
-  function loop(ts) {
-    var dt = lastT ? ts - lastT : 16;
+  function stepOnce(ts) {
+    // lastT 可能是页面头一帧真 rAF 的时间戳（十几位），而这里的 ts 是 SIM：
+    // 时间倒退就要把锚点拉回来，否则 dt 是巨额负数，briefT 会被越减越大（这一页就是这么卡住的）
+    var dt = (lastT && ts > lastT) ? Math.min(80, ts - lastT) : 16;
     lastT = ts;
-    tick(Math.min(80, dt));
+    tick(dt);
     draw();
+  }
+  function loop(ts) {
+    stepOnce(ts);
     requestAnimationFrame(loop);
   }
 
@@ -815,6 +823,104 @@
     soundOn = !soundOn; renderSound();
     try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) {}
     if (soundOn) tone(720, .1, 'triangle', .06);
+  });
+
+  /* ---------------- 实验台 ---------------- */
+  // 这一页吃「帧间隔 ms」：__step(ms) 就把 SIM 往前推 ms，再走一遍 stepOnce
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { SIM += d; stepOnce(SIM); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+
+  // 章节表就是这一页的规矩本体：秒数、到达间隔、每批几件、抖动、慢连接占比。
+  // 旋钮直接改 CH[i]，不另造一套参数。
+  var CH_BASE = CH.map(function (c) { return { sec: c.sec, gap: c.gap, batch: c.batch, jit: c.jit, slow: c.slow }; });
+  var LASTP = { ch: 0, sec: 58, gapK: 1, batch: 0, slow: -1, jit: -1 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { ch: Math.max(0, Math.min(2, P.ch | 0)), sec: Math.round(P.sec),
+              gapK: P.gapK, batch: P.batch | 0, slow: P.slow, jit: P.jit };
+    for (var i = 0; i < CH.length; i++) {
+      var b = CH_BASE[i];
+      CH[i].sec = LASTP.sec;
+      CH[i].gap = Math.round(b.gap * LASTP.gapK);
+      CH[i].batch = LASTP.batch > 0 ? LASTP.batch : b.batch;
+      CH[i].slow = LASTP.slow >= 0 ? LASTP.slow : b.slow;
+      CH[i].jit = LASTP.jit >= 0 ? LASTP.jit : b.jit;
+    }
+  }
+  window.__applyLab = applyCfg;
+
+  window.NGX_LAB = window.LabKit.create({
+    id: 'nginx',
+    title: '上游调度',
+    params: [
+      { k: 'ch',    name: '打第几章（0 均匀 / 1 尖峰 / 2 慢连接）', min: 0, max: 2, step: 1, def: 0 },
+      { k: 'sec',   name: '一章多少秒',     min: 20, max: 90,  step: 5,  def: 58 },
+      { k: 'gapK',  name: '到达间隔倍数',   min: 0.5, max: 2.5, step: 0.1, def: 1 },
+      { k: 'batch', name: '每批到几件（0 用原表）', min: 0, max: 4, step: 1, def: 0 },
+      { k: 'slow',  name: '慢连接占比（-0.01 用原表）', min: -0.01, max: 0.8, step: 0.05, def: -0.01 },
+      { k: 'jit',   name: '间隔抖动（-0.01 用原表）', min: -0.01, max: 0.5, step: 0.02, def: -0.01 }
+    ],
+    presets: [
+      { name: '均匀章', v: { ch: 0, sec: 58, gapK: 1, batch: 0, slow: -0.01, jit: -0.01 } },
+      { name: '尖峰章', v: { ch: 1, sec: 45, gapK: 0.8, batch: 3, slow: 0.08, jit: 0.28 } },
+      { name: '慢连接章', v: { ch: 2, sec: 58, gapK: 1.2, batch: 0, slow: 0.5, jit: 0.15 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      startAll();                       // 走页面自己的开局
+      if (LASTP.ch > 0) beginCh(LASTP.ch, false);
+      G.bot = true;                     // 页面自带机器人：自动派发、自动清槽
+      return { mode: G.mode, ch: G.ch };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, sends: p.sends, over: p.over, refuse: p.refuse,
+               clean: p.clean, kills: p.kills, pass: p.pass ? 1 : 0 };
+    },
+    missions: [
+      { k: 'flow', name: '均匀章：别让入口堵', goalText: '过关 · 派出 ≥ 40 · 被拒 ≤ 1',
+        params: { ch: 0, sec: 58, gapK: 1, batch: 0, slow: -0.01, jit: -0.01 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if (!(m.pass | 0)) return { ok: false, stars: 0, why: '没过关' };
+          if ((m.sends | 0) < 40) return { ok: false, stars: 0, why: '派出 ' + (m.sends | 0) };
+          if ((m.refuse | 0) > 1) return { ok: false, stars: 0, why: '被拒 ' + (m.refuse | 0) };
+          return { ok: true, stars: (m.over | 0) === 0 ? 3 : 2, why: '派出 ' + (m.sends | 0) };
+        } },
+      { k: 'burst', name: '尖峰章：一次来三件', goalText: '过关 · 派出 ≥ 25 · 不过载',
+        params: { ch: 1, sec: 45, gapK: 0.8, batch: 3, slow: 0.08, jit: 0.28 }, auto: true, ticks: 3600,
+        goal: function (m) {
+          if (!(m.pass | 0)) return { ok: false, stars: 0, why: '没过关' };
+          if ((m.sends | 0) < 25) return { ok: false, stars: 0, why: '派出 ' + (m.sends | 0) };
+          if ((m.over | 0) > 0) return { ok: false, stars: 0, why: '过载 ' + (m.over | 0) };
+          return { ok: true, stars: (m.refuse | 0) === 0 ? 3 : 2, why: '派出 ' + (m.sends | 0) };
+        } },
+      { k: 'slow', name: '慢连接章：槽别被占死', goalText: '过关 · 主动弃槽 ≤ 2',
+        params: { ch: 2, sec: 58, gapK: 1.2, batch: 0, slow: 0.5, jit: 0.15 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if (!(m.pass | 0)) return { ok: false, stars: 0, why: '没过关' };
+          if ((m.kills | 0) > 2) return { ok: false, stars: 0, why: '弃槽 ' + (m.kills | 0) };
+          return { ok: true, stars: (m.kills | 0) === 0 ? 3 : 2, why: '弃槽 ' + (m.kills | 0) };
+        } },
+      { k: 'dump', name: '暴雨：间隔砍半还接得住', goalText: '过关 · 被拒 ≤ 2',
+        params: { ch: 0, sec: 40, gapK: 0.5, batch: 2, slow: 0.1, jit: 0.2 }, auto: true, ticks: 3200,
+        goal: function (m) {
+          if (!(m.pass | 0)) return { ok: false, stars: 0, why: '没过关' };
+          if ((m.refuse | 0) > 2) return { ok: false, stars: 0, why: '被拒 ' + (m.refuse | 0) };
+          return { ok: true, stars: (m.refuse | 0) === 0 ? 3 : 2, why: '派出 ' + (m.sends | 0) };
+        } }
+    ],
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        window.__step(16.7);
+        if (G.mode === 'cend' || G.mode === 'end') break;
+      }
+      return n;
+    }
   });
 
   /* ---------- 探针 ---------- */
@@ -865,9 +971,9 @@
   // 绘制：调页面自己的 draw()；推进：调自己的 tick(dt)。没有另造逻辑。
   window.__draw = function () { try { draw(); return true; } catch (e) { window.__drawErr = String(e); return false; } };
   window.__tick = function (dt, n) {
-    var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
+    var d = (typeof dt === "number" && dt > 0) ? dt : 16.7;
     var c = (n | 0) > 0 ? (n | 0) : 1;
-    try { for (var i = 0; i < c; i++) { tick(d); } return c; } catch (e) { window.__tickErr = String(e); return 0; }
+    try { for (var i = 0; i < c; i++) { SIM += d; tick(d); } return c; } catch (e) { window.__tickErr = String(e); return 0; }
   };
 })();
 </script>

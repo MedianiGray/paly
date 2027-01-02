@@ -698,7 +698,7 @@ module.exports = {
   layout: labPage('layout', '并行布局'),
   lru: labPage('lru', 'LRU 缓存'),
   merge: labPage('merge', '三方合并'),
-  nginx: DEMO.page('nginx', '分派'),
+  nginx: labPage('nginx', '分派'),
   orbit: labPage('orbit', '深空拖船'),
   ownership: labPage('ownership', '归属'),
   pg: labPage('pg', '分页表'),

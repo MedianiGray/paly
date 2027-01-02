@@ -353,7 +353,7 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- **接上实验台：24 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`、`scrcpy`、`gezi`、`parallax`、`delay`（各四关任务 + 评级 + 存档）。
+- **接上实验台：25 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`、`scrcpy`、`gezi`、`parallax`、`delay`、`nginx`（各四关任务 + 评级 + 存档）。
 - 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
 
 ### 本轮全站体检（新工具，逐页跑的不是抽的）
@@ -529,3 +529,13 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 顺带定下这一页的四关（都往「看得见多少」上分档）：标准局 120ms 视线、高延迟 400ms 只能看过去、零延迟硬碰硬（比连击）、窄板 60px。实测 4/4 过、星 11/12，A/B 差 4 项。
 
 这条并进通用判据：**凡是「延迟/滞后/缓存」这类旋钮，托管的输入必须走和玩家同一条回放通道**，否则指标永远不变，压平反证虽然能过，但那是旋钮本身空转，不是模拟成立。
+
+## 第三十八页：上游调度（nginx）· 一个负的 dt 能把一页卡死半分钟
+
+这一页的条件是这批页里最好的：全页只有一处 `now()`，`tick(dt)` 是纯逻辑（章节推进、到达、槽清理、连击、结算都在里面），还自带 `G.bot`。所以接台只做三件事：`now()` 改读 `SIM`、主循环拆 `stepOnce(ts)`、`CH[i]` 的五个字段（秒数、到达间隔、每批几件、抖动、慢连接占比）直接当旋钮。
+
+然后撞上一个很隐蔽的坑：**页面头一帧真 rAF 已经跑过，`lastT` 是十几位的时间戳（`performance.now()` 量级），而 `stepOnce` 的 `ts` 是 `SIM`（从 0 开始）**。`dt = ts - lastT` 于是是巨额负数，`Math.min(80, 负数)` 还是负数，`G.briefT -= dt` 把 1300 涨到 1.8e12——现象是「进去以后永远停在开场动画那一屏，20 秒过去了还不开始」。修法一行：时间倒退就把锚点拉回来（`var dt = (lastT && ts > lastT) ? Math.min(80, ts-lastT) : 16;`）。
+
+这条并进已有判据：`if (dt<0.004) return` 是「时间倒退把帧全挡掉」的另一种形态，这里是「时间倒退把倒计时越减越大」。**凡是把墙钟和 SIM 混着用的地方，都要显式处理「倒退」这一支。**
+
+四关：均匀章、尖峰章(一次来三件)、慢连接章(五成慢连接)、暴雨(间隔砍半 + 每批两件)。实测 4/4 过、星 12/12，A/B 差 3 项（score/sends/clean）。
