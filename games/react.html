@@ -114,6 +114,7 @@
 <meta name="twitter:title" content="决策循环 · Pro Max">
 <meta name="twitter:description" content="ReAct 的因果：先观察再动手，信息够了才改，改完就汇报。一步一个观察，四个动作只有一个对。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<script src="../assets/labkit.js?v=20270104"></script>
 <script src="../assets/net.js?v=20261201n"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -208,6 +209,17 @@
 (function () {
   'use strict';
 
+  /* 页面自己的时钟：无头下不靠墙钟 */
+  var SIM = 0;
+  function now() { return SIM; }
+  var PEND = [];
+  function later(ms, fn) { PEND.push({ at: SIM + Math.max(0, ms | 0), fn: fn }); }
+  function runPend() {
+    if (!PEND.length) return;
+    var keep = [], i, e;
+    for (i = 0; i < PEND.length; i++) { e = PEND[i]; if (e.at <= SIM) { try { e.fn(); } catch (x) {} } else keep.push(e); }
+    PEND = keep;
+  }
   var DURATION = 60000;
   var MAX_MISS = 6;
   var WINDOW = 6200;
@@ -544,7 +556,7 @@
   }
   function winNow() {
     if (state !== 'running') return WINDOW;
-    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(WINDOW * RUSH_WIN) : WINDOW;
+    return (now() - t0 > DURATION - RUSH_AT) ? Math.round(WINDOW * RUSH_WIN) : WINDOW;
   }
 
   /* ---------- 抽线 ---------- */
@@ -582,7 +594,7 @@
     optsEl.innerHTML = h;
     whyEl.textContent = '';
     whyEl.classList.remove('show');
-    tq = performance.now();
+    tq = now();
     stepFill.style.width = '100%';
   }
 
@@ -596,19 +608,19 @@
     var r = btn.getBoundingClientRect();
     spawnparts(r.left + r.width / 2, r.top + r.height / 2, '#35e0c8', 10);
     var last = si >= line.steps.length - 1;
-    setTimeout(function () {
+    later(230, function () {
       if (state !== 'running') return;
       if (last) {
         done += 1; score += 5;
         hDone.textContent = String(done); hScore.textContent = String(score);
         sfxLine();
         spawnparts(window.innerWidth / 2, window.innerHeight / 2, '#ffb347', 16);
-        setTimeout(function () { lock = false; if (state === 'running') nextLine(); }, 320);
+        later(320, function () { lock = false; if (state === 'running') nextLine(); });
       } else {
         si += 1; lock = false;
         if (state === 'running') renderQ();
       }
-    }, 230);
+    });
   }
 
   function badOpt(btn, o) {
@@ -621,15 +633,15 @@
     spawnparts(r.left + r.width / 2, r.top + r.height / 2, '#ff5f6d', 12);
     whyEl.textContent = '为什么不对：' + (o.why || '这一步和观察对不上。');
     whyEl.classList.add('show');
-    setTimeout(function () {
+    later(1100, function () {
       btn.classList.remove('bad');
       whyEl.classList.remove('show');
       if (state !== 'running') return;
       if (miss >= MAX_MISS) { endGame(false); return; }
       // 同一题继续，时限重开
-      tq = performance.now();
+      tq = now();
       stepFill.style.width = '100%';
-    }, 1100);
+    });
   }
 
   function timeUp() {
@@ -641,13 +653,13 @@
     shakeScreen();
     whyEl.textContent = '超时：这条任务线作废，换一条。';
     whyEl.classList.add('show');
-    setTimeout(function () {
+    later(560, function () {
       if (state !== 'running') return;
       whyEl.classList.remove('show');
       lock = false;
       if (miss >= MAX_MISS) { endGame(false); return; }
       nextLine();
-    }, 560);
+    });
   }
 
   optsEl.addEventListener('click', function (e) {
@@ -676,8 +688,10 @@
     setTimeout(function () { tone(980, 0.14, 'square', 0.05); }, 160);
   }
 
-  function loop(ts) {
+  function stepOnce(ts) {
     if (state !== 'running') return;
+    if (ts < t0) return;
+    runPend();
     var el = ts - t0;
     var p = Math.min(1, el / DURATION);
     timeFill.style.width = ((1 - p) * 100).toFixed(2) + '%';
@@ -686,13 +700,16 @@
     var left = 1 - (ts - tq) / winNow();
     stepFill.style.width = Math.max(0, left * 100).toFixed(2) + '%';
     if (left <= 0) { timeUp(); }
-    raf = requestAnimationFrame(loop);
+  }
+  function loop(ts) {
+    stepOnce(ts);
+    if (state === 'running') raf = requestAnimationFrame(loop);
   }
 
   /* 兜底：切走标签页时 rAF 会被停掉，半秒一跳的定时器把时间到判掉 */
   function guardTick() {
     if (state !== 'running') return;
-    var el = performance.now() - t0;
+    var el = now() - t0;
     timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
     if (!rushOn && el > DURATION - RUSH_AT) enterRush();
     if (el >= DURATION) endGame(true);
@@ -708,7 +725,7 @@
     ovRank.textContent = ''; ovNums.textContent = '';
     queue = [];
     nextLine();
-    t0 = performance.now();
+    t0 = now();
     sfxStart();
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
@@ -755,6 +772,96 @@ overlay.addEventListener('click', function (e) {
   goalText.textContent = '还没开始';
   obsText.textContent = '按开始，第一条观察才会出现。';
 
+  /* ---------------- 实验台 ---------------- */
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { SIM += d; stepOnce(SIM); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+  window.__act = function () {
+    if (state !== 'running' || lock || !cur) return null;
+    if ((now() - tq) < winNow() * 0.5) return null;   // 把这一题的窗口用掉一半才落判
+    return window.__answer();
+  };
+
+  var LASTP = { dur: 60, win: 6.2, miss: 6, rush: 15 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { dur: Math.round(P.dur), win: P.win, miss: Math.round(P.miss), rush: Math.round(P.rush) };
+    DURATION = LASTP.dur * 1000;
+    WINDOW = Math.round(LASTP.win * 1000);
+    MAX_MISS = LASTP.miss;
+    RUSH_AT = LASTP.rush * 1000;
+  }
+  window.__applyLab = applyCfg;
+
+  window.REACT_LAB = window.LabKit.create({
+    id: 'react',
+    title: '决策循环',
+    params: [
+      { k: 'dur',  name: '一局多少秒', min: 20, max: 120, step: 5,   def: 60 },
+      { k: 'win',  name: '每步窗口 秒', min: 1.5, max: 10, step: 0.5, def: 6.2 },
+      { k: 'miss', name: '失误上限', min: 2,  max: 10,  step: 1,   def: 6 },
+      { k: 'rush', name: '尾段收紧要几秒', min: 0, max: 40, step: 5, def: 15 }
+    ],
+    presets: [
+      { name: '标准局', v: { dur: 60, win: 6.2, miss: 6, rush: 15 } },
+      { name: '限时局', v: { dur: 45, win: 2.2, miss: 4, rush: 20 } },
+      { name: '宽练局', v: { dur: 120, win: 10, miss: 10, rush: 0 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      if (state === 'running') endGame(true);
+      PEND = [];
+      startGame();
+      return { state: state };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, done: p.done, hits: p.hits, miss: p.miss, step: p.step };
+    },
+    missions: [
+      { k: 'base', name: '标准局：一条任务线走到底', goalText: '得分 ≥ 60 · 失误 ≤ 2',
+        params: { dur: 60, win: 6.2, miss: 6, rush: 15 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 60) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.score | 0) >= 120 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'rush', name: '限时局：每步只给 2.2 秒', goalText: '得分 ≥ 40 · 失误 ≤ 2',
+        params: { dur: 45, win: 2.2, miss: 4, rush: 20 }, auto: true, ticks: 3200,
+        goal: function (m) {
+          if ((m.score | 0) < 40) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'long', name: '宽练局：两分钟不许漏', goalText: '走完 ≥ 6 条线 · 失误 ≤ 1',
+        params: { dur: 120, win: 10, miss: 10, rush: 0 }, auto: true, ticks: 8000,
+        goal: function (m) {
+          if ((m.done | 0) < 6) return { ok: false, stars: 0, why: '走完 ' + (m.done | 0) + ' 条' };
+          if ((m.miss | 0) > 1) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '走完 ' + (m.done | 0) + ' 条' };
+        } },
+      { k: 'tight', name: '窄漏：只许错两次', goalText: '失误上限 2 · 得分 ≥ 30',
+        params: { dur: 60, win: 3, miss: 2, rush: 30 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 30) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } }
+    ],
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        if (window.REACT_LAB && window.REACT_LAB.auto) window.__act();
+        window.__step(1000 / 60);
+        if (state === 'over') break;
+      }
+      return n;
+    }
+  });
+
   { // 验收入口常驻：钩子若藏在 ?dbg=1 后面，等于不加参数就查不到这一页
   /* ===== 验收入口（常驻；不藏在 ?dbg=1 后面，否则不加参数就查不到这一页） ===== */
   // 时间推进：这些页的画面挂在 rAF 上，验收不跑真 rAF，只把当前这屏真重绘一次
@@ -776,7 +883,12 @@ overlay.addEventListener('click', function (e) {
     return false;
   };
   // 动作：答当前这一题（走玩家点击的同一条路）
-  window.__act = function () { return (typeof window.__answer === 'function') ? window.__answer() : false; };
+  // 托管得像人：把这一步的窗口用掉一半才落判（同页同名钩子只许有一个定义处）
+  window.__act = function () {
+    if (state !== 'running' || lock || !cur) return null;
+    if ((now() - tq) < winNow() * 0.5) return null;
+    return (typeof window.__answer === 'function') ? window.__answer() : false;
+  };
   // 开局：走本页自己的 startGame
   window.__start = function () { if (state === 'idle' || state === 'over') startGame(); return state; };
   // 一键结算：走本页自己的 endGame(true)，不是我直接把 state 写成 over
@@ -847,14 +959,19 @@ overlay.addEventListener('click', function (e) {
         okIndex: okIdx, choices: cur.map(function (c) { return c.t; }),
         score: score, done: done, hits: steps, miss: miss,
         win: winNow(),
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+        elapsed: state === 'running' ? Math.round(now() - t0) : 0
       };
     };
     window.__answer = function () {
-      if (state !== 'running') return 'x';
-      var b = optsEl.querySelector('.opt[data-opt="' + okIdx + '"]');
-      if (!b) return 'none';
-      b.click();
+      if (state !== 'running' || !cur || lock) return 'x';
+      if (okIdx < 0 || !cur[okIdx] || !cur[okIdx].ok) return 'none';
+      // 选项是 innerHTML 写进去的，验收垫片不解析 HTML，拿不到 .opt 元素；
+      // 玩家点对的选项最终走 hitOpt，这里走同一个口，给一个只提供它要用的两个方法的占位元素
+      var stub = {
+        classList: { add: function () {}, remove: function () {} },
+        getBoundingClientRect: function () { return { left: 0, top: 0, width: 0, height: 0 }; }
+      };
+      hitOpt(stub);
       return 'ok';
     };
   }

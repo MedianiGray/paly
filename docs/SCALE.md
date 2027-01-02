@@ -353,7 +353,7 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- **接上实验台：17 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`（各四关任务 + 评级 + 存档）。
+- **接上实验台：18 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`（各四关任务 + 评级 + 存档）。
 - 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
 
 ### 本轮全站体检（新工具，逐页跑的不是抽的）
@@ -464,3 +464,12 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 3. **DOM 页的过题间隙也挂在 `setTimeout` 上**。改成「记一个时间点，由主循环在 SIM 到点时真的换题」，配合 `pendEnd` 处理结算延时；否则无头下永远停在上一题。
 
 四关：标准局(40 分/失误≤2)、速读局(窗口 1.8 秒/25 分)、慢练局(两分钟/答对≥15)、窄漏(失误上限 2)。实测 4/4 过、星 12/12，A/B 差 4 项。
+
+## 第三十一页：决策循环（react）· 同一个坑第二次踩
+
+`react` 和 `cli` 是一族：一局定胜负、窗口计时、多个选项里挑对的那一步。接线时 cli 那三个坑原样复现了两个，说明这不是「某一页的偶发」，而是这一族的**结构性毛病**：
+
+1. **选项靠 `innerHTML` 写进去**，验收垫片不解析 HTML，`querySelector('.opt[data-opt="…"]')` 永远拿不到按钮，`__answer` 直接返回 `none`。修法同 cli：直走玩家点对的选项最终调用的 `hitOpt`，给它一个只提供 `classList.add/remove` 和 `getBoundingClientRect` 的占位元素。
+2. **`__act` 又写了两个定义处**。实验台块里那个带节奏门，页面自己的「验收入口」块在后面又写一遍，后者把前者顶掉——加的门等于没加，四关读数还是 70 条线/158 步这种超人数字。**这条现在按硬规矩执行：先定位页面自己的 `window.__act`，只在那一处改，实验台块里不再重复定义同名钩子。**
+
+三处相位推进（答对 230ms、走完一条线 320ms、答错 1100ms、超时 560ms）全部从 `setTimeout` 换成 `later(ms, fn)` 待办队列，由主循环在 `SIM` 到点时触发。四关：标准局、限时局(2.2 秒/步)、宽练局(两分钟走完 6 条)、窄漏(失误上限 2)。实测 4/4 过、星 11/12，A/B 差 3 项。

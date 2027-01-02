@@ -717,7 +717,7 @@ module.exports = {
   gesture: DEMO.page('gesture', '手势连线', { live: { els: 82, btns: 1, body: 22221, colors: 588, cover: 4.63, by: 'cdp-live gesture' } }),
   gezi: DEMO.page('gezi', '边下边播', { noCanvas: true, live: { els: 142, btns: 17, body: 22004, colors: 615, cover: 7.9, by: 'cdp-live gezi' } }),
   parallax: DEMO.page('parallax', '视差准线', { live: { els: 83, btns: 2, body: 21035, colors: 600, cover: 8.25, by: 'cdp-live parallax' } }),
-  react: DEMO.page('react', '决策循环', { noCanvas: true, live: { els: 96, btns: 5, body: 25158, colors: 652, cover: 13.31, by: 'cdp-live react' } }),
+  react: labPage('react', '决策循环', { noCanvas: true, live: { els: 96, btns: 5, body: 25158, colors: 652, cover: 13.31, by: 'cdp-live react' } }),
   scrcpy: DEMO.page('scrcpy', '投屏延迟', { noCanvas: true, live: { els: 120, btns: 3, body: 21214, colors: 685, cover: 14.93, by: 'cdp-live scrcpy' } })
 };
 
