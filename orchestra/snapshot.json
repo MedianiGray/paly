@@ -1,5 +1,5 @@
 {
- "updated": "10:05:16",
+ "updated": "10:13:22",
  "status": "running",
  "current": null,
  "board": {
@@ -928,14 +928,6 @@
  "journal": [
   {
    "at": "03:15:04",
-   "job": "—",
-   "role": "策划",
-   "kind": "auto",
-   "code": null,
-   "text": "板空了，自己立活：P3-4 医疗部对峙独立章（8 节点 / 4k）（管线 expand）"
-  },
-  {
-   "at": "03:15:04",
    "job": "j023",
    "role": "—",
    "kind": "task",
@@ -1245,6 +1237,14 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-33 的判赢口径两种管线都接不住（世界状态键 75 → 94；每个新键都能在正文里被写到、至少被一处 wreq/wtext 读到；两万周目里全部真被写过；verify 全绿）"
+  },
+  {
+   "at": "10:13:22",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-34 的判赢口径两种管线都接不住（条件分支 79 → 99；每道门两态实测（锁得住、开得了），自然解锁率落在 5%–95%；probe_cond_ui 全 PASS；verify 两万周目全绿）"
   }
  ],
  "seats": {
