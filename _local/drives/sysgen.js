@@ -79,12 +79,23 @@
     else if (typeof __jump === 'function') { try { __jump(0, 0); } catch (e) {} }
     if (typeof __tick === 'function') __tick(1 / 60, 90);
     if (typeof __press === 'function') __press('fwd');
-    if (typeof __tick === 'function') __tick(1 / 60, 120);
+    // 边走边采：纵向世界的镜头会先抬上去、球落回来再落下来，只量首尾会量成「没动」。
+    // 采一整段里的最高与最低，才是「镜头真的滑过这么多」。
+    var hi = null, lo = null, last = null;
+    for (var i = 0; i < 36; i++) {
+      if (typeof __tick === 'function') { try { __tick(1 / 60, 5); } catch (e) {} }
+      if (typeof __draw === 'function') { try { __draw(1); } catch (e) {} }
+      var w0 = (typeof __world === 'function') ? __world() : null;
+      if (!w0 || !w0.cam) continue;
+      last = w0;
+      var cy = w0.cam.y;
+      if (hi === null || cy > hi) hi = cy;
+      if (lo === null || cy < lo) lo = cy;
+    }
     if (typeof __press === 'function') __press('fwd', false);
-    // 相机通常在「画一帧」里跟人：不画不跟。要把这一帧画出来再读，否则读到的是没跟过的相机
-    // 相机是逐帧追的平滑跟车：一帧只挪一小步，得多画几帧才跟到位
-    if (typeof __draw === 'function') { for (var i = 0; i < 24; i++) { try { __draw(1); } catch (e) {} } }
-    return __world();
+    var out = last || __world();
+    if (hi !== null && lo !== null) { out.hiY = hi; out.loY = lo; }
+    return out;
   });
   t('world1', function () { return o.worldDrive || ((typeof __world === 'function') ? __world() : null); });
 
@@ -156,6 +167,9 @@
         // 相对滞后：相机走过的距离与走过的距离差几成。冻住相机这一项等于 1，打得住假
         lagRatio: +(Math.abs(dC - dP) / Math.max(dP, 1)).toFixed(3),
         camMoved: +dC.toFixed(1),
+        // 纵向塔类世界：镜头只上下跟，横着推板不该指望镜头横移。量「镜头竖直滑了多少屏」
+        scroll: +((b.hiY != null && b.loY != null ? Math.abs(b.hiY - b.loY) : Math.abs(dcy)) / Math.max(b.view.h || 1, 1)).toFixed(3),
+        scrollOk: ((b.hiY != null && b.loY != null ? Math.abs(b.hiY - b.loY) : Math.abs(dcy)) / Math.max(b.view.h || 1, 1)) >= 0.15,
         playerMoved: +dP.toFixed(1),
         worldRatio: +Math.max(b.w / Math.max(b.view.w, 1), (b.h || 0) / Math.max(b.view.h, 1)).toFixed(2)
       };

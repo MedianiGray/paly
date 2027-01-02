@@ -379,6 +379,9 @@ function sysPage(page, title, opts, base) {
         if (c && c.worldRatio >= 2 && (c.playerMoved > 1 || c.moved)) {
           const lagOk = (c.lagRatio != null) ? (c.lagRatio <= 0.6 && c.camMoved > 1) : !(c.follow > 0.6);
           if (lagOk) return true;
+          // 纵向世界（塔/深井）：镜头本来就只上下跟，横着推人不该指望镜头横移。
+          // 这一档问的是另一件事：镜头在这段里竖直滑了至少一成半屏，且世界仍高过两屏。
+          if (c.scrollOk) return true;
         }
         const s = b.scene, f = b.frame || {};
         const kinds = (s && s.kinds) | 0;
@@ -396,7 +399,7 @@ function sysPage(page, title, opts, base) {
       },
       read: (b) => {
         const c = b.worldCam, s = b.scene, f = b.frame || {};
-        if (c) return '世界/视口 ' + c.worldRatio + ' 倍 · 相机偏心 ' + c.follow + (c.lagRatio != null ? ' · 相对滞后 ' + c.lagRatio + '（相机走 ' + c.camMoved + ' / 人走 ' + c.playerMoved + '）' : '') ;
+        if (c) return '世界/视口 ' + c.worldRatio + ' 倍 · 相机偏心 ' + c.follow + (c.lagRatio != null ? ' · 相对滞后 ' + c.lagRatio + '（相机走 ' + c.camMoved + ' / 人走 ' + c.playerMoved + '）' : '') + (c.scroll != null ? ' · 纵向滑动 ' + c.scroll + ' 屏' : '');
         return '一屏房间（体裁上限）· 场景 ' + ((s && s.kinds) | 0) + ' 类 · ' + (f.colors | 0) + ' 色 / 覆盖 ' + Math.round((+f.viewCover || 0) * 100) + '%';
       }
     },

@@ -671,12 +671,25 @@
     geo.groundY = VH - Math.round(Math.min(VW, VH) * .10);
     geo.laneY = geo.groundY - Math.round(Math.min(VW, VH) * .075);
     geo.railX = geo.pad;
-    geo.railW = VW - geo.pad * 2;
+    // 走廊不再只有一屏：整条闸道 2.6 屏宽，镜头跟着人横移，两头的闸都会走到你面前
+    geo.worldW = Math.round(VW * 2.6);
+    geo.railW = geo.worldW - geo.pad * 2;
+    cam.max = Math.max(0, geo.worldW - VW);
+    cam.x = clamp(cam.x || 0, 0, cam.max);
     G.player.w = Math.round(Math.min(VW, VH) * .034);
     G.player.h = Math.max(6, Math.round(Math.min(VW, VH) * .017));
     G.player.y = geo.laneY;
     G.player.speed = Math.min(VW, VH) * 2.1 * FX.move;
-    if (G.player.x === 0) G.player.x = VW / 2;
+    if (G.player.x === 0) G.player.x = geo.worldW / 2;
+  }
+
+  // 镜头在走廊里的横向位置：人往哪边走，镜头跟到哪，但不出走廊两头
+  const cam = { x: 0, max: 0 };
+  function stepCam(dt) {
+    const target = clamp(G.player.x - VW * .5, 0, cam.max);
+    const k = 1 - Math.pow(.0009, Math.max(0, Math.min(.05, dt)));
+    cam.x += (target - cam.x) * Math.min(1, k);
+    cam.x = clamp(cam.x, 0, cam.max);
   }
 
   /* ================= 流程 ================= */
@@ -806,8 +819,8 @@
 
   function solidUnderBeam(beam, px, pw) {
     const a = px, b = px + pw;
-    const gapL = beam.gapX * VW - beam.gapW * VW / 2;
-    const gapR = beam.gapX * VW + beam.gapW * VW / 2;
+    const gapL = beam.gapX * geo.worldW - beam.gapW * geo.worldW / 2;
+    const gapR = beam.gapX * geo.worldW + beam.gapW * geo.worldW / 2;
     return a < gapL || b > gapR;
   }
 
@@ -886,7 +899,7 @@
       if (!best || bm.y > best.y) best = bm;   // 最靠近人的
     }
     if (!best) return G.player.x;
-    return best.gapX * VW;
+    return best.gapX * geo.worldW;
   }
 
   /* ================= 画 ================= */
@@ -909,6 +922,7 @@
 
   function draw() {
     vctx.clearRect(0, 0, VW, VH);
+    vctx.save(); vctx.translate(-cam.x, 0);            // 画的是整条走廊，镜头在走廊里横移
     // 竖向导轨
     vctx.strokeStyle = 'rgba(255,255,255,.055)'; vctx.lineWidth = 1;
     vctx.beginPath(); vctx.moveTo(geo.pad, geo.laneY - 6); vctx.lineTo(geo.pad, geo.groundY + 8); vctx.stroke();
@@ -950,8 +964,8 @@
       const bm = G.beams[i];
       if (!bm.active || bm.dead) continue;
       if (bm.y + geo.beamH >= geo.groundY) continue;
-      const gapL = bm.gapX * VW - bm.gapW * VW / 2;
-      const gapR = bm.gapX * VW + bm.gapW * VW / 2;
+      const gapL = bm.gapX * geo.worldW - bm.gapW * geo.worldW / 2;
+      const gapR = bm.gapX * geo.worldW + bm.gapW * geo.worldW / 2;
       const lg = vctx.createLinearGradient(0, bm.y, 0, bm.y + geo.beamH);
       lg.addColorStop(0, '#d9e6e8'); lg.addColorStop(1, '#93a6ab');
       vctx.fillStyle = lg;
@@ -992,7 +1006,7 @@
       if (!near || bm.y > near.y) near = bm;
     }
     if (near) {
-      const lx = near.gapX * VW - near.gapW * VW / 2, lw = near.gapW * VW;
+      const lx = near.gapX * geo.worldW - near.gapW * geo.worldW / 2, lw = near.gapW * geo.worldW;
       const gl = vctx.createLinearGradient(0, near.y + geo.beamH, 0, geo.groundY);
       gl.addColorStop(0, 'rgba(51,221,197,.13)'); gl.addColorStop(1, 'rgba(51,221,197,.01)');
       vctx.fillStyle = gl; vctx.fillRect(lx, near.y + geo.beamH, lw, geo.groundY - near.y - geo.beamH);
@@ -1025,14 +1039,15 @@
       vctx.beginPath(); vctx.arc(p.x, p.y, p.r, 0, 6.2832); vctx.fill(); vctx.restore();
     }
 
+    vctx.restore();                                    // 以下改屏幕坐标
     // 底部读数
     vctx.save();
     vctx.font = '500 ' + Math.round(Math.max(10, Math.min(15, VW * .012))) + 'px ui-monospace,monospace';
     vctx.textAlign = 'left'; vctx.fillStyle = 'rgba(255,255,255,.3)';
-    vctx.fillText('剩余 ' + remaining().toFixed(1) + 's', geo.pad, geo.groundY + 34);
+    vctx.fillText('剩余 ' + remaining().toFixed(1) + 's', 14, geo.groundY + 34);
     vctx.textAlign = 'right';
     vctx.fillStyle = G.lives <= 1 ? 'rgba(255,95,109,.85)' : 'rgba(255,255,255,.3)';
-    vctx.fillText('命 ' + G.lives + ' / 3', geo.pad + geo.railW, geo.groundY + 34);
+    vctx.fillText('命 ' + G.lives + ' / 3 · 走廊 ' + Math.round(geo.worldW / VW * 10) / 10 + ' 屏', VW - 14, geo.groundY + 34);
     vctx.restore();
 
     if (G.flash > 0) {
@@ -1125,6 +1140,7 @@
     G.t += dt;
     if (G.phase === 'run') {
       movePlayer(dt);
+      stepCam(dt);
       G.acc += dt * G.rate;
       let guard = 0;
       while (G.acc >= STEP && guard++ < 32) { G.acc -= STEP; stepPhysics(STEP); if (G.phase !== 'run') break; }
@@ -1850,7 +1866,7 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
         if (!b.active || b.dead || b.passed) continue;
         if (best === null || b.y > best.y) best = b;
       }
-      if (best) G.player.target = VW * best.gapX + VW * best.gapW / 2;
+      if (best) G.player.target = geo.worldW * best.gapX + geo.worldW * best.gapW / 2;
       else G.player.target = (G.player.x <= mid ? hi : lo);
     } else if (k === 'back' || k === 'down') G.player.target = mid;
     else return false;
@@ -1864,7 +1880,11 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
 
   try { installSys(); } catch (e) { window.__sysErr = String(e); }
 
-  window.__geo = function () { return { VW: VW, VH: VH, pad: geo.pad, railW: geo.railW, laneY: geo.laneY, groundY: geo.groundY, beamH: geo.beamH }; };
+  window.__geo = function () { return { VW: VW, VH: VH, pad: geo.pad, railW: geo.railW, laneY: geo.laneY, groundY: geo.groundY, beamH: geo.beamH, worldW: geo.worldW, camX: Math.round(cam.x) }; };
+  window.__world = function () {
+    return { w: geo.worldW, h: VH, cam: { x: cam.x, y: 0 }, view: { w: VW, h: VH },
+      player: { x: G.player.x, y: geo.laneY } };
+  };
   window.__rain = function () { return G.beams.map(b => ({ t: Math.round(b.t * 100) / 100, gapX: Math.round(b.gapX * 1000) / 1000, gapW: Math.round(b.gapW * 1000) / 1000, active: !!b.active, passed: !!b.passed, dead: !!b.dead })); };
   window.__dbg = function () { return { lv: G.lv, phase: G.phase, paused: G.paused, bot: G.bot, rate: G.rate, px: Math.round(G.player.x), lives: G.lives, inv: Math.round(G.inv * 100) / 100, t: Math.round(G.lvT * 100) / 100, beams: G.beams.filter(b => b.active && !b.dead).length, fps: G.fps }; };
   window.__tap = function (x, y) { return tap(x, y); };

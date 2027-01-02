@@ -557,30 +557,194 @@
   }
 
   const LEVELS = [
-    { i: 1, ch: 0, name: '三皮', cols: 11, budget: 3, speed: 0.95,
-      rows: ['###########', '###########', '###########'], hint: '三排平砖，从中间敲开一条。' },
-    { i: 2, ch: 0, name: '错口', cols: 11, budget: 3, speed: 0.95,
-      rows: ['###.###.###', '##.###.###.', '#.###.###.#', '.###.###.##'], hint: '砖是错开的，别让球顺着缝钻。' },
-    { i: 3, ch: 0, name: '凹槽', cols: 11, budget: 3, speed: 0.95,
-      rows: ['####..#####', '####..#####', '####..#####', '###########'], hint: '两条竖槽到底，球会顺着槽掉。' },
-    { i: 4, ch: 0, name: '夹心', cols: 11, budget: 4, speed: 1.00,
-      rows: ['HHHHHHHHHHH', '###########', 'HHHHHHHHHHH'], hint: '上下两皮是硬砖，得敲两下。' },
-    { i: 5, ch: 1, name: '双皮', cols: 11, budget: 4, speed: 1.05,
-      rows: ['HHHHHHHHHHH', '###########', '###########'], hint: '一层硬砖压两层平砖，别把球耗在中间。' },
-    { i: 6, ch: 1, name: '立柱', cols: 11, budget: 4, speed: 1.05,
-      rows: ['X####X####X', 'X####X####X', 'X####X####X'], hint: '三根立柱打不动，球在柱间弹。' },
-    { i: 7, ch: 1, name: '蜂窝', cols: 11, budget: 4, speed: 1.05,
-      rows: ['#.#.#.#.#.#', '.H.H.H.H.H.', '#.#.#.#.#.#', '.#.#.#.#.#.'], hint: '蜂窝墙，缝多，球容易往上顶。' },
-    { i: 8, ch: 1, name: '厚皮', cols: 11, budget: 4, speed: 1.12,
-      rows: ['HHHHHHHHHHH', '###########', 'HHHHHHHHHHH', '###########'], hint: '硬砖和平砖交替，最耗发。' },
-    { i: 9, ch: 2, name: '深垒', cols: 11, budget: 3, speed: 1.18,
-      rows: ['X##X##X##X#', 'X##X##X##X#', 'X##X##X##X#', 'X##X##X##X#'], hint: '立柱错位，球速已经压不住了。' },
-    { i: 10, ch: 2, name: '漏窗', cols: 11, budget: 3, speed: 1.18,
-      rows: ['##X##X##X##', 'HHHHHHHHHHH', '##X##X##X##', 'HHHHHHHHHHH'], hint: '窗开着，只有几处能钻。' },
-    { i: 11, ch: 2, name: '满垒', cols: 11, budget: 4, speed: 1.18,
-      rows: ['HHHHHHHHHHH', '###########', 'HHHHHHHHHHH'], hint: '最厚的一堵，硬砖和平砖交替。' },
-    { i: 12, ch: 2, name: '尽头', cols: 11, budget: 4, speed: 1.30,
-      rows: ['###########', '.HHHHHHHHH.', '..HHXHHXH..', '###########'], hint: '章末：两面立柱夹着一层硬砖，发数只剩四发。' }
+    { i: 1, ch: 0, name: '塔基', cols: 7, budget: 6, speed: 0.95,
+      rows: ['##.###.',
+        '.###.##',
+        '##.###.',
+        '.###.##',
+        '##.###.',
+        '.###.##',
+        '##.###.',
+        '.###.##',
+        '##.###.',
+        '.###.##',
+        '##.###.',
+        '.###.##'], hint: '第一座塔，砖往上摞了两屏，镜头会跟着球往上抬。' },
+    { i: 2, ch: 0, name: '错口', cols: 7, budget: 6, speed: 0.95,
+      rows: ['#.#.##.',
+        '##.#.#.',
+        '#.#.##.',
+        '##.#.#.',
+        '#.#.##.',
+        '##.#.#.',
+        '#.#.##.',
+        '##.#.#.',
+        '#.#.##.',
+        '##.#.#.',
+        '#.#.##.',
+        '##.#.#.',
+        '#.#.##.',
+        '##.#.#.'], hint: '砖是错开的，缝一路往上斜。' },
+    { i: 3, ch: 0, name: '凹槽', cols: 7, budget: 6, speed: 0.95,
+      rows: ['###.###',
+        '..###..',
+        '###.##.',
+        '.##.###',
+        '###.###',
+        '..###..',
+        '###.##.',
+        '.##.###',
+        '###.###',
+        '..###..',
+        '###.##.',
+        '.##.###'], hint: '两条竖槽到底，球会顺着槽爬。' },
+    { i: 4, ch: 0, name: '夹心', cols: 7, budget: 7, speed: 1.00,
+      rows: ['##.###.',
+        'HHHHHHH',
+        '.###.##',
+        '#######',
+        '##.###.',
+        'HHHHHHH',
+        '.###.##',
+        '#######',
+        '##.###.',
+        'HHHHHHH',
+        '.###.##',
+        '#######'], hint: '隔几皮就来一皮硬砖，得敲两下。' },
+    { i: 5, ch: 1, name: '双皮', cols: 7, budget: 7, speed: 1.05,
+      rows: ['HHHHHHH',
+        '#######',
+        '.#.#.##',
+        'HHHHHHH',
+        '#######',
+        '##.#.#.',
+        'HHHHHHH',
+        '#######',
+        '.#.#.##',
+        'HHHHHHH',
+        '#######',
+        '##.#.#.'], hint: '顶上两层硬砖压着，别在下面耗发。' },
+    { i: 6, ch: 1, name: '立柱', cols: 7, budget: 7, speed: 1.05,
+      rows: ['X####X#',
+        'X###.X#',
+        'X#.#.X#',
+        'X####X#',
+        'X###.X#',
+        'X#.#.X#',
+        'X####X#',
+        'X###.X#',
+        'X#.#.X#',
+        'X####X#',
+        'X###.X#',
+        'X#.#.X#',
+        'X####X#',
+        'X###.X#',
+        'X#.#.X#'], hint: '四根立柱打不动，球在柱间弹。' },
+    { i: 7, ch: 1, name: '蜂窝', cols: 7, budget: 7, speed: 1.05,
+      rows: ['#.#.#.#',
+        '.#.#.#.',
+        '#.#.##.',
+        '#.#.#.#',
+        '.#.#.#.',
+        '#.#.##.',
+        '#.#.#.#',
+        '.#.#.#.',
+        '#.#.##.',
+        '#.#.#.#',
+        '.#.#.#.',
+        '#.#.##.',
+        '#.#.#.#',
+        '.#.#.#.',
+        '#.#.##.'], hint: '蜂窝墙，越往上缝越窄。' },
+    { i: 8, ch: 1, name: '厚皮', cols: 7, budget: 8, speed: 1.12,
+      rows: ['HHHHHHH',
+        '##.###.',
+        '#######',
+        '.##.###',
+        'HHHHHHH',
+        '##.###.',
+        '#######',
+        '.##.###',
+        'HHHHHHH',
+        '##.###.',
+        '#######',
+        '.##.###',
+        'HHHHHHH',
+        '##.###.',
+        '#######',
+        '.##.###'], hint: '硬砖和平砖交替，这一座最耗发。' },
+    { i: 9, ch: 2, name: '深垒', cols: 7, budget: 8, speed: 1.18,
+      rows: ['X##X##X',
+        'X#.#X#X',
+        'X###X##',
+        'X##X##X',
+        'X#.#X#X',
+        'X###X##',
+        'X##X##X',
+        'X#.#X#X',
+        'X###X##',
+        'X##X##X',
+        'X#.#X#X',
+        'X###X##',
+        'X##X##X',
+        'X#.#X#X',
+        'X###X##',
+        'X##X##X',
+        'X#.#X#X'], hint: '立柱错位，球速已经压不住了。' },
+    { i: 10, ch: 2, name: '漏窗', cols: 7, budget: 8, speed: 1.18,
+      rows: ['##X##X#',
+        '###.###',
+        '#X##X##',
+        'HHHHHHH',
+        '##X##X#',
+        '###.###',
+        '#X##X##',
+        'HHHHHHH',
+        '##X##X#',
+        '###.###',
+        '#X##X##',
+        'HHHHHHH',
+        '##X##X#',
+        '###.###',
+        '#X##X##',
+        'HHHHHHH'], hint: '窗只开几处，倒数第二座。' },
+    { i: 11, ch: 2, name: '满垒', cols: 7, budget: 9, speed: 1.18,
+      rows: ['HHHHHHH',
+        '#######',
+        '##.####',
+        '####.##',
+        'HHHHHHH',
+        '#######',
+        '##.####',
+        '####.##',
+        'HHHHHHH',
+        '#######',
+        '##.####',
+        '####.##',
+        'HHHHHHH',
+        '#######',
+        '##.####',
+        '####.##',
+        'HHHHHHH'], hint: '最厚的一堵，两面硬砖夹实心。' },
+    { i: 12, ch: 2, name: '尽头', cols: 7, budget: 9, speed: 1.30,
+      rows: ['#######',
+        '.HHHHH.',
+        '..HXHX.',
+        '#######',
+        '.##.###',
+        '#######',
+        '.HHHHH.',
+        '..HXHX.',
+        '#######',
+        '.##.###',
+        '#######',
+        '.HHHHH.',
+        '..HXHX.',
+        '#######',
+        '.##.###',
+        '#######',
+        '.HHHHH.',
+        '..HXHX.'], hint: '章末：塔顶一皮硬砖盖着，发数只剩九发。' }
   ];
   const RANKS = [
     [2900, 'GODLIKE', '神级 · 十二堵墙全拆干净'],
@@ -709,6 +873,7 @@
     G.shots = []; G.trail = []; G.combo = 0;
     G.parts = []; G.shake = 0; G.rate = G.bot ? 6 : 1;
     computeGeometry();
+    cam.y = cam.max;
     resetBall(true);
     renderLevels(); renderKpis();
     judge(L.hint, '');
@@ -760,19 +925,37 @@
     view.width = VW; view.height = VH;
     view.style.width = Math.round(w) + 'px';
     view.style.height = Math.round(h) + 'px';
-    const cols = G.cols || 10, rows = G.rows || 3;
+    const cols = G.cols || 7, rows = G.rows || 12;
     const pad = Math.round(Math.min(VW, VH) * .055);
-    const labelH = Math.round(Math.min(VW, VH) * .07);
     geo.px = pad;
     geo.pw = VW - pad * 2;
     geo.bw = Math.floor(geo.pw / cols);
     geo.bh = Math.max(16, Math.round(geo.bw * .58));
-    geo.by = pad + Math.round(VH * .02);
-    geo.padY = VH - labelH - Math.round(Math.min(VW, VH) * .16);
+    geo.by = Math.round(VH * .02);                       // 世界顶端留白（世界坐标，从 0 起）
+    const wallH = rows * geo.bh;
+    // 世界 = 塔身 + 板底下一整屏的发射井。塔得高过视口，井也得够深：
+    // 井太浅，球一发就撞到最下一皮砖，镜头连半屏都抬不上去，那就还是「一屏房间」。
+    const padZone = Math.round(VH * 1.05);
+    geo.worldH = Math.max(Math.round(VH * 2.05), geo.by + wallH + padZone);
+    geo.padY = geo.worldH - Math.round(VH * .18);
     geo.padW = Math.round(geo.pw * .22 * FX.pad);
     geo.padH = Math.max(7, Math.round(Math.min(VW, VH) * .012));
     G.pad.w = geo.padW; G.pad.h = geo.padH; G.pad.y = geo.padY;
+    cam.max = Math.max(0, geo.worldH - VH);
+    cam.y = clamp(cam.y || cam.max, 0, cam.max);
     if (!G.ball.alive) G.ball.x = geo.px + geo.pw / 2;
+  }
+  // 镜头在世界里的纵向位置：球往上顶，镜头往上抬；球落回，镜头跟着落回，板始终能看见
+  const cam = { y: 0, max: 0 };
+  function stepCam(dt) {
+    const r = ballR();
+    const track = G.ball.alive ? G.ball.y : G.pad.y;
+    let target = clamp(track - VH * .58, 0, cam.max);
+    if (G.ball.alive && !G.ball.stuck) target = clamp(G.ball.y - VH * .58, 0, cam.max);
+    else target = clamp(geo.padY - VH * .72, 0, cam.max);
+    const k = 1 - Math.pow(.001, Math.max(0, dt));
+    cam.y += (target - cam.y) * Math.min(1, k * 1.4);
+    cam.y = clamp(cam.y, 0, cam.max);
   }
   let VW = 1200, VH = 700;
   const geo = { px: 0, pw: 0, bw: 0, bh: 0, by: 0, padY: 0, padW: 0, padH: 0 };
@@ -869,7 +1052,7 @@
     }
 
     // 落底
-    if (b.y - r > VH) {
+    if (b.y - r > geo.worldH) {
       b.alive = false;
       G.balls -= 1;
       if (G.shots.length) G.shots[G.shots.length - 1].done = true;
@@ -985,6 +1168,7 @@
 
   function draw() {
     vctx.clearRect(0, 0, VW, VH);
+    vctx.save(); vctx.translate(0, -cam.y);            // 画的是世界，镜头在世界里上下滑
     // 墙角括线
     vctx.strokeStyle = 'rgba(51,221,197,.16)'; vctx.lineWidth = 1;
     const L2 = Math.round(Math.min(VW, VH) * .05);
@@ -1052,20 +1236,21 @@
       vctx.beginPath(); vctx.arc(p.x, p.y, p.r, 0, 6.2832); vctx.fill(); vctx.restore();
     }
 
+    vctx.restore();                                    // 以下改成屏幕坐标
     // 底部读数
     vctx.save();
     vctx.font = '500 ' + Math.round(Math.max(10, Math.min(15, VW * .012))) + 'px ui-monospace,monospace';
     vctx.textAlign = 'left'; vctx.fillStyle = 'rgba(255,255,255,.3)';
-    vctx.fillText('余砖 ' + aliveBricks() + ' / ' + G.total, geo.px, geo.padY + 34);
+    vctx.fillText('余砖 ' + aliveBricks() + ' / ' + G.total, geo.px, geo.padY - cam.y + 34);
     vctx.textAlign = 'right';
     vctx.fillStyle = G.ballsLeft <= 1 ? 'rgba(255,95,109,.8)' : 'rgba(255,255,255,.3)';
-    vctx.fillText('余球 ' + G.ballsLeft + ' / ' + LEVELS[G.lv].budget, geo.px + geo.pw, geo.padY + 34);
+    vctx.fillText('余球 ' + G.ballsLeft + ' / ' + LEVELS[G.lv].budget, geo.px + geo.pw, geo.padY - cam.y + 34);
     vctx.restore();
 
     if (G.ball.stuck && G.phase === 'run') {
       vctx.save(); vctx.globalAlpha = .55; vctx.fillStyle = '#ffb347';
       vctx.font = '500 13px ui-monospace,monospace'; vctx.textAlign = 'center';
-      vctx.fillText('空格 / 点一下 发球', VW / 2, geo.padY - 26);
+      vctx.fillText('空格 / 点一下 发球', VW / 2, Math.min(VH - 42, geo.padY - cam.y - 26));
       vctx.restore();
     }
     if (G.shake > 0) {
@@ -1197,6 +1382,7 @@
     G.t += dt;
     if (G.phase === 'run') {
       movePad(dt);
+      stepCam(dt);
       let budget = dt * G.rate, guard = 0;
       G.acc += budget;
       while (G.acc >= STEP && guard++ < 32) { G.acc -= STEP; stepPhysics(STEP); if (G.phase !== 'run') break; }
@@ -1718,8 +1904,8 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
       const L = LEVELS[i];
       ok(L.i === i + 1, 'LV' + L.i + ' 编号不连续');
       ok(L.ch >= 0 && L.ch <= 2, 'LV' + L.i + ' 章号越界');
-      ok(L.cols >= 8 && L.cols <= 14, 'LV' + L.i + ' 列数越界');
-      ok(L.rows.length >= 2 && L.rows.length <= 9, 'LV' + L.i + ' 行数越界');
+      ok(L.cols >= 6 && L.cols <= 14, 'LV' + L.i + ' 列数越界');
+      ok(L.rows.length >= 10 && L.rows.length <= 26, 'LV' + L.i + ' 行数越界（塔身至少十皮，矮了就不是塔）');
       for (let r = 0; r < L.rows.length; r++) {
         ok(L.rows[r].length === L.cols, 'LV' + L.i + ' 第 ' + (r + 1) + ' 行宽度不等于列数');
         ok(/^[#HX.]+$/.test(L.rows[r]), 'LV' + L.i + ' 第 ' + (r + 1) + ' 行含非法字符');
@@ -1732,9 +1918,15 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
       ok(w.total + solid === w.bricks.length, 'LV' + L.i + ' 砖分类不守恒');
       ok(w.total === w.bricks.filter(x => !x.solid).length, 'LV' + L.i + ' 可拆砖数不符');
 
-      ok(L.budget >= 2 && L.budget <= 6, 'LV' + L.i + ' 发球数越界');
+      ok(L.budget >= 3 && L.budget <= 10, 'LV' + L.i + ' 发球数越界');
       ok(L.speed >= .6 && L.speed <= 1.35, 'LV' + L.i + ' 球速越界');
     }
+    // 世界检查：塔得真高过两屏，井得够深，镜头抬得起来
+    ok(geo.worldH >= VH * 2, '世界高 ' + geo.worldH + ' 不到两屏（' + VH + '）');
+    ok(geo.padY > geo.by + G.rows * geo.bh, '板应在塔身下方，不能压在砖里');
+    ok(geo.padY - (geo.by + G.rows * geo.bh) >= VH * .7, '发射井只有 ' + Math.round(geo.padY - (geo.by + G.rows * geo.bh)) + ' 高，球抬不起镜头');
+    ok(cam.max >= VH * .9, '镜头可抬 ' + Math.round(cam.max) + '，不足一屏');
+
     // 结构检查：每块砖都得打得着（立柱不能把砖围死）
     for (let i = 0; i < LEVELS.length; i++) {
       const L = LEVELS[i], R = L.rows.length, Cl = L.cols;
@@ -1832,9 +2024,14 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
   };
   window.__chapter = function (c, ok) { if (typeof ok === 'number') G.chOk[c] = ok; chapterEnd(c); return { ch: c, ok: G.chOk[c] }; };
   window.__levels = function () { return LEVELS.map(l => ({ i: l.i, name: l.name, rows: l.rows.slice(), cols: l.cols, budget: l.budget, speed: l.speed })); };
-  window.__geo = function () { return { VW: VW, VH: VH, px: geo.px, pw: geo.pw, bw: geo.bw, bh: geo.bh, by: geo.by, padY: geo.padY, padW: geo.padW }; };
+  window.__geo = function () { return { VW: VW, VH: VH, px: geo.px, pw: geo.pw, bw: geo.bw, bh: geo.bh, by: geo.by, padY: geo.padY, padW: geo.padW, worldH: geo.worldH, rows: G.rows }; };
   window.__wall = function () { return { cols: G.cols, rows: G.rows, bricks: G.bricks.map(b => ({ r: b.r, c: b.c, hp: b.hp, solid: b.solid, alive: b.alive })) }; };
-  window.__dbg = function () { return { lv: G.lv, phase: G.phase, paused: G.paused, bot: G.bot, rate: G.rate, ball: { x: G.ball.x, y: G.ball.y, vx: G.ball.vx, vy: G.ball.vy, stuck: G.ball.stuck, alive: G.ball.alive }, padX: G.pad.x, ballsLeft: G.ballsLeft, left: aliveBricks(), shots: G.shots.length, fps: G.fps, t: G.t, trail: G.trail.length }; };
+  window.__world = function () {
+    return { w: VW, h: geo.worldH, cam: { x: 0, y: cam.y }, view: { w: VW, h: VH },
+      player: { x: G.pad.x + G.pad.w / 2, y: geo.padY },
+      track: { x: G.ball.x, y: G.ball.y } };
+  };
+  window.__dbg = function () { return { lv: G.lv, phase: G.phase, paused: G.paused, bot: G.bot, rate: G.rate, ball: { x: G.ball.x, y: G.ball.y, vx: G.ball.vx, vy: G.ball.vy, stuck: G.ball.stuck, alive: G.ball.alive }, padX: G.pad.x, camY: Math.round(cam.y), worldH: geo.worldH, ballsLeft: G.ballsLeft, left: aliveBricks(), shots: G.shots.length, fps: G.fps, t: G.t, trail: G.trail.length }; };
   window.__tap = function (x, y) { return tap(x, y); };
   window.__aim = function (x) { pointerPad(clamp(x, 0, 1)); return G.pad.target; };
   window.__launch = function () { return launchBall(); };
