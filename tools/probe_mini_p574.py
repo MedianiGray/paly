@@ -104,7 +104,7 @@ def main():
 
     def seq_clock(box, dim, win=True):
         MW, MH = dim['MW'], dim['MH']
-        R = min(MW/3, MH*.4)*.78
+        R = min(MW/7.2, MH*.30)
         pts = []
         for i in range(3):
             cx, cy = MW*(i + .5)/3, MH*.42
