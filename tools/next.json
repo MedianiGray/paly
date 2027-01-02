@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T10:05:03+08:00",
+ "updated": "2027-01-02T10:13:09+08:00",
  "stage": "P5 世界层 · 条件分支 63 → 79",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1699,7 +1699,32 @@
     "min": 94
    },
    "done": "世界状态键 75 → 94；每个新键都能在正文里被写到、至少被一处 wreq/wtext 读到；两万周目里全部真被写过；verify 全绿",
-   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/94');sys.exit(0 if n>=94 else 3)\""
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/94');sys.exit(0 if n>=94 else 3)\"",
+   "council": {
+    "meeting": "20270102-101143",
+    "at": "2027-01-02T10:11:43+08:00",
+    "verdict": "通过",
+    "avg": 1.5,
+    "scenes": [],
+    "constraints": [
+     "尺子跟宿主章走，不新造",
+     "只插单出边点，不改既有分支",
+     "每场两人的 trust 门槛 min 由场景自己写死"
+    ]
+   },
+   "closed": true
+  },
+  {
+   "id": "P5-34",
+   "state": "open",
+   "mooted": false,
+   "title": "条件分支 79 → 99（再二十道门，门要落在真拿得到的旗标上）",
+   "metric": {
+    "name": "cond_choices",
+    "min": 99
+   },
+   "done": "条件分支 79 → 99；每道门两态实测（锁得住、开得了），自然解锁率落在 5%–95%；probe_cond_ui 全 PASS；verify 两万周目全绿",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/99');sys.exit(0 if n>=99 else 3)\""
   }
  ],
  "blocked": [],
@@ -2175,6 +2200,18 @@
    "at": "2027-01-02T10:05:03+08:00",
    "id": "P5-32",
    "note": "16 条条件选项挂到原本无条件的岔口：p_answer/p_brief/p_id/p_wuzi/p_xiaoman/p_mingyan/qw4b/w7/qx5c/x7/g2a/j29h/cs_r/f1x/w2x/w6x，全部指向该岔口已有目标，既有路径一条未改；自然解锁率 10.3%–74.8%（两万周目实测）；probe_cond_ui 39 条全 PASS"
+  },
+  {
+   "at": "2027-01-02T10:13:09+08:00",
+   "id": "P5-33",
+   "beat": "P5-33",
+   "title": "世界状态键 75 → 94（回廊三支各补一层，键要真被写、真被读）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/94');sys.exit(0 if n>=94 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T10:13:09+08:00",
+   "id": "P5-33",
+   "note": "回廊三支各补一层：b33t 7 键 / b33r 6 键 / b33g 6 键，三支汇到 j29k 用 19 行 wtext 读回来；两万周目 19 键全部真被写（8086/5854/6060 三次到达），j29k 空世界 4 行、满世界 23 行；probe_w533 6/6 PASS"
   }
  ],
  "user_note": "",
