@@ -112,6 +112,7 @@
 <meta name="twitter:description" content="四光分外的一艘拖船。你按下的每一次推力，零点五秒后才到。三章，一个核心，一次对接机会。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
+<script src="../assets/labkit.js?v=20270104"></script>
 <!-- mobile-baseline:start -->
 <style>
 /* paly · mobile baseline · 只在窄屏 / 触屏生效，桌面零影响 */
@@ -406,10 +407,10 @@ overlay.addEventListener('click', function (e) {
     paint();
     state = 'run';
     overlay.classList.add('hide');
-    chTitleT = performance.now();
-    lockUntil = performance.now() + 900;
+    chTitleT = SIM;
+    lockUntil = SIM + 900;
     sfxChapter();
-    tEnd = performance.now();
+    tEnd = SIM;
     loopPrev = tEnd;
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
@@ -456,7 +457,7 @@ overlay.addEventListener('click', function (e) {
 
   /* ---------- 物理 ---------- */
   function inputAxis() {
-    if (performance.now() < lockUntil) return { ax: 0, ay: 0 };
+    if (SIM < lockUntil) return { ax: 0, ay: 0 };
     var ax = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
     var ay = (keys.d ? 1 : 0) - (keys.u ? 1 : 0);
     if (touchVec.on) { ax += touchVec.x; ay += touchVec.y; }
@@ -474,8 +475,10 @@ overlay.addEventListener('click', function (e) {
     return out;
   }
 
+  var SIM = 0;   // 页面自己的毫秒时钟：相位锁、限时、标题计时都读它
   function step(dt) {
-    var now = performance.now();
+    SIM += dt * 1000;
+    var now = SIM;
     var a = inputAxis();
     inQ.push({ t: now, ax: a.ax, ay: a.ay });
 
@@ -562,7 +565,7 @@ overlay.addEventListener('click', function (e) {
       if (fl.life <= 0) floats.splice(f, 1);
     }
 
-    tCh = (performance.now() - tEnd) / 1000;
+    tCh = (SIM - tEnd) / 1000;
     if (tCh > curCfg().limit) { failChapter(); return; }
 
     hist.push({ t: now, x: ship.x, y: ship.y, vx: ship.vx, vy: ship.vy });
@@ -599,7 +602,7 @@ overlay.addEventListener('click', function (e) {
   }
 
   function delayedShip() {
-    var now = performance.now(), want = now - latNowMs, snap = null;
+    var now = SIM, want = now - latNowMs, snap = null;
     for (var i = hist.length - 1; i >= 0; i--) { if (hist[i].t <= want) { snap = hist[i]; break; } }
     return snap || { x: ship.x, y: ship.y };
   }
@@ -677,7 +680,7 @@ overlay.addEventListener('click', function (e) {
     /* 信标 */
     var bsx = b.x - ox, bsy = b.y - oy;
     if (bsx > -120 && bsx < W + 120 && bsy > -120 && bsy < H + 120) {
-      var pulse = 0.5 + 0.5 * Math.sin(performance.now() / 420);
+      var pulse = 0.5 + 0.5 * Math.sin(SIM / 420);
       ctx.save();
       ctx.strokeStyle = 'rgba(57,230,207,' + (0.28 + pulse * 0.3) + ')';
       ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
@@ -861,7 +864,7 @@ overlay.addEventListener('click', function (e) {
     }
 
     /* 章牌 */
-    var sinceTitle = performance.now() - chTitleT;
+    var sinceTitle = SIM - chTitleT;
     if (sinceTitle < 2600 && state === 'run') {
       var al = sinceTitle < 300 ? sinceTitle / 300 : (sinceTitle > 2100 ? (2600 - sinceTitle) / 500 : 1);
       ctx.globalAlpha = Math.max(0, Math.min(1, al));
@@ -939,7 +942,7 @@ overlay.addEventListener('click', function (e) {
     state = 'over';
     if (raf) cancelAnimationFrame(raf);
     if (guard) clearInterval(guard);
-    var spent = (performance.now() - tEnd) / 1000;
+    var spent = (SIM - tEnd) / 1000;
     totalMs += spent;
     scoreTotal += Math.round(520 - spent * 3 - chHits * 46);
     spawnParts(curBeacon().x, curBeacon().y, 40);
@@ -993,7 +996,7 @@ overlay.addEventListener('click', function (e) {
 
   function guardTick() {
     if (state !== 'run') return;
-    tCh = (performance.now() - tEnd) / 1000;
+    tCh = (SIM - tEnd) / 1000;
     paintHud();
     if (tCh > curCfg().limit) { failChapter(); return; }
   }
@@ -1088,6 +1091,109 @@ overlay.addEventListener('click', function (e) {
 
   // 这些函数声明在本段脚本内部，另一段 script 的入口看不见它们——交到 __inner
   window.__inner = Object.assign(window.__inner || {}, { paint: paint, step: step });
+
+  /* ---------------- 实验台 ---------------- */
+  // step 吃秒（ship.vx += ax * acc * dt），__step 按毫秒进、按秒换算
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { step(d / 1000); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+  // 玩家的动作是「按方向键推一把」：托管走同一组键，不另造推进通道
+  // 托管只做玩家能做的三件事：朝目标推、快撞了煞车、看见碎石绕开
+  window.__act = function () {
+    var p = window.__probe ? window.__probe() : null;
+    if (!p || p.over) return null;
+    var dx = (p.bx | 0) - (p.x | 0), dy = (p.by | 0) - (p.y | 0);
+    var d = Math.sqrt(dx * dx + dy * dy) || 1;
+    var l = dx < -12, r = dx > 12, u = dy < -12, dn = dy > 12;
+    // 快到锚位前先减速，不然冲过去要绕一圈
+    if (d < 120) {
+      l = (p.vx | 0) > 25; r = (p.vx | 0) < -25;
+      u = (p.vy | 0) > 25; dn = (p.vy | 0) < -25;
+    }
+    // 碎石贴脸：让开，别硬顶
+    if ((p.nearD | 0) < (p.nearR | 0) + 90) {
+      var ax = p.nearX | 0, ay = p.nearY | 0;
+      if (Math.abs(ax) > Math.abs(ay)) { l = ax > 0; r = ax < 0; }
+      else { u = ay > 0; dn = ay < 0; }
+    }
+    window.__keys(l, r, u, dn);
+    return [Math.round(dx), Math.round(dy)];
+  };
+
+  window.ORBIT_LAB = window.LabKit.create({
+    id: 'orbit',
+    title: '轨道推力',
+    params: [
+      { k: 'acc',  name: '推力',     min: 120, max: 900, step: 10, def: 420 },
+      { k: 'cap',  name: '速度上限', min: 90,  max: 420, step: 5,  def: 250 },
+      { k: 'rocks', name: '碎石数',  min: 0,   max: 24,  step: 1,  def: 7 },
+      { k: 'hull', name: '船体耐久', min: 1,   max: 9,   step: 1,  def: 5 },
+      { k: 'limit', name: '限时 秒', min: 40,  max: 240, step: 5,  def: 105 }
+    ],
+    presets: [
+      { k: 'normal', name: '静默走廊', reset: true },
+      { k: 'rocks',  name: '碎石',   v: { acc: 450, cap: 258, rocks: 14, hull: 5, limit: 115 } },
+      { k: 'tight',  name: '挤时限', v: { acc: 520, cap: 300, rocks: 11, hull: 3, limit: 60 } },
+      { k: 'lazy',   name: '慢推',   v: { acc: 160, cap: 120, rocks: 5, hull: 8, limit: 200 } }
+    ],
+    apply: function (P) {
+      var c = CH[chIdx] || CH[0];
+      c.acc = Math.round(P.acc); c.cap = Math.round(P.cap);
+      c.rocks = Math.round(P.rocks); c.hull = Math.round(P.hull); c.limit = Math.round(P.limit);
+    },
+    reset: function () { try { window.__jump(chIdx | 0); } catch (e) {} },
+    tick: function (n) {
+      var c = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < c; i++) {
+        if (window.ORBIT_LAB && window.ORBIT_LAB.auto) window.__act();
+        if (!window.__step(1000 / 60)) break;
+      }
+    },
+    read: function () {
+      var p = window.__probe ? window.__probe() : {};
+      return { score: p.score | 0, hull: p.hull | 0, hits: p.hits | 0, dist: p.dist | 0,
+        rocks: p.rocks | 0, t: Math.round((p.t || 0) * 10), over: p.over ? 1 : 0 };
+    },
+    missions: [
+      { k: 'corridor', name: '静默走廊', auto: true, ticks: 1200,
+        brief: '四光分外有个货舱，推过去接住它',
+        goalText: '接住锚位（分 ≥ 300）· 船体 ≥ 3',
+        params: { acc: 420, cap: 250, rocks: 5, hull: 5, limit: 120 },
+        goal: function (m) {
+          if ((m.score | 0) < 300) return { ok: false, stars: 0, why: '分数 ' + (m.score | 0) };
+          if ((m.hull | 0) < 3) return { ok: false, stars: 0, why: '船体只剩 ' + (m.hull | 0) };
+          return { ok: true, stars: (m.hull | 0) >= 5 ? 3 : 2, why: '船体 ' + (m.hull | 0) };
+        } },
+      { k: 'debris', name: '碎片带', auto: true, ticks: 1400,
+        brief: '碎石加多了：推得猛反而撞得多',
+        goalText: '接住锚位（分 ≥ 300）· 撞击 ≤ 3',
+        params: { acc: 320, cap: 200, rocks: 16, hull: 5, limit: 120 },
+        goal: function (m) {
+          if ((m.score | 0) < 300) return { ok: false, stars: 0, why: '分数 ' + (m.score | 0) };
+          if ((m.hits | 0) > 3) return { ok: false, stars: 0, why: '撞了 ' + (m.hits | 0) + ' 次' };
+          return { ok: true, stars: (m.hits | 0) <= 1 ? 3 : 2, why: '撞击 ' + (m.hits | 0) };
+        } },
+      { k: 'rush', name: '挤时限', auto: true, ticks: 900,
+        brief: '只给 60 秒：推力够大也得刹得住',
+        goalText: '60 秒内接住锚位（分 ≥ 300）',
+        params: { acc: 560, cap: 300, rocks: 8, hull: 3, limit: 65 },
+        goal: function (m) {
+          if (!(m.t | 0)) return { ok: false, stars: 0, why: '没跑起来' };
+          if ((m.score | 0) < 300) return { ok: false, stars: 0, why: '分数 ' + (m.score | 0) };
+          return { ok: true, stars: (m.hull | 0) >= 3 ? 3 : 2, why: '船体 ' + (m.hull | 0) };
+        } },
+      { k: 'lazy', name: '慢推', auto: true, ticks: 2000,
+        brief: '推力压到 160：省着用，慢慢飘过去',
+        goalText: '慢推也要接住（分 ≥ 1000）',
+        params: { acc: 160, cap: 120, rocks: 4, hull: 8, limit: 220 },
+        goal: function (m) {
+          if ((m.score | 0) < 1000) return { ok: false, stars: 0, why: '分数 ' + (m.score | 0) };
+          return { ok: true, stars: (m.score | 0) >= 6000 ? 3 : 2, why: '分 ' + (m.score | 0) };
+        } }
+    ]
+  });
 })();
 </script>
 <div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>

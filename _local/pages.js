@@ -699,7 +699,7 @@ module.exports = {
   lru: DEMO.page('lru', '页框置换'),
   merge: labPage('merge', '三方合并'),
   nginx: DEMO.page('nginx', '分派'),
-  orbit: DEMO.page('orbit', '深空拖船'),
+  orbit: labPage('orbit', '深空拖船'),
   ownership: DEMO.page('ownership', '归属'),
   pg: DEMO.page('pg', '版本可见'),
   raster: labPage('raster', '栅格化', { noFail: true }),
