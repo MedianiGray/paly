@@ -85,6 +85,17 @@ const PAGES = [
     }
   },
   {
+    page: 'wild',
+    file: 'games/wild.html',
+    qs: '',
+    onlyJudges: ['dualview'],
+    probe: '(function(){var d=__wld.dualtest();return {du:d.du||d}})()',
+    brk: {
+      // 分割没开：守夜的人那边敌人立刻浮出来
+      dualview: '(function(){var d=__wld.dvinst();d.on=function(){return false}})();'
+    }
+  },
+  {
     page: 'typing',
     file: 'games/typing.html',
     qs: '',
@@ -229,7 +240,7 @@ const JUDGES = {
     }
   },
   dualview: {
-    only: ['minesweeper', 'reaction', 'find', 'g2048', 'sweep', 'tower', 'memory', 'eventloop', 'ascent', 'typing'],
+    only: ['minesweeper', 'reaction', 'find', 'g2048', 'sweep', 'tower', 'memory', 'eventloop', 'ascent', 'typing', 'wild'],
     why: '信息分割要真分：眼看得见雷、按不动（按一次记一次拦），手看不见雷但点得动，单机回普通——缺一条就是假分割',
     test: (r) => {
       const u = (r && r.du) || {};

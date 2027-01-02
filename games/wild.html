@@ -202,6 +202,15 @@
 
   <div class="stage" id="stage">
     <canvas id="cv" width="960" height="540"></canvas>
+    <div id="wldBar" style="position:fixed;left:12px;bottom:12px;z-index:60;display:flex;gap:7px;align-items:center;flex-wrap:wrap;font:11px/1.3 ui-monospace,Menlo,monospace;color:#9fb4c4;background:rgba(6,10,14,.9);border:1px solid #22303c;border-radius:9px;padding:6px 9px">
+      <b style="color:#8ff0dd">伏击局</b>
+      <button id="wldHost" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:5px;padding:3px 7px;cursor:pointer">我守夜 · 开房</button>
+      <input id="wldCode" maxlength="5" placeholder="房号" style="width:70px;background:#0b1116;border:1px solid #22303c;color:#dbe7ef;border-radius:5px;padding:3px 5px;font:11px ui-monospace,monospace">
+      <button id="wldJoin" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:5px;padding:3px 7px;cursor:pointer">我放哨 · 进房</button>
+      <button id="wldOut" type="button" style="background:#1a1216;border:1px solid #40262c;color:#f0c3cb;border-radius:5px;padding:3px 7px;cursor:pointer">退出</button>
+      <span id="wldStat" style="color:#7f93a3">单机 · 敌人看得见</span>
+    </div>
+    <pre id="wldList" style="display:none;position:fixed;right:12px;top:12px;z-index:60;width:240px;max-height:240px;overflow:auto;margin:0;padding:8px 10px;background:#05090c;border:1px solid #22303c;border-radius:8px;color:#cfe3ef;font:11px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap"></pre>
     <div class="toast" id="toast"></div>
 
     <div class="overlay" id="ov">
@@ -254,6 +263,8 @@
   </div>
 </div>
 
+<script src="../assets/netplay.js?v=20270105"></script>
+<script src="../assets/dualview.js?v=20270106"></script>
 <script>
 /* ============================================================================
  * paly kernel · 内核总线
@@ -1837,6 +1848,7 @@ function updatePlayer(dt) {
 
 /* ---------------- 攻击 ---------------- */
 function startAttack() {
+  if (DV && DV.on() && DV.role() === 'eye') { DV.deny('放哨的打不动'); return; }
   const p = G.player;
   if (p.atkCd > 0 || p.dodgeT > 0) return;
   p.charging = true;
@@ -2943,7 +2955,124 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 /* ---------------- 实体 ---------------- */
+
+/* ===== 伏击局：林子里有什么只画在放哨的人屏幕上，守夜的人只有身子 ===== */
+var DV = window.DualView ? window.DualView.create({ id: 'wild' }) : null;
+var WLV = { net:null, role:'', code:'', snap:null, drawn:0, tick:null };
+function wldFoeHidden(){ return !!(DV && DV.on() && DV.role() === 'hand'); }
+function wldStat(t){ const e=document.getElementById('wldStat'); if(e) e.textContent=t; }
+
+function wldListDraw(){
+  const el=document.getElementById('wldList'); if(!el) return false;
+  const sn=WLV.snap;
+  if(!sn || !sn.foes){
+    el.textContent='等守夜的人进林……\n(他看不见敌人，只能听你报)';
+    WLV.drawn++; return true;
+  }
+  const lines=['第 '+(sn.ch+1)+' 章 · 血 '+(sn.hp|0)+'/'+(sn.hpMax|0)+' · 场上 '+(sn.foes.length|0)+' 只',''];
+  if(!sn.foes.length) lines.push('附近空的——可以让他补血。');
+  for(let i=0;i<sn.foes.length;i++){
+    const f=sn.foes[i];
+    const dir = f.a>=0 ? (f.a>=45&&f.a<135?'下方':(f.a<45||f.a>=315?'右':(f.a>=135&&f.a<225?'左':'上'))) : '?';
+    lines.push((i+1)+'. '+f.name+' · '+dir+' · '+(f.d|0)+' 身位 · '+(f.state==='windup'?'要出手了！':(f.state==='chase'?'追过来':'在晃'))+' · 血 '+(f.hp|0));
+  }
+  lines.push('','念法：「右下 1 身位，野猪，要出手了」——先念前摇的。');
+  el.textContent=lines.join('\n');
+  WLV.drawn++; return true;
+}
+
+function wldPush(){
+  if(!WLV.net || WLV.role!=='hand') return;
+  if(!G.player) return;
+  const p=G.player, out=[];
+  for(const f of G.foes){
+    if(f.dead) continue;
+    const dx=f.x-p.x, dy=f.y-p.y, d=Math.sqrt(dx*dx+dy*dy);
+    if(d>420) continue;
+    let a=Math.atan2(dy,dx)*180/Math.PI; if(a<0) a+=360;
+    out.push({ name:f.name||f.kind||'敌人', a:Math.round(a), d:Math.round(d/28), state:f.state||'', hp:Math.round(f.hp||0) });
+  }
+  out.sort(function(x,y){ return x.d-y.d; });
+  if(out.length>6) out.length=6;
+  try{ WLV.net.send({ t:'wld-s', ch:G.ch, hp:Math.round(p.hp), hpMax:Math.round(p.hpMax||p.maxHp||0), foes:out }); }catch(e){}
+}
+
+function wldHost(){
+  if(!window.NetPlay){ wldStat('联机层没上来'); return; }
+  wldOut();
+  DV.enter('hand'); WLV.role='hand';
+  WLV.net=NetPlay.host({}); WLV.code=WLV.net.code;
+  WLV.net.on('msg', function(m){ if(m.t==='wld-hi'){ wldPush(); wldStat('放哨的人进房了 · '+WLV.code+' · 听方向，别乱砍'); } });
+  if(WLV.tick) clearInterval(WLV.tick);
+  WLV.tick=setInterval(wldPush, 150);
+  wldStat('房号 '+WLV.code+' · 你守夜，林子在别人屏幕上');
+}
+
+function wldJoin(){
+  if(!window.NetPlay){ wldStat('联机层没上来'); return; }
+  const el=document.getElementById('wldCode'), code=((el&&el.value)||'').trim().toUpperCase();
+  if(!code){ wldStat('先填房号'); return; }
+  wldOut();
+  DV.enter('eye'); WLV.role='eye';
+  const lst=document.getElementById('wldList'); if(lst) lst.style.display='block';
+  WLV.net=NetPlay.join(code,{}); WLV.code=code;
+  WLV.net.on('msg', function(m){ if(m.t==='wld-s'){ WLV.snap=m; wldListDraw(); if(DV) DV.sync(); } });
+  setTimeout(function(){ try{ WLV.net.send({ t:'wld-hi' }); }catch(e){} }, 240);
+  wldStat('房号 '+code+' · 你放哨，看得见林子，砍不动');
+}
+
+function wldOut(){
+  if(WLV.tick){ clearInterval(WLV.tick); WLV.tick=null; }
+  if(WLV.net){ try{ WLV.net.close(); }catch(e){} }
+  WLV.net=null; WLV.role=''; WLV.code=''; WLV.snap=null;
+  const lst=document.getElementById('wldList'); if(lst) lst.style.display='none';
+  if(DV) DV.exit();
+  wldStat('单机 · 敌人看得见');
+}
+
+function wldDualtest(){
+  const out={ ok:false, kind:'dualview' };
+  const save={ snap:WLV.snap, drawn:WLV.drawn, mode:G.mode, charging:G.player?!!G.player.charging:false };
+  try{
+    const core=DualView.selfTest({
+      inst: DV,
+      hand: function(){ return wldFoeHidden() === true; },
+      eye: function(){
+        WLV.snap={ ch:0, hp:80, hpMax:100, foes:[{name:'野猪',a:135,d:2,state:'windup',hp:36},{name:'盗猎弓手',a:20,d:4,state:'chase',hp:22}] };
+        const d0=WLV.drawn; wldListDraw();
+        const el=document.getElementById('wldList');
+        if(!(WLV.drawn>d0 && el)) return false;
+        const t=el.textContent;
+        return t.indexOf('野猪')>=0 && t.indexOf('要出手了')>=0 && t.indexOf('身位')>=0;
+      },
+      blocked: function(){
+        if(!G.player) G.player={ x:0, y:0, hp:100, hpMax:100, r:12, atkCd:0, dodgeT:0, charging:false, charge:0, swing:0, face:1 };
+        G.player.atkCd=0; G.player.dodgeT=0; G.player.charging=false;
+        startAttack();
+        return G.player.charging === false;
+      },
+      solo: function(){ wldOut(); return wldFoeHidden() === false; }
+    });
+    core.labels={ hand:'守夜的看不见敌人', eye:'放哨的看得见林子', blocked:'放哨的砍不动', now:'林子画过 '+WLV.drawn+' 次' };
+    out.du=core; out.core=core;
+    Object.keys(core).forEach(function(k){ out[k]=core[k]; });
+    out.ok = core.ok === true;
+  }catch(e){ out.err=String((e&&e.message)||e); }
+  WLV.snap=save.snap; WLV.drawn=save.drawn; if(G.mode) G.mode=save.mode;
+  if(G.player) G.player.charging=save.charging;
+  return out;
+}
+
+window.__wld={
+  dv:function(){ return DV?DV.read():null; },
+  dvinst:function(){ return DV; },
+  host:wldHost, join:wldJoin, out:wldOut, push:wldPush,
+  list:wldListDraw, dualtest:wldDualtest,
+  hidden:wldFoeHidden, snap:function(){ return WLV.snap; }
+};
+
 function drawFoes(ctx) {
+  if (wldFoeHidden()) return;      // 守夜的人看不见这一层：一个判断管住所有调用点
   for (const f of G.foes) {
     if (f.x < view.x - 60 || f.x > view.x + view.w + 60) continue;
     if (f.y < view.y - 60 || f.y > view.y + view.h + 60) continue;
@@ -3802,6 +3931,13 @@ function bindInput() {
   }
 
   const atkBtn = $('b-atk');
+  (function(){
+    const h=document.getElementById('wldHost'), j=document.getElementById('wldJoin'), o=document.getElementById('wldOut');
+    if(h) h.onclick=wldHost;
+    if(j) j.onclick=wldJoin;
+    if(o) o.onclick=wldOut;
+  })();
+
   atkBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); K.Input.press('attack'); });
   atkBtn.addEventListener('pointerup', (e) => { e.preventDefault(); K.Input.release('attack'); });
   atkBtn.addEventListener('pointercancel', () => K.Input.release('attack'));
