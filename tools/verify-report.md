@@ -1,6 +1,6 @@
 # 心渊密钥 · 验证报告
 
-- 节点 443 · 结局 20 · 角色 4
+- 节点 467 · 结局 20 · 角色 4
 - 结构检查：通过
 - 随机周目 20000 次：失败 0 次，命中结局 20 种
 - 世界层：状态键 232 · 读状态（门槛 wreq）12 · 读状态（正文 wtext）67 · 回访 13 · 交叉 28
@@ -10,66 +10,66 @@
 
 | 章 | 节点 | 正文 |
 |---|---|---|
-| 序章 · 密钥觉醒 | 25 | 7900 |
-| 第一章 · 滴速与毫升 | 65 | 14889 |
+| 序章 · 密钥觉醒 | 31 | 8404 |
+| 第一章 · 滴速与毫升 | 71 | 15337 |
 | 第二章 · 赤金牢笼 | 58 | 11422 |
-| 第三章 · 规矩与余量 | 70 | 14941 |
+| 第三章 · 规矩与余量 | 76 | 15400 |
 | 间章 · 对峙（三号监察室） | 37 | 8064 |
 | 第四章 · 命运观测者 | 68 | 13556 |
-| 终章 · 星轨尽头 | 40 | 8140 |
+| 终章 · 星轨尽头 | 46 | 8591 |
 | 结局 | 20 | 12580 |
 | 第五章 · 心渊回廊 | 60 | 13321 |
-| **合计** | **443** | **104813** |
+| **合计** | **467** | **106675** |
 - 章间短信：4 条 · 16 档文案（按关系阶段切换）
 
 ## 定向可达性
 
 | 目标结局 | 实际走到 | 结果 | 步数 |
 |---|---|---|---|
-| e_bailing_trust | e_bailing_trust | OK | 342 |
-| e_bailing_desire | e_bailing_desire | OK | 335 |
-| e_mingyan_guard | e_mingyan_guard | OK | 336 |
-| e_mingyan_desire | e_mingyan_desire | OK | 336 |
-| e_wuzi_trust | e_wuzi_trust | OK | 335 |
-| e_wuzi_desire | e_wuzi_desire | OK | 332 |
-| e_xiaoman_guard | e_xiaoman_guard | OK | 335 |
-| e_xiaoman_desire | e_xiaoman_desire | OK | 335 |
-| e_symphony | e_symphony | OK | 341 |
-| e_absorb | e_absorb | OK | 334 |
-| e_alone | e_alone | OK | 335 |
-| e_gamble | e_gamble | OK | 335 |
-| e_chaos | e_chaos | OK | 333 |
-| e_symbiote | e_symbiote | OK | 334 |
-| e_observer | e_observer | OK | 334 |
-| e_heir | e_heir | OK | 339 |
-| e_cb_bailing | e_cb_bailing | OK | 334 |
-| e_cb_mingyan | e_cb_mingyan | OK | 335 |
-| e_cb_wuzi | e_cb_wuzi | OK | 331 |
-| e_cb_xiaoman | e_cb_xiaoman | OK | 334 |
+| e_bailing_trust | e_bailing_trust | OK | 346 |
+| e_bailing_desire | e_bailing_desire | OK | 339 |
+| e_mingyan_guard | e_mingyan_guard | OK | 340 |
+| e_mingyan_desire | e_mingyan_desire | OK | 340 |
+| e_wuzi_trust | e_wuzi_trust | OK | 339 |
+| e_wuzi_desire | e_wuzi_desire | OK | 336 |
+| e_xiaoman_guard | e_xiaoman_guard | OK | 339 |
+| e_xiaoman_desire | e_xiaoman_desire | OK | 339 |
+| e_symphony | e_symphony | OK | 345 |
+| e_absorb | e_absorb | OK | 338 |
+| e_alone | e_alone | OK | 339 |
+| e_gamble | e_gamble | OK | 339 |
+| e_chaos | e_chaos | OK | 337 |
+| e_symbiote | e_symbiote | OK | 338 |
+| e_observer | e_observer | OK | 338 |
+| e_heir | e_heir | OK | 343 |
+| e_cb_bailing | e_cb_bailing | OK | 338 |
+| e_cb_mingyan | e_cb_mingyan | OK | 339 |
+| e_cb_wuzi | e_cb_wuzi | OK | 335 |
+| e_cb_xiaoman | e_cb_xiaoman | OK | 338 |
 
 ## 随机周目结局分布（20000 次）
 
 | 结局 | 次数 | 占比 |
 |---|---|---|
-| e_absorb | 6456 | 32.28% |
-| e_gamble | 4746 | 23.73% |
-| e_alone | 2044 | 10.22% |
-| e_chaos | 1315 | 6.58% |
-| e_mingyan_desire | 992 | 4.96% |
-| e_xiaoman_desire | 969 | 4.84% |
-| e_wuzi_trust | 878 | 4.39% |
-| e_bailing_trust | 837 | 4.18% |
-| e_symphony | 746 | 3.73% |
-| e_symbiote | 345 | 1.73% |
-| e_heir | 172 | 0.86% |
-| e_bailing_desire | 153 | 0.77% |
-| e_wuzi_desire | 134 | 0.67% |
-| e_observer | 59 | 0.29% |
-| e_xiaoman_guard | 50 | 0.25% |
-| e_cb_wuzi | 46 | 0.23% |
-| e_mingyan_guard | 27 | 0.14% |
+| e_absorb | 6548 | 32.74% |
+| e_gamble | 4682 | 23.41% |
+| e_alone | 2057 | 10.29% |
+| e_chaos | 1312 | 6.56% |
+| e_mingyan_desire | 1012 | 5.06% |
+| e_xiaoman_desire | 957 | 4.78% |
+| e_bailing_trust | 884 | 4.42% |
+| e_wuzi_trust | 862 | 4.31% |
+| e_symphony | 708 | 3.54% |
+| e_symbiote | 296 | 1.48% |
+| e_heir | 189 | 0.95% |
+| e_bailing_desire | 152 | 0.76% |
+| e_wuzi_desire | 150 | 0.75% |
+| e_cb_wuzi | 47 | 0.24% |
+| e_observer | 41 | 0.21% |
+| e_xiaoman_guard | 37 | 0.18% |
+| e_mingyan_guard | 30 | 0.15% |
 | e_cb_bailing | 14 | 0.07% |
-| e_cb_xiaoman | 12 | 0.06% |
-| e_cb_mingyan | 5 | 0.03% |
+| e_cb_xiaoman | 13 | 0.07% |
+| e_cb_mingyan | 9 | 0.04% |
 
 - 随机周目未出现的结局：无
