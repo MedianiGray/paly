@@ -1206,13 +1206,13 @@
     },
     missions: [
       { k: 'first', name: '第一章：默认章',
-        goalText: '答对 2 题 · 出错 ≤ 1',
-        params: { ch: 0, sec: 58, cap1: 20, qper: 5, qsec: 9 }, auto: true, ticks: 4200,
+        goalText: '交回 6 格 · 出错 ≤ 1',
+        params: { ch: 0, sec: 58, cap1: 20, qper: 5, qsec: 9 }, auto: true, ticks: 1500,
         goal: function (m) {
           var good = Math.max(m.done | 0, m.right | 0), bad = (m.miss | 0) + (m.wrong | 0);
-          if (good < 2) return { ok: false, stars: 0, why: '答对 ' + good };
+          if (good < 6) return { ok: false, stars: 0, why: '交回 ' + good };
           if (bad > 1) return { ok: false, stars: 0, why: '错 ' + bad };
-          return { ok: true, stars: bad === 0 ? 3 : 2, why: '答对 ' + good };
+          return { ok: true, stars: (bad === 0 && good >= 10) ? 3 : 2, why: '交回 ' + good };
         } },
       { k: 'second', name: '第二章：进阶',
         goalText: '答对 4 题 · 答错 ≤ 1',

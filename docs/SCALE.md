@@ -353,7 +353,7 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- **接上实验台：25 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`、`scrcpy`、`gezi`、`parallax`、`delay`、`nginx`（各四关任务 + 评级 + 存档）。
+- **接上实验台：29 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`、`scrcpy`、`gezi`、`parallax`、`delay`、`nginx`、`hooks`、`incparse`、`jupyter`、`vim`（各四关任务 + 评级 + 存档）。
 - 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
 
 ### 本轮全站体检（新工具，逐页跑的不是抽的）
@@ -539,3 +539,32 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 这条并进已有判据：`if (dt<0.004) return` 是「时间倒退把帧全挡掉」的另一种形态，这里是「时间倒退把倒计时越减越大」。**凡是把墙钟和 SIM 混着用的地方，都要显式处理「倒退」这一支。**
 
 四关：均匀章、尖峰章(一次来三件)、慢连接章(五成慢连接)、暴雨(间隔砍半 + 每批两件)。实测 4/4 过、星 12/12，A/B 差 3 项（score/sends/clean）。
+
+## 第三十九页：增量解析（incparse）· 同一个坑的第三种形态
+
+`incparse` 里已经有一层前人注入的「统一内核入口」，`__tick` 把 `CLK` 一步一步推给 `tick(CLK)`；但主循环里 `last = performance.now()`（十几位的真时间戳）配 `tick` 里的 `if (dt < 0.004) return`，结果是：**探针怎么推都推不动，倒计时一直浮在它出发的地方**。`nginx` 是「负数把倒计时越减越大」，这里是「负的 dt 直接被 guard 吃成静止」，同一个根因的两种表象。修法一样：`if (!last || now < last) last = now - 16.7;`。
+
+另外，那一层注入留下了 `var CLK = 0;` 在文件后半段，而页面里五处 `performance.now()` 还留在原地——**同一页里两套时钟**是不行的：`boardUntil` 用墙钟、`t` 用 CLK，判定闸门等于读两个不同的表。这一轮把五处全部改读 `CLK`，并把声明提回 IIFE 顶部。
+
+还有一处小坑：`update(dt)` 里原本写 `var now = performance.now();`，全局替换成 `now()` 之后变成 `var now = now();`——`var` 提升让 `now` 在函数里先是 `undefined`，于是「`now is not a function`」，整页在第一次 `update` 就抛错。**批量替换时间函数时，先搜一遍同名局部变量和同名参数**（hooks 也踩了这个，`var now` 与 `draw(now)`）。
+
+四关：单行编辑、模板撕裂、慢手（我 36 帧才动手）、紧滞后（只许压一处）。实测 4/4 过、星 12/12，A/B 差 3 项。
+
+## 第四十页：笔记本内核（jupyter）· 时钟对齐之后就没有新鲜事
+
+这一页结构是齐的：`tick(now)` 只做倒计时与粒子，题目、判定、结算都在 `answer()` 里，探针把 `qLeft` 以两位小数吐出来。接台只做三件事：`performance.now()` 改 `CLK`、`last` 的倒退保护、旋钮直接改 `CH[i]` 的 `n / t / per`。
+
+托管沿用「先让这一题在屏上停一会儿」的口径（读完窗口一半再按正解结账），避免瞬答让旋钮空转。四关：种子章、环境章、抢答（每题三秒）、长章（二十题）。实测 4/4 过、星 12/12，A/B 差 3 项。
+
+## 第四十一页：vi 三章（vim）· 前人已经装了时钟偏移，只差旋钮
+
+`vim` 是这批页里唯一一个「注入层已经想到了时钟问题」的：它没改 `now()`，而是加了一个 `__clkOff` 偏移（`now = function(){ return __nowOrig() + __clkOff; }`），`__tick` 推的就是这个偏移量。所以接台不需要动时钟，只要 `__step` 借 `__tick(d/1000, 1)` 走一步，再把 `CH[i].sec`、`T1_SEC`、`Q_SEC` 和机器人两次按键的间隔接到旋钮上。
+
+四关：模式章（先按 Esc 才动得了）、计数章、操作符章、紧凑章（每题一秒六）。实测 4/4 过、星 12/12，A/B 差 3 项（score/done/right）。
+
+**这一批四页（nginx / hooks / incparse / jupyter / vim）合起来，把「时钟」这件事的三种死法补齐了：**
+1. 负数把倒计时越减越大（nginx）；
+2. 负数被 guard 吃成静止（incparse）；
+3. 换成 `now()` 之后被同名局部变量遮蔽，第一次 update 就抛错（hooks）。
+
+加上早前 `ownership` 的「`last` 是加载时取的」，这一类坑一共四种。判据只有一条：**同一个页面里只许有一套时钟；墙钟与模拟时钟交界处必须显式处理「倒退」这一支；批量替换时间函数之前先搜同名变量。**

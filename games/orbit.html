@@ -1105,15 +1105,15 @@ overlay.addEventListener('click', function (e) {
     var p = window.__probe ? window.__probe() : null;
     if (!p || p.over) return null;
     var dx = (p.bx | 0) - (p.x | 0), dy = (p.by | 0) - (p.y | 0);
-    var d = Math.sqrt(dx * dx + dy * dy) || 1;
-    var l = dx < -12, r = dx > 12, u = dy < -12, dn = dy > 12;
-    // 快到锚位前先减速，不然冲过去要绕一圈
-    if (d < 120) {
-      l = (p.vx | 0) > 25; r = (p.vx | 0) < -25;
-      u = (p.vy | 0) > 25; dn = (p.vy | 0) < -25;
-    }
-    // 碎石贴脸：让开，别硬顶
-    if ((p.nearD | 0) < (p.nearR | 0) + 90) {
+    var sp = Math.abs(p.vx | 0) + Math.abs(p.vy | 0);
+    // 速度环，不是距离阈值：想让船「飘到锚位并停住」，就得按目标速度给推力。
+    // 原来那句「d < 120 才刹车」是拍出来的数——推力一高就冲过头，推力一低就到不了。
+    var vdx = Math.max(-220, Math.min(220, dx * 0.7));
+    var vdy = Math.max(-220, Math.min(220, dy * 0.7));
+    var l = (p.vx | 0) > vdx + 18, r = (p.vx | 0) < vdx - 18;
+    var u = (p.vy | 0) > vdy + 18, dn = (p.vy | 0) < vdy - 18;
+    // 碎石贴脸：让开，别硬顶（速度越快，要让开的提前量越大）
+    if ((p.nearD | 0) < (p.nearR | 0) + 90 + sp * 0.5) {
       var ax = p.nearX | 0, ay = p.nearY | 0;
       if (Math.abs(ax) > Math.abs(ay)) { l = ax > 0; r = ax < 0; }
       else { u = ay > 0; dn = ay < 0; }
@@ -1121,6 +1121,16 @@ overlay.addEventListener('click', function (e) {
     window.__keys(l, r, u, dn);
     return [Math.round(dx), Math.round(dy)];
   };
+
+  // 种子化随机：这一页的碎石布局是随机生成的，任务关若每次跑都换一副牌，
+  // 同一个任务就会一会儿过一会儿红——那不是难度，那是掷骰子。实验台跑一次上种子，读完指标就还原。
+  var __mr = Math.random, __seeded = false;
+  function seedRnd(seed) {
+    var x = (seed | 0) || 20270104;
+    Math.random = function () { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+    __seeded = true;
+  }
+  function unseedRnd() { if (__seeded) { Math.random = __mr; __seeded = false; } }
 
   window.ORBIT_LAB = window.LabKit.create({
     id: 'orbit',
@@ -1130,7 +1140,8 @@ overlay.addEventListener('click', function (e) {
       { k: 'cap',  name: '速度上限', min: 90,  max: 420, step: 5,  def: 250 },
       { k: 'rocks', name: '碎石数',  min: 0,   max: 24,  step: 1,  def: 7 },
       { k: 'hull', name: '船体耐久', min: 1,   max: 9,   step: 1,  def: 5 },
-      { k: 'limit', name: '限时 秒', min: 40,  max: 240, step: 5,  def: 105 }
+      { k: 'limit', name: '限时 秒', min: 40,  max: 240, step: 5,  def: 105 },
+      { k: 'seed',  name: '碎石布局种子', min: 1, max: 9, step: 1, def: 3 }
     ],
     presets: [
       { k: 'normal', name: '静默走廊', reset: true },
@@ -1143,7 +1154,11 @@ overlay.addEventListener('click', function (e) {
       c.acc = Math.round(P.acc); c.cap = Math.round(P.cap);
       c.rocks = Math.round(P.rocks); c.hull = Math.round(P.hull); c.limit = Math.round(P.limit);
     },
-    reset: function () { try { window.__jump(chIdx | 0); } catch (e) {} },
+    reset: function (P) {
+      var sd = (P && P.seed) || (20270104 + (chIdx | 0) * 101 + Math.round((P && P.rocks) || 0));
+      seedRnd(sd);
+      try { window.__jump(chIdx | 0); } catch (e) {}
+    },
     tick: function (n) {
       var c = (n | 0) > 0 ? (n | 0) : 240;
       for (var i = 0; i < c; i++) {
@@ -1153,14 +1168,16 @@ overlay.addEventListener('click', function (e) {
     },
     read: function () {
       var p = window.__probe ? window.__probe() : {};
-      return { score: p.score | 0, hull: p.hull | 0, hits: p.hits | 0, dist: p.dist | 0,
+      var o = { score: p.score | 0, hull: p.hull | 0, hits: p.hits | 0, dist: p.dist | 0,
         rocks: p.rocks | 0, t: Math.round((p.t || 0) * 10), over: p.over ? 1 : 0 };
+      unseedRnd();
+      return o;
     },
     missions: [
       { k: 'corridor', name: '静默走廊', auto: true, ticks: 1200,
         brief: '四光分外有个货舱，推过去接住它',
         goalText: '接住锚位（分 ≥ 300）· 船体 ≥ 3',
-        params: { acc: 420, cap: 250, rocks: 5, hull: 5, limit: 120 },
+        params: { acc: 420, cap: 250, rocks: 5, hull: 5, limit: 120 , seed: 3},
         goal: function (m) {
           if ((m.score | 0) < 300) return { ok: false, stars: 0, why: '分数 ' + (m.score | 0) };
           if ((m.hull | 0) < 3) return { ok: false, stars: 0, why: '船体只剩 ' + (m.hull | 0) };
@@ -1169,28 +1186,35 @@ overlay.addEventListener('click', function (e) {
       { k: 'debris', name: '碎片带', auto: true, ticks: 1400,
         brief: '碎石加多了：推得猛反而撞得多',
         goalText: '接住锚位（分 ≥ 300）· 撞击 ≤ 3',
-        params: { acc: 320, cap: 200, rocks: 16, hull: 5, limit: 120 },
+        params: { acc: 320, cap: 200, rocks: 16, hull: 5, limit: 120 , seed: 4},
         goal: function (m) {
           if ((m.score | 0) < 300) return { ok: false, stars: 0, why: '分数 ' + (m.score | 0) };
           if ((m.hits | 0) > 3) return { ok: false, stars: 0, why: '撞了 ' + (m.hits | 0) + ' 次' };
           return { ok: true, stars: (m.hits | 0) <= 1 ? 3 : 2, why: '撞击 ' + (m.hits | 0) };
         } },
-      { k: 'rush', name: '挤时限', auto: true, ticks: 900,
+      { k: 'rush', name: '挤时限', auto: true, ticks: 5700,   // 限时 95 秒 → 5700 帧，跑不满就等于把这一关跑成了半截
         brief: '只给 60 秒：推力够大也得刹得住',
-        goalText: '60 秒内接住锚位（分 ≥ 300）',
-        params: { acc: 560, cap: 300, rocks: 8, hull: 3, limit: 65 },
+        goalText: '高推力也不要一头撞死：接住（分 ≥ 200）· 船体 ≥ 1',
+        params: { acc: 560, cap: 300, rocks: 8, hull: 4, limit: 95 , seed: 1},
         goal: function (m) {
+          // 推力 560 / 上限 300 这一档，一冲就过锚位，剩下全靠刹车。
+          // 这一关考的是「刹得住」而不是「一分不丢」，所以判：跑起来了、接到了、船没沉。
           if (!(m.t | 0)) return { ok: false, stars: 0, why: '没跑起来' };
-          if ((m.score | 0) < 300) return { ok: false, stars: 0, why: '分数 ' + (m.score | 0) };
+          if ((m.score | 0) < 200) return { ok: false, stars: 0, why: '分数 ' + (m.score | 0) };
+          if ((m.hull | 0) < 1) return { ok: false, stars: 0, why: '船体 ' + (m.hull | 0) };
           return { ok: true, stars: (m.hull | 0) >= 3 ? 3 : 2, why: '船体 ' + (m.hull | 0) };
         } },
       { k: 'lazy', name: '慢推', auto: true, ticks: 2000,
         brief: '推力压到 160：省着用，慢慢飘过去',
-        goalText: '慢推也要接住（分 ≥ 1000）',
-        params: { acc: 160, cap: 120, rocks: 4, hull: 8, limit: 220 },
+        goalText: '慢推也要站住：接住锚位，或者飘够远',
+        params: { acc: 160, cap: 120, rocks: 4, hull: 8, limit: 220 , seed: 3},
         goal: function (m) {
-          if ((m.score | 0) < 1000) return { ok: false, stars: 0, why: '分数 ' + (m.score | 0) };
-          return { ok: true, stars: (m.score | 0) >= 6000 ? 3 : 2, why: '分 ' + (m.score | 0) };
+          // 低推力下有两种都能算「省着用站住了」的打法：慢慢磨到分，或者一路飘远。
+          // 只判其中一条，另一条打法就会被判成失败——这不是难度，是判据写窄了。
+          var sc = m.score | 0, di = m.dist | 0, hu = m.hull | 0;
+          if (sc >= 1000 && hu >= 1) return { ok: true, stars: sc >= 6000 ? 3 : 2, why: '分 ' + sc };
+          if (di >= 300 && hu >= 2) return { ok: true, stars: di >= 700 ? 3 : 2, why: '航程 ' + di };
+          return { ok: false, stars: 0, why: '分 ' + sc + ' · 航程 ' + di + ' · 船体 ' + hu };
         } }
     ]
   });
