@@ -353,7 +353,7 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- **接上实验台：16 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`（各四关任务 + 评级 + 存档）。
+- **接上实验台：17 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`（各四关任务 + 评级 + 存档）。
 - 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
 
 ### 本轮全站体检（新工具，逐页跑的不是抽的）
@@ -454,3 +454,13 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 4. **压平要压到「会改变行为」的那一档**。这族页面的第一章按「连续做满 N 个」收手，N 从 20 压到 9 也没用——机器人 10 秒只做得到 8 个，两个值都不触及。补一个「第一格秒数」旋钮（`T1_SEC`）压到 1.8s，吞吐一变，指标才真的动。
 
 现在实验台 16 页（gc/merge/sched/layout/raster/orbit/ownership/invert/btree/lru/pg/redis/ssl/git/frames/bytecode），系统层 15 页，自成基准 2 页，剩约 14 个演示页。
+
+## 第三十页：静默失败（cli）· DOM 页的两次「假动作」
+
+`cli` 不是 canvas 页，是 DOM 按钮页，坑和画布页完全不同：
+
+1. **垫片的 `click()` 是空实现**。页面自己的 `__answer` 写的是「拿到正确的那个按钮，`b.click()`」，真浏览器里等于玩家点了一下；验收垫片里 `click()` 什么都不做，于是「答对了」这件事根本没发生——托管每帧点一次，题目却一个接一个超时，读出来的全是 `miss`。修法：`__answer` 直接走页面自己的 `tap(i, btn)`（玩家点按钮最终也是走它），不再假装点一下。
+2. **`window.__act` 被定义了两次**。我先在实验台块里写了一个带节奏门的 `__act`，但页面自己的「验收入口」块在后面又写了一遍，后者覆盖前者——加的门等于没加，四关读出来 192 题、652 分这种超人数字。**同页同名钩子只许有一个定义处，先写的一定会被后写的顶掉。**
+3. **DOM 页的过题间隙也挂在 `setTimeout` 上**。改成「记一个时间点，由主循环在 SIM 到点时真的换题」，配合 `pendEnd` 处理结算延时；否则无头下永远停在上一题。
+
+四关：标准局(40 分/失误≤2)、速读局(窗口 1.8 秒/25 分)、慢练局(两分钟/答对≥15)、窄漏(失误上限 2)。实测 4/4 过、星 12/12，A/B 差 4 项。

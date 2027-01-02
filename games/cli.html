@@ -117,6 +117,7 @@
 <meta name="twitter:title" content="静默失败 · Pro Max">
 <meta name="twitter:description" content="命令行的因果：它不报错，不等于它做对了。每条命令里只有一处会让它悄悄做错。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<script src="../assets/labkit.js?v=20270104"></script>
 <script src="../assets/net.js?v=20261201n"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -209,6 +210,9 @@
 (function () {
   'use strict';
 
+  /* 页面自己的时钟：无头下不靠墙钟。判定窗口、总时长、过题间隙全读它 */
+  var SIM = 0;
+  function now() { return SIM; }
   var DURATION = 60000;
   var MAX_MISS = 6;
   var WINDOW = 4500;      // 每题 4.5 秒
@@ -392,6 +396,7 @@
   var score = 0, hit = 0, miss = 0, streak = 0, bestStreak = 0;
   var lock = false, answered = 0;
   var t0 = 0, tq = 0, raf = 0, best = 0, qno = 0;
+  var pendNext = 0, pendEnd = 0;
 
   /* ---------- 音效 ---------- */
   var AC = null, soundOn = true;
@@ -540,11 +545,11 @@
   /* 当前这题还剩多少毫秒：最后十五秒自动收紧 */
   function winNow() {
     if (state !== 'running') return WINDOW;
-    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(WINDOW * RUSH_WIN) : WINDOW;
+    return (now() - t0 > DURATION - RUSH_AT) ? Math.round(WINDOW * RUSH_WIN) : WINDOW;
   }
   function gapNow() {
     if (state !== 'running') return GAP;
-    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(GAP * RUSH_GAP) : GAP;
+    return (now() - t0 > DURATION - RUSH_AT) ? Math.round(GAP * RUSH_GAP) : GAP;
   }
 
   /* ---------- 出题 ---------- */
@@ -580,7 +585,7 @@
       cmdEl.appendChild(b);
     }
     tip.className = 'tip'; tip.textContent = '';
-    tq = performance.now();
+    tq = now();
     lock = false;
   }
 
@@ -593,11 +598,8 @@
   }
 
   function advance() {
-    setTimeout(function () {
-      if (state !== 'running') return;
-      tip.className = 'tip'; tip.textContent = '';
-      nextQ();
-    }, gapNow());
+    // 过题间隙不挂墙钟：记一个时间点，由主循环在 SIM 到点时真的换题
+    pendNext = now() + gapNow();
   }
 
   function tap(i, btn) {
@@ -627,7 +629,7 @@
       tip.innerHTML = '这一处本身没问题。真正会让它悄悄做错的是<b style="color:#ffb347">「' + cur.t[cur.b] + '」</b>——' + cur.why + '<small>这样改：' + cur.fix + '</small>';
       reveal(cur.b);
     }
-    if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 520); return; }
+    pendNext = 0; if (miss >= MAX_MISS) { pendEnd = now() + 520; return; }
     advance();
   }
 
@@ -640,7 +642,7 @@
     tip.className = 'tip show';
     tip.innerHTML = '超时。这一处「' + cur.t[cur.b] + '」才会让它悄悄做错——' + cur.why + '<small>这样改：' + cur.fix + '</small>';
     reveal(cur.b);
-    if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 520); return; }
+    pendNext = 0; if (miss >= MAX_MISS) { pendEnd = now() + 520; return; }
     advance();
   }
 
@@ -656,21 +658,27 @@
     setTimeout(function () { tone(980, 0.14, 'square', 0.05); }, 160);
   }
 
-  function loop(ts) {
+  function stepOnce(ts) {
     if (state !== 'running') return;
+    if (ts < t0) return;
+    if (pendEnd && ts >= pendEnd) { pendEnd = 0; endGame(false); return; }
+    if (pendNext && ts >= pendNext) { pendNext = 0; tip.className = 'tip'; tip.textContent = ''; nextQ(); }
     var el = ts - t0;
     var prog = Math.min(1, el / DURATION);
     timeFill.style.width = ((1 - prog) * 100).toFixed(2) + '%';
     if (el >= DURATION) { endGame(true); return; }
     if (!win_ms && el > DURATION - RUSH_AT) enterRush();
     if (!lock && tq && (ts - tq) > winNow()) timeUp();
-    raf = requestAnimationFrame(loop);
+  }
+  function loop(ts) {
+    stepOnce(ts);
+    if (state === 'running') raf = requestAnimationFrame(loop);
   }
 
   /* 兜底：切走标签页时 rAF 会被浏览器停掉，靠这个半秒一跳的定时器把时间到判掉，回来不会停在半局 */
   function guardTick() {
     if (state !== 'running') return;
-    var el = performance.now() - t0;
+    var el = now() - t0;
     timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
     if (!win_ms && el > DURATION - RUSH_AT) enterRush();
     if (el >= DURATION) endGame(true);
@@ -681,13 +689,13 @@
     score = 0; hit = 0; miss = 0; streak = 0; bestStreak = 0; qno = 0; answered = 0;
     pool = shuffle(Q);
     lock = false;
-    win_ms = 0; gap_ms = 0;
+    win_ms = 0; gap_ms = 0; pendNext = 0; pendEnd = 0;
     rushChip.className = 'chip'; hWin.textContent = '4.5'; stage.classList.remove('hot');
     hScore.textContent = '0'; hHit.textContent = '0'; hStreak.textContent = '0'; hMiss.textContent = '0';
     overlay.classList.add('hide');
     ovRank.textContent = ''; ovNums.textContent = '';
     nextQ();
-    t0 = performance.now();
+    t0 = now();
     sfxStart();
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
@@ -750,6 +758,101 @@
 
   loadBest(); renderSound(); renderRuns(readRuns());
 
+  /* ---------------- 实验台 ---------------- */
+  // 玩家的动作是「点掉那一处会做错的字」：托管走同一个 tap/answer 通道
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { SIM += d; stepOnce(SIM); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+  // 托管像人一样读题：把这一题的窗口用掉一半再落指。
+  // 不这样做它就是「瞬答机」，窗口 4.5 秒还是 1.8 秒对指标毫无影响
+  window.__act = function () {
+    if (state !== 'running' || lock || !cur) return null;
+    if ((now() - tq) < winNow() * 0.5) return null;
+    var r = window.__answer();
+    return { ans: r };
+  };
+
+  var LASTP = { dur: 60, win: 4.5, gap: 0.7, miss: 6, rush: 15 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { dur: Math.round(P.dur), win: P.win, gap: P.gap, miss: Math.round(P.miss), rush: Math.round(P.rush) };
+    DURATION = LASTP.dur * 1000;
+    WINDOW = Math.round(LASTP.win * 1000);
+    GAP = Math.round(LASTP.gap * 1000);
+    MAX_MISS = LASTP.miss;
+    RUSH_AT = LASTP.rush * 1000;
+  }
+  window.__applyLab = applyCfg;
+
+  window.CLI_LAB = window.LabKit.create({
+    id: 'cli',
+    title: '命令行排错',
+    params: [
+      { k: 'dur',  name: '一局多少秒', min: 20,   max: 120, step: 5,   def: 60 },
+      { k: 'win',  name: '每题窗口 秒', min: 1.5, max: 9,   step: 0.5, def: 4.5 },
+      { k: 'gap',  name: '过题间隙 秒', min: 0.2, max: 2,   step: 0.1, def: 0.7 },
+      { k: 'miss', name: '失误上限',   min: 2,    max: 12,  step: 1,   def: 6 },
+      { k: 'rush', name: '尾段收紧要几秒', min: 0, max: 40, step: 5,  def: 15 }
+    ],
+    presets: [
+      { name: '标准局', v: { dur: 60, win: 4.5, gap: 0.7, miss: 6, rush: 15 } },
+      { name: '速读局', v: { dur: 45, win: 1.8, gap: 0.3, miss: 4, rush: 20 } },
+      { name: '慢练局', v: { dur: 120, win: 9, gap: 2, miss: 12, rush: 0 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      if (state === 'running') endGame(true);
+      startGame();
+      return { state: state };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, hit: p.hit, miss: p.miss, streak: p.streak, q: p.q, elapsed: p.elapsed };
+    },
+    missions: [
+      { k: 'base', name: '标准局：一分钟六十分', goalText: '得分 ≥ 40 · 失误 ≤ 2',
+        params: { dur: 60, win: 4.5, gap: 0.7, miss: 6, rush: 15 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 40) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.score | 0) >= 62 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'rush', name: '速读局：窗口 1.8 秒', goalText: '得分 ≥ 25 · 失误 ≤ 3',
+        params: { dur: 45, win: 1.8, gap: 0.3, miss: 4, rush: 20 }, auto: true, ticks: 3200,
+        goal: function (m) {
+          if ((m.score | 0) < 25) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 3) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'long', name: '慢练局：两分钟不许漏', goalText: '答对 ≥ 15 题 · 失误 ≤ 1',
+        params: { dur: 120, win: 9, gap: 2, miss: 12, rush: 0 }, auto: true, ticks: 8000,
+        goal: function (m) {
+          if ((m.hit | 0) < 15) return { ok: false, stars: 0, why: '答对 ' + (m.hit | 0) };
+          if ((m.miss | 0) > 1) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '答对 ' + (m.hit | 0) };
+        } },
+      { k: 'tight', name: '窄漏：只许错两次', goalText: '失误上限 2 · 答对 ≥ 10',
+        params: { dur: 60, win: 2.5, gap: 0.4, miss: 2, rush: 30 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.hit | 0) < 10) return { ok: false, stars: 0, why: '答对 ' + (m.hit | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '答对 ' + (m.hit | 0) };
+        } }
+    ],
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        if (window.CLI_LAB && window.CLI_LAB.auto) window.__act();
+        window.__step(1000 / 60);
+        if (state === 'over') break;
+      }
+      return n;
+    }
+  });
+
   { // 验收入口常驻：钩子若藏在 ?dbg=1 后面，等于不加参数就查不到这一页
   /* ===== 验收入口（常驻；不藏在 ?dbg=1 后面，否则不加参数就查不到这一页） ===== */
   // 时间推进：这些页的画面挂在 rAF 上，验收不跑真 rAF，只把当前这屏真重绘一次
@@ -771,7 +874,12 @@
     return false;
   };
   // 动作：答当前这一题（走玩家点击的同一条路）
-  window.__act = function () { return (typeof window.__answer === 'function') ? window.__answer() : false; };
+  // 托管得像人：把这一题的窗口用掉一半再落指，否则窗口这个旋钮等于没接上
+  window.__act = function () {
+    if (state !== 'running' || lock || !cur) return null;
+    if ((now() - tq) < winNow() * 0.5) return null;
+    return (typeof window.__answer === 'function') ? window.__answer() : false;
+  };
   // 开局：走本页自己的 startGame
   window.__start = function () { if (state === 'idle' || state === 'over') startGame(); return state; };
   // 一键结算：走本页自己的 endGame(true)，不是我直接把 state 写成 over
@@ -844,13 +952,15 @@
         streak: streak, q: qno, lock: lock,
         win: winNow(), gap: gapNow(),
         hint: (document.getElementById('tip') || {}).textContent || '',
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+        elapsed: state === 'running' ? Math.round(now() - t0) : 0
       };
     };
     window.__answer = function () {
       if (state !== 'running' || !cur || lock) return 'x';
       var b = cmdEl.children[cur.b];
-      if (b) b.click();
+      // 玩家点按钮 → 按钮监听里调 tap(i, btn)。验收垫片里 click() 是空实现，
+      // 所以这里直接走同一个 tap，而不是假装点了一下
+      tap(cur.b, b);
       return cur.b;
     };
   }

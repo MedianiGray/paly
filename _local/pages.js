@@ -711,7 +711,7 @@ module.exports = {
   // ---- 原来 8 页「有 __probe 但入口族藏在 ?dbg=1 后面」的页，现在入口常驻 ----
   // 都已经补上 __jump/__tick/__forceEnd/__close/__report/__audit 六件，
   // 自检走本页自己的 startGame→running→endGame→over 状态机（9 条），不是只查对象在不在
-  cli: DEMO.page('cli', '静默失败', { noCanvas: true, live: { els: 100, btns: 9, body: 24936, colors: 648, cover: 7.48, by: 'cdp-live cli' } }),
+  cli: labPage('cli', '静默失败', { noCanvas: true, live: { els: 100, btns: 9, body: 24936, colors: 648, cover: 7.48, by: 'cdp-live cli' } }),
   delay: DEMO.page('delay', '延迟接球', { live: { els: 92, btns: 1, body: 24505, colors: 648, cover: 8.39, by: 'cdp-live delay' } }),
   dsh: DEMO.page('dsh', '接管时刻', { noCanvas: true, live: { els: 118, btns: 3, body: 25173, colors: 650, cover: 9.39, by: 'cdp-live dsh' } }),
   gesture: DEMO.page('gesture', '手势连线', { live: { els: 82, btns: 1, body: 22221, colors: 588, cover: 4.63, by: 'cdp-live gesture' } }),
