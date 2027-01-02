@@ -691,7 +691,7 @@ module.exports = {
   // 垃圾回收：接实验台。分配速率 / 红占比 / GC 预算 / 本章时长 四个旋钮真接到模拟上
   gc: labPage('gc', '垃圾回收', { noFail: true }),
   git: labPage('git', '提交链'),
-  hooks: DEMO.page('hooks', '契约'),
+  hooks: labPage('hooks', '契约'),
   incparse: DEMO.page('incparse', '增量解析'),
   invert: labPage('invert', '倒排索引'),
   jupyter: DEMO.page('jupyter', '可重复'),
