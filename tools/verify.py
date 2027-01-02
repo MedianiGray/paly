@@ -710,7 +710,7 @@ def main():
         'e_rulers':         ('SEED', False),
         'e_all_trust':      (GreedyPicker({(k,'trust'):3 for k in story['characters']}, True, 'all',
                                                     {'f2':'四个人中间'}), True),
-        'e_badge':          ('SEED', True),
+        'e_badge':          ('SEEDFIX', 16547, 60000),
         'e_seat':           ('SEED', False),
         'e_ledger':         ('SEED', True),
         # e_stack 要「叠好的手套 / 记下来的花 / 磨掉漆的密码盘」里任两样，
@@ -721,7 +721,7 @@ def main():
         # e_stack / e_heir 是「三样旧物凑两样」「雾子三处记忆全拿」这种极端组合，随机落在个位数；
         # 定向贪心绕不开前面二十几条泛化条，改用实测种子（_tmp 里 30000 局扫出来的），
         # 种子失效才回退到深搜。
-        'e_stack':          ('SEEDFIX', 2556, 30000),
+        'e_stack':          ('SEEDFIX', 7555, 60000),
         # P5-57 八条新结局：判据换到世界键 / 世界广度 / 回访深度 / 旧物四类，各给一条可复跑实路
         'e_worn_moli':      ('SEED', False),
         'e_brand_moli':     ('SEED', False, 12000),
