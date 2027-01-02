@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>荒原 · 无尽 · Pro Max</title>
-<meta name="description" content="荒原：一片现算出来的大陆，一辆只认惯性的车。八个信标散在四周，油只够你挑一条路。没有贴图、没有引擎、没有一段录音。">
+<meta name="description" content="荒原：一片现算出来的大陆，一辆只认惯性的车。十二个信标散在四周，油只够你挑一条路。没有贴图、没有引擎、没有一段录音。">
 <meta property="og:title" content="荒原 · 无尽 · Pro Max">
 <meta property="og:description" content="程序化大陆、自行车模型、现场合成引擎声。一百公里，只有一个方向。">
 <meta name="theme-color" content="#0a0806">
@@ -190,7 +190,7 @@
   <h1>荒原<em>.</em></h1>
   <div class="sub">PRO MAX · <b>油只够你挑一条路</b></div>
   <p class="lede">
-    <b>只做一件事</b>：一片现算出来的大陆，一辆只认惯性的车。八个信标散在四周，点亮才算认路；
+    <b>只做一件事</b>：一片现算出来的大陆，一辆只认惯性的车。十二个信标散在四周，点亮才算认路；
     油、车况、天黑三样一起逼你选，选完就没有回头的那一箱。
     没有贴图、没有引擎、没有一段录音 —— 地是一格一格算的，车是一个轮一个轮推的，引擎声是当场合成的。
   </p>
@@ -297,7 +297,7 @@
   /* ---------- 世界 ---------- */
   var WORLD = {
     radius: 2900,                    // 可行驶半径，出界是软墙
-    beaconR: 8,                      // 信标数
+    beaconR: 12,                     // 信标数（十二个信标 = 十二段路，后四段进夜进沙）
     beaconRing: [760, 2680],         // 信标散布的半径区间
     startX: 0, startY: 0,
     fuelCanR: 520,                   // 油桶刷新半径
@@ -372,7 +372,7 @@
     { id: 'a6', n: '沙暴里跑', d: '在沙暴里累计跑过 1 公里' },
     { id: 'a7', n: '一滴不剩', d: '油低于 3 点还开回车库' },
     { id: 'a8', n: '铁皮一块没掉', d: '车况 100 回库' },
-    { id: 'a9', n: '八个都点亮', d: '一局点亮全部信标' },
+    { id: 'a9', n: '十二个都点亮', d: '一局点亮全部信标' },
     { id: 'a10', n: '天黑前回家', d: '在第一个夜里之前回库' }
   ];
 
@@ -877,7 +877,7 @@
     G.bcn = makeBeacons(G.seed);
     G.cans = makeFuelCans(G.seed);
     overlay(false);
-    toast('点火。八个信标，油箱一百。');
+    toast('点火。十二个信标，油箱一百。');
   }
 
   function finishRun(home) {
@@ -1795,7 +1795,7 @@
     renderBios();
     paintHud();
     showOverlay('READY', '荒原',
-      '八个信标散在四周，油只有一箱。<br>点亮才认路，回库才算这一趟。',
+      '十二个信标散在四周，油只有一箱。<br>点亮才认路，回库才算这一趟。',
       '地图半径 <b>2.9 km</b>　·　信标 <b>8</b>　·　地貌 <b>6</b> 种<br>车是后驱的，甩尾比刹车快',
       'W 油门　·　S 刹车 / 倒车　·　A D 转向　·　空格 手刹　·　M 静音　·　P 暂停',
       '');
@@ -2147,7 +2147,7 @@
     var tips = [];
     if (G.mode === 'ready') tips.push('还在车库：按「出发」或者直接踩油门，先点最近那个信标。');
     if (left && near) tips.push('还剩 ' + left + ' 个信标，最近的 ' + pad2w(near.i + 1) + ' 号在 ' + Math.round(near.d) + ' 单位外，朝它开。');
-    if (left === 0) tips.push('八个信标全亮了，回原点车库结算，才有余油与车况加分。');
+    if (left === 0) tips.push('十二个信标全亮了，回原点车库结算，才有余油与车况加分。');
     if (G.fuel < 30) tips.push('油只剩 ' + Math.round(G.fuel) + '，路上看见油桶就拐过去，别为了抄近道硬撑。');
     if (G.dmg < 55) tips.push('车况 ' + Math.round(G.dmg) + '，裂谷和枯林的颠簸伤最大，贴着空地走。');
     if (G.stormOn) tips.push('沙暴里视野只有白天的一半，跟着信标的光走，别按记忆里的直线开。');
@@ -2155,7 +2155,7 @@
     var rec = '信标 ' + G.lit + '/' + WORLD.beaconR + '　里程 ' + km.toFixed(2) + ' km　总分 ' + G.score
       + '　车况 ' + Math.round(G.dmg) + '　油 ' + Math.round(G.fuel) + '　评级 ' + rk[1];
     var cause = G.lastFail ? G.lastFail
-      : (left ? ('抛在荒原：剩 ' + left + ' 个信标没点') : '八个信标已点亮，未回车库结算');
+      : (left ? ('抛在荒原：剩 ' + left + ' 个信标没点') : '十二个信标已点亮，未回车库结算');
     return {
       levels: G.lit, total: WORLD.beaconR, lit: G.lit, left: left,
       score: G.score, best: SAVE.best, rank: rk[1], rankName: rk[2],
@@ -2242,7 +2242,7 @@
     window.__teleportBeacon(i);
     return true;
   };
-  // 关表：开放世界没有关卡，可比较的是「八个信标各自落在哪个群系、离车库多远」，
+  // 关表：开放世界没有关卡，可比较的是「十二个信标各自落在哪个群系、离车库多远」，
   // 越远越难、群系越滑越难，这就是这一页的难度分布
   window.__levels = function () {
     var out = [];
@@ -2286,7 +2286,7 @@
     // ---- 常量 ----
     ok('CELL 是 64', CELL === 64, '' + CELL);
     ok('极速为正', CAR.maxSpd > 100, '' + CAR.maxSpd);
-    ok('信标 8 个', WORLD.beaconR === 8, '' + WORLD.beaconR);
+    ok('信标 ' + WORLD.beaconR + ' 个', WORLD.beaconR === 12, '' + WORLD.beaconR);
     ok('群系 6 种', BIOS.length === 6, '' + BIOS.length);
     ok('成就 10 条', ACHS.length === 10, '' + ACHS.length);
     ok('评级 6 档', RANKS.length === 6, '' + RANKS.length);
@@ -2557,7 +2557,7 @@
       ['first', '把车开出车库', function (s) { return (s.placed || 0) >= 0 && s.started; }],
       ['b1', '点亮第一个信标', function (s) { return (s.picked && s.picked.beacon >= 1) || false; }],
       ['b3', '三个信标', function (s) { return (s.picked && s.picked.beacon >= 3) || false; }],
-      ['b8', '八个全亮', function (s) { return (s.picked && s.picked.beacon >= 8) || false; }],
+      ['b8', '十二个全亮', function (s) { return (s.picked && s.picked.beacon >= 12) || false; }],
       ['km1', '开过一公里', function (s) { return (s.odo || 0) >= 1000; }],
       ['km3', '开过三公里', function (s) { return (s.odo || 0) >= 3000; }],
       ['km6', '开过六公里', function (s) { return (s.odo || 0) >= 6000; }],
@@ -2580,11 +2580,20 @@
       return { k: 'bio:' + b.id, name: b.name, seen: function (s) { return !!(G.bioSeen && G.bioSeen[b.id]); } };
     }).concat([
       { k: 'can', name: '油桶', seen: function () { return (G.cans || []).some(function (c) { return true; }); } },
-      { k: 'beacon', name: '信标', seen: function () { return (G.lit || 0) >= 1; } }
+      { k: 'beacon', name: '信标', seen: function () { return (G.lit || 0) >= 1; } },
+      // 后八条是「路子」不是「东西」：玩家真会撞上的八种行车局面
+      { k: 'x:lit4', name: '一夜点四个', seen: function () { return (G.lit || 0) >= 4; } },
+      { k: 'x:lit8', name: '一夜点八个', seen: function () { return (G.lit || 0) >= 8; } },
+      { k: 'x:lit12', name: '十二个全亮', seen: function () { return (G.lit || 0) >= (WORLD.beaconR || 12); } },
+      { k: 'x:lowfuel', name: '油见底', seen: function () { return (G.fuel | 0) <= 8; } },
+      { k: 'x:rough', name: '车况见底', seen: function () { return (G.dmg | 0) <= 25; } },
+      { k: 'x:storm', name: '撞进沙暴', seen: function () { return !!G.stormOn; } },
+      { k: 'x:night', name: '开进夜里', seen: function () { return (G.dayT | 0) >= (SKY.dusk | 0) - 1; } },
+      { k: 'x:long', name: '开出十公里', seen: function () { return (G.odo | 0) >= 10; } }
     ]);
 
     var MODES = [
-      { k: 'campaign', name: '回家', rule: '八个信标点亮，开回车库结算' },
+      { k: 'campaign', name: '回家', rule: '十二个信标点亮，开回车库结算' },
       { k: 'endless', name: '不回家', rule: '不结算，油尽即止，看能开多远（分更高）', mult: 1.15 },
       { k: 'daily', name: '每日', rule: '按日锁地图种子，今天所有人同一片荒野' },
       { k: 'hard', name: '硬核', rule: '油耗 ×1.3、车况上限 −20%', mult: 1.25 }
@@ -2597,15 +2606,16 @@
       { k: 'luck', name: '路感', desc: '每级得分 +10%', cost: [2, 5, 9], apply: function (n) { return { score: 1 + 0.10 * n }; } }
     ];
 
-    // 八个信标就是八段：前七段平缓渐难，最后一段（第八个信标）难度陡升——夜里加全程沙暴，这是它的玩法事实
+    // 十二个信标就是十二段：前八段平缓渐难，第九段起进夜，第十二段（最后一个信标）全程沙暴——
+    // 这是它的玩法事实：难度不是「数字变大」，是同一片地图上光照与风沙先失效
     var LEVELS = [];
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < 12; i++) {
       LEVELS.push({
         lg: i + 1,
         name: '信标 ' + (i + 1),
-        speed: (i === 7 ? 3.2 : 0.9 + 0.35 * Math.floor(i / 2)),
-        limit: 2 + Math.floor(i / 3),
-        rounds: 1,
+        speed: (i === 11 ? 3.2 : (i >= 8 ? 1.9 + 0.3 * (i - 8) : 0.9 + 0.35 * Math.floor(i / 2))),
+        limit: 2 + Math.floor(i / 4),
+        rounds: i >= 8 ? 2 : 1,
         i: i + 1
       });
     }

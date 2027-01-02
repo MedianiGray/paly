@@ -1755,7 +1755,18 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     { k: 's900', name: '一局九百分', when: function (s) { return (s.score || 0) >= 900; } },
     { k: 'noHit', name: '一关一下没挨', when: function (s) { return s.clean === true; } },
     { k: 'combo20', name: '连躲二十道', when: function (s) { return (s.bestCombo || 0) >= 20; } },
-    { k: 'allCh', name: '三章全站住', when: function (s) { return (s.chOk1 || 0) >= 4 && (s.chOk2 || 0) >= 4 && (s.chOk3 || 0) >= 4; } }
+    { k: 'allCh', name: '三章全站住', when: function (s) { return (s.chOk1 || 0) >= 4 && (s.chOk2 || 0) >= 4 && (s.chOk3 || 0) >= 4; } },
+  { k: 'd60', name: '一关躲六十道', when: function (s) { return (s.dodged || 0) >= 60; } },
+  { k: 'd120', name: '一关躲一百二', when: function (s) { return (s.dodged || 0) >= 120; } },
+  { k: 'd200', name: '一关躲两百', when: function (s) { return (s.dodged || 0) >= 200; } },
+  { k: 'combo40', name: '连躲四十道', when: function (s) { return (s.bestCombo || 0) >= 40; } },
+  { k: 'l3', name: '三命没丢', when: function (s) { return (s.lives || 0) >= 3 && (s.dodged || 0) >= 40; } },
+  { k: 'narrow20', name: '两成宽的缝也站', when: function (s) { return (s.gap || 9) <= 0.20 && (s.dodged || 0) >= 30; } },
+  { k: 'fast055', name: '一秒两道也站', when: function (s) { return (s.every || 9) <= 0.55 && (s.dodged || 0) >= 30; } },
+  { k: 'fast044', name: '一秒两档半', when: function (s) { return (s.every || 9) <= 0.46 && (s.dodged || 0) >= 40; } },
+  { k: 'deep', name: '落到落差一档', when: function (s) { return (s.fall || 0) >= 1.0 && (s.dodged || 0) >= 20; } },
+  { k: 'lv12', name: '走到末关', when: function (s) { return (s.lv || 0) >= 12; } },
+  { k: 'clean8', name: '八关一下没挨', when: function (s) { return s.clean === true && (s.dodged || 0) >= 20; } },
   ];
   // 图鉴：三章的闸型与缝型，看到就记一条（真条件，不是摆设）
   const SYS_CODEX = [
@@ -1764,7 +1775,17 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     { k: 'gap16', name: '一成六的缝', seen: function (s) { return (s.gap || 9) <= 0.16; } },
     { k: 'fast1', name: '一秒一道', seen: function (s) { return (s.every || 9) <= 1.0; } },
     { k: 'fast05', name: '一秒两道', seen: function (s) { return (s.every || 9) <= 0.55; } },
-    { k: 'fast04', name: '一秒两档半', seen: function (s) { return (s.every || 9) <= 0.46; } }
+    { k: 'fast04', name: '一秒两档半', seen: function (s) { return (s.every || 9) <= 0.46; } },
+  { k: 'g26', name: '两成六的缝', seen: function (s) { return (s.gap || 9) <= 0.26 && (s.gap || 9) > 0.20; } },
+  { k: 'g18', name: '一成八的缝', seen: function (s) { return (s.gap || 9) <= 0.18; } },
+  { k: 'every08', name: '一秒一道二五', seen: function (s) { return (s.every || 9) >= 0.78 && (s.every || 9) < 1.0; } },
+  { k: 'every06', name: '一秒一道六', seen: function (s) { return (s.every || 9) <= 0.66 && (s.every || 9) > 0.46; } },
+  { k: 'fallHigh', name: '落差过一档', seen: function (s) { return (s.fall || 0) >= 0.9; } },
+  { k: 'fallLow', name: '落差最缓', seen: function (s) { return (s.fall || 9) <= 0.58; } },
+  { k: 'lost', name: '丢过命', seen: function (s) { return (s.lives || 3) < 3; } },
+  { k: 'ch2in', name: '进二章', seen: function (s) { return (s.ch || 0) >= 1; } },
+  { k: 'ch3in', name: '进三章', seen: function (s) { return (s.ch || 0) >= 2; } },
+  { k: 'combo10', name: '连躲十道', seen: function (s) { return (s.bestCombo || 0) >= 10; } },
   ];
 
   let _sys = null;

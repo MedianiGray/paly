@@ -1305,7 +1305,15 @@
       { k: 'num', name: '数字格', seen: function () { return (G.score || 0) > 0; } },
       { k: 'boom', name: '雷', seen: function () { var b = G.board; return !!(b && b.mineHit); } },
       { k: 'clear', name: '清盘', seen: function () { return (G.cleared || []).some(function (x) { return x; }); } },
-      { k: 'all', name: '三章全过', seen: function () { return (G.cleared || []).filter(function (x) { return x; }).length >= 3; } }
+      { k: 'all', name: '三章全过', seen: function () { return (G.cleared || []).filter(function (x) { return x; }).length >= 3; } },
+      { k: 'f10', name: '插过十面旗', seen: function () { var b = G.board; return !!(b && b.flag && b.flag.filter(function (x) { return x; }).length >= 10); } },
+      { k: 'wrongf', name: '插错过旗', seen: function () { var b = G.board; if (!b) return false; for (var i = 0; i < (b.flag || []).length; i++) if (b.flag[i] && !b.mine[i]) return true; return false; } },
+      { k: 'lv12', name: '走到末关', seen: function () { return (G.lv || 0) >= 11; } },
+      { k: 'open50', name: '掀过五十格', seen: function () { return (G.opened || 0) >= 50; } },
+      { k: 'open150', name: '掀过一百五十格', seen: function () { return (G.opened || 0) >= 150; } },
+      { k: 'noboom1', name: '一关没踩雷', seen: function () { var b = G.board; return !!(b && !b.mineHit && (G.cleared || []).some(function (x) { return x; })); } },
+      { k: 'fast1', name: '三十秒清一盘', seen: function () { return (G.fastClear || 0) >= 1; } },
+      { k: 'twoclear', name: '清过两盘', seen: function () { return (G.cleared || []).filter(function (x) { return x; }).length >= 2; } },
     ];
 
     var MODES = [

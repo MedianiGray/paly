@@ -1345,6 +1345,7 @@ var R_CODEX = [
     { k:'combo', name:'连中十下', seen:function(s){ return (s.hit||0)>=(s.wrong||0)+(s.foul||0)+10; } },
     { k:'chI', name:'单点章走满', seen:function(s){ return (s.ch||0)===0 && (s.hit||0)>=12; } },
     { k:'chIII', name:'干扰章走满', seen:function(s){ return (s.ch||0)===2 && (s.hit||0)>=15; } },
+  { k:'chII', name:'序列章走满', seen:function(s){ return (s.ch||0)===1 && (s.hit||0)>=7; } },
 ];
 
 let _sys = null;

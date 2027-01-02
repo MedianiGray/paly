@@ -147,6 +147,18 @@ if (cfg.levelCount != null && Array.isArray(dr.levels)) {
   check('关卡表可枚举且条数对得上', null, '本页不是关卡制');
 }
 
+// 内容库成册：成就 ≥20 条、图鉴 ≥16 条。这不是「数字好看」，是这一页有没有东西可看——
+// 9 条成就 5 条图鉴的页，玩家两天就翻到底，之后只是重复同一件事。
+// 只对真带成就钩子的页判（实验室页记任务是另一套度量），不带钩子的记 N/A。
+{
+  const achN = Array.isArray(dr.ach) ? dr.ach.length : (dr.ach && Array.isArray(dr.ach.list) ? dr.ach.list.length : null);
+  const codN = Array.isArray(dr.codex) ? dr.codex.length : (dr.codex && Array.isArray(dr.codex.list) ? dr.codex.list.length : null);
+  const hasHook = (base.hooks || []).some((h) => h === '__ach' || h === '__codex');
+  if (!hasHook) check('内容库成册（成就≥20 · 图鉴≥16）', null, '这一页没有成就/图鉴钩子');
+  else check('内容库成册（成就≥20 · 图鉴≥16）', (achN == null || achN >= 20) && (codN == null || codN >= 16),
+    '成就 ' + (achN == null ? '未报' : achN) + ' 条 · 图鉴 ' + (codN == null ? '未报' : codN) + ' 条');
+}
+
 // 结算可复算：自报的总数必须等于关表条数，已完成不得超总数。
 // 原版要求「一键通关后已完成 = 关表总数」——那等于要求驱动真打完 47 页里的每一关，
 // 一旦某页关表一长（12 关）就永远打不满，判据变成「有没有耐心」，而不是「数字对不对」。

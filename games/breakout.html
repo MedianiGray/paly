@@ -1929,7 +1929,15 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
       { k: 'c1', name: '首章 三排', seen: function () { return (G.chOk && G.chOk[0]) > 0; } },
       { k: 'c2', name: '次章 蜂窝', seen: function () { return (G.lv || 0) >= 4; } },
       { k: 'c3', name: '末章 深垒', seen: function () { return (G.lv || 0) >= 8; } },
-      { k: 'bonus', name: '整章奖励', seen: function () { return (G.chOk || []).some(function (x) { return x >= 4; }); } }
+      { k: 'bonus', name: '整章奖励', seen: function () { return (G.chOk || []).some(function (x) { return x >= 4; }); } },
+      { k: 'combo5', name: '连破五块', seen: function () { return (G.bestCombo || 0) >= 5; } },
+      { k: 'combo12', name: '连破十二块', seen: function () { return (G.bestCombo || 0) >= 12; } },
+      { k: 'b100', name: '一局破百砖', seen: function () { return (G.broken || 0) >= 100; } },
+      { k: 'b300', name: '一局破三百砖', seen: function () { return (G.broken || 0) >= 300; } },
+      { k: 'lv12', name: '走到末关', seen: function () { return (G.lv || 0) >= 12; } },
+      { k: 'allch', name: '三章全清', seen: function () { return (G.chOk || []).every(function (x) { return x >= 4; }); } },
+      { k: 'missball', name: '掉过一颗球', seen: function () { return (G.ballsLeft || 0) < 3; } },
+      { k: 'pierce', name: '一球穿两排', seen: function () { return (G.bestCombo || 0) >= 3 && (G.broken || 0) >= 20; } },
     ];
 
     var MODES = [

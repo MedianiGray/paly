@@ -859,7 +859,7 @@ module.exports = {
   find: sysPage('find', '拣货', { levelCount: 12, maxOutside: 0.6, action: '__press("fwd")' }),
   // 荒野：开放世界，没有关卡序号；关表报的是八个信标，动作语义是「踩一脚油门」
   // 荒野：已接系统层内核，八段（八个信标），台阶在末段陡升
-  waste: sysPage('waste', '荒野', { levelCount: 8, maxOutside: 0.7, ovId: 'ov' }),
+  waste: sysPage('waste', '荒野', { levelCount: 12, maxOutside: 0.7, ovId: 'ov' }),
 
   // ---- 知识演示 22 页：体裁不同，判据换成同一件事的另一种量法 ----
   // 它们名字承诺的是「把某个机制讲明白并且能动」，不是「一屏一个世界」。

@@ -1325,6 +1325,7 @@ const T_CODEX = [
 { k:'st5', name:'连中五手', seen:function(s){ return (s.streak||0)>=5; } },
 { k:'lv9', name:'走到二章', seen:function(s){ return (s.lv||0)>=5; } },
 { k:'lv12', name:'走到章末', seen:function(s){ return (s.lv||0)>=12; } },
+{ k:'fast3', name:'快窗口连中三手', seen:function(s){ return (s.per||999)<=60 && (s.right||0)>=3; } },
 ];
 
 let _sys = null;

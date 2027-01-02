@@ -2390,7 +2390,17 @@ window.__draw = function (t) { try { render(typeof t === "number" ? t : 1.0); } 
 
     var SYS_CODEX = CODEX.map(function (c) {
       return { k: c.id, name: c.n, seen: function () { return !!(SAVE.codex && SAVE.codex[c.id]); } };
-    });
+    }).concat([
+      // 这八条不是怪与地块，是「局面」：玩家真能撞上去的八种形势，见一次记一条
+      { k: 'x:layer3', name: '第三层', seen: function () { return (G.ch | 0) >= 2; } },
+      { k: 'x:dry', name: '弹尽了', seen: function () { return (G.shots | 0) > 0 && (G.p.mag | 0) === 0; } },
+      { k: 'x:lowhp', name: '血见底', seen: function () { return (G.p.hp | 0) <= 15; } },
+      { k: 'x:combo5', name: '连杀五个', seen: function () { return (G.bestCombo | 0) >= 5; } },
+      { k: 'x:combo10', name: '连杀十个', seen: function () { return (G.bestCombo | 0) >= 10; } },
+      { k: 'x:clean', name: '零伤清一层', seen: function () { return (G.kills | 0) > 0 && (G.dmgTaken | 0) === 0; } },
+      { k: 'x:all3', name: '三层都清过', seen: function () { return Object.keys(SAVE.clears || {}).length >= 3; } },
+      { k: 'x:noMag', name: '一整层没换夹', seen: function () { return (G.kills | 0) >= 6 && (G.p.mag | 0) >= 1; } }
+    ]);
 
     var MODES = [
       { k: 'campaign', name: '闯关', rule: '三层十二关，一命到底' },

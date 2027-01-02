@@ -1761,7 +1761,15 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
       { k: '512', name: '块 512', seen: function () { return maxOf(G.board) >= 512; } },
       { k: '2048', name: '块 2048', seen: function () { return maxOf(G.board) >= 2048; } },
       { k: 'merge', name: '合并', seen: function () { return (G.merges || 0) > 0; } },
-      { k: 'stall', name: '塞死', seen: function () { return (G.stalls || 0) > 0 || (G.exhaust || 0) > 0; } }
+      { k: 'stall', name: '塞死', seen: function () { return (G.stalls || 0) > 0 || (G.exhaust || 0) > 0; } },
+      { k: '64', name: '块 64', seen: function () { return maxOf(G.board) >= 64; } },
+      { k: '256', name: '块 256', seen: function () { return maxOf(G.board) >= 256; } },
+      { k: '1024', name: '块 1024', seen: function () { return maxOf(G.board) >= 1024; } },
+      { k: '4096', name: '块 4096', seen: function () { return maxOf(G.board) >= 4096; } },
+      { k: 'm40', name: '走过四十步', seen: function () { return (G.moves || 0) >= 40; } },
+      { k: 'm120', name: '走过一百二十步', seen: function () { return (G.moves || 0) >= 120; } },
+      { k: 'big', name: '一手合出大块', seen: function () { return (G.bigMerges || 0) >= 1 || maxOf(G.board) >= 512; } },
+      { k: 'ch12', name: '十二章都开过', seen: function () { return (G.lv || 0) >= 12; } },
     ];
 
     var MODES = [
