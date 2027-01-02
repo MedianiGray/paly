@@ -1434,7 +1434,7 @@ window.__btn=function(px,py){ return hitBtn(px,py); };
   });
 
   // 这些函数声明在本段脚本内部，另一段 script 的入口看不见它们——交到 __inner
-  window.__inner = Object.assign(window.__inner || {}, { draw: draw, applyLab: applyLab });
+  window.__inner = Object.assign(window.__inner || {}, { draw: draw, applyLab: applyCfg });
 })();
 </script>
 <div aria-hidden="true" style="position:fixed;right:12px;bottom:7px;font-family:Consolas,Menlo,monospace;font-size:10px;line-height:1;letter-spacing:.06em;color:#3a4854;pointer-events:none;user-select:none;z-index:3">© 2026 MedianiGray · paly</div>

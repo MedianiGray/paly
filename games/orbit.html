@@ -1057,9 +1057,12 @@ overlay.addEventListener('click', function (e) {
     return true;
   };
   window.__audit = function () {
+    // 自检读的是设计表 CH_DESIGN，不是被实验台改过的那份 CH：
+    // 任务把某章的 rocks 调到 8，若还读 CH，就会误判「难度没往上走」——那是在测量上一趟实验，不是在检结构。
+    var D = window.CH_DESIGN || CH;
     var bad = [], perCh = [];
-    for (var i = 0; i < CH.length; i++) {
-      var c = CH[i], n = 0;
+    for (var i = 0; i < D.length; i++) {
+      var c = D[i], n = 0;
       n++; if (!(c.rocks > 0)) bad.push('ch' + i + ':rocks');
       n++; if (!(c.limit > 0)) bad.push('ch' + i + ':limit');
       n++; if (!(c.hull >= 3)) bad.push('ch' + i + ':hull');
@@ -1069,14 +1072,16 @@ overlay.addEventListener('click', function (e) {
       // 难度必须真的往上走：碎片变多、延迟变长。
       // 时限反而会放宽（后两章路更长），这一条不按「收紧」判，否则会把设计判成缺陷。
       if (i > 0) {
-        n++; if (!(c.rocks > CH[i - 1].rocks)) bad.push('ch' + i + ':rocks-not-rising');
-        n++; if (!(c.lat >= CH[i - 1].lat)) bad.push('ch' + i + ':lat-not-rising');
+        n++; if (!(c.rocks > D[i - 1].rocks)) bad.push('ch' + i + ':rocks-not-rising');
+        n++; if (!(c.lat >= D[i - 1].lat)) bad.push('ch' + i + ':lat-not-rising');
       }
       perCh.push(n);
     }
     var total = perCh.reduce(function (a, b) { return a + b; }, 0);
-    return { total: total, bad: bad, tpl: total, tplBad: bad, perCh: perCh, chapters: CH.length };
+    return { total: total, bad: bad, tpl: total, tplBad: bad, perCh: perCh, chapters: D.length };
   };
+
+  window.CH_DESIGN = JSON.parse(JSON.stringify(CH));   // 设计表快照：结构自检读它
 
   /* ---------- 启动 ---------- */
   setup();
@@ -1132,10 +1137,33 @@ overlay.addEventListener('click', function (e) {
   }
   function unseedRnd() { if (__seeded) { Math.random = __mr; __seeded = false; } }
 
+  var LASTP = { ch: 0, acc: 420, cap: 250, rocks: 5, hull: 5, limit: 105, seed: 3 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { ch: Math.max(0, Math.min(CH.length - 1, P.ch | 0)), acc: Math.round(P.acc), cap: Math.round(P.cap),
+              rocks: Math.round(P.rocks), hull: Math.round(P.hull), limit: Math.round(P.limit),
+              seed: Math.round(P.seed || 3) };
+    // 每次 apply 都先把设计表复原，再往这一章上写：
+    // 否则上一趟（预设 A、或者上一关任务）改过的数会一直留在别的章上，
+    // 同一个任务就会因为「前面跑过什么」而变成两种结果。
+    var D = window.CH_DESIGN || CH;
+    for (var i = 0; i < CH.length; i++) {
+      CH[i].acc = D[i].acc; CH[i].cap = D[i].cap; CH[i].rocks = D[i].rocks;
+      CH[i].hull = D[i].hull; CH[i].limit = D[i].limit; CH[i].beacons = D[i].beacons;
+    }
+    chIdx = LASTP.ch;
+    var c = CH[chIdx];
+    c.acc = LASTP.acc; c.cap = LASTP.cap;
+    c.rocks = LASTP.rocks; c.hull = LASTP.hull; c.limit = LASTP.limit;
+    return LASTP;
+  }
+  window.__applyLab = applyCfg;
+
   window.ORBIT_LAB = window.LabKit.create({
     id: 'orbit',
     title: '轨道推力',
     params: [
+      { k: 'ch',   name: '打第几章（0/1/2）', min: 0, max: 2, step: 1, def: 0 },
       { k: 'acc',  name: '推力',     min: 120, max: 900, step: 10, def: 420 },
       { k: 'cap',  name: '速度上限', min: 90,  max: 420, step: 5,  def: 250 },
       { k: 'rocks', name: '碎石数',  min: 0,   max: 24,  step: 1,  def: 7 },
@@ -1145,16 +1173,15 @@ overlay.addEventListener('click', function (e) {
     ],
     presets: [
       { k: 'normal', name: '静默走廊', reset: true },
-      { k: 'rocks',  name: '碎石',   v: { acc: 450, cap: 258, rocks: 14, hull: 5, limit: 115 } },
-      { k: 'tight',  name: '挤时限', v: { acc: 520, cap: 300, rocks: 11, hull: 3, limit: 60 } },
-      { k: 'lazy',   name: '慢推',   v: { acc: 160, cap: 120, rocks: 5, hull: 8, limit: 200 } }
+      { k: 'rocks',  name: '碎石',   v: { ch: 1,  acc: 450, cap: 258, rocks: 14, hull: 5, limit: 115 } },
+      { k: 'tight',  name: '挤时限', v: { ch: 2,  acc: 520, cap: 300, rocks: 11, hull: 3, limit: 60 } },
+      { k: 'lazy',   name: '慢推',   v: { ch: 2,  acc: 160, cap: 120, rocks: 5, hull: 8, limit: 200 } }
     ],
-    apply: function (P) {
-      var c = CH[chIdx] || CH[0];
-      c.acc = Math.round(P.acc); c.cap = Math.round(P.cap);
-      c.rocks = Math.round(P.rocks); c.hull = Math.round(P.hull); c.limit = Math.round(P.limit);
-    },
+    apply: applyCfg,
     reset: function (P) {
+      // 顺序很关键：LabKit 是先 reset 再 apply。这一页的开局要把本章的 rocks/hull/limit 抄进运行时，
+      // 所以 reset 里必须自己先 apply 一次，否则开局用的永远是设计表的旧值（改了旋钮，这一趟根本不认）。
+      applyCfg(P || LASTP);
       var sd = (P && P.seed) || (20270104 + (chIdx | 0) * 101 + Math.round((P && P.rocks) || 0));
       seedRnd(sd);
       try { window.__jump(chIdx | 0); } catch (e) {}
@@ -1174,19 +1201,19 @@ overlay.addEventListener('click', function (e) {
       return o;
     },
     missions: [
-      { k: 'corridor', name: '静默走廊', auto: true, ticks: 1200,
+      { k: 'corridor', name: '静默走廊', auto: true, ticks: 4800,
         brief: '四光分外有个货舱，推过去接住它',
         goalText: '接住锚位（分 ≥ 300）· 船体 ≥ 3',
-        params: { acc: 420, cap: 250, rocks: 5, hull: 5, limit: 120 , seed: 3},
+        params: { ch: 2, acc: 420, cap: 250, rocks: 5, hull: 5, limit: 120 , seed: 3},
         goal: function (m) {
           if ((m.score | 0) < 300) return { ok: false, stars: 0, why: '分数 ' + (m.score | 0) };
           if ((m.hull | 0) < 3) return { ok: false, stars: 0, why: '船体只剩 ' + (m.hull | 0) };
           return { ok: true, stars: (m.hull | 0) >= 5 ? 3 : 2, why: '船体 ' + (m.hull | 0) };
         } },
-      { k: 'debris', name: '碎片带', auto: true, ticks: 1400,
+      { k: 'debris', name: '碎片带', auto: true, ticks: 4800,
         brief: '碎石加多了：推得猛反而撞得多',
         goalText: '接住锚位（分 ≥ 300）· 撞击 ≤ 3',
-        params: { acc: 320, cap: 200, rocks: 16, hull: 5, limit: 120 , seed: 4},
+        params: { ch: 1, acc: 320, cap: 200, rocks: 10, hull: 5, limit: 120 , seed: 4},
         goal: function (m) {
           if ((m.score | 0) < 300) return { ok: false, stars: 0, why: '分数 ' + (m.score | 0) };
           if ((m.hits | 0) > 3) return { ok: false, stars: 0, why: '撞了 ' + (m.hits | 0) + ' 次' };
@@ -1195,7 +1222,7 @@ overlay.addEventListener('click', function (e) {
       { k: 'rush', name: '挤时限', auto: true, ticks: 5700,   // 限时 95 秒 → 5700 帧，跑不满就等于把这一关跑成了半截
         brief: '只给 60 秒：推力够大也得刹得住',
         goalText: '高推力也不要一头撞死：接住（分 ≥ 200）· 船体 ≥ 1',
-        params: { acc: 560, cap: 300, rocks: 8, hull: 4, limit: 95 , seed: 1},
+        params: { ch: 2, acc: 560, cap: 300, rocks: 8, hull: 4, limit: 95 , seed: 1},
         goal: function (m) {
           // 推力 560 / 上限 300 这一档，一冲就过锚位，剩下全靠刹车。
           // 这一关考的是「刹得住」而不是「一分不丢」，所以判：跑起来了、接到了、船没沉。
@@ -1207,7 +1234,7 @@ overlay.addEventListener('click', function (e) {
       { k: 'lazy', name: '慢推', auto: true, ticks: 2000,
         brief: '推力压到 160：省着用，慢慢飘过去',
         goalText: '慢推也要站住：接住锚位，或者飘够远',
-        params: { acc: 160, cap: 120, rocks: 4, hull: 8, limit: 220 , seed: 3},
+        params: { ch: 0, acc: 160, cap: 120, rocks: 4, hull: 8, limit: 220 , seed: 3},
         goal: function (m) {
           // 低推力下有两种都能算「省着用站住了」的打法：慢慢磨到分，或者一路飘远。
           // 只判其中一条，另一条打法就会被判成失败——这不是难度，是判据写窄了。

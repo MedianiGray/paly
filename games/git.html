@@ -881,6 +881,7 @@
     catch (e) { window.__stepErr = String(e && e.message || e); return false; }
   };
 
+  var T1_SEC = 3.6;   // 这一页第一格的判定窗口：原来只在 applyCfg 里被赋值，默认值那句读它 → 加载即抛
   var LASTP = { ch: 0, sec: 58, cap1: 20, qper: 5, qsec: 9, t1: T1_SEC };
   function applyCfg(P) {
     P = P || LASTP;
