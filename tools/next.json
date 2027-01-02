@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T11:05:58+08:00",
+ "updated": "2027-01-02T11:15:17+08:00",
  "stage": "P5 世界层 · 条件分支 63 → 79",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1789,7 +1789,20 @@
     "min": 185
    },
    "done": "世界状态键 148 → 185；新键全在正文里有出处；真写率 100%；probe_w539 全 PASS；verify 两万周目全绿",
-   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/185');sys.exit(0 if n>=185 else 3)\""
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/185');sys.exit(0 if n>=185 else 3)\"",
+   "closed": true
+  },
+  {
+   "id": "P5-40",
+   "state": "open",
+   "mooted": false,
+   "title": "条件分支 155 → 195（四十道门：新岔口 + 老岔口第四层，门要挑在岔口之前就发生的记忆上）",
+   "metric": {
+    "name": "cond_choices",
+    "min": 195
+   },
+   "done": "条件分支 155 → 195；每道门两态实测 5%–95%；probe_cond_ui 115 条全 PASS；verify 两万周目全绿",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/195');sys.exit(0 if n>=195 else 3)\""
   }
  ],
  "blocked": [],
@@ -2337,6 +2350,18 @@
    "at": "2027-01-02T11:05:58+08:00",
    "id": "P5-38",
    "note": "条件分支 124→155：九处老岔口各再叠三道（单旗标/两旗标合/三旗标凑两条），另在井口汇合处插入新叉 b38x 带四道门与四节 b38a-d；三十一门实测 15%–63% 无死门；probe_cond_ui 84→115 条全 PASS"
+  },
+  {
+   "at": "2027-01-02T11:15:17+08:00",
+   "id": "P5-39",
+   "beat": "P5-39",
+   "title": "世界状态键 148 → 185（三十七键：往三章规矩与终章秒数上补，读数写在各自支里）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/185');sys.exit(0 if n>=185 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T11:15:17+08:00",
+   "id": "P5-39",
+   "note": "世界键 148→185：三章规矩与余量三节（弹巢台账/灌装安瓿/三句话判据）+ 终章秒与心跳两节（监护仪/除颤器）共 37 键；读数全部改成读前文别人的键，不再自读；两万周目五节到达 9348/9226/20000/20000/20000、键 100% 写满；probe_w539 12/12 PASS"
   }
  ],
  "user_note": "",
