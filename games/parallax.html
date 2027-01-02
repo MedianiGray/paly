@@ -95,6 +95,7 @@
 <meta name="twitter:title" content="视差准线 · Pro Max">
 <meta name="twitter:description" content="远的东西走得慢，近的东西走得快。目标点在三条轨道上横穿，你要在它压住准线的那一刻打点。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<script src="../assets/labkit.js?v=20270104"></script>
 <script src="../assets/net.js?v=20261201n"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -184,6 +185,21 @@
 (function () {
   'use strict';
 
+  /* 页面自己的时钟：无头下不靠墙钟。这一页吃的是「帧间隔」，所以 ts 也由 SIM 出 */
+  var SIM = 0;
+  function now() { return SIM; }
+  var PEND = [];
+  function later(ms, fn) { PEND.push({ at: SIM + Math.max(0, ms | 0), fn: fn }); }
+  function runPend() {
+    if (!PEND.length) return;
+    var keep = [], i, e;
+    for (i = 0; i < PEND.length; i++) {
+      e = PEND[i];
+      if (e.at <= SIM) { try { e.fn(); } catch (x) { window.__pendErr = String(x && x.stack || x); } }
+      else keep.push(e);
+    }
+    PEND = keep;
+  }
   var DURATION = 60000;
   var MAX_MISS = 8;
   /* 尾段收紧：最后十五秒目标提速 1.25 倍、出生间隔缩到六成 */
@@ -214,6 +230,7 @@
     { y: 282, speed: 210, color: '#79a7b6', label: '近', gap: 104, lw: 2.2, alpha: 0.62, slant: 26 }
   ];
   var TOL_OK = 22, TOL_PERFECT = 7;   // 像素
+  var SPD = 1, SPAWN_MS = 1000;   // 实验台旋钮：三层速度倍数、目标出生间隔
 
   var state = 'idle';
   var targets = [];
@@ -383,7 +400,7 @@
       lane: lane,
       x: fromLeft ? -30 : W + 30,
       dir: fromLeft ? 1 : -1,
-      speed: LANES[lane].speed * 0.9,
+      speed: LANES[lane].speed * 0.9 * (typeof SPD === 'number' ? SPD : 1),
       y: LANES[lane].y,
       alive: true,
       passed: false
@@ -428,7 +445,7 @@
       var rc = cv.getBoundingClientRect();
       spawnparts(rc.left + lineX, rc.top + tg.y, '#ff5f6d', 11);
       shakeScreen();
-      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 340); return; }
+      if (miss >= MAX_MISS) { later(340, function () { endGame(false); }); return; }
     }
   }
 
@@ -510,9 +527,10 @@
     setTimeout(function () { tone(980, 0.14, 'square', 0.05); }, 160);
   }
 
-  function loop(ts) {
+  function stepOnce(ts) {
     if (state !== 'running') return;
     if (!last) last = ts;
+    runPend();
     var dt = Math.min(50, ts - last) / 1000;
     last = ts;
     if (!rushOn && ts - t0 > DURATION - RUSH_AT) enterRush();
@@ -543,7 +561,7 @@
     // 出生
     if (ts > spawnAt) {
       spawn();
-      spawnAt = ts + (850 + Math.random() * 560) * (rushOn ? RUSH_SPAWN : 1);
+      spawnAt = ts + (850 + Math.random() * 560) * (rushOn ? RUSH_SPAWN : 1) * ((typeof SPAWN_MS === 'number' ? SPAWN_MS : 1000) / 1000);
     }
 
     var el = ts - t0;
@@ -552,7 +570,10 @@
     if (el >= DURATION) { endGame(true); return; }
 
     draw();
-    raf = requestAnimationFrame(loop);
+  }
+  function loop(ts) {
+    stepOnce(ts);
+    if (state === 'running') raf = requestAnimationFrame(loop);
   }
 
   function startGame() {
@@ -566,7 +587,7 @@
     hScore.textContent = '0'; hPerfect.textContent = '0'; hMiss.textContent = '0'; hStreak.textContent = '0';
     overlay.classList.add('hide');
     ovRank.textContent = ''; ovNums.textContent = '';
-    t0 = performance.now(); last = 0; spawnAt = 0;
+    t0 = now(); last = 0; spawnAt = 0;
     sfxStart();
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
@@ -577,7 +598,7 @@
   /* 兜底：切走标签页时 rAF 会被停掉，半秒一跳的定时器把时间到判掉 */
   function guardTick() {
     if (state !== 'running') return;
-    var el = performance.now() - t0;
+    var el = now() - t0;
     timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
     if (!rushOn && el > DURATION - RUSH_AT) enterRush();
     if (el >= DURATION) endGame(true);
@@ -638,6 +659,95 @@ overlay.addEventListener('click', function (e) {
   draw();
   targets = [];
 
+  /* ---------------- 实验台 ---------------- */
+  // 这一页吃帧间隔：__step(ms) 就是把时间往前推 ms 再走一遍同一个 stepOnce
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { SIM += d; stepOnce(SIM); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+
+  var LASTP = { dur: 60, speed: 1, spawn: 1000, tol: 22, miss: 8 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { dur: Math.round(P.dur), speed: P.speed, spawn: Math.round(P.spawn),
+              tol: Math.round(P.tol), miss: Math.round(P.miss) };
+    DURATION = LASTP.dur * 1000;
+    SPD = LASTP.speed;
+    SPAWN_MS = LASTP.spawn;
+    TOL_OK = LASTP.tol;
+    TOL_PERFECT = Math.max(3, Math.round(TOL_OK * 0.32));
+    MAX_MISS = LASTP.miss;
+  }
+  window.__applyLab = applyCfg;
+
+  window.PAR_LAB = window.LabKit.create({
+    id: 'parallax',
+    title: '视差准线',
+    params: [
+      { k: 'dur',   name: '一局多少秒',        min: 20, max: 120, step: 5,   def: 60 },
+      { k: 'speed', name: '三层速度倍数',      min: 0.5, max: 2.5, step: 0.1, def: 1 },
+      { k: 'spawn', name: '两个目标间隔 ms',   min: 350, max: 2200, step: 50, def: 1000 },
+      { k: 'tol',   name: '准线容差 px',       min: 8,  max: 60,  step: 2,   def: 22 },
+      { k: 'miss',  name: '失误上限',          min: 2,  max: 16,  step: 1,   def: 8 }
+    ],
+    presets: [
+      { name: '标准局', v: { dur: 60, speed: 1, spawn: 1000, tol: 22, miss: 8 } },
+      { name: '高速局', v: { dur: 60, speed: 2, spawn: 500, tol: 14, miss: 5 } },
+      { name: '慢练局', v: { dur: 120, speed: 0.6, spawn: 1800, tol: 46, miss: 16 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      if (state === 'running') endGame(true);
+      PEND = [];
+      startGame();
+      return { state: state };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, perfect: p.perfect, miss: p.miss, streak: p.streak, n: p.n };
+    },
+    missions: [
+      { k: 'base', name: '标准局：准线上一记', goalText: '得分 ≥ 40 · 失误 ≤ 2',
+        params: { dur: 60, speed: 1, spawn: 1000, tol: 22, miss: 8 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 40) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.score | 0) >= 90 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'fast', name: '高速局：两层都在飞', goalText: '得分 ≥ 25 · 失误 ≤ 3',
+        params: { dur: 60, speed: 2, spawn: 500, tol: 14, miss: 5 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 25) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 3) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) <= 1 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'long', name: '慢练局：两分钟一刀不漏', goalText: '得分 ≥ 100 · 失误 ≤ 2',
+        params: { dur: 120, speed: 0.6, spawn: 1800, tol: 46, miss: 16 }, auto: true, ticks: 8000,
+        goal: function (m) {
+          if ((m.score | 0) < 100) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'perfect', name: '窄线：只要满分那一刀', goalText: '满分 ≥ 12 次',
+        params: { dur: 60, speed: 1.2, spawn: 900, tol: 10, miss: 10 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.perfect | 0) < 12) return { ok: false, stars: 0, why: '满分 ' + (m.perfect | 0) + ' 次' };
+          return { ok: true, stars: (m.perfect | 0) >= 20 ? 3 : 2, why: '满分 ' + (m.perfect | 0) + ' 次' };
+        } }
+    ],
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        if (window.PAR_LAB && window.PAR_LAB.auto) window.__act();
+        window.__step(1000 / 60);
+        if (state === 'over') break;
+      }
+      return n;
+    }
+  });
+
   { // 验收入口常驻：钩子若藏在 ?dbg=1 后面，等于不加参数就查不到这一页
   /* ===== 验收入口（常驻；不藏在 ?dbg=1 后面，否则不加参数就查不到这一页） ===== */
   // 时间推进：这一页的目标点是按时间一茬一茬生成的，推时间就是让本页自己的 spawn() 出一批
@@ -657,8 +767,15 @@ overlay.addEventListener('click', function (e) {
     return false;
   };
   // 动作：在准线上打一记（走本页自己的 strike()，和点画布走的是同一条路）
+  // 托管得像人：等目标真的进了准线容差再打（同页同名钩子只许有一个定义处）
   window.__act = function () {
     if (state !== 'running') return false;
+    var pr = window.__probe();
+    // probe 里的 off 是四舍五入过的整数；贴着容差边打会「舍进去了、真值却在界外」
+    // 打点时机：等到进「满分线 + 一点余量」再落刀。贴着容差边打会「舍进去了、真值在界外」，
+    // 而太早打就只能拿到 +1 分。取满分线本身（小容差时留 4px 兜底）
+    var gate = Math.min(TOL_OK - 2, Math.max(4, TOL_PERFECT));
+    if (!pr || !pr.near || pr.near.off > gate) return false;
     if (typeof strike === 'function') { strike(); return true; }
     return false;
   };
@@ -742,7 +859,7 @@ overlay.addEventListener('click', function (e) {
         near: near === null ? null : { lane: targets[near].lane, off: Math.round(nd), dir: targets[near].dir },
         lineX: Math.round(lineX),
         rush: rushOn ? RUSH_SPEED : 1,
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+        elapsed: state === 'running' ? Math.round(now() - t0) : 0
       };
     };
   }

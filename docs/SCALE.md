@@ -353,7 +353,7 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- **接上实验台：22 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`、`scrcpy`、`gezi`（各四关任务 + 评级 + 存档）。
+- **接上实验台：23 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`、`cli`、`react`、`gesture`、`dsh`、`scrcpy`、`gezi`、`parallax`（各四关任务 + 评级 + 存档）。
 - 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
 
 ### 本轮全站体检（新工具，逐页跑的不是抽的）
@@ -511,3 +511,11 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 6 个旋钮：一局秒数、播放头多久走一片(600–4000ms)、一拍几条连接(1–4)、下载窗口(2–7 片)、失误上限、整片几块(6–16)。四关：标准局(8 片/2 连接)、紧窗口(1200ms 一片/三片窗口)、慢练局(两分钟下完 4 个文件)、宽窗口(14 片/七片窗口)。实测 4/4 过、星 11/12，A/B 差 2 项。
 
 坑还是熟的：`__answer` 里原本是 `piecesEl.children[ex[i]].click()`，垫片里点不动，改成直调 `pick(i, btn)`；四处「失误满六次」的 `setTimeout(endGame, 420)` 全部换 `later`。这一页 `__answer` 一次要连点两片（一拍两条连接），所以动作口必须逐片走判定，不能只调一次。
+
+## 第三十六页：视差准线（parallax）· 四舍五入过的读数会把托管打成「过界犯规」
+
+这一页吃的是帧间隔（`dt = ts - last`），所以接线时连 `ts` 也得由 `SIM` 出：`__step(ms)` 就是 `SIM += ms` 再走一遍同一个 `stepOnce(SIM)`。旋钮直接落在规矩本身上：三层速度倍数、两个目标的出生间隔、准线容差、失误上限。
+
+真正费时间的是托管时机。第一版按「容差 22px 内就打」写，读出来 3 分 8 失误、局早早结束——查下去发现 `__probe` 给的 `near.off` 是 **`Math.round` 过的整数**：off 报 22，真值是 22.4，托管放行、`strike()` 自己的 `best_d <= TOL_OK` 判假，于是「打出去但没打中」直接记一次失手，还把那个目标杀了。**读数被取整过，就不能拿它贴着阈值当判定依据**，留余量。
+
+第二版留 4px 余量，失误归零但满分打不出来（只能拿 +1）。把时机改到「等到进满分线本身」：`gate = min(TOL_OK-2, max(4, TOL_PERFECT))`，满分率立刻上来——标准局 16 次、高速局 59 次。四关：标准局、高速局(两层速度×2)、慢练局(两分钟)、窄线(满分 12 次)。实测 4/4 过、星 11/12，A/B 差 3 项。
