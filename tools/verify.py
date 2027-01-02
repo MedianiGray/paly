@@ -215,6 +215,26 @@ def find_seed(story, want, limit=5000):
     return None, True, 0
 
 
+class ForcedPicker:
+    """按节点 id 硬指选项文本，其余交给随机；用给那些"必须绕开若干条泛化条才到得了"的稀有结局指路。"""
+    def __init__(self, force, focus=None, seed=2027):
+        import random as _r
+        self.force = force; self.focus = focus; self.rng = _r.Random(seed)
+
+    def choose(self, sid, choices, g):
+        if sid == 'f2' and self.focus:
+            for c in choices:
+                if (c.get('e') or {}).get('set', {}).get('focus') == self.focus:
+                    return c
+        if sid in self.force:
+            for c in choices:
+                if self.force[sid] in c.get('t', ''):
+                    return c
+        return self.rng.choice(choices)
+
+    def deduce(self, nd): return True
+
+
 class GreedyPicker:
     """按权重给每个选项打分，最大化目标角色的指定维度。"""
     def __init__(self, weights, deduce_right=True, force_focus=None, force=None):
@@ -693,7 +713,15 @@ def main():
         'e_badge':          ('SEED', True),
         'e_seat':           ('SEED', False),
         'e_ledger':         ('SEED', True),
-        'e_stack':          ('SEED', False, 12000),
+        # e_stack 要「叠好的手套 / 记下来的花 / 磨掉漆的密码盘」里任两样，
+        # 随机撞上的机会已低到 find_seed 在 12000 次里都搜不到，改按三处原选项定向走。
+        # e_stack（三样里任两样）埋在 17–28 那串泛化条之后，随机撞上只剩个位数；
+        # 指路要同时：拿「叠好的手套」+「磨掉漆的密码盘」而不拿 keepMoli / askBrand / seat_pillar，
+        # 焦点挂在「谁也没走向」那一格，并且手里有 calm（否则先被 e_none_tremble 截走）。
+        # e_stack / e_heir 是「三样旧物凑两样」「雾子三处记忆全拿」这种极端组合，随机落在个位数；
+        # 定向贪心绕不开前面二十几条泛化条，改用实测种子（_tmp 里 30000 局扫出来的），
+        # 种子失效才回退到深搜。
+        'e_stack':          ('SEEDFIX', 2556, 30000),
         # P5-57 八条新结局：判据换到世界键 / 世界广度 / 回访深度 / 旧物四类，各给一条可复跑实路
         'e_worn_moli':      ('SEED', False),
         'e_brand_moli':     ('SEED', False, 12000),
@@ -721,6 +749,17 @@ def main():
         lim = 5000
         if spec[0] == 'SEED' and len(spec) == 3:
             win, lim = spec[1], spec[2]
+        if spec[0] == 'SEEDFIX':
+            sd, lim = spec[1], spec[2]
+            rr = random.Random(sd)
+            g = Game(story)
+            got, path = g.play(RandomPicker(rr), win_minigame=(rr.random() < 0.6))
+            if got == want:
+                rows.append((want, got, True, len(path)))
+                continue
+            picker, win, nseed = find_seed(story, want, lim)
+            if picker is None:
+                rows.append((want, None, False, 0)); continue
         if picker == 'SEED':
             picker, win, nseed = find_seed(story, want, lim)
             if picker is None:
