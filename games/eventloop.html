@@ -74,6 +74,8 @@
 <meta name="twitter:description" content="事件循环 LOOP：六个阶段不再挤进一屏，排成一条纵向回廊——一屏只看得见两栏，镜头跟着「当前这一栏」往下走，走到底绕回顶上；待排回调在回廊尽头的接料口排队，投错栏当场炸。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
+<script src="../assets/netplay.js?v=20270105"></script>
+<script src="../assets/dualview.js?v=20270106"></script>
 <script src="../assets/syskit.js?v=20270102"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -102,6 +104,15 @@
 <body>
 <div id="stage">
   <canvas id="cv" width="1000" height="640"></canvas>
+  <div id="elvBar" style="position:fixed;left:12px;bottom:12px;z-index:60;display:flex;gap:7px;align-items:center;flex-wrap:wrap;font:11px/1.3 ui-monospace,Menlo,monospace;color:#9fb4c4;background:rgba(6,10,14,.9);border:1px solid #22303c;border-radius:9px;padding:6px 9px">
+    <b style="color:#8ff0dd">喊牌局</b>
+    <button id="elvHost" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:5px;padding:3px 7px;cursor:pointer">我放牌 · 开房</button>
+    <input id="elvCode" maxlength="5" placeholder="房号" style="width:70px;background:#0b1116;border:1px solid #22303c;color:#dbe7ef;border-radius:5px;padding:3px 5px;font:11px ui-monospace,monospace">
+    <button id="elvJoin" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:5px;padding:3px 7px;cursor:pointer">我念牌 · 进房</button>
+    <button id="elvOut" type="button" style="background:#1a1216;border:1px solid #40262c;color:#f0c3cb;border-radius:5px;padding:3px 7px;cursor:pointer">退出</button>
+    <span id="elvStat" style="color:#7f93a3">单机 · 牌面看得见</span>
+  </div>
+  <pre id="elvList" style="display:none;position:fixed;left:12px;bottom:60px;z-index:60;width:270px;max-height:230px;overflow:auto;margin:0;padding:8px 10px;background:#05090c;border:1px solid #22303c;border-radius:8px;color:#cfe3ef;font:11px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap"></pre>
 
   <div class="hud">
     <div class="chip" id="hCh">CH · <b>Ⅰ</b></div>
@@ -262,6 +273,11 @@ var CODEX_ALL = [
   ['clean',  '零放错'],        ['deep', '第三章边界'], ['fall', '漏太多'],
 ];
 
+var DV = window.DualView ? window.DualView.create({ id: 'eventloop' }) : null;
+var ELV = { net:null, role:'', code:'', snap:null, drawn:0, tick:null };
+function elvHidden(){ return !!(DV && DV.on() && DV.role() === 'hand'); }
+function elvStat(t){ var e=document.getElementById('elvStat'); if(e) e.textContent=t; }
+
 var G = {
   mode:'title', ch:0, t:0, score:0, placed:0, miss:0, streak:0, bestStreak:0,
   pool:[], slots:[[],[],[],[],[],[]], sel:-1, round:0, roundDone:0,
@@ -363,7 +379,112 @@ function newRound(){
   logLine('[round ' + G.round + '] ' + G.pool.length + ' callbacks queued · 按阶段排队', '#8bd46a');
 }
 
+
+/* ===== 喊牌局：手看见编号、看不见牌面；念牌的人看得见整叠、按不动 ===== */
+function elvListDraw(){
+  var el=document.getElementById('elvList'); if(!el) return false;
+  var sn=ELV.snap;
+  if(!sn || !sn.pool){
+    el.textContent='等放牌的人开局……\n(他那边只剩「第几张」，得你念牌面)';
+    ELV.drawn++; return true;
+  }
+  var lines=['第 '+((sn.round|0)+1)+' 轮 · 剩 '+(sn.pool.length|0)+' 张 · 他选的是第 '+(((sn.sel|0)+1))+' 张',''];
+  if(sn.pool.length){
+    for(var i=0;i<sn.pool.length;i++){
+      var b=sn.pool[i];
+      lines.push(String(i+1).padStart(2)+'. '+b.label+'  →  '+(PHASES[b.k]?PHASES[b.k].name:'?'));
+    }
+    lines.push('','念法：「第 N 张是 Promise.then，去 MICROTASKS」。');
+    lines.push('顺序：nextTick → microtask → timers → poll → check → close');
+  } else {
+    lines.push('这一轮他排空了，等他开下一轮。');
+  }
+  el.textContent=lines.join('\n');
+  ELV.drawn++; return true;
+}
+
+function elvPush(){
+  if(!ELV.net || ELV.role!=='hand') return;
+  if(G.mode!=='play') return;
+  var pool=G.pool.map(function(b){ return { label:b.label, k:b.k }; });
+  try{ ELV.net.send({ t:'elv-s', pool:pool, sel:G.sel, round:G.round, score:G.score, ch:G.ch }); }catch(e){}
+}
+
+function elvHost(){
+  if(!window.NetPlay){ elvStat('联机层没上来'); return; }
+  elvOut();
+  DV.enter('hand'); ELV.role='hand';
+  ELV.net=NetPlay.host({}); ELV.code=ELV.net.code;
+  ELV.net.on('msg', function(m){ if(m.t==='elv-hi'){ elvPush(); elvStat('念牌的人进房了 · '+ELV.code+' · 念序号问牌面'); } });
+  if(ELV.tick) clearInterval(ELV.tick);
+  ELV.tick=setInterval(elvPush, 500);
+  elvStat('房号 '+ELV.code+' · 你放牌，牌面在别人嘴上');
+}
+
+function elvJoin(){
+  if(!window.NetPlay){ elvStat('联机层没上来'); return; }
+  var el=document.getElementById('elvCode'), code=((el&&el.value)||'').trim().toUpperCase();
+  if(!code){ elvStat('先填房号'); return; }
+  elvOut();
+  DV.enter('eye'); ELV.role='eye';
+  var lst=document.getElementById('elvList'); if(lst) lst.style.display='block';
+  ELV.net=NetPlay.join(code,{}); ELV.code=code;
+  ELV.net.on('msg', function(m){ if(m.t==='elv-s'){ ELV.snap=m; elvListDraw(); if(DV) DV.sync(); } });
+  setTimeout(function(){ try{ ELV.net.send({ t:'elv-hi' }); }catch(e){} }, 240);
+  elvStat('房号 '+code+' · 你念牌，看得见整叠和答案，放不动');
+}
+
+function elvOut(){
+  if(ELV.tick){ clearInterval(ELV.tick); ELV.tick=null; }
+  if(ELV.net){ try{ ELV.net.close(); }catch(e){} }
+  ELV.net=null; ELV.role=''; ELV.code=''; ELV.snap=null;
+  var lst=document.getElementById('elvList'); if(lst) lst.style.display='none';
+  if(DV) DV.exit();
+  elvStat('单机 · 牌面看得见');
+}
+
+function elvDualtest(){
+  var out={ ok:false, kind:'dualview' };
+  var save={ mode:G.mode, snap:ELV.snap, drawn:ELV.drawn, sel:G.sel };
+  try{
+    var core=DualView.selfTest({
+      inst: DV,
+      hand: function(){ return elvHidden() === true; },
+      eye: function(){
+        ELV.snap={ pool:[{label:'setImmediate',k:4},{label:'Promise.then',k:1}], sel:0, round:0, score:0, ch:0 };
+        var d0=ELV.drawn; elvListDraw();
+        var el=document.getElementById('elvList');
+        return ELV.drawn>d0 && !!el && el.textContent.indexOf('setImmediate')>=0 && el.textContent.indexOf('CHECK')>=0;
+      },
+      blocked: function(){
+        if(G.mode!=='play') G.mode='play';
+        G.pool=[{ label:'x', k:0, seq:1 }]; G.sel=0;
+        var n0=G.slots.reduce(function(a,b){return a+b.length;},0), p0=G.pool.length;
+        placeTo(0);
+        var n1=G.slots.reduce(function(a,b){return a+b.length;},0);
+        return n1===n0 && G.pool.length===p0;
+      },
+      solo: function(){ elvOut(); return elvHidden() === false; }
+    });
+    core.labels={ hand:'放牌的看不见牌面', eye:'念牌的看得见整叠与答案', blocked:'念牌的放不动', now:'清单画过 '+ELV.drawn+' 次' };
+    out.du=core; out.core=core;
+    Object.keys(core).forEach(function(k){ out[k]=core[k]; });
+    out.ok = core.ok === true;
+  }catch(e){ out.err=String((e&&e.message)||e); }
+  G.mode=save.mode; ELV.snap=save.snap; ELV.drawn=save.drawn; G.sel=save.sel;
+  return out;
+}
+
+window.__elv={
+  dv:function(){ return DV?DV.read():null; },
+  dvinst:function(){ return DV; },
+  host:elvHost, join:elvJoin, out:elvOut, push:elvPush,
+  list:elvListDraw, dualtest:elvDualtest,
+  hidden:elvHidden, snap:function(){ return ELV.snap; }
+};
+
 function placeTo(slotIdx){
+  if (DV && DV.on() && DV.role() === 'eye') { DV.deny('念牌按不动'); return; }
   if (G.mode!=='play' || G.frozenStart || G.gapT>0 || !G.pool.length) return;
   if (G.sel < 0) G.sel = 0;
   var b = G.pool[G.sel];
@@ -632,7 +753,7 @@ function draw(now){
     ctx.font = '10px Consolas';
     ctx.fillStyle = cur ? '#8bd46a' : '#5b6f7d';
     ctx.fillText((i+1)+'  '+PHASES[i].name, 40, y+10);
-    if (G.hint){
+    if (G.hint && !elvHidden()){
       ctx.font = '8.5px Consolas';
       ctx.fillStyle = 'rgba(110,132,146,.62)';
       ctx.fillText(PHASES[i].desc, 40, y+26);
@@ -672,7 +793,7 @@ function draw(now){
       ctx.beginPath(); ctx.rect(rt.x, rt.y, rt.w, rt.h); ctx.fill(); ctx.stroke();
       ctx.fillStyle = isSel ? '#e4f7d8' : '#93a7b4';
       ctx.font = '10px Consolas';
-      ctx.fillText(b.label, rt.x+8, rt.y+22);
+      ctx.fillText(elvHidden() ? ('? · 第 ' + (k2 + 1) + ' 张') : b.label, rt.x+8, rt.y+22);
       ctx.fillStyle = '#3f5563';
       ctx.font = '8px Consolas';
       ctx.fillText('#' + String(b.seq).padStart(2,'0'), rt.x+rt.w-22, rt.y+22);
@@ -828,6 +949,13 @@ document.getElementById('btnMusic').addEventListener('click', function(){
   if (settings.music){ audio(); if(G.mode==='play'&&!G.frozenStart) musicStart(G.ch); } else musicStop();
 });
 document.getElementById('btnMode').addEventListener('click', function(){ settings.hard=!settings.hard; renderSet(); });
+(function(){
+  var h=document.getElementById('elvHost'), j=document.getElementById('elvJoin'), o=document.getElementById('elvOut');
+  if(h) h.onclick=elvHost;
+  if(j) j.onclick=elvJoin;
+  if(o) o.onclick=elvOut;
+})();
+
 document.getElementById('btnHint').addEventListener('click', function(){ settings.hint=!settings.hint; renderSet(); });
 document.getElementById('btnResume').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='play'; });
 document.getElementById('btnQuit').addEventListener('click', function(){ ovPause.classList.remove('on'); G.mode='title'; musicStop(); ovTitle.classList.add('on'); renderTitleBoard(); });

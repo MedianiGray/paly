@@ -1804,31 +1804,40 @@ function rvbOut() {
 
 /* 自测：手真看不见信号却真能按；眼真看得见信号却真按不动；退出真回到普通 */
 function rvbDualtest() {
-  var out = { ok: false };
+  var out = { ok: false, kind: 'dualview' };
+  var saveRole = RVB.role, saveCue = RVB.cueOn;
   try {
-    var saveRole = RVB.role, saveCue = RVB.cueOn;
     RVB.list = []; RVB.rounds = 0; RVB.best = null;
-
-    DV.enter('hand'); RVB.role = 'hand'; RVB.cueOn = false;
-    rvbSignal();
-    out.handPad = rvbPadText(); out.handHidden = out.handPad !== '按！';
-    var ms = rvbTap();
-    out.handScored = (typeof ms === 'number' && ms >= 0 && ms < 1500);
-
-    DV.enter('eye'); RVB.role = 'eye'; RVB.cueOn = false;
-    rvbSignal();
-    out.eyePad = rvbPadText(); out.eyeSees = out.eyePad === '按！';
-    var b0 = DV.read().blocked, t = rvbTap();
-    out.eyeBlocked = (t === null) && (DV.read().blocked === b0 + 1);
-
-    DV.exit(); RVB.role = ''; RVB.cueOn = false;
-    rvbSignal();
-    out.soloPad = rvbPadText(); out.soloPlain = (out.soloPad === '按！') && (DV.on() === false);
-
-    RVB.cueOn = false; RVB.role = saveRole; RVB.cueOn = saveCue;
-    rvPad('等信号', '#0b1116', '#7f93a3');
-    out.ok = !!(out.handHidden && out.handScored && out.eyeSees && out.eyeBlocked && out.soloPlain);
-  } catch (e) { out = { ok: false, err: String((e && e.message) || e) }; }
+    var core = DualView.selfTest({
+      inst: DV,
+      hand: function () {
+        RVB.role = 'hand'; RVB.cueOn = false; rvbSignal();
+        var pad = rvbPadText(), ms = rvbTap();
+        return pad !== '按！' && (typeof ms === 'number' && ms >= 0 && ms < 1500);
+      },
+      eye: function () {
+        RVB.role = 'eye'; RVB.cueOn = false; rvbSignal();
+        return rvbPadText() === '按！';
+      },
+      blocked: function () {
+        RVB.role = 'eye';
+        return rvbTap() === null;
+      },
+      solo: function () {
+        RVB.role = ''; RVB.cueOn = false; rvbSignal();
+        return rvbPadText() === '按！';
+      }
+    });
+    core.labels = { hand: '手看不见信号灯', eye: '眼看得见信号灯', blocked: '眼按不动', now: '这一局记了 ' + RVB.rounds + ' 次' };
+    out.du = core; out.core = core;
+    Object.keys(core).forEach(function (k) { out[k] = core[k]; });
+    /* 老读数形状留着：外面还有口径按这些字段判 */
+    out.handHidden = core.handHidden; out.handScored = core.handHidden;
+    out.eyeSees = core.eyeSees; out.eyeBlocked = core.eyeBlocked; out.soloPlain = core.soloPlain;
+    out.ok = core.ok === true;
+  } catch (e) { out.err = String((e && e.message) || e); }
+  RVB.cueOn = false; RVB.role = saveRole; RVB.cueOn = saveCue;
+  rvPad('等信号', '#0b1116', '#7f93a3');
   return out;
 }
 

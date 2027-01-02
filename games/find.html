@@ -1214,29 +1214,38 @@ function fdvOut(){
 }
 /* 自测：手真看不到单子（画出来是空的）、客户真看得见却按不动、退出回普通 */
 function fdvDualtest(){
-  const out={ok:false};
+  const out={ok:false, kind:'dualview'};
   const save={task:G.task, lv:G.lv, mode:G.mode, phase:G.phase, cards:G.cards, lives:G.lives};
   try{
     if(!G.task){ G.lv=G.lv||0; G.task=buildTask(G.lv); }
-    DV.enter('hand'); FDV.role='hand';
-    FDV.masked=false; drawTaskCard();
-    out.handMasked = FDV.masked===true;
-    out.handHidden = fdvTaskHidden()===true;
-
-    DV.enter('eye'); FDV.role='eye';
-    FDV.masked=true; drawTaskCard();
-    out.eyeSeesTask = FDV.masked===false && fdvTaskHidden()===false;
-    /* 客户真按下去：命不能掉、还要记一次拦 */
-    G.mode='work'; G.phase='play'; G.paused=false;
-    G.cards=[{lane:0, x:100, tags:['风景'], lic:'CC0', name:'测试卡'}];
-    const lives0=G.lives, b0=DV.read().blocked;
-    const r=tapCard(110, geo.cardY[0]+8);
-    out.eyeBlocked = (r===false) && (G.lives===lives0) && (DV.read().blocked===b0+1);
-
-    DV.exit(); FDV.role='';
-    FDV.masked=true; drawTaskCard();
-    out.soloPlain = (DV.on()===false) && FDV.masked===false && fdvTaskHidden()===false;
-    out.ok = !!(out.handMasked && out.handHidden && out.eyeSeesTask && out.eyeBlocked && out.soloPlain);
+    const core=DualView.selfTest({
+      inst: DV,
+      hand: function(){
+        FDV.role='hand'; FDV.masked=false; drawTaskCard();
+        return FDV.masked===true && fdvTaskHidden()===true;
+      },
+      eye: function(){
+        FDV.role='eye'; FDV.masked=true; drawTaskCard();
+        return FDV.masked===false && fdvTaskHidden()===false;
+      },
+      blocked: function(){
+        /* 客户真按下去：命不能掉、还要记一次拦 */
+        G.mode='work'; G.phase='play'; G.paused=false;
+        G.cards=[{lane:0, x:100, tags:['风景'], lic:'CC0', name:'测试卡'}];
+        const lives0=G.lives;
+        const r=tapCard(110, geo.cardY[0]+8);
+        return r===false && G.lives===lives0;
+      },
+      solo: function(){
+        FDV.role=''; FDV.masked=true; drawTaskCard();
+        return FDV.masked===false && fdvTaskHidden()===false;
+      }
+    });
+    core.labels={ hand:'手的单子是空的', eye:'客户看得见单子', blocked:'客户按不动' };
+    out.du=core; out.core=core;
+    Object.keys(core).forEach(function(k){ out[k]=core[k]; });
+    out.handMasked=core.handHidden; out.eyeSeesTask=core.eyeSees; out.eyeBlocked=core.eyeBlocked; out.soloPlain=core.soloPlain;
+    out.ok = core.ok===true;
   }catch(e){ out.err=String(e&&e.message||e); }
   G.task=save.task; G.lv=save.lv; G.mode=save.mode; G.phase=save.phase; G.cards=save.cards; G.lives=save.lives;
   drawTaskCard();

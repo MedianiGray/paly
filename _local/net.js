@@ -85,6 +85,17 @@ const PAGES = [
     }
   },
   {
+    page: 'eventloop',
+    file: 'games/eventloop.html',
+    qs: '',
+    onlyJudges: ['dualview'],
+    probe: '(function(){var d=__elv.dualtest();return {du:d.du||d}})()',
+    brk: {
+      // 分割没开：放牌的人那边牌面立刻露出来
+      dualview: '(function(){var d=__elv.dvinst();d.on=function(){return false}})();'
+    }
+  },
+  {
     page: 'memory',
     file: 'games/memory.html',
     qs: '',
@@ -196,7 +207,7 @@ const JUDGES = {
     }
   },
   dualview: {
-    only: ['minesweeper', 'reaction', 'find', 'g2048', 'sweep', 'tower', 'memory'],
+    only: ['minesweeper', 'reaction', 'find', 'g2048', 'sweep', 'tower', 'memory', 'eventloop'],
     why: '信息分割要真分：眼看得见雷、按不动（按一次记一次拦），手看不见雷但点得动，单机回普通——缺一条就是假分割',
     test: (r) => {
       const u = (r && r.du) || {};
