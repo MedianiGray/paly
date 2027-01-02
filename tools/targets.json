@@ -41,10 +41,10 @@
   },
   "endings": {
    "label": "结局",
-   "target": 30,
+   "target": 38,
    "step": 6,
    "unit": "条",
-   "note": "2027-01-02 24/24 达标（P5-50 四条新结局各挂不同判据，实跑 2.44%/2.12%/1.00%/0.28%，probe_end_p550 11 判全 PASS，图鉴与首页结局数改现读），按 serve_rule 上调一档到 30"
+   "note": "2027-01-02 30/30 达标（P5-56 六条新结局各挂不同尺子：尺子合四把 / 全员信任十一格 / 物证 askBrand+knowX / 座位 seat_pillar / 对账 ledgerOk+合法 legalPlan / 旧物三样留两样；20000 周目实测 0.21%–1.04%，probe_end_p556 六条两态全 PASS），按 serve_rule 上调一档到 38"
   },
   "game_types": {
    "label": "小游戏机制",

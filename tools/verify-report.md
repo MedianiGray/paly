@@ -1,8 +1,8 @@
 # 心渊密钥 · 验证报告
 
-- 节点 638 · 结局 24 · 角色 4
+- 节点 644 · 结局 30 · 角色 4
 - 结构检查：通过
-- 随机周目 20000 次：失败 0 次，命中结局 24 种
+- 随机周目 20000 次：失败 0 次，命中结局 30 种
 - 世界层：状态键 713 · 读状态（门槛 wreq）16 · 读状态（正文 wtext）112 · 回访 13 · 交叉 44
 - 探针实跑：12 条（docs/探针记录.md）
 - 技术谱：15 条 · 已挂正文 15 条 · 待执笔 0 条（分母不扣：无）· 覆盖节点 27
@@ -17,9 +17,9 @@
 | 间章 · 对峙（三号监察室） | 57 | 10051 |
 | 第四章 · 雪色救赎（下） | 88 | 15574 |
 | 终章 · 星轨尽头 | 65 | 10396 |
-| 结局 · 余音 | 32 | 15427 |
+| 结局 · 余音 | 38 | 17874 |
 | 第五章 · 谎花绽放（下） | 81 | 15383 |
-| **合计** | **638** | **125165** |
+| **合计** | **644** | **127612** |
 - 章间短信：4 条 · 16 档文案（按关系阶段切换）
 
 ## 定向可达性
@@ -37,6 +37,12 @@
 | e_symphony | e_symphony | OK | 419 |
 | e_absorb | e_absorb | OK | 412 |
 | e_alone | e_alone | OK | 413 |
+| e_rulers | e_rulers | OK | 410 |
+| e_all_trust | e_all_trust | OK | 419 |
+| e_badge | e_badge | OK | 421 |
+| e_seat | e_seat | OK | 412 |
+| e_ledger | e_ledger | OK | 413 |
+| e_stack | e_stack | OK | 413 |
 | e_gamble | e_gamble | OK | 413 |
 | e_chaos | e_chaos | OK | 410 |
 | e_symbiote | e_symbiote | OK | 412 |
@@ -53,20 +59,26 @@
 |---|---|---|
 | e_absorb | 6600 | 33.00% |
 | e_gamble | 5821 | 29.10% |
-| e_alone | 1857 | 9.29% |
+| e_alone | 1397 | 6.98% |
 | e_mingyan_desire | 903 | 4.52% |
 | e_xiaoman_desire | 837 | 4.18% |
-| e_symphony | 795 | 3.98% |
+| e_symphony | 763 | 3.82% |
 | e_bailing_trust | 703 | 3.52% |
 | e_chaos | 501 | 2.50% |
 | e_unforgiven | 480 | 2.40% |
 | e_handover | 479 | 2.40% |
 | e_wuzi_trust | 453 | 2.27% |
 | e_swap | 208 | 1.04% |
+| e_rulers | 201 | 1.00% |
 | e_symbiote | 104 | 0.52% |
+| e_ledger | 94 | 0.47% |
+| e_seat | 81 | 0.40% |
 | e_bailing_desire | 71 | 0.36% |
 | e_observer | 55 | 0.27% |
+| e_badge | 46 | 0.23% |
+| e_stack | 38 | 0.19% |
 | e_kiosk | 33 | 0.17% |
+| e_all_trust | 32 | 0.16% |
 | e_mingyan_guard | 29 | 0.14% |
 | e_cb_wuzi | 19 | 0.10% |
 | e_xiaoman_guard | 16 | 0.08% |
