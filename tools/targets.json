@@ -48,10 +48,10 @@
   },
   "game_types": {
    "label": "小游戏机制",
-   "target": 20,
-   "step": 4,
+   "target": 25,
+   "step": 5,
    "unit": "种",
-   "note": "2027-01-02 16/16 达标（P5-52 三台新机器 tape/margin/gap：封条序、拨余量、量门缝，各挂间章·三章·五章，输赢两态探针 10 判全 PASS），按 serve_rule 上调一档到 20"
+   "note": "2027-01-02 20/20 达标（P5-69 四套新机器 dose/trace/fold/countsec：配药四档配到 47 毫升、六个名字点出三跳资金路径、折痕 ±1° 对齐、不给数字数到 3.00 秒；四态探针 13 判全 PASS，20000 周目 60 结局仍全可达），按 serve_rule 上调一档到 25"
   },
   "mapping_rows": {
    "label": "技术映射条目",

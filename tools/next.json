@@ -1,8 +1,8 @@
 {
  "v": 1,
- "updated": "2027-01-02T18:11:30+08:00",
- "stage": "P5 世界层 · 回访节点 16 → 20",
- "why": "世界键已收口并抬档；回访 16/20 是同档里唯一还没补过的「跨周目」机制。",
+ "updated": "2027-01-02T18:26:33+08:00",
+ "stage": "P5 世界层 · 小游戏种类 16 → 20",
+ "why": "世界层与回访都已抬档，小游戏种类 16/20 是同档最后一处「玩家真上手」的缺口：四套新机制比继续摊薄并排句的边际收益高。",
  "items": [
   {
    "id": "P2-1",
@@ -2299,6 +2299,15 @@
    "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['revisit_nodes'];print(f'回访节点 {n}/20');sys.exit(0 if n>=20 else 3)\"",
    "est": "1 轮",
    "closed": true
+  },
+  {
+   "id": "P5-69",
+   "title": "小游戏种类 16 → 20（配药 / 资金路径 / 折痕对齐 / 数秒）",
+   "why": "现有 16 种里「点对位置」类已饱和，缺的是「分多次配到目标」「按因果挑出一条路径」「持续修正到对齐」「不给数字凭感觉计时」这四类的手感",
+   "done": "引擎 GAMES 20 种；四个宿主各带一条 n 接回原下一跳；正解得「共鸣成功」且继续后真走到 nd.n；错解得「共鸣偏差」；20000 周目 60 结局全可达",
+   "cmd": "python3 tools/verify.py --random 20000 && python3 tools/probe_mini_p569.py --check",
+   "est": "1 轮",
+   "closed": true
   }
  ],
  "blocked": [],
@@ -3206,8 +3215,20 @@
    "at": "2027-01-02T18:11:30+08:00",
    "id": "P5-68",
    "note": "回访 16→20：四处上一周目来过才说得出的（m3a 木料间雨夜/z1 传唤单/z5 波形/z6 出监察室），变体沿用同 place、接回原下一跳、把宿主 wset 带上；真发现：引擎的跨周目账在 localStorage meta，verify 看不到，探针必须按 place 节点自己折一份 prev_visits（引 visit: 键会量出 0%）"
+  },
+  {
+   "at": "2027-01-02T18:26:31+08:00",
+   "id": "P5-69",
+   "beat": "P5-69",
+   "title": "小游戏种类 16 → 20（配药 / 资金路径 / 折痕对齐 / 数秒）",
+   "result": "判赢达标并关棒（`python3 tools/verify.py --random 20000 && python3 tools/probe_mini_p569.py --check` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T18:26:33+08:00",
+   "id": "P5-69",
+   "note": "四套新机器 dose/trace/fold/countsec 已上线：477→47 毫升配药、六名三跳资金路径、折痕 ±1° 对齐、无数字数 3.00 秒；四态探针 13 判全 PASS，20000 周目 60 结局全可达；game_types 按 serve_rule 抬到 25"
   }
  ],
  "user_note": "",
- "current": "P5-68"
+ "current": "P5-69"
 }

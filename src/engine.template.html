@@ -3207,6 +3207,220 @@ const GAMES = {
         c.fillText('GAP 第 ' + (st.tries+1) + '/3 次 · 目标 1.00', 14, MH - 12);
       };
     }
+  },
+
+  /* 配药：体重乘系数得总量，用加减把毫升数配出来，再签字 */
+  dose: {
+    start(nd){
+      const st = { weight:47, factor:1, target:47, cur:0, moves:0, budget:14, done:false, flash:0 };
+      mini.state = st;
+      $('miniScore').textContent = '0 毫升';
+      $('miniFoot').textContent = '左起四档：−10 / −1 / +1 / +10。配到 47 毫升，然后点底部签字。';
+      mcv.onclick = e=>{
+        if (st.done) return;
+        const r = mcv.getBoundingClientRect();
+        const fx = (e.clientX - r.left)/r.width, fy = (e.clientY - r.top)/r.height;
+        if (fy > .86){
+          st.done = true;
+          const okWin = st.cur === st.target;
+          setTimeout(()=>miniEnd(okWin), 260);
+          return;
+        }
+        const d = fx < .25 ? -10 : fx < .5 ? -1 : fx < .75 ? 1 : 10;
+        st.cur = Math.max(0, Math.min(200, st.cur + d));
+        st.moves++; st.flash = d > 0 ? 1 : -1;
+        $('miniScore').textContent = st.cur + ' 毫升';
+        if (st.moves >= st.budget){ st.done = true; st.flash=-1; setTimeout(()=>miniEnd(false), 300); }
+      };
+      mini.draw = ()=>{
+        const c = mctx; c.clearRect(0,0,MW,MH);
+        c.fillStyle = '#070c12'; c.fillRect(0,0,MW,MH);
+        // 量杯
+        const bx = MW*.34, bw = MW*.32, by = MH*.16, bh = MH*.44;
+        c.strokeStyle = 'rgba(140,190,220,.7)'; c.lineWidth = 1.6; c.strokeRect(bx, by, bw, bh);
+        const r = Math.min(1, st.cur/60);
+        c.fillStyle = 'rgba(138,214,240,.42)'; c.fillRect(bx+2, by+bh*(1-r)+2, bw-4, bh*r-2);
+        for (let k=0;k<=6;k++){
+          const y = by + bh*k/6;
+          c.strokeStyle='rgba(150,180,205,.35)'; c.lineWidth=1;
+          c.beginPath(); c.moveTo(bx, y); c.lineTo(bx+ (k%3===0?14:7), y); c.stroke();
+        }
+        c.fillStyle = '#e6f2fb'; c.font = 'bold 20px sans-serif'; c.textAlign='center';
+        c.fillText(st.cur + ' 毫升', MW/2, MH*.73);
+        c.font = '11px sans-serif'; c.fillStyle = 'rgba(170,195,215,.85)';
+        c.fillText('47 公斤 × 1 毫升 = 47 毫升', MW/2, MH*.78);
+        c.textAlign='left';
+        // 四档
+        const labels = ['−10','−1','+1','+10'];
+        for (let k=0;k<4;k++){
+          const x0 = MW*k/4;
+          c.strokeStyle = 'rgba(120,150,185,.22)'; c.strokeRect(x0+2, MH*.84, MW/4-4, MH*.12);
+          c.fillStyle = 'rgba(215,232,245,.9)'; c.font = '12px sans-serif'; c.textAlign='center';
+          c.fillText(labels[k], x0 + MW/8, MH*.905);
+        }
+        c.textAlign='left';
+        c.fillStyle = 'rgba(160,185,205,.6)'; c.font='11px sans-serif';
+        c.fillText('DOSE ' + st.moves + '/' + st.budget, 12, 20);
+        if (st.flash !== 0){ c.fillStyle = st.flash>0?'rgba(126,224,168,.10)':'rgba(255,110,110,.12)'; c.fillRect(0,0,MW,MH); st.flash *= .9; if (Math.abs(st.flash)<.02) st.flash=0; }
+      };
+    }
+  },
+
+  /* 资金路径：六笔账面，点出钱真正走过的三跳 */
+  trace: {
+    start(nd){
+      const nodes = ['信托账户','过桥公司','拍卖保证金','研究所','海外壳','基金会'];
+      const path = [0, 1, 3];
+      const st = { nodes, path, pos:0, wrong:0, done:false, flash:0, mark:[-1,-1,-1,-1,-1,-1] };
+      mini.state = st;
+      $('miniScore').textContent = '0 / 3';
+      $('miniFoot').textContent = '钱走过三站：点出源、中转、终点。点错两次就断线。';
+      const posOf = i => ({ x: MW*(.17 + (i%3)*.33), y: MH*(i<3 ? .30 : .66) });
+      mcv.onclick = e=>{
+        if (st.done) return;
+        const r = mcv.getBoundingClientRect();
+        const fx = (e.clientX-r.left)/r.width, fy = (e.clientY-r.top)/r.height;
+        let pick = -1, best = 9;
+        for (let i=0;i<6;i++){
+          const p = posOf(i), px = p.x/MW, py = p.y/MH;
+          const d = Math.hypot(fx-px, fy-py);
+          if (d < best){ best = d; pick = i; }
+        }
+        if (pick < 0 || best > .17) return;
+        if (pick === st.path[st.pos]){
+          st.mark[pick] = st.pos; st.pos++; st.flash = 1;
+          $('miniScore').textContent = st.pos + ' / 3';
+          if (st.pos >= 3){ st.done = true; setTimeout(()=>miniEnd(true), 300); }
+        } else {
+          st.wrong++; st.flash = -1;
+          if (st.wrong >= 2){ st.done = true; setTimeout(()=>miniEnd(false), 320); }
+        }
+      };
+      mini.draw = ()=>{
+        const c = mctx; c.clearRect(0,0,MW,MH);
+        c.fillStyle = '#080b10'; c.fillRect(0,0,MW,MH);
+        const posOf2 = i => ({ x: MW*(.17 + (i%3)*.33), y: MH*(i<3 ? .30 : .66) });
+        // 连线
+        c.strokeStyle = 'rgba(120,150,185,.22)'; c.lineWidth = 1;
+        for (let i=0;i<6;i++) for (let j=i+1;j<6;j++){
+          const a = posOf2(i), b2 = posOf2(j);
+          c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b2.x, b2.y); c.stroke();
+        }
+        for (let i=0;i<6;i++){
+          const p = posOf2(i), got = st.mark[i] >= 0;
+          c.beginPath(); c.arc(p.x, p.y, 15, 0, 6.283);
+          c.fillStyle = got ? 'rgba(126,224,168,.85)' : 'rgba(30,44,62,.95)';
+          c.fill();
+          c.strokeStyle = got ? 'rgba(126,224,168,.95)' : 'rgba(120,160,195,.5)';
+          c.lineWidth = 1.4; c.stroke();
+          c.fillStyle = got ? '#06121a' : 'rgba(206,224,240,.82)';
+          c.font = '10px sans-serif'; c.textAlign='center';
+          c.fillText(st.nodes[i], p.x, p.y + (MH*.30 - p.y > 30 ? 32 : 32));
+        }
+        c.textAlign='left';
+        c.fillStyle='rgba(160,185,205,.6)'; c.font='11px sans-serif';
+        c.fillText('TRACE ' + st.pos + '/3 · 错 ' + st.wrong + '/2', 12, 20);
+        if (st.flash !== 0){ c.fillStyle = st.flash>0?'rgba(126,224,168,.12)':'rgba(255,110,110,.14)'; c.fillRect(0,0,MW,MH); st.flash *= .88; if (Math.abs(st.flash)<.02) st.flash=0; }
+      };
+    }
+  },
+
+  /* 折痕对齐：把这条折痕转到与既有折痕重合，再压下去 */
+  fold: {
+    start(nd){
+      const st = { angle:-6, target:0, tol:1, moves:0, budget:12, done:false, flash:0 };
+      mini.state = st;
+      $('miniScore').textContent = '偏 ' + Math.abs(st.angle) + '°';
+      $('miniFoot').textContent = '左半屏逆时针一格，右半屏顺时针一格；对到不偏，再压底部。';
+      mcv.onclick = e=>{
+        if (st.done) return;
+        const r = mcv.getBoundingClientRect();
+        const fx = (e.clientX-r.left)/r.width, fy = (e.clientY-r.top)/r.height;
+        if (fy > .86){
+          st.done = true;
+          const okWin = Math.abs(st.angle - st.target) <= st.tol;
+          setTimeout(()=>miniEnd(okWin), 260); return;
+        }
+        st.angle += (fx < .5 ? -1 : 1);
+        st.moves++; st.flash = fx < .5 ? -1 : 1;
+        $('miniScore').textContent = '偏 ' + Math.abs(st.angle) + '°';
+        if (st.moves >= st.budget){ st.done = true; setTimeout(()=>miniEnd(false), 300); }
+      };
+      mini.draw = ()=>{
+        const c = mctx; c.clearRect(0,0,MW,MH);
+        c.fillStyle = '#0b0a08'; c.fillRect(0,0,MW,MH);
+        const cx = MW/2, cy = MH*.44;
+        // 纸面
+        c.fillStyle = 'rgba(226,222,206,.10)';
+        c.fillRect(MW*.12, MH*.14, MW*.76, MH*.56);
+        // 既有折痕
+        c.strokeStyle = 'rgba(120,140,160,.55)'; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(MW*.12, cy); c.lineTo(MW*.88, cy); c.stroke();
+        // 待对齐的折痕
+        const rad = st.angle * Math.PI/180;
+        c.strokeStyle = 'rgba(226,240,252,.92)'; c.lineWidth = 2.2;
+        c.beginPath(); c.moveTo(cx - Math.cos(rad)*MW*.34, cy - Math.sin(rad)*MW*.34);
+        c.lineTo(cx + Math.cos(rad)*MW*.34, cy + Math.sin(rad)*MW*.34); c.stroke();
+        c.fillStyle = 'rgba(160,185,205,.7)'; c.font='11px sans-serif'; c.textAlign='center';
+        c.fillText('偏差 ' + Math.abs(st.angle - st.target) + '°', MW/2, MH*.78);
+        c.textAlign='left';
+        for (let k=0;k<2;k++){
+          const x0 = MW*k/2;
+          c.strokeStyle='rgba(120,150,185,.22)'; c.strokeRect(x0+2, MH*.84, MW/2-4, MH*.12);
+          c.fillStyle='rgba(215,232,245,.9)'; c.font='12px sans-serif'; c.textAlign='center';
+          c.fillText(k ? '顺时针一格' : '逆时针一格', x0+MW/4, MH*.905);
+        }
+        c.textAlign='left';
+        c.fillStyle='rgba(160,185,205,.6)'; c.font='11px sans-serif';
+        c.fillText('FOLD ' + st.moves + '/' + st.budget, 12, 20);
+        if (st.flash !== 0){ c.fillStyle = st.flash>0?'rgba(126,224,168,.10)':'rgba(255,110,110,.12)'; c.fillRect(0,0,MW,MH); st.flash *= .9; if (Math.abs(st.flash)<.02) st.flash=0; }
+      };
+    }
+  },
+
+  /* 数秒：屏幕不给数，凭心跳数到三秒按下 */
+  countsec: {
+    start(nd){
+      const st = { t0: performance.now(), target:3.0, tol:.28, done:false, dt:0, hit:false };
+      mini.state = st;
+      $('miniScore').textContent = '数到三秒';
+      $('miniFoot').textContent = '没有数字。数到三秒，正好那一刻点一下。';
+      const stop = ()=>{
+        if (st.done) return;
+        st.done = true;
+        st.dt = (performance.now() - st.t0)/1000;
+        st.hit = Math.abs(st.dt - st.target) <= st.tol;
+        setTimeout(()=>miniEnd(st.hit), 300);
+      };
+      mcv.onclick = stop;
+      document.onkeydown = e=>{ if (e.code === 'Space'){ e.preventDefault(); stop(); } };
+      mini.draw = (t)=>{
+        const c = mctx; c.clearRect(0,0,MW,MH);
+        c.fillStyle = '#07090f'; c.fillRect(0,0,MW,MH);
+        const now = st.done ? st.dt : (performance.now() - st.t0)/1000;
+        // 心跳脉冲：每秒一次，不报数
+        const ph = (now % 1);
+        const r = 26 + Math.max(0, Math.sin(ph*Math.PI)) * 34;
+        const cx = MW/2, cy = MH*.44;
+        c.beginPath(); c.arc(cx, cy, r, 0, 6.283);
+        c.strokeStyle = 'rgba(142,230,255,.85)'; c.lineWidth = 2.2; c.stroke();
+        c.beginPath(); c.arc(cx, cy, 14, 0, 6.283);
+        c.fillStyle = 'rgba(142,230,255,.16)'; c.fill();
+        // 四个刻度：不标数字，只标第几下
+        for (let k=0;k<4;k++){
+          const a = -Math.PI/2 + k*Math.PI/2;
+          c.fillStyle = k < Math.floor(now) ? 'rgba(126,224,168,.9)' : 'rgba(120,150,185,.35)';
+          c.beginPath(); c.arc(cx + Math.cos(a)*56, cy + Math.sin(a)*56, 3.4, 0, 6.283); c.fill();
+        }
+        c.fillStyle='rgba(170,195,215,.75)'; c.font='11px sans-serif'; c.textAlign='center';
+        c.fillText(st.done ? (st.dt.toFixed(2) + ' 秒') : '凭心跳数，不给数', MW/2, MH*.78);
+        c.textAlign='left';
+        if (!st.done){
+          c.fillStyle='rgba(160,185,205,.45)'; c.font='11px sans-serif';
+          c.fillText('点一下停 · 空格也行', 12, MH*.93);
+        }
+      };
+    }
   }
 
 
