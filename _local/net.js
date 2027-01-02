@@ -21,6 +21,36 @@ const crypto = require('crypto');
 const ROOT = path.resolve(__dirname, '..');
 const H = path.join(__dirname, 'harness.js');
 
+const LABKIT_PAGES = ['btree',
+  'bytecode',
+  'frames',
+  'gc',
+  'git',
+  'hooks',
+  'incparse',
+  'invert',
+  'jupyter',
+  'layout',
+  'lru',
+  'merge',
+  'nginx',
+  'orbit',
+  'ownership',
+  'pg',
+  'raster',
+  'redis',
+  'sched',
+  'ssl',
+  'vim',
+  'cli',
+  'delay',
+  'dsh',
+  'gesture',
+  'gezi',
+  'parallax',
+  'react',
+  'scrcpy'];
+
 const PAGES = [
   {
     page: 'snake',
@@ -202,6 +232,22 @@ const JUDGES = {
     test: (r) => { const o = (r && r.off) || {}; return !!(o.ok === true && o.transport === 'off' && String(o.note || '').length > 0); },
     read: (r) => { const o = (r && r.off) || {}; return '通道 ' + (o.transport || '?') + ' · 说明 ' + ((o.note || '').slice(0, 24) || '无'); }
   },
+  /* —— 座位分家：实验台上一屏两个座位，各管一半参数 —— */
+  split: {
+    only: LABKIT_PAGES,
+    why: '一个屏两个座位要真分权：自己那半推得动、别人那半推不动（拦一次记一次）、抬闸后整排又能动——缺一条就是假分座',
+    test: (r) => {
+      const sp = (r && r.sp) || {};
+      return !!(sp.ok === true && sp.aMoved === true && sp.bMoved === true
+        && sp.otherBlocked === true && sp.freeAfterOff === true);
+    },
+    read: (r) => {
+      const sp = (r && r.sp) || {};
+      return 'A 推进 ' + (sp.aMoved === true) + ' · B 推进 ' + (sp.bMoved === true)
+        + ' · 越界被拦 ' + (sp.otherBlocked === true) + (sp.denied ? '（' + sp.denied + '）' : '')
+        + ' · 抬闸可动 ' + (sp.freeAfterOff === true);
+    }
+  },
   /* —— 对局产品层：只有提供了这几样读数的页才判，别的页记 N/A —— */
   rematch: {
     only: ['reaction', 'snake'],
@@ -300,6 +346,18 @@ const JUDGES = {
     read: (r) => { const g = (r && r.gr) || {}; return '停表 ' + (g.paused === true) + ' · 宽限 ' + (g.left | 0) + 'ms · 回来接着打 ' + (g.resumed === true); }
   }
 };
+
+LABKIT_PAGES.forEach((name) => {
+  PAGES.push({
+    page: name,
+    file: 'games/' + name + '.html',
+    qs: '',
+    onlyJudges: ['split'],     // 这页不是联机页，只判「座位分家」这一条
+    probe: '(function(){return {sp:window.__labSplitTest()}})()',
+    // 破坏点落在「切开」这个动作本身：切开没发生 → 两个座位都够得着整排 → 越界那一条必须当场翻脸
+    brk: { split: '(function(){var L=window.__labObj();L.split=function(){return L.splitState()}})();' }
+  });
+});
 
 function run(cfg, drive) {
   const env = Object.assign({}, process.env);

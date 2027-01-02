@@ -17,7 +17,7 @@
  * ========================================================================== */
 (function () {
   'use strict';
-  var VERSION = '20270105';
+  var VERSION = '20270107';
 
   function keyOf(id) { return 'paly.' + id + '.lab'; }
   function loadSlots(id) {
@@ -64,14 +64,35 @@
       return { p: p, m: m };
     }
 
+    /* ---------------- 两个座位：参数分家，谁也别想一个人调出答案 ----------------
+       实验台原本是一个人的沙盘。两个人玩的时候，不公平的不是「谁手快」，
+       而是「谁能把整排滑杆一起往一个方向推」。所以把参数按座位切开：
+       这个座位只够得着自己那半，碰别人的一律拦下来并计数。
+       默认关（单机就是自由台）。开了之后 lab.play 这类系统动作会临时抬闸，
+       免得任务自己也调不动别人的参数。 */
+    var SPLIT = { on: false, a: [], b: [], me: '', blocked: 0, denied: '', moved: 0, lift: false };
+    function seatKeys(name) {
+      if (name === 'A') return SPLIT.a;
+      if (name === 'B') return SPLIT.b;
+      return [];
+    }
+    function seatAllows(k) {
+      if (!SPLIT.on || SPLIT.lift || !SPLIT.me) return true;
+      if (seatKeys(SPLIT.me).indexOf(k) >= 0) return true;
+      SPLIT.blocked++; SPLIT.denied = k;
+      return false;
+    }
+
     lab.set = function (k, v) {
       if (!(k in P)) return null;
+      if (!seatAllows(k)) return lab.params_();     /* 另一座位的手够不着：不写、不应用，只记一次 */
       P[k] = v;
       apply();
+      SPLIT.moved++;
       return lab.params_();
     };
     lab.pick = function (o) {
-      Object.keys(o || {}).forEach(function (k) { if (k in P) P[k] = o[k]; });
+      Object.keys(o || {}).forEach(function (k) { if ((k in P) && seatAllows(k)) { P[k] = o[k]; SPLIT.moved++; } });
       apply();
       return lab.params_();
     };
@@ -200,6 +221,7 @@
     lab.playAuto = function (k) {
       var def = AUTOS.filter(function (a) { return a.k === k; })[0];
       if (!def) return null;
+      var _lift = SPLIT.lift; SPLIT.lift = true;
       var keep = lab.params_();
       var base = lab.baselineOf(def.ticks || 900);
       lab.pick(def.params); apply();
@@ -211,6 +233,7 @@
       var rec = lab.missions[def.k] || { stars: 0, tries: 0 };
       rec.tries = (rec.tries | 0) + 1; rec.stars = Math.max(rec.stars | 0, stars); rec.why = (g && g.why) || '';
       lab.missions[def.k] = rec; saveMissions();
+      SPLIT.lift = _lift;
       return { k: def.k, ok: !!(g && g.ok), why: (g && g.why) || '', m: s.m };
     };
     lab.playAutos = function () { return AUTOS.map(function (a) { return lab.playAuto(a.k); }); };
@@ -224,6 +247,7 @@
     lab.play = function (k) {
       var def = defs().filter(function (m) { return m.k === k || m.name === k; })[0];
       if (!def) return null;
+      var _lift = SPLIT.lift; SPLIT.lift = true;
       if (def.params) lab.pick(def.params);
       lab.auto = !!def.auto;
       apply();
@@ -238,6 +262,7 @@
       if (stars > (rec.stars | 0)) { rec.stars = stars; rec.m = s.m; rec.at = Date.now(); }
       lab.missions[def.k] = rec;
       saveMissions();
+      SPLIT.lift = _lift;
       lab.lastVerdict = { k: def.k, stars: stars, why: (g && g.why) || '' };
       lab.repaint();
       return { k: def.k, stars: stars, best: rec.stars, ok: !!(g && g.ok), why: (g && g.why) || '', m: s.m };
@@ -269,6 +294,72 @@
       return { a: out, diff: diff, changed: Object.keys(diff).length, pa: A.p, pb: B.p };
     };
 
+    /* ---------------- 座位 API ---------------- */
+    lab.split = function (o) {
+      o = o || {};
+      var ks = Object.keys(P);
+      var a = (o.a || []).filter(function (k) { return k in P; });
+      var b = (o.b || []).filter(function (k) { return k in P; });
+      if (!a.length && !b.length) {
+        var half = Math.floor(ks.length / 2);
+        if (half < 1 || ks.length < 2) { SPLIT.on = false; SPLIT.a = []; SPLIT.b = []; return lab.splitState(); }
+        a = ks.slice(0, half); b = ks.slice(half);
+      }
+      SPLIT.on = true; SPLIT.a = a; SPLIT.b = b; SPLIT.me = o.me || 'A';
+      return lab.splitState();
+    };
+    lab.seat = function (name) {
+      SPLIT.me = (name === 'A' || name === 'B') ? name : '';
+      return lab.splitState();
+    };
+    lab.splitOff = function () {
+      var was = SPLIT.on;
+      SPLIT.on = false; SPLIT.me = ''; SPLIT.a = []; SPLIT.b = []; SPLIT.denied = '';
+      return { wasOn: was };
+    };
+    lab.splitState = function () {
+      return { on: SPLIT.on, me: SPLIT.me, a: SPLIT.a.slice(), b: SPLIT.b.slice(),
+               own: seatKeys(SPLIT.me).slice(), blocked: SPLIT.blocked, denied: SPLIT.denied, moved: SPLIT.moved };
+    };
+    /* 自测：座位真分开——自己那半能推、别人那半推不动、抬闸后又能推 */
+    lab.splitTest = function () {
+      var out = { ok: false, kind: 'split' };
+      var keep = lab.params_(), st0 = { on: SPLIT.on, a: SPLIT.a.slice(), b: SPLIT.b.slice(), me: SPLIT.me };
+      try {
+        var ks = Object.keys(P);
+        if (ks.length < 2) { out.why = '参数少于两个，切不开'; return out; }
+        lab.split({});
+        var kA = SPLIT.a[0], kB = SPLIT.b[0];
+        var vA0 = P[kA], vB0 = P[kB];
+        var step = function (k) {
+          var p = (cfg.params || []).filter(function (x) { return x.k === k; })[0] || {};
+          var d = (typeof p.step === 'number' && p.step > 0) ? p.step : 1;
+          var v = P[k] + d;
+          if (typeof p.max === 'number' && v > p.max) v = P[k] - d;
+          return v;
+        };
+        lab.seat('A');
+        var b0 = SPLIT.blocked;
+        lab.set(kA, step(kA));
+        out.aMoved = (P[kA] !== vA0);
+        var vB_before = P[kB];
+        lab.set(kB, step(kB));
+        out.otherBlocked = (P[kB] === vB_before) && (SPLIT.blocked === b0 + 1);
+        out.denied = SPLIT.denied;
+        lab.seat('B');
+        lab.set(kB, step(kB));
+        out.bMoved = (P[kB] !== vB_before);
+        lab.splitOff();
+        var vA2 = P[kA];
+        lab.set(kA, step(kA));
+        out.freeAfterOff = (P[kA] !== vA2);
+        out.ok = !!(out.aMoved && out.otherBlocked && out.bMoved && out.freeAfterOff);
+      } catch (e) { out.err = String((e && e.message) || e); }
+      lab.pick(keep);
+      SPLIT.on = st0.on; SPLIT.a = st0.a; SPLIT.b = st0.b; SPLIT.me = st0.me;
+      return out;
+    };
+
     /* ---------------- 面板：真滑杆，不是截图 ---------------- */
     lab.mount = function () {
       try {
@@ -293,6 +384,56 @@
           return d;
         };
 
+        var seatBox = document.createElement('div');
+        seatBox.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px;padding:6px 0;border-bottom:1px dashed #1e2a35';
+        body.appendChild(seatBox);
+        lab._seatBox = seatBox;
+        lab.flashSeat = function () {
+          if (!seatBox) return;
+          seatBox.style.transition = 'none';
+          seatBox.style.background = 'rgba(255,95,109,.18)';
+          setTimeout(function () { seatBox.style.background = 'transparent'; }, 220);
+        };
+        lab.renderSeat = function () {
+          if (!seatBox) return;
+          var st = lab.splitState();
+          seatBox.innerHTML = '';
+          var lab1 = document.createElement('span');
+          lab1.style.cssText = 'color:#6f8494;font:11px ui-monospace,monospace';
+          lab1.textContent = st.on
+            ? ('座位 ' + (st.me || '—') + '：' + (st.own.length ? st.own.join(' ') : '没选') + ' · 拦 ' + st.blocked)
+            : '单机 · 整排都归你';
+          seatBox.appendChild(lab1);
+          if (st.on) {
+            var note = document.createElement('span');
+            note.style.cssText = 'flex:1 0 100%;color:#5f7688;font:11px ui-monospace,monospace';
+            note.textContent = '两人玩：一屏两个座位，各管一半滑杆；想跑通得先说「你那边推到底」。';
+            seatBox.appendChild(note);
+          }
+          [['A', '坐 A'], ['B', '坐 B'], ['', '单机']].forEach(function (t) {
+            var b = document.createElement('button');
+            b.textContent = t[1];
+            var on = (t[0] === '' && !st.on) || (st.on && st.me === t[0] && t[0] !== '');
+            b.style.cssText = 'background:' + (on ? '#1d3a35' : '#16212b') + ';color:' + (on ? '#8ff0dd' : '#cfe3f1')
+              + ';border:1px solid #26333f;border-radius:999px;padding:2px 8px;cursor:pointer;font:11px ui-monospace,monospace';
+            b.addEventListener('click', function () {
+              if (t[0] === '') { lab.splitOff(); } else { if (!st.on) lab.split({ me: t[0] }); else lab.seat(t[0]); }
+              lab.renderSeat(); lab.syncSeatRows();
+            });
+            seatBox.appendChild(b);
+          });
+        };
+        lab.syncSeatRows = function () {
+          var st = lab.splitState();
+          (lab._rows || []).forEach(function (row) {
+            var mine = !st.on || !st.me || st.own.indexOf(row.k) >= 0;
+            row.r.disabled = !mine;
+            row.r.style.opacity = mine ? '1' : '.32';
+            row.head.style.opacity = mine ? '1' : '.45';
+            row.head.title = mine ? '' : '这一格归另一个座位';
+          });
+        };
+
         (cfg.params || []).forEach(function (p) {
           var wrap = document.createElement('div');
           var head2 = row(p.name);
@@ -304,11 +445,19 @@
           r.type = 'range'; r.min = p.min; r.max = p.max; r.step = p.step || 1; r.value = P[p.k];
           r.style.cssText = 'width:100%;accent-color:#35e0c8';
           r.addEventListener('input', function () {
+            if (!seatAllows(p.k)) {          /* 这不是你这半：滑杆自己弹回去 */
+              r.value = P[p.k];
+              lab.flashSeat();
+              return;
+            }
             P[p.k] = +r.value;
+            SPLIT.moved++;
             val.textContent = String(+r.value);
             apply();
           });
           wrap.appendChild(head2); wrap.appendChild(r);
+          lab._rows = lab._rows || [];
+          lab._rows.push({ k: p.k, r: r, head: head2, val: val });
           body.appendChild(wrap);
         });
 
@@ -384,6 +533,7 @@
         document.body.appendChild(box);
         lab._box = box;
         lab.mountOk = true;
+        try { lab.renderSeat(); lab.syncSeatRows(); } catch (e) {}
         lab.repaint();
         return true;
       } catch (e) { lab.mountErr = String(e && e.message || e); return false; }
@@ -440,6 +590,12 @@
     window.__labPlay = function (k) { return lab.play(k); };
     window.__labPlayAll = function () { return lab.playAll(); };
     window.__labProgress = function () { return lab.progress(); };
+    window.__labSplit = function (o) { return lab.split(o); };
+    window.__labSeat = function (n) { return lab.seat(n); };
+    window.__labSplitOff = function () { return lab.splitOff(); };
+    window.__labSplitState = function () { return lab.splitState(); };
+    window.__labSplitTest = function () { return lab.splitTest(); };
+    window.__labObj = function () { return lab; };
     window.__labInterpret = function () {
       // 这组参数意味着什么——死读数字不算，要能读出后果
       try { return (cfg.interpret && cfg.interpret(P, lab.last && lab.last.m)) || null; } catch (e) { return null; }
