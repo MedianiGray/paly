@@ -2335,7 +2335,7 @@
    "cmd": "python3 tools/verify.py --random 20000 && python3 tools/probe_cond_p572.py --check",
    "est": "3 轮",
    "closed": false,
-   "progress": "批 1 已落 56 门（b1/b2/b3/m1/m2/m2a/m5 各 8 条），门距实测零越界；verify 20000 全绿（结构通过、失败 0、74 种随机出现，e_heir 用种子 7762 实证）；待做批 2、批 3（还需 166 门），以及 tools/probe_cond_p572.py"
+   "progress": "批 1 落 56 门（b1/b2/b3/m1/m2/m2a/m5），批 2 再落 64 门（p_mingyan/p_xiaoman/qc3/qc5/c3g/c5g/z1m/m1a），合计 120 门；两批门距零越界（高频 sawTank/sawStar 改两旗标合取）；verify 20000 全绿、失败 0、74 种随机出现（e_stack 用种子 2556 实证）。待做批 3（还需 102 门）与 tools/probe_cond_p572.py"
   }
  ],
  "blocked": [],
