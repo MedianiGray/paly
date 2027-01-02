@@ -244,6 +244,10 @@ function makeEl(tag) {
     getBoundingClientRect() { return { left: 0, top: 0, right: VW, bottom: VH, width: VW, height: VH, x: 0, y: 0 }; },
     getContext() { return ctx; }, toDataURL() { return 'data:image/png;base64,'; }, toBlob(cb) { cb && cb(null); },
     focus() { }, blur() { }, click() { }, remove() { }, cloneNode() { return makeEl(tag); },
+    // 真浏览器有 Web Animations；垫片没有它，页面的反馈动画会抛错——而 pickOption 这类
+    // 动作是「记账 → 动画 → 切相位」，抛在动画上会把相位切换一起掐掉，托管就永远卡在第一题
+    animate() { return { cancel() { }, finish() { }, play() { }, pause() { }, reverse() { }, onfinish: null, finished: Promise.resolve(), currentTime: 0 }; },
+    getAnimations() { return []; },
     querySelector(sel) {
       // 真页面上这些选择器基本都能命中；恒返回 null 会把「有元素」误判成「没元素」
       if (!qCache.has(sel)) {

@@ -58,6 +58,7 @@
 <meta name="twitter:description" content="三章战役：落位、提谁上去、裂几层。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
 <script src="../assets/net.js?v=20261201n"></script>
+<script src="../assets/labkit.js?v=20270104"></script>
 <!-- mobile-baseline:start -->
 <style>
 /* paly · mobile baseline · 只在窄屏 / 触屏生效，桌面零影响 */
@@ -271,7 +272,9 @@
   }
   var RANKS = [[2500, 'GODLIKE'], [1900, 'INVINCIBLE'], [1200, 'SUPREME'], [500, 'BROKEN'], [0, 'BLANK']];
 
-  function now() { return performance.now(); }
+  /* 页面自己的时钟：无头下不靠墙钟。所有相位（brief/超时/结算）都读它 */
+  var SIM = 0;
+  function now() { return SIM; }
 
   var G = {
     mode: 'intro', ch: 0,
@@ -940,7 +943,9 @@
   /* ===== 主循环 ===== */
   function loop() {
     requestAnimationFrame(loop);
-    var n = now();
+    stepOnce(now());
+  }
+  function stepOnce(n) {
 
     if (G.mode === 'brief' && n >= G.briefT) { G.mode = 'play'; }
 
@@ -1127,6 +1132,101 @@
     return true;
   };
   window.__chapterEnd = function () { return G.sum[G.ch] || { ok: false }; };
+
+  /* ---------------- 实验台 ---------------- */
+  // 玩家的动作是「点第几页」或「选哪张卡」：托管走同一个动作口
+  window.__act = function () {
+    if (G.mode !== 'play') return null;
+    var j = window.__good();
+    if (j < 0) return null;
+    if (G.ch === 0) { pickPage(j); return { page: j }; }
+    pickCard(j);
+    return { card: j };
+  };
+  // __step 吃毫秒：stepOnce 里所有计时都是毫秒口径
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { SIM += d; stepOnce(SIM); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+
+  var LASTP = { ch: 0, sec: 58, cap1: 20, qper: 5, qsec: 9 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { ch: P.ch | 0, sec: Math.round(P.sec), cap1: Math.round(P.cap1), qper: Math.round(P.qper), qsec: Math.round(P.qsec) };
+    for (var i = 0; i < CH.length; i++) CH[i].sec = LASTP.sec;
+    CH1_CAP = LASTP.cap1; Q_PER_CH = LASTP.qper; Q_SEC = LASTP.qsec;
+  }
+  window.__applyLab = applyCfg;
+
+  window.BTREE_LAB = window.LabKit.create({
+    id: 'btree',
+    title: 'B 树分页',
+    params: [
+      { k: 'ch',   name: '哪一章',       min: 0,  max: 2,  step: 1,  def: 0 },
+      { k: 'sec',  name: '本章秒数',     min: 25, max: 150, step: 5, def: 58 },
+      { k: 'cap1', name: '收手前落几个', min: 8,  max: 28, step: 1,  def: 20 },
+      { k: 'qper', name: '每章几题',     min: 3,  max: 8,  step: 1,  def: 5 },
+      { k: 'qsec', name: '每题秒数',     min: 4,  max: 20, step: 1,  def: 9 }
+    ],
+    presets: [
+      { name: '标准三章', v: { ch: 0, sec: 58, cap1: 20, qper: 5, qsec: 9 } },
+      { name: '快餐章',   v: { ch: 0, sec: 25, cap1: 12, qper: 4, qsec: 5 } },
+      { name: '慢熬章',   v: { ch: 2, sec: 150, cap1: 28, qper: 8, qsec: 18 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      G.score = 0; G.sum = [null, null, null];
+      beginCh(P.ch | 0);
+      G.briefT = 0;
+      return { ch: G.ch };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, done: p.done, right: p.right, wrong: p.wrong, miss: p.miss, qIdx: p.qIdx };
+    },
+    missions: [
+      { k: 'route', name: '第一章：落位', goalText: '落位 18 个 · 选错 ≤ 2',
+        params: { ch: 0, sec: 58, cap1: 20, qper: 5, qsec: 9 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.done | 0) < 18) return { ok: false, stars: 0, why: '落位 ' + (m.done | 0) };
+          if ((m.miss | 0) > 2) return { ok: false, stars: 0, why: '选错 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '落位 ' + (m.done | 0) };
+        } },
+      { k: 'promote', name: '第二章：提升', goalText: '答对 4 题 · 答错 ≤ 1',
+        params: { ch: 1, sec: 58, cap1: 20, qper: 5, qsec: 9 }, auto: true, ticks: 3600,
+        goal: function (m) {
+          if ((m.right | 0) < 4) return { ok: false, stars: 0, why: '答对 ' + (m.right | 0) };
+          if ((m.wrong | 0) > 1) return { ok: false, stars: 0, why: '答错 ' + (m.wrong | 0) };
+          return { ok: true, stars: (m.wrong | 0) === 0 ? 3 : 2, why: '答对 ' + (m.right | 0) };
+        } },
+      { k: 'cascade', name: '第三章：裂层', goalText: '答对 4 题 · 答错 ≤ 1',
+        params: { ch: 2, sec: 58, cap1: 20, qper: 5, qsec: 9 }, auto: true, ticks: 3600,
+        goal: function (m) {
+          if ((m.right | 0) < 4) return { ok: false, stars: 0, why: '答对 ' + (m.right | 0) };
+          if ((m.wrong | 0) > 1) return { ok: false, stars: 0, why: '答错 ' + (m.wrong | 0) };
+          return { ok: true, stars: (m.wrong | 0) === 0 ? 3 : 2, why: '答对 ' + (m.right | 0) };
+        } },
+      { k: 'speed', name: '限时：二十五秒也要落够', goalText: '25 秒 · 落位 ≥ 10 · 选错 ≤ 1',
+        params: { ch: 0, sec: 25, cap1: 12, qper: 5, qsec: 5 }, auto: true, ticks: 1600,
+        goal: function (m) {
+          if ((m.done | 0) < 10) return { ok: false, stars: 0, why: '落位 ' + (m.done | 0) };
+          if ((m.miss | 0) > 1) return { ok: false, stars: 0, why: '选错 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '落位 ' + (m.done | 0) };
+        } }
+    ],
+    // n 是「跑多少帧」
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        if (window.BTREE_LAB && window.BTREE_LAB.auto) window.__act();
+        window.__step(1000 / 60);
+        if (G.mode === 'end') break;
+      }
+      return n;
+    }
+  });
 
   requestAnimationFrame(loop);
 

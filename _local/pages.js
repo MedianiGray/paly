@@ -595,8 +595,8 @@ module.exports = {
   // 它们名字承诺的是「把某个机制讲明白并且能动」，不是「一屏一个世界」。
   // 硬套动作游戏九项会把它们逼成假游戏，所以走 demo 档：能读的图 / 知道看什么 /
   // 操作能推进 / 能到终态 / 能重来。证据强度按实测能力如实标，不拔高。
-  btree: DEMO.page('btree', 'B 树插位'),
-  bytecode: DEMO.page('bytecode', '字节码栈'),
+  btree: labPage('btree', 'B 树分页'),
+  bytecode: labPage('bytecode', '字节码栈'),
   // 事件循环：原本就有三章、十六种回调、十二格图鉴、本机前五，缺的是统一读数口。
   // 接上 syskit 内核之后，外壳 / 结算 / 深度 / 失败可读四项改读内核开的那一处口径，
   // 不再由这页自己写一遍钩子。
@@ -687,25 +687,25 @@ module.exports = {
     });
     return p;
   })(),
-  frames: DEMO.page('frames', '帧序'),
+  frames: labPage('frames', '帧序'),
   // 垃圾回收：接实验台。分配速率 / 红占比 / GC 预算 / 本章时长 四个旋钮真接到模拟上
   gc: labPage('gc', '垃圾回收', { noFail: true }),
-  git: DEMO.page('git', '提交链'),
+  git: labPage('git', '提交链'),
   hooks: DEMO.page('hooks', '契约'),
   incparse: DEMO.page('incparse', '增量解析'),
   invert: labPage('invert', '倒排索引'),
   jupyter: DEMO.page('jupyter', '可重复'),
   layout: labPage('layout', '并行布局'),
-  lru: DEMO.page('lru', '页框置换'),
+  lru: labPage('lru', 'LRU 缓存'),
   merge: labPage('merge', '三方合并'),
   nginx: DEMO.page('nginx', '分派'),
   orbit: labPage('orbit', '深空拖船'),
   ownership: labPage('ownership', '归属'),
-  pg: DEMO.page('pg', '版本可见'),
+  pg: labPage('pg', '分页表'),
   raster: labPage('raster', '栅格化', { noFail: true }),
-  redis: DEMO.page('redis', '缓存倒计时'),
+  redis: labPage('redis', '键过期'),
   sched: labPage('sched', '调度者'),
-  ssl: DEMO.page('ssl', 'TLS 密钥配对'),
+  ssl: labPage('ssl', 'TLS 密钥配对'),
   vim: DEMO.page('vim', 'hjkl 追格'),
 
   // ---- 原来 8 页「有 __probe 但入口族藏在 ?dbg=1 后面」的页，现在入口常驻 ----

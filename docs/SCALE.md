@@ -353,7 +353,7 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 
 - **接上系统层内核：15 页**——snake、sweep、waste、breakout、minesweeper、g2048、memory、dodge、typing、eventloop、voice、drift、find、reaction、tictactoe。
 - **自成一体的基准页：2 页**——`wild`（自带 `__settle/__shell/__entryAll` 与地图层）、`tower`（自带 40 波、三策略 `__deep`、四条地形、战绩码；九项 9/9，套内核反而削它）。
-- **接上实验台：8 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`（各四关任务 + 评级 + 存档）。
+- **接上实验台：16 页**——`gc`、`merge`、`sched`、`layout`、`raster`、`orbit`、`ownership`、`invert`、`btree`、`lru`、`pg`、`redis`、`ssl`、`git`、`frames`、`bytecode`（各四关任务 + 评级 + 存档）。
 - 剩下的是 20 个技术演示页与若干工具页，口径按「参数实验台 + 任务评级 + 存档对照」，不硬塞关卡。
 
 ### 本轮全站体检（新工具，逐页跑的不是抽的）
@@ -436,3 +436,21 @@ t('reenter', function () { __pickMode('campaign'); try { __jump(1); } catch (e) 
 一条顺手记下的经验：**演示页的动作口是不是「在时间里」，决定了接台要写多少托管代码。** `orbit` 要推箭头键、要刹车避障；`ownership` 要「读一半窗口再落判」；`invert` 只要选对下标。接台前先找这个动作口，能省掉一半无用功。
 
 至此实验台 8 页、系统层 15 页、自成基准 2 页，剩余 22 个演示页按同一套路继续。
+
+## 第二十二～二十九页：章节家族八页一次接完（btree / lru / pg / redis / ssl / git / frames / bytecode）
+
+这八页同源：单点 `now()`、`loop()` 里 `requestAnimationFrame`、`G.bot` 托管、`__probe` 里统一有 `done/miss/right/wrong`。所以接台不是八次手工活，而是四步：
+1. `now()` 改读页面自己的 `SIM`；
+2. `loop()` 拆成 `loop → stepOnce(n)`，让时间能被外部推；
+3. 补 `__step(ms)` 与 `__act()`——托管走页面自己的 `G.bot`，不另造动作通道；
+4. 挂 LabKit：旋钮直改 `CH[i].sec / CH1_CAP / Q_PER_CH / Q_SEC / T1_SEC`，四关任务读 `__probe` 的真指标。
+这套流程写成了 `_local/labwire.js`，一条命令接一页（git 那页主循环吃「帧间隔」而不是绝对时间，单独手接）。
+
+**这一批踩出来的四条坑，已写进通用判据：**
+
+1. **假 DOM 没有 Web Animations**。`pickOption` 是「记账 → 播反馈动画 → 切相位」三步，垫片缺 `el.animate` 就把第三步一起掐掉：题答了、分加了，但相位永远停在作答态，托管卡在第一题。这是「假 DOM 吞掉真逻辑」的新形态——**垫片缺一个 API，会表现为逻辑卡死，而不是报错可见**。已在 `_local/harness.js` 补 `animate/getAnimations`。
+2. **托管不能是瞬答机**（第二次踩）。窗口 9s 还是 4s，机器人 0.6s 就落判，旋钮全不咬指标，压平反证必红。八页统一改成「读掉窗口的一半再落判」——窗口越窄吞吐越高，参数才真的进到指标里。
+3. **A/B 两组不许都落在第一章**。预设第二组原来也是 `ch 0`，两组同章同指标，`A/B 差 0 项` 直接红。改成一个「终章」预设，A/B 立刻差 3～5 项。
+4. **压平要压到「会改变行为」的那一档**。这族页面的第一章按「连续做满 N 个」收手，N 从 20 压到 9 也没用——机器人 10 秒只做得到 8 个，两个值都不触及。补一个「第一格秒数」旋钮（`T1_SEC`）压到 1.8s，吞吐一变，指标才真的动。
+
+现在实验台 16 页（gc/merge/sched/layout/raster/orbit/ownership/invert/btree/lru/pg/redis/ssl/git/frames/bytecode），系统层 15 页，自成基准 2 页，剩约 14 个演示页。
