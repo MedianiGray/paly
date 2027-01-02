@@ -676,6 +676,12 @@ def main():
         'e_symphony':       (GreedyPicker({(k,'trust'):1 for k in story['characters']}, True, 'all', {'f2':'四个人中间','f3':'未净化'}), True),
         'e_absorb':         (GreedyPicker({}, True, None, {'f3':'吸收'}), True),
         'e_alone':          ('SEED', True),
+        # P5-59 十条新结局只切兜底桶：同样各给一条可复跑实路
+        'e_two_short':      ('SEED', True), 'e_once_thin':   ('SEED', True),
+        'e_twice_full':     ('SEED', True), 'e_twice_thick': ('SEED', True),
+        'e_twice_uncalm':   ('SEED', True), 'e_unasked_pending': ('SEED', True),
+        'e_once_notube':    ('SEED', True), 'e_twice_eighteen':  ('SEED', True),
+        'e_twice_600':      ('SEED', True), 'e_once_allasked':   ('SEED', True),
         # P5-56 六条新结局：各一条定向路径（判据各用一把不同尺子）
         'e_rulers':         ('SEED', False),
         'e_all_trust':      (GreedyPicker({(k,'trust'):3 for k in story['characters']}, True, 'all',

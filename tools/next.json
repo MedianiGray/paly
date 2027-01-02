@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T15:47:12+08:00",
+ "updated": "2027-01-02T16:01:25+08:00",
  "stage": "P5 世界层 · 条件分支 63 → 79",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -2216,10 +2216,17 @@
   },
   {
    "id": "P5-59",
-   "closed": false,
+   "closed": true,
    "open": true,
    "title": "结局 38 → 48（十条新结局：判据必须与 P5-56/P5-57 的十四条都不重合）",
    "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['endings'];print(f'结局 {n}/48');sys.exit(0 if n>=48 else 3)\""
+  },
+  {
+   "id": "P5-60",
+   "closed": false,
+   "open": true,
+   "title": "世界状态键 713 → 890（十四节各 12 键 + 跨章门第五道）",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/890');sys.exit(0 if n>=890 else 3)\""
   }
  ],
  "blocked": [],
@@ -3007,8 +3014,20 @@
    "at": "2027-01-02T15:47:12+08:00",
    "id": "P5-58",
    "note": "条件分支 598→748：二十一处岔口各补 7–8 道双旗标门共 150 道，条件只用故事旗标两两合取；门距 4000 周目实测 15.4%–72.3%、中位 28.4%、零门距 0；两万周目 38 结局全命中、失败 0"
+  },
+  {
+   "at": "2027-01-02T16:01:22+08:00",
+   "id": "P5-59",
+   "beat": "P5-59",
+   "title": "结局 38 → 48（十条新结局：判据必须与 P5-56/P5-57 的十四条都不重合）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['endings'];print(f'结局 {n}/48');sys.exit(0 if n>=48 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T16:01:25+08:00",
+   "id": "P5-59",
+   "note": "结局 38→48：十条新结局只切兜底桶，判据全用世界键/回访次数/问句计数/缺旗组合，与 P5-56/P5-57 十四条零重合；20000 周目 48 结局全命中、失败 0"
   }
  ],
  "user_note": "",
- "current": "P5-59"
+ "current": "P5-60"
 }
