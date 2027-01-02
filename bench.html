@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>外部基准审查 · paly 到底小在哪</title>
+<meta name="description" content="把 2026 年主机 3A、独立构筑、手机长线、小游戏、平台直播五类大型娱乐项目的结构要件拆成 13 条可数项，逐条对照本站：13 条里 12 条只有零件、1 条连零件都没有。每条可核、可跑闸门。">
+<link rel="canonical" href="https://medianigray.github.io/paly/bench.html">
+<meta property="og:title" content="外部基准审查 · paly">
+<meta property="og:description" content="13 条从外部大项目抽出的可数要件，逐条量本站。已铺开 0，缺口成立 13。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0e11'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%23ffb347' font-family='monospace'>b</text></svg>">
+<style>
+:root{--bg:#0b0e11;--panel:#12171c;--line:#222b33;--ink:#e9eff5;--dim:#8b98a5;--accent:#35e0c8;--accent-2:#ffb347;--red:#ff6b6b;--mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(1100px 620px at 82% -12%,rgba(255,179,71,.09),transparent 62%),radial-gradient(900px 520px at 8% 108%,rgba(53,224,200,.07),transparent 60%),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 64px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:26px}
+.back{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--accent);text-decoration:none;border:1px solid #26424a;border-radius:999px;padding:7px 14px}
+.back:hover{background:rgba(53,224,200,.08)}
+.mark{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--dim)}
+h1{font-size:clamp(26px,4.4vw,44px);line-height:1.15;margin:0 0 10px}
+h1 em{font-style:normal;color:var(--accent-2)}
+.lede{color:var(--dim);max-width:78ch;margin:0 0 22px;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 24px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-family:var(--mono);font-size:26px;line-height:1.1;color:var(--accent)}
+.kpi.warn b{color:var(--red)}
+.kpi.mid b{color:var(--accent-2)}
+.kpi span{font-size:12px;color:var(--dim);letter-spacing:.06em}
+h2{font-size:17px;margin:34px 0 10px;letter-spacing:.01em}
+h2 small{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.14em;margin-left:8px;font-weight:400}
+p{font-size:14.5px;color:#cfdae4;max-width:86ch}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.chip{font-family:var(--mono);font-size:12px;color:var(--dim);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+.tblbox{border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--panel)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:880px}
+thead th{position:sticky;top:0;background:#0f141a;z-index:1;text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--dim);font-weight:600;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:11px 10px;border-bottom:1px solid #1a222a;vertical-align:top}
+tbody tr:hover{background:#151c23}
+.idx{font-family:var(--mono);color:#4b5a67;font-size:12px;width:40px}
+.nm{font-weight:600}
+.nm span{display:block;font-weight:400;font-size:12.5px;color:var(--dim);margin-top:3px}
+.ly{font-family:var(--mono);font-size:11.5px;color:#9fb3c2;white-space:nowrap}
+.num{font-family:var(--mono);font-size:12.5px;color:#b7c7d4;white-space:nowrap}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.t-gap{color:#ff9d9d;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.3)}
+.t-bare{color:#ffc7a0;background:rgba(255,179,71,.12);border:1px solid rgba(255,179,71,.3)}
+.t-ok{color:#8ff0dd;background:rgba(53,224,200,.12);border:1px solid rgba(53,224,200,.3)}
+.src a{color:var(--accent);text-decoration:none;font-size:12px}
+.src a:hover{text-decoration:underline}
+.of{display:grid;gap:9px;margin:0}
+.of li{list-style:none;background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--accent-2);border-radius:10px;padding:11px 14px;font-size:13.8px;color:#d6e0e9}
+.of li b{color:var(--accent-2);font-family:var(--mono);font-size:12px;margin-right:8px}
+.of li i{font-style:normal;color:var(--dim);display:block;font-size:12.6px;margin-top:4px}
+.note{background:rgba(255,107,107,.06);border:1px solid rgba(255,107,107,.22);border-radius:12px;padding:14px 16px;font-size:13.8px;color:#e5c9c9;margin:20px 0}
+.note b{color:#ff9d9d}
+footer{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;color:#54636f;display:flex;gap:16px;flex-wrap:wrap}
+footer a{color:#6d7d8b;text-decoration:none}
+@media(max-width:720px){.wrap{padding:20px 14px 48px}table{min-width:720px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <a class="back" href="./core.html">← 回总舱</a>
+    <div class="mark">EXTERNAL BENCHMARK · 2027-01</div>
+  </div>
+
+  <h1>外部基准审查：<em>你到底小在哪</em></h1>
+  <p class="lede">把 2026 年真正在赚钱、真正有人长期玩的五类形态——主机 3A、独立构筑、手机长线、小游戏、平台与直播——各自拆成「可数」的要件，再逐条量本站。不看形容词，只看条数、比例、毫米数和按钮个数。每条都能对着源码核，闸门一句话跑完。</p>
+
+  <div class="kpis">
+    <div class="kpi mid"><b>13</b><span>外部可数要件</span></div>
+    <div class="kpi warn"><b>0</b><span>本站已铺开整层</span></div>
+    <div class="kpi mid"><b>12</b><span>只有零件、缺关键层</span></div>
+    <div class="kpi warn"><b>1</b><span>连零件都没有</span></div>
+  </div>
+
+  <p>这个读数和你熟悉的「40 页 9/9」不冲突：那套判据量的是<strong>页面内部</strong>（契约有没有、世界够不够大、水位到不到九项）；这张表量的是<strong>整站作为一件产品</strong>有没有大产品的那几层。前者证明页面不是空壳，后者说明整站还不是一个大件。</p>
+
+  <h2>13 条要件 × 本站<small>CLICK TO FILTER</small></h2>
+  <div class="chips" id="chips"></div>
+  <div class="tblbox">
+    <table>
+      <thead>
+        <tr><th>#</th><th>要件</th><th>层</th><th>本站零件</th><th>缺的那层</th><th>判</th><th>出处</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <h2>它为什么这么判<small>RULE</small></h2>
+  <p>判据只有一句话：<strong>外部作品里那层能力的专属符号，在 <code>assets/ + games/ + 三个总览页</code> 里出现了几个文件、几个页面。</strong>「缺」＝那层专属符号的命中数，缺＝0 就是缺口成立。所以它判「无」是可靠的——符号都不在，一定没有；它判「有」只是有影子，不代表玩家体感好。这也是为什么上表没有一栏叫「达标」。</p>
+
+  <h2>黑神话那一课，具体学什么<small>BLACK MYTH</small></h2>
+  <p>它的系统其实很省：只有棍这一种武器，却分劈、立、戳三种棍法，每种各有轻击、重击、蓄力和一个专属切手技；核心循环是轻棍与棍花攒棍势槽、重棍与切手技把槽花掉；四类法术全部吃法力，而且<strong>没有主动回蓝</strong>——不给回蓝，法力就变成「这一场只能用几次」的预算，每次施法都在做取舍。变身两套（化身独立动作模组与独立血条，精魄五十多个可精炼），回血靠 7 种葫芦。</p>
+  <p>它栽在另一头：土地庙只承载整备与存档、不承载探索反馈；主路短、支路长，而且支路<strong>视觉上比主路更显眼</strong>。迷路、空气墙、错过探索，全是这一条的直接后果。它自己的设计规则写得很清楚，可以直接搬来当关卡判据：<strong>永远保持主路清晰；目标物永远在构图内；不要让玩家通过支路前往主要目标点。</strong></p>
+  <p>影之刃零补的是另一件事：杀气同时管攻和防——玩家与敌人的重击、持续格挡都吃杀气，杀气见底会被破防打出硬直，清空对手杀气才能追击。一个数跨攻防两侧，才有「攻就是防」的操作感。代价是门槛：发售五天约 430 万份、峰值 83 万同时在线，好评率却只有 78%，差评关键词高度一致——「打不过」。</p>
+
+  <h2>施工单：从「零件」到「整层」<small>NEXT 9</small></h2>
+  <ul class="of">
+    <li><b>P1</b> 联机层补成对局产品：再来一场、第三个人能观战、断线 8 秒宽限、房间码池做软匹配
+      <i>一次改 netplay.js，所有接入页复用；这是最便宜的「变大」</i></li>
+    <li><b>P2</b> 段位与两张表：拆 account（永不清）与 season（按周清），加显性段位与隐藏分，赛季软化回退
+      <i>现在所有进度塞在一个存档键里，这正是长线产品最先要拆的东西</i></li>
+    <li><b>P3</b> 运营节奏：每周三个跨页周任务 ＋ 一个里程碑 ＋ 一个限时赛
+      <i>头部手游月均 235 场活动——数量本身就是规格</i></li>
+    <li><b>P4</b> 表现层三档：弱 / 强 / 暴击统一预设（震屏 0.1/0.3/0.6、顿帧 0/0.05/0.1 秒），另加「过量档」自查
+      <i>研究结论是中等最好，过量反而差；关键是档与档的差，不是绝对值</i></li>
+    <li><b>P5</b> 手机热区标定：每页量按钮实际像素，按 44pt / 9mm 判，360 与 390 两档全绿
+      <i>拇指舒适区半径 27.5–41.3 mm，这些数是量出来的，不是感觉出来的</i></li>
+    <li><b>P6</b> 三秒看懂 ＋ 每关有解：入口卡一句话规则、一句失败原因；关卡页给解或给动态限时
+      <i>小游戏的硬口径：刷到三秒看不懂，后面全没了</i></li>
+    <li><b>P7</b> 兴趣曲线：逐页量相邻关的通关时间与失败数，判「这关是不是比上关松」
+      <i>起伏组的满意度 4.08/5，高于单调递增组——低谷是让高峰成立的东西</i></li>
+    <li><b>P8</b> 内容由玩家产出：一页造关（导出参数码）＋ 一页玩别人的关（读码入局）
+      <i>不需要后端，Roblox 的护城河就是别人替你造内容</i></li>
+    <li><b>P9</b> 观众模式：最多 10 条指令，数秒内改变画面，先做单人可看的演示
+      <i>直播小玩法的判断标准只有一条——刚进来 10 秒的人看不看得懂</i></li>
+  </ul>
+
+  <div class="note">
+    <b>这份审查不证明什么。</b>要件是从外部作品抽的，不等于那些作品都做对了（黑神话的关卡就被评不及格）；符号扫描只能证明源码里有没有这套东西，不能证明体感；大盘数字有时效，2027 下半年该重取一次。想读完整推导与出处，见仓库里的 <code>docs/BENCH-2026.md</code>。
+  </div>
+
+  <footer>
+    <a href="./core.html">总舱</a>
+    <a href="./quality.html">品质看板</a>
+    <a href="./verify.html">验证</a>
+    <a href="./stress.html">压测</a>
+    <a href="./docs/BENCH-2026.md">完整调查（MD）</a>
+    <span>闸门：node _local/bench.js</span>
+  </footer>
+</div>
+
+<script>
+const ITEMS = [
+  {id:'core-loop',n:'30–90 秒一次正反馈',d:'长线产品的三层环里，最内层必须在 90 秒内兑现一次',ly:'通用',h:25,hp:24,g:0,st:'gap',base:'parts',c:'关内有即时得分、有连击，但「一次正反馈 ≤90 秒」从没被当成可测项量过',s:'https://gtstu.com/game-progression-system-design-keep-players-hooked/'},
+  {id:'meta-build',n:'玩家能改写规则的构筑',d:'Balatro：四个动词 ＋ 顺序即机制 ＋ 150 张 Joker',ly:'独立',h:3,hp:1,g:0,st:'gap',base:'parts',c:'天赋三线各三级是「成长」不是「构筑」，没有可自由排列的组合位',s:'https://teemo.dev/game-design/balatro/systems/game-overview/'},
+  {id:'escalation',n:'要求与工具两条曲线赛跑',d:'要求超线性涨，工具按固定速率复利',ly:'独立',h:46,hp:40,g:0,st:'gap',base:'parts',c:'有参数台阶，但工具侧按关解锁，不与要求同步复利',s:'https://asidehouse.com/respawn/balatro-the-poker-roguelike-that-ate-a-year/'},
+  {id:'interest-curve',n:'难度按兴趣曲线起伏',d:'起伏组满意度 4.08/5，高于单调递增组',ly:'通用',h:68,hp:62,g:0,st:'gap',base:'parts',c:'只有「章内持平、章末跳档」，没量过「这关比上关松」',s:'http://gcores.cn/articles/178592'},
+  {id:'pvp-1v1',n:'1v1 实时对局',d:'2026 休闲竞技优先级第一档就是 1v1 PvP',ly:'手游',h:3,hp:2,g:0,st:'gap',base:'parts',c:'有房间码 1v1（蛇、反应两页），但没有对手池，其余 45 页仍是单机',s:'https://services.google.cn/fh/files/events/casualgame_insight_report_2026.pdf'},
+  {id:'rematch-spectate',n:'再来一场 / 观战 / 断线宽限',d:'Brawl Stars 2026-11 同时补齐了这三样',ly:'手游',h:3,hp:2,g:0,st:'gap',base:'parts',c:'只有开房进房：没有第三个人能看、结束后不能一键再开、掉线不保留宽限',s:'https://supercell.com/en/games/brawlstars/zh-hans/blog/game-updates/2026%E5%B9%B4-11%E6%9C%88-%E6%9B%B4%E6%96%B0-%E8%AF%A6%E6%83%85/'},
+  {id:'ranked-season',n:'显性段位 ＋ 隐藏分 ＋ 赛季软化',d:'MMR 求准、段位求公平；赛季只软化段位不动隐藏分',ly:'竞技',h:7,hp:6,g:0,st:'gap',base:'parts',c:'有 ISO 周榜与最近 30 局，但没有段位、没有隐藏分、没有赛季边界，永久与周期混在一张表',s:'https://www.syntaqx.com/books/gaming/matchmaking'},
+  {id:'juice',n:'表现层三档预设',d:'弱/强/暴击：震屏 0.1–1.0、顿帧 0–0.15 秒',ly:'通用',h:64,hp:61,g:0,st:'gap',base:'parts',c:'各页都有震屏闪白粒子，但强度各写一套，没有统一三档，也没做过量对照',s:'https://uhiyama-lab.com/en/notes/unity/unity-game-feel-hit-feedback/'},
+  {id:'touch-hitzone',n:'拇指热区毫米标定',d:'常用控件 ≥44pt；攻击键 ≥9mm 才保 90% 命中',ly:'手机',h:37,hp:36,g:0,st:'gap',base:'parts',c:'用了 pointerdown 与响应式，但没有一页按毫米标定按钮尺寸或拇指热区',s:'https://developer.apple.com/cn/design/human-interface-guidelines/game-controls'},
+  {id:'liveops',n:'里程碑 / 周活动 / 锦标赛',d:'头部 8 款手游月均 235 场活动、56 个主题',ly:'长线',h:35,hp:31,g:0,st:'gap',base:'parts',c:'没有任何活动日历；周榜是唯一带时间边界的东西',s:'https://www.sensortower-china.com/rs/351-RWH-315/images/cn-cracking-mobile-gaming-live-ops.pdf'},
+  {id:'ugc',n:'内容由玩家产出',d:'Roblox Q3 2026：DAU 1.38 亿、时长近 340 亿小时',ly:'平台',h:20,hp:17,g:0,st:'gap',base:'parts',c:'有导出复盘，但没有关卡编辑器、没有上架、没有别人玩你的关',s:'https://s27.q4cdn.com/984876518/files/content_files/Q3-2026-Earnings-Shareholder-Letter.pdf'},
+  {id:'live-interactive',n:'直播 / 弹幕互动',d:'弹幕指令 ≤10 条，一局 1–3 分钟，阵营对抗最普遍',ly:'平台',h:0,hp:0,g:0,st:'gap',base:'bare',c:'整层没有：全站 grep「直播间」「danmaku」「弹幕指令」均 0 命中',s:'https://developer.open-douyin.com/docs/resource/zh-CN/interaction'},
+  {id:'clarity',n:'三秒看懂 ＋ 每关有解',d:'三秒看不懂玩法，转化天然偏低；所有关卡都有解才敢极简',ly:'小游戏',h:4,hp:4,g:0,st:'gap',base:'parts',c:'入口卡有一句话玩法，但「三秒看懂」没实测，「每关有解」没有全站口径',s:'https://www.youxituoluo.com/534534.html'}
+];
+
+const rowsEl = document.getElementById('rows');
+const chipsEl = document.getElementById('chips');
+const LAYERS = ['全部', ...Array.from(new Set(ITEMS.map(i => i.ly)))];
+let cur = '全部';
+
+function tagOf(it){
+  if (it.st === 'ok') return '<span class="tag t-ok">已铺开</span>';
+  return it.base === 'parts'
+    ? '<span class="tag t-gap">缺口·有零件</span>'
+    : '<span class="tag t-bare">缺口·无零件</span>';
+}
+function draw(){
+  rowsEl.innerHTML = ITEMS
+    .map((it, i) => ({it, i}))
+    .filter(o => cur === '全部' || o.it.ly === cur)
+    .map(({it, i}) => `
+      <tr>
+        <td class="idx">${String(i + 1).padStart(2, '0')}</td>
+        <td class="nm">${it.n}<span>${it.d}</span></td>
+        <td class="ly">${it.ly}</td>
+        <td class="num">件 ${it.h} 文件 / ${it.hp} 页</td>
+        <td class="num">缺 ${it.g} 文件<br><span style="color:#8b98a5;font-size:12px">${it.c}</span></td>
+        <td>${tagOf(it)}</td>
+        <td class="src"><a href="${it.s}" target="_blank" rel="noopener">出处 ↗</a></td>
+      </tr>`).join('');
+}
+chipsEl.innerHTML = LAYERS.map(l => `<button class="chip" data-l="${l}" aria-pressed="${l === cur}">${l}</button>`).join('');
+chipsEl.addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  cur = b.dataset.l;
+  chipsEl.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.l === cur));
+  draw();
+});
+draw();
+</script>
+</body>
+</html>
