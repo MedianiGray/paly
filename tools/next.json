@@ -1,8 +1,8 @@
 {
  "v": 1,
- "updated": "2027-01-02T17:38:34+08:00",
- "stage": "P5 世界层 · 世界键 893 → 941",
- "why": "跨角色 69/87 刚连补两棒，再堆会摊薄；世界键 893/1120 与判决表强耦合（worldCount 门槛），先补这一层能顺带把耦合关系钉死。",
+ "updated": "2027-01-02T17:59:28+08:00",
+ "stage": "P5 世界层 · 世界键 941 → 1121",
+ "why": "世界键 941/1120（84%），做法与探针都已定型，这一棒把它补到收口。",
  "items": [
   {
    "id": "P2-1",
@@ -2281,6 +2281,15 @@
    "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/941');sys.exit(0 if n>=941 else 3)\"",
    "est": "1 轮",
    "closed": true
+  },
+  {
+   "id": "P5-67",
+   "title": "世界键 941 → 1121（十五处「数一遍」观测块，收口 1120）",
+   "why": "世界键 941/1120（84%）；P5-66 已把「观测块 + 同抬 worldCount 门槛」这套做法和探针钉死，顺着补到收口最省事",
+   "done": "世界键 ≥1121：十五处各 12 键的观测块挂在无 choices、到达率 ≥99% 的干路上；键唯一、wtext 引用的键都存在（连带清掉 3 处历史悬空）；f_chi 门槛 +180；20000 周目 60 结局全可达；探针 A/B/C/D 全 PASS",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/1121');sys.exit(0 if n>=1121 else 3)\"",
+   "est": "1 轮",
+   "closed": true
   }
  ],
  "blocked": [],
@@ -3164,8 +3173,20 @@
    "at": "2027-01-02T17:38:34+08:00",
    "id": "P5-66",
    "note": "世界键 893→941：四处 12 键观测块（b66b 茉莉窗台/b66d 车间传送带/b66f 记账本/b66h 户口册），宿主张 n 指块、块 n 接回；真坑：event 键是判决表 worldCount 的分子，新增键把 806/802/800… 这些门槛全部推高，四处在位后阈值整体 +48 才让 60 结局全可达；先写 8 块时另 4 块宿主全是 *g 小抉择，n 不被走（0% 到达），已撤"
+  },
+  {
+   "at": "2027-01-02T17:59:25+08:00",
+   "id": "P5-67",
+   "beat": "P5-67",
+   "title": "世界键 941 → 1121（十五处「数一遍」观测块，收口 1120）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界键 {n}/1121');sys.exit(0 if n>=1121 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T17:59:28+08:00",
+   "id": "P5-67",
+   "note": "世界键 941→1121：十五处各 12 键观测块（序章门禁台/值班桌、一章托盘与输液记录与贴片胶布、二章付款凭证与金属片罐子、三章弹壳记分纸与三张规矩、间章推车、四章小票与糖纸按痕、五章熔金层与四道门槛、终章四种心跳），宿主全选无 choices 且到达率≥99% 的干路；worldCount 门槛同步 +180；另清掉三处历史悬空回声（event:vault→place:vault 两处、place:store→visit:store 一处），现在全仓 wtext 引用的键零悬空"
   }
  ],
  "user_note": "",
- "current": "P5-66"
+ "current": "P5-67"
 }
