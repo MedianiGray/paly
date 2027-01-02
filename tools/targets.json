@@ -69,10 +69,10 @@
   },
   "world_refs": {
    "label": "读世界状态的节点",
-   "target": 20,
+   "target": 25,
    "step": 8,
    "unit": "个",
-   "note": "2027-01-02 实测 16/8（早已越线，本轮一并按 serve_rule 上调一档到 20）"
+   "note": "2027-01-02 20/20 达标（P5-70 三处真门槛：间章否定门 b70a 读 event:memory_cut、四章 b70b 读 event:bid_won、终章 b70c 读 event:memory_seen；钥匙全由别处的某个选项写，挡与不挡两态探针 13 判 PASS），按 serve_rule 上调一档到 25"
   },
   "revisit_nodes": {
    "label": "回访节点",
