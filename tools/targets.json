@@ -61,10 +61,10 @@
   },
   "world_keys": {
    "label": "世界状态键",
-   "target": 148,
+   "target": 185,
    "step": 12,
    "unit": "个",
-   "note": "2027-01-02 118/118 达标（P5-35 三支再下一层 24 键，读数改在支内做、不越支，probe_w535 8/8 PASS），按 serve_rule 上调一档到 148"
+   "note": "2027-01-02 148/148 达标（P5-37 一二四章日常四节共 30 键，读数就地做在同章 wtext，probe_w537 10/10 PASS），按 serve_rule 上调一档到 185"
   },
   "world_refs": {
    "label": "读世界状态的节点",
