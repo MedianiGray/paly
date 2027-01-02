@@ -83,10 +83,10 @@
   },
   "cross_events": {
    "label": "跨角色事件",
-   "target": 35,
+   "target": 44,
    "step": 6,
    "unit": "个",
-   "note": "2027-01-02 28 已过 28（P5-31 六场新场地），按 serve_rule 上调一档"
+   "note": "2027-01-02 35/35 达标（P5-51 七个宿主各挂一句并排反应，min 2–4，一场另需一章数过的键；probe_cross_p551 17 判两态全 PASS），按 serve_rule 上调一档到 44"
   },
   "recall_items": {
    "label": "被观测（recall）条目",

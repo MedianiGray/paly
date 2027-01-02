@@ -301,3 +301,4 @@
 {"at": "14:07:27", "job": "j028", "role": "策划", "kind": "run", "code": null, "text": "$ python3 tools/probe_world.py"}
 {"at": "14:07:28", "job": "j028", "role": "策划", "kind": "out", "code": 1, "text": "事件池：声明 535 条，亮过 535 条，死事件 0 条（门槛 ≥20）"}
 {"at": "14:07:29", "job": "j028", "role": "执笔", "kind": "delegate", "code": null, "text": "交出去了：orchestra/outbox/j028-2.md"}
+{"at": "14:13:35", "job": "—", "role": "策划", "kind": "skip", "code": null, "text": "立不了：P5-52 的判赢口径两种管线都接不住（小游戏 13 → 16 种；三种新玩法各挂不同章的宿主、各写一套规则与判定；每种都要有「手残也能过」与「想满分得多做一步」两档；verify 两万周目三种都被玩到；探针实测三种各能过、也各能输，390 视口无溢出）"}
