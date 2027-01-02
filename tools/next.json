@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2027-01-02T11:56:59+08:00",
+ "updated": "2027-01-02T12:05:35+08:00",
  "stage": "P5 世界层 · 条件分支 63 → 79",
  "why": "P2 体量全部关完（212 节点 / 56 848 字，字数差 11 352 结转到 P3 每棒顺带补）。抬阶段理由：L3 判据本轮改口径成两档（门槛 wreq ≥8 / 正文 wtext ≥30 节点），机制已落地并各有实测，下一步是把「世界记得你」从旁白补句推进到 ①地图态与动态事件（M7 欠的 v4/v5）、②医疗部对峙独立章 4k（§4.1 长期未认领）、③第三章与第四章剩余体量。体量仍算，但不再是唯一目标。",
  "items": [
@@ -1842,10 +1842,35 @@
    },
    "done": "世界键 232 → 290；每节 ≥9 键；wtext 只读前文他人的键，不读本节点自己 wset 的；探针按节给期望增量；verify 两万周目全绿；world 探针全 PASS",
    "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界状态键 {n}/290');sys.exit(0 if n>=290 else 3)\"",
-   "closed": false,
+   "closed": true,
    "council": {
     "meeting": "20270102-115659",
     "at": "2027-01-02T11:56:59+08:00",
+    "verdict": "通过",
+    "avg": 1.5,
+    "scenes": [],
+    "constraints": [
+     "尺子跟宿主章走，不新造",
+     "只插单出边点，不改既有分支",
+     "每场两人的 trust 门槛 min 由场景自己写死"
+    ]
+   }
+  },
+  {
+   "id": "P5-44",
+   "state": "open",
+   "mooted": false,
+   "title": "条件分支 244 → 305（六十一道门：再开六个新岔口各五门，其余三十一道换门类散挂，不叠同一叉第三道）",
+   "metric": {
+    "name": "cond_choices",
+    "min": 305
+   },
+   "done": "条件分支 244 → 305；新叉留无条件出路；互斥选项不合门；每门实测 5%–95%；probe_cond_ui 204 → 265 条全 PASS；verify 两万周目全绿",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['cond_choices'];print(f'条件分支 {n}/305');sys.exit(0 if n>=305 else 3)\"",
+   "closed": false,
+   "council": {
+    "meeting": "20270102-120535",
+    "at": "2027-01-02T12:05:35+08:00",
     "verdict": "通过",
     "avg": 1.5,
     "scenes": [],
@@ -2450,8 +2475,20 @@
    "at": "2027-01-02T11:56:48+08:00",
    "id": "P5-42",
    "note": "四新叉(b42a/b42b/b42c/b42d)各五门+五短景，另老叉与b38x/b40a-d共二十九门；467节点/106675字/条件分支244，探针155→204全PASS"
+  },
+  {
+   "at": "2027-01-02T12:05:23+08:00",
+   "id": "P5-43",
+   "beat": "P5-43",
+   "title": "世界状态键 232 → 290（五十八键：回各章尺子补五节，读数只读前文别人的键，四个新叉也各补一节）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['world_keys'];print(f'世界状态键 {n}/290');sys.exit(0 if n>=290 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T12:05:24+08:00",
+   "id": "P5-43",
+   "note": "五节58键：一章输液单/二章保证金/四章观测纸/五章门禁册/终章心电图纸，472节点/107325字/世界键290，probe_w543 12判全PASS"
   }
  ],
  "user_note": "",
- "current": "P5-43"
+ "current": "P5-44"
 }
