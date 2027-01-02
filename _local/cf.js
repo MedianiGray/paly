@@ -210,8 +210,15 @@ const SYS_BRK = {
   entry: '(function(){var P=window.__pos;window.__pos=function(){var o=(P&&P())||{};o.x=0;o.y=0;o.mode="run";o.rite=0;return o};'
     + 'var S=window.__state;window.__state=function(){var o=(S&&S())||{};o.mode="run";o.phase="run";return o};'
     + 'var E=window.__entryAll;if(typeof E==="function"){window.__entryAll=function(){var o=(E()||{});o.shown=false;o.locked=false;o.firstAct=null;o.moved=99;return o}}'
+    // 有的页 probe0 走 __probe 而不是 __state，只打 __state 会把这条反证打成假绿
+    + 'var Q=window.__probe;if(typeof Q==="function"){window.__probe=function(){var o=(Q()||{});o.mode="run";o.phase="run";o.state="run";return o}}'
     + 'return 1})()',
-  feel: '(function(){var P=window.__pos;window.__pos=function(){var o=(P&&P())||{};o.x=0;o.y=0;return o};return 1})()',
+  feel: '(function(){var P=window.__pos;if(typeof P==="function")window.__pos=function(){var o=(P&&P())||{};o.x=0;o.y=0;return o};'
+    // 手感证据有两类：位置真的动了（__pos）与点差真的变了（__probe）。
+    // 只钉位置，靠点差判手感的页（事件循环）照样绿。
+    + 'var C={k:1};window.__probe=function(){return Object.assign({},C)};'
+    + 'var S=window.__state;if(typeof S==="function")window.__state=function(){return Object.assign({},C)};'
+    + 'return 1})()',
   // 结算与失败可读：把「按死因收一次」这条路废掉
   settle: '(function(){window.__forceEnd=function(){return null};return 1})()',
   readable: '(function(){window.__forceEnd=function(){return null};return 1})()',
@@ -223,7 +230,7 @@ const SYS_BRK = {
 };
 
 // 破坏脚本按「这一页真实存在的钩子名」生成；拿不到钩子就返回 null，由调用方记「不可及」
-function brkFor(key, hook, own, isLab) {
+function brkFor(key, hook, own, isLab, isSys) {
   // 实验台页有自己那套内核语义，先走 LAB_BRK；没有对应键再落到通用逻辑
   if (isLab && LAB_BRK[key]) return LAB_BRK[key];
   // 只有「这个钩子是内核开的」才用内核那套破坏；页面自己也有同名钩子时仍走原逻辑，
@@ -232,8 +239,11 @@ function brkFor(key, hook, own, isLab) {
   // 页面自带的 __pos/__feel/__forceEnd 也返回同样的东西，一律走语义破坏，否则钉死位置打不到、判据照样绿
   // 六项判据的破坏语义与「钩子归谁」无关：打的是钩子返回的内容。
   // 这里不再按 own 分流——按 own 分流会让页面自带同名钩子的页永远破坏不到（entry 自欺就是这么来的）
+  // 「按语义破坏」这套只对装了系统层内核的页成立：它的读数口是内核开的。
+  // 对自带内核的页（原野/上行/塔防/瓶中蛇）套内核破坏，打的是别的钩子，
+  // 判据照样绿——那不是判据自欺，是破坏打偏。这类页走下面的通用 guard。
   const SEMANTIC_ANYWAY = { entry: 1, feel: 1, settle: 1, readable: 1, depth: 1, tension: 1 };
-  if (SYS_BRK[key] && SEMANTIC_ANYWAY[key]) return SYS_BRK[key];
+  if (SYS_BRK[key] && SEMANTIC_ANYWAY[key] && isSys) return SYS_BRK[key];
   if (SYS_HOOKS.has(hook) && SYS_BRK[key] && !own) return SYS_BRK[key];
   if (key === 'world') return BRK.world;      // 抹画布之外，连页面的世界读数口一起打
   if (key === 'polish') return BLANK_CANVAS;
@@ -374,6 +384,8 @@ for (const name of names) {
     const hook = pickHook(key, names);
     const own = !!(names.own && names.own.has(hook));
     const isLab = !!(names.has('__labRun') || (names.own && names.own.has('__labRun')));
+    // 装了系统层内核的页：文件里引了 syskit.js
+    const isSys = (() => { try { return /syskit\.js/.test(fs.readFileSync(path.join(ROOT, cfg.file), 'utf8')); } catch (e) { return false; } })();
     // 不画 canvas 的页（显式 noCanvas）世界/表现两条读数来自真机实测，探针里改不动：
     // 如实记「不可及」，不许记绿——绿的意思是「破坏了它照样成立」。
     if (cfg.noCanvas && (key === 'world' || key === 'polish')) {
@@ -381,7 +393,7 @@ for (const name of names) {
       rows.push({ page: name, key, verdict: 'na', why: '这一页的读数来自真机（cdp-live）实测，探针内无法破坏' });
       continue;
     }
-    const brk = (!isLab && isDemo && BRK_DEMO[key]) ? BRK_DEMO[key] : brkFor(key, hook, own, isLab);
+    const brk = (!isLab && isDemo && BRK_DEMO[key]) ? BRK_DEMO[key] : brkFor(key, hook, own, isLab, isSys);
     if (!brk) {
       rec[key] = 'na(不可及)';
       rows.push({ page: name, key, verdict: 'na', why: '本页没有这条判据赖以成立的钩子（' + (HOOKS_OF[key] || []).join(' / ') + '），反证做不了' });
