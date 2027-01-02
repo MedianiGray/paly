@@ -124,6 +124,7 @@
 <meta name="twitter:title" content="边下边播 · Pro Max">
 <meta name="twitter:description" content="边下边播的因果：缓冲要贴着播放头，薄了卡住，厚了白下。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<script src="../assets/labkit.js?v=20270104"></script>
 <script src="../assets/net.js?v=20261201n"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -226,6 +227,17 @@
 (function () {
   'use strict';
 
+  /* 页面自己的时钟：无头下不靠墙钟 */
+  var SIM = 0;
+  function now() { return SIM; }
+  var PEND = [];
+  function later(ms, fn) { PEND.push({ at: SIM + Math.max(0, ms | 0), fn: fn }); }
+  function runPend() {
+    if (!PEND.length) return;
+    var keep = [], i, e;
+    for (i = 0; i < PEND.length; i++) { e = PEND[i]; if (e.at <= SIM) { try { e.fn(); } catch (x) { window.__pendErr = String(x && x.stack || x); } } else keep.push(e); }
+    PEND = keep;
+  }
   var DURATION = 60000;
   var MAX_MISS = 6;
   var PIECES = 16;
@@ -398,7 +410,7 @@
   }
   function tickNow() {
     if (state !== 'running') return TICK;
-    return (performance.now() - t0 > DURATION - RUSH_AT) ? Math.round(TICK * RUSH_TICK) : TICK;
+    return (now() - t0 > DURATION - RUSH_AT) ? Math.round(TICK * RUSH_TICK) : TICK;
   }
 
   /* ---------- 棋盘 ---------- */
@@ -466,7 +478,7 @@
       hMiss.textContent = String(miss);
       sfxWaste(); shakeScreen();
       paint();
-      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 420); }
+      if (miss >= MAX_MISS) { later(420, function () { endGame(false); }); }
       return;
     }
     if (d < 0 || d > WIN) {
@@ -481,7 +493,7 @@
         ? '第 ' + (i + 1) + ' 片离播放头 ' + d + ' 片，超出窗口四片——下到它也留不住，等播放头走到这里早被扔了。'
         : '第 ' + (i + 1) + ' 片在播放头后面，已经过去了。';
       paint();
-      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 420); }
+      if (miss >= MAX_MISS) { later(420, function () { endGame(false); }); }
       return;
     }
     // 窗口内，补上
@@ -515,7 +527,7 @@
       tip.className = 'tip show';
       tip.textContent = '播放头走到第 ' + (stall + 1) + ' 片，它还没下完——卡住了。';
       paint();
-      if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 420); }
+      if (miss >= MAX_MISS) { later(420, function () { endGame(false); }); }
       return;
     }
     p = p + adv;
@@ -540,7 +552,7 @@
       for (i = 0; i < PIECES; i++) { if (done[i] !== 1) gap += 1; }
       if (gap) { miss += 1; streak = 0; hMiss.textContent = String(miss); sfxStall(); shakeScreen(); }
     }
-    if (miss >= MAX_MISS) { setTimeout(function () { endGame(false); }, 420); return; }
+    if (miss >= MAX_MISS) { later(420, function () { endGame(false); }); return; }
     fileIdx += 1;
     p = 0; done = [];
     for (i = 0; i < PIECES; i++) done.push(i === 0 ? 1 : 0);
@@ -568,21 +580,26 @@
     setTimeout(function () { tone(980, 0.14, 'square', 0.05); }, 160);
   }
 
-  function loop(ts) {
+  function stepOnce(ts) {
     if (state !== 'running') return;
+    if (ts < t0) return;
+    runPend();
     var el = ts - t0;
     var prog = Math.min(1, el / DURATION);
     timeFill.style.width = ((1 - prog) * 100).toFixed(2) + '%';
     if (el >= DURATION) { endGame(true); return; }
     if (!rushOn && el > DURATION - RUSH_AT) enterRush();
     if (ts >= nextTick) { nextTick = ts + tickNow(); tick(); }
-    raf = requestAnimationFrame(loop);
+  }
+  function loop(ts) {
+    stepOnce(ts);
+    if (state === 'running') raf = requestAnimationFrame(loop);
   }
 
   /* 兜底：切走标签页时 rAF 会被停掉，半秒一跳的定时器把时间到判掉 */
   function guardTick() {
     if (state !== 'running') return;
-    var el = performance.now() - t0;
+    var el = now() - t0;
     timeFill.style.width = ((1 - Math.min(1, el / DURATION)) * 100).toFixed(2) + '%';
     if (!rushOn && el > DURATION - RUSH_AT) enterRush();
     if (el >= DURATION) endGame(true);
@@ -602,7 +619,7 @@
     ovRank.textContent = ''; ovNums.textContent = '';
     tip.className = 'tip'; tip.textContent = '';
     paint();
-    t0 = performance.now();
+    t0 = now();
     nextTick = t0 + TICK;
     sfxStart();
     if (raf) cancelAnimationFrame(raf);
@@ -651,6 +668,100 @@ overlay.addEventListener('click', function (e) {
   loadBest(); renderSound(); renderRuns(readRuns());
   for (var z = 0; z < PIECES; z++) done.push(0);
   paint();
+
+  /* ---------------- 实验台 ---------------- */
+  window.__step = function (ms) {
+    var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+    try { SIM += d; stepOnce(SIM); return true; }
+    catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+  };
+  window.__act = function () {
+    if (state !== 'running' || lock) return null;
+    return window.__answer();
+  };
+
+  var LASTP = { dur: 60, tick: 1800, quota: 2, win: 4, miss: 6, pieces: 8 };
+  function applyCfg(P) {
+    P = P || LASTP;
+    LASTP = { dur: Math.round(P.dur), tick: Math.round(P.tick), quota: Math.round(P.quota),
+              win: Math.round(P.win), miss: Math.round(P.miss), pieces: Math.round(P.pieces) };
+    DURATION = LASTP.dur * 1000;
+    TICK = LASTP.tick;
+    QUOTA = LASTP.quota;
+    WIN = LASTP.win;
+    MAX_MISS = LASTP.miss;
+    PIECES = LASTP.pieces;
+  }
+  window.__applyLab = applyCfg;
+
+  window.GEZ_LAB = window.LabKit.create({
+    id: 'gezi',
+    title: '边下边播',
+    params: [
+      { k: 'dur',   name: '一局多少秒',      min: 20,  max: 120, step: 5,   def: 60 },
+      { k: 'tick',  name: '播放头多久走一片 ms', min: 600, max: 4000, step: 100, def: 1800 },
+      { k: 'quota', name: '一拍几条连接',    min: 1,   max: 4,   step: 1,   def: 2 },
+      { k: 'win',   name: '下载窗口 几片',   min: 2,   max: 7,   step: 1,   def: 4 },
+      { k: 'miss',  name: '失误上限',        min: 2,   max: 12,  step: 1,   def: 6 },
+      { k: 'pieces', name: '整片几块',       min: 6,   max: 16,  step: 2,   def: 8 }
+    ],
+    presets: [
+      { name: '标准局', v: { dur: 60, tick: 1800, quota: 2, win: 4, miss: 6, pieces: 8 } },
+      { name: '紧窗口', v: { dur: 60, tick: 1200, quota: 2, win: 3, miss: 4, pieces: 10 } },
+      { name: '慢练局', v: { dur: 120, tick: 4000, quota: 4, win: 7, miss: 12, pieces: 6 } }
+    ],
+    apply: applyCfg,
+    reset: function (P) {
+      applyCfg(P);
+      if (state === 'running') endGame(true);
+      PEND = [];
+      startGame();
+      return { state: state };
+    },
+    read: function () {
+      var p = window.__probe();
+      return { score: p.score, got: p.got, waste: p.waste, miss: p.miss, q: p.q, files: p.files };
+    },
+    missions: [
+      { k: 'base', name: '标准局：窗口里补齐', goalText: '得分 ≥ 60 · 浪费 0',
+        params: { dur: 60, tick: 1800, quota: 2, win: 4, miss: 6, pieces: 8 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 60) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.waste | 0) > 0) return { ok: false, stars: 0, why: '白下 ' + (m.waste | 0) + ' 片' };
+          return { ok: true, stars: (m.score | 0) >= 120 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'tight', name: '紧窗口：三片窗口、两拍走完', goalText: '得分 ≥ 30 · 浪费 0',
+        params: { dur: 60, tick: 1200, quota: 2, win: 3, miss: 4, pieces: 10 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 30) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.waste | 0) > 0) return { ok: false, stars: 0, why: '白下 ' + (m.waste | 0) + ' 片' };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } },
+      { k: 'long', name: '慢练局：两分钟把整片下完', goalText: '下完 ≥ 4 个文件 · 失误 ≤ 1',
+        params: { dur: 120, tick: 4000, quota: 4, win: 7, miss: 12, pieces: 6 }, auto: true, ticks: 8000,
+        goal: function (m) {
+          if ((m.files | 0) < 4) return { ok: false, stars: 0, why: '下完 ' + (m.files | 0) + ' 个' };
+          if ((m.miss | 0) > 1) return { ok: false, stars: 0, why: '失误 ' + (m.miss | 0) };
+          return { ok: true, stars: (m.miss | 0) === 0 ? 3 : 2, why: '下完 ' + (m.files | 0) + ' 个' };
+        } },
+      { k: 'wide', name: '宽窗口：七片都能提前拿', goalText: '得分 ≥ 90 · 浪费 0',
+        params: { dur: 60, tick: 2600, quota: 3, win: 7, miss: 8, pieces: 14 }, auto: true, ticks: 4200,
+        goal: function (m) {
+          if ((m.score | 0) < 90) return { ok: false, stars: 0, why: '得分 ' + (m.score | 0) };
+          if ((m.waste | 0) > 0) return { ok: false, stars: 0, why: '白下 ' + (m.waste | 0) + ' 片' };
+          return { ok: true, stars: (m.score | 0) >= 150 ? 3 : 2, why: '得分 ' + (m.score | 0) };
+        } }
+    ],
+    tick: function (n) {
+      n = (n | 0) > 0 ? (n | 0) : 240;
+      for (var i = 0; i < n; i++) {
+        if (window.GEZ_LAB && window.GEZ_LAB.auto) window.__act();
+        window.__step(1000 / 60);
+        if (state === 'over') break;
+      }
+      return n;
+    }
+  });
 
   { // 验收入口常驻：钩子若藏在 ?dbg=1 后面，等于不加参数就查不到这一页
   /* ===== 验收入口（常驻；不藏在 ?dbg=1 后面，否则不加参数就查不到这一页） ===== */
@@ -745,16 +856,17 @@ overlay.addEventListener('click', function (e) {
         done: done.slice(0), expect: expectNow(),
         score: score, got: got, waste: waste, miss: miss,
         streak: streak, files: filesDone, q: q, tick: tickNow(),
-        elapsed: state === 'running' ? Math.round(performance.now() - t0) : 0
+        elapsed: state === 'running' ? Math.round(now() - t0) : 0
       };
     };
     window.__answer = function () {
       if (state !== 'running') return 'x';
       var ex = expectNow();
       if (!ex.length) return 'wait';
+      // 玩家点片子走 pick(i, btn)；垫片里 click() 空转，直接调同一条路
       for (var i = 0; i < ex.length; i++) {
-        var b = piecesEl.children[ex[i]];
-        if (b) b.click();
+        var b = piecesEl.children[ex[i]] || null;
+        pick(ex[i], b);
       }
       return ex.join(',');
     };
