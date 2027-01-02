@@ -2,7 +2,7 @@
  "status": "running",
  "paused_reason": "",
  "current": null,
- "seq": 26,
+ "seq": 27,
  "board": {
   "todo": [],
   "doing": [],
@@ -222,6 +222,60 @@
      "orchestra/outbox/j026-2.md"
     ],
     "note": "待产出：orchestra/outbox/j026-2.md"
+   },
+   {
+    "id": "j027",
+    "type": "world",
+    "title": "P5-27 · 跨周目回响 recall 16 → 20（四处旧场景各加一句「这话你上次也说过」）",
+    "params": {
+     "tick": "P5-27"
+    },
+    "cursor": 1,
+    "attempts": 0,
+    "status": "waiting",
+    "created": "09:02:01",
+    "steps": [
+     {
+      "role": "策划",
+      "kind": "run",
+      "cmd": "python3 tools/probe_world.py",
+      "expect": "事件池"
+     },
+     {
+      "role": "执笔",
+      "kind": "delegate",
+      "brief": "按 tools/next.json 这一棒的判赢口径把世界层补齐：声明过的 event:* 每条都要有节点在 wset 里点亮，且四种确定性玩法里至少一种真的走到；死内容（四种玩法都进不去的变体节点）也要么给路、要么去掉。不动既有正文。"
+     },
+     {
+      "role": "闸门",
+      "kind": "run",
+      "cmd": "python3 tools/verify.py --random 20000",
+      "expect": "ALL CHECKS PASSED",
+      "retry": 1
+     },
+     {
+      "role": "审校",
+      "kind": "run",
+      "cmd": "python3 tools/probe_world.py --assert",
+      "expect": "事件池结论"
+     },
+     {
+      "role": "发布",
+      "kind": "run",
+      "cmd": "python3 tools/publish.py",
+      "expect": "发布完成",
+      "optional": true
+     },
+     {
+      "role": "记账",
+      "kind": "run",
+      "cmd": "python3 tools/handoff.py --md && python3 tools/evolve.py && python3 tools/close_beat.py"
+     }
+    ],
+    "artifacts": [
+     "orchestra/outbox/j027-2.md"
+    ],
+    "note": "待产出：orchestra/outbox/j027-2.md"
    }
   ],
   "review": [],
@@ -3008,8 +3062,64 @@
    "kind": "skip",
    "code": null,
    "text": "立不了：P5-25 的判赢口径两种管线都接不住（GAMES 增到 10 种，每种能在引擎里四态跑通（正解 / 错解 / 超时 / 跳过），verify 的 ENGINE_GAMES 现读到 10，探针截图 pageerror 0、390 视口溢出 0）"
+  },
+  {
+   "at": "08:55:13",
+   "job": "—",
+   "role": "策划",
+   "kind": "skip",
+   "code": null,
+   "text": "立不了：P5-26 的判赢口径两种管线都接不住（mapping_rows ≥47；技术映射总表与探针卡各 +8；probe_run 实跑条数随之增加且 docs/探针记录.md 重新生成；verify 全绿、390 视口溢出 0）"
+  },
+  {
+   "at": "09:02:01",
+   "job": "—",
+   "role": "策划",
+   "kind": "auto",
+   "code": null,
+   "text": "板空了，自己立活：P5-27 跨周目回响 recall 16 → 20（四处旧场景各加一句「这话你上次也说过」）（管线 world）"
+  },
+  {
+   "at": "09:02:01",
+   "job": "j027",
+   "role": "—",
+   "kind": "task",
+   "code": null,
+   "text": "投活：P5-27 · 跨周目回响 recall 16 → 20（四处旧场景各加一句「这话你上次也说过」）（管线 world，6 步）"
+  },
+  {
+   "at": "09:02:01",
+   "job": "j027",
+   "role": "—",
+   "kind": "start",
+   "code": null,
+   "text": "开工：P5-27 · 跨周目回响 recall 16 → 20（四处旧场景各加一句「这话你上次也说过」）"
+  },
+  {
+   "at": "09:02:03",
+   "job": "j027",
+   "role": "策划",
+   "kind": "run",
+   "code": null,
+   "text": "$ python3 tools/probe_world.py"
+  },
+  {
+   "at": "09:02:03",
+   "job": "j027",
+   "role": "策划",
+   "kind": "out",
+   "code": 1,
+   "text": "事件池：声明 30 条，亮过 30 条，死事件 0 条（门槛 ≥20）"
+  },
+  {
+   "at": "09:02:05",
+   "job": "j027",
+   "role": "执笔",
+   "kind": "delegate",
+   "code": null,
+   "text": "交出去了：orchestra/outbox/j027-2.md"
   }
  ],
- "updated": "08:40:22",
+ "updated": "09:02:05",
  "started": "2026-12-31T23:58:20"
 }

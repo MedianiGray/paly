@@ -1607,6 +1607,20 @@
     "min": 47
    },
    "est": "1 轮",
+   "closed": true
+  },
+  {
+   "id": "P5-27",
+   "title": "跨周目回响 recall 16 → 20（四处旧场景各加一句「这话你上次也说过」）",
+   "why": "映射写满 47 后队列清空，水位最低换成 recall 16/20（80%）与字数 80 373/93 750；先补 recall，因为它同时给正文加厚。写法沿用既有 recall 条目：节点上加 recall 文本，只有二周目或信任到位才念，句子必须指回一句具体旧话，不许泛泛说「我记得」",
+   "done": "recall_items ≥20（四处都带 obs 与事件门），探针两态全 PASS，390 视口溢出 0",
+   "cmd": "python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['recall_items'];print(f'recall {n}/20');sys.exit(0 if n>=20 else 3)\"",
+   "metric": {
+    "name": "recall_items",
+    "label": "跨周目回响",
+    "min": 20
+   },
+   "est": "1 轮",
    "closed": false
   }
  ],
@@ -1999,6 +2013,18 @@
    "at": "2027-01-02T08:54:47+08:00",
    "id": "P5-25",
    "note": "小游戏 8→10：spectrum 三通道 512 状态/0.20% 命中、busroute 64 排法只剩 4 种合规；探针 probe_games25 两游戏各两态+在画+继续全 PASS；tech 9 条实跑"
+  },
+  {
+   "at": "2027-01-02T09:01:53+08:00",
+   "id": "P5-26",
+   "beat": "P5-26",
+   "title": "技术映射 39 → 47（八行，每行一条能算的支线与一条零成本探针）",
+   "result": "判赢达标并关棒（`python3 -c \"import sys;sys.path.insert(0,'tools');import evolve;m,_=evolve.metrics();n=m['mapping_rows'];print(f'技术映射 {n}/47');sys.exit(0 if n>=47 else 3)\"` 退出码 0）"
+  },
+  {
+   "at": "2027-01-02T09:01:53+08:00",
+   "id": "P5-26",
+   "note": "映射 39→47：八条第二/第三支探针（量子距离 100km 42 位、锁相环 2Hz 450ms、1.2kSa/s 峰值 0.866、门缝 0.72°、三角星 100颗 6%、ROC d'=2 0.921、基频单维 0.9% 加维反 7.9%、gzip 5.44bit/字）；探针 32→40 条"
   }
  ],
  "user_note": ""

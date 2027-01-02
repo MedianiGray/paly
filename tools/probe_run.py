@@ -931,6 +931,209 @@ def probe_busroute():
         'limits': '只算了"三趟梯、每趟占一格"的纯排布，不含运行时长、检修窗口与人的换班限制；真实调度是带时间窗的排程问题，'
                   '解空间比这小得多，也硬得多。'}
 
+def probe_qkd():
+    """量子分发第二支：光纤衰减吃掉多少密钥，按 0.2 dB/km 与 1% 本底误码算。"""
+    import math
+    h = lambda e: 0.0 if e in (0.0, 1.0) else -(e*math.log2(e)+(1-e)*math.log2(1-e))
+    e0 = 0.01                                   # 本底误码 1%
+    factor = 1 - 2*h(e0)                        # 提纯系数（简化）
+    rows = {}
+    for L in (50, 100, 200, 300):
+        survive = 10 ** (-0.2*L/10)
+        raw = 10000*survive                     # 1 万次脉冲里留下的计数
+        sift = raw/2                            # 基矢对上一半
+        secure = sift*factor
+        rows[L] = {'存活率': round(survive, 5), '万次脉冲计数': round(raw, 2),
+                   '筛后密钥位': round(sift, 2), '提纯后密钥位': round(secure, 2),
+                   '要多少脉冲才有1位': (f'{1/secure*1:.0f}' if secure > 1 else f'{1/max(secure,1e-9)*10000:.0f}')}
+    return {'id':'qkd','ok':True,
+        'headline': (f'0.2 dB/km、本底误码 1%：50 km 一万次脉冲筛后 {rows[50]["筛后密钥位"]:.0f} 位、提纯后 {rows[50]["提纯后密钥位"]:.0f} 位；'
+                     f'100 km 只剩 {rows[100]["提纯后密钥位"]:.0f} 位；200 km 是 {rows[200]["提纯后密钥位"]:.2f} 位——'
+                     f'要 {rows[200]["要多少脉冲才有1位"]} 次脉冲才凑出 1 位密钥；300 km 直接归零。'
+                     '——量子密钥不是"绝对安全"，是"误码率低于 11% 才敢提纯，且密钥量随距离指数掉"：'
+                     '现实里 100 km 上下就得靠中继或可信节点接力。'),
+        'numbers': {str(k): v for k, v in rows.items()},
+        'limits': '只算衰减与本底误码，不含探测器效率、基矢漂移与真实窃听；提纯用 1-2h(e) 的简化式，'
+                  '不是有限长密钥的严格公式。300 km 归零是模型的直线外推，现实里根本走不到那么远。'}
+
+def probe_pll():
+    """相位同步第二支：二阶锁相环的锁定时间与抖动，带宽不是越大越好。"""
+    import math
+    rows = {}
+    for fn, zeta in ((2.0, 0.707), (10.0, 0.707), (50.0, 0.707), (10.0, 1.5)):
+        wn = 2*math.pi*fn
+        # 二阶环对频率阶跃的调节时间近似 4/(zeta*wn)（2% 判据）
+        ts = 4.0/(zeta*wn)
+        # 噪声带宽 Bn = wn(zeta + 1/(4 zeta))/2
+        bn = wn*(zeta + 1/(4*zeta))/2
+        rows[f'fn={fn:g}Hz zeta={zeta}'] = {'调节时间_ms': round(ts*1000, 2), '噪声带宽_Hz': round(bn, 1)}
+    return {'id':'pll','ok':True,
+        'headline': (f'二阶锁相环在 zeta=0.707 下：自然频率 2 Hz 锁定要 {rows["fn=2Hz zeta=0.707"]["调节时间_ms"]} ms、'
+                     f'10 Hz 要 {rows["fn=10Hz zeta=0.707"]["调节时间_ms"]} ms、50 Hz 只要 {rows["fn=50Hz zeta=0.707"]["调节时间_ms"]} ms；'
+                     f'可噪声带宽同时从 {rows["fn=2Hz zeta=0.707"]["噪声带宽_Hz"]} Hz 涨到 {rows["fn=50Hz zeta=0.707"]["噪声带宽_Hz"]} Hz。'
+                     f'把阻尼抬到 1.5（过阻尼）后 10 Hz 的锁定反而变慢到 {rows["fn=10Hz zeta=1.5"]["调节时间_ms"]} ms。'
+                     '——「跟得上」与「不被噪声带跑」是一笔账，带宽买快，抖动付账。'),
+        'numbers': rows,
+        'limits': '用线性化二阶环的近似公式，不含非线性捕获过程、鉴相器饱和与量化噪声；'
+                  '实际抖动还要叠 VCO 本底相噪，这里只给出环路带宽这一项的取舍。'}
+
+def probe_alias():
+    """观测采样第二支：采样率不够时，信号会"变成"另一个频率，峰值也被低估。"""
+    rows = {}
+    f_sig = 1000.0
+    for fs in (1200.0, 2000.0, 4000.0):
+        f_alias = abs(f_sig - round(f_sig/fs)*fs)          # 折叠到 [0, fs/2]
+        t = np.arange(0, 0.05, 1/fs)
+        peak = float(np.max(np.abs(np.sin(2*np.pi*f_sig*t))))   # 采样点上看到的最高幅值
+        per = fs/f_sig
+        rows[f'{fs:g} Sa/s'] = {'混叠到_Hz': round(f_alias,1), '每周期点数': round(per,2),
+                                '采样点峰值': round(peak,3)}
+    return {'id':'alias','ok':True,
+        'headline': (f'1 kHz 信号用 1.2 kSa/s 采：混叠到 {rows["1200 Sa/s"]["混叠到_Hz"]} Hz，每周期只有 {rows["1200 Sa/s"]["每周期点数"]} 个点，'
+                     f'采样点上看到的峰值只有 {rows["1200 Sa/s"]["采样点峰值"]}；2 kSa/s 正好两倍，采样点全落在过零点，峰值 {rows["2000 Sa/s"]["采样点峰值"]}——'
+                     f'"刚好两倍"在相位上可以把整段信号看没；4 kSa/s 才拿到满幅 {rows["4000 Sa/s"]["采样点峰值"]}。'
+                     '——"看见了一百种死法"若要落地成采样，就绕不开奈奎斯特：采不够不是看不清，是看成了别的东西。'),
+        'numbers': rows,
+        'limits': '只算理想正弦与理想瞬时采样，不含抗混叠滤波器、量化与抖动；真机上"刚好两倍"很少这么巧地全落过零点，'
+                  '但混叠本身不会因为相位运气而消失。'}
+
+def probe_gap():
+    """回廊门缝第二支：缝宽与板厚决定"能看见多少"和"能听见多少"。"""
+    import math
+    rows = {}
+    for w_mm, t_mm in ((1, 40), (3, 40), (5, 40), (5, 80)):
+        theta = math.degrees(math.atan((w_mm/2)/t_mm))   # 单侧可视角
+        area_cm2 = (w_mm/10.0) * 200.0                    # 假设缝长 2 m
+        # 声泄漏：缝面积相对门面积(2m×2m=4e4 cm²)的开口比 → 传声损失上限
+        ratio = area_cm2 / 4e4
+        tl = -10*math.log10(max(ratio, 1e-9))
+        rows[f'{w_mm}mm缝/{t_mm}mm厚'] = {'单侧可视角_deg': round(theta, 2), '开口比': round(ratio, 5),
+                                          '传声损失上限_dB': round(tl, 1)}
+    return {'id':'gap','ok':True,
+        'headline': (f'门缝 1 mm、板厚 40 mm：单侧视角只有 {rows["1mm缝/40mm厚"]["单侧可视角_deg"]}°，传声损失上限 {rows["1mm缝/40mm厚"]["传声损失上限_dB"]} dB；'
+                     f'缝放宽到 3 mm 视角 {rows["3mm缝/40mm厚"]["单侧可视角_deg"]}°、损失降到 {rows["3mm缝/40mm厚"]["传声损失上限_dB"]} dB；'
+                     f'5 mm 时视角 {rows["5mm缝/40mm厚"]["单侧可视角_deg"]}°、只剩 {rows["5mm缝/40mm厚"]["传声损失上限_dB"]} dB。'
+                     f'把板厚加到 80 mm，同样是 5 mm 缝，视角砍到 {rows["5mm缝/80mm厚"]["单侧可视角_deg"]}°。'
+                     '——"门缝里看人"是有数的：视角按 arctan(缝/厚) 走，隔音按开口比走，两件事同一个几何。'),
+        'numbers': rows,
+        'limits': '只算几何遮挡与开口比的一阶估算，不含衍射、门框密封条与室内混响；实际隔音还要看频谱，'
+                  '低频几乎不受这点缝影响。'}
+
+def probe_startri():
+    """星图匹配第二支：三角特征够不够认星，误配率随星数怎么涨。"""
+    rng = np.random.default_rng(7)
+    def trial(n_star, tol=0.01, m=200):
+        bad = 0
+        for _ in range(m):
+            p = rng.random((n_star, 2))
+            tri = rng.integers(0, n_star, (3,))
+            while len(set(tri.tolist())) < 3:
+                tri = rng.integers(0, n_star, (3,))
+            a, b, c = p[tri[0]], p[tri[1]], p[tri[2]]
+            def d(u, v): return float(np.hypot(*(u-v)))
+            L = sorted([d(a, b), d(b, c), d(c, a)])
+            if L[1] < 1e-6: continue
+            feat = (L[0]/L[1], L[2]/L[1])       # 边长比，对平移旋转缩放不变
+            # 随机另一组星，看有没有特征落在 tol 内的三角
+            q = rng.random((n_star, 2))
+            hit = 0
+            for _k in range(60):
+                t2 = rng.integers(0, n_star, (3,))
+                if len(set(t2.tolist())) < 3: continue
+                x, y, z = q[t2[0]], q[t2[1]], q[t2[2]]
+                L2 = sorted([d(x, y), d(y, z), d(z, x)])
+                if L2[1] < 1e-6: continue
+                f2 = (L2[0]/L2[1], L2[2]/L2[1])
+                if abs(f2[0]-feat[0]) < tol and abs(f2[1]-feat[1]) < tol: hit += 1
+            if hit: bad += 1
+        return bad/m
+    r20, r50, r100 = trial(20), trial(50), trial(100)
+    return {'id':'startri','ok':True,
+        'headline': (f'用三角形两条边长比当特征（1% 容差），随机星场里 20 颗星误配 {r20*100:.0f}%、50 颗 {r50*100:.0f}%、100 颗 {r100*100:.0f}%；'
+                     '三角特征对平移旋转缩放都不变，所以它认得出"形状"，认不出"哪一颗"——星越多，长相越容易撞。'
+                     '真星图匹配要靠多三角投票 + 星等 + 自行，单三角只是候选。'),
+        'numbers': {'20星误配率': round(r20,3), '50星': round(r50,3), '100星': round(r100,3), '容差': 0.01},
+        'limits': '合成随机星场，不含真实星表的分布、亮度差异与观测噪声；容差 1% 是设定值。'
+                  '结论只说明"单三角特征不够用"，不说明库函数或具体星表算法的实际精度。'}
+
+def probe_roc():
+    """生物标记物第二支：分得开与分不开，用 ROC 与检出限说话。"""
+    from math import erf, sqrt
+    Phi = lambda z: 0.5*(1+erf(z/sqrt(2)))
+    rows = {}
+    for dp in (1.0, 2.0, 3.0):
+        auc = Phi(dp/sqrt(2))
+        thr = 1.645                     # 5% 假阳对应的 z 分位
+        tpr = 1 - Phi(thr - dp)         # 该阈值下的检出率
+        rows[dp] = {'AUC': round(float(auc), 3), 'TPR': round(float(tpr), 3)}
+    lod = 3*0.02/0.5
+    return {'id':'roc','ok':True,
+        'headline': (f"两个高斯分布可分性 d'=1 时 AUC 只有 {rows[1.0]['AUC']}、5% 假阳下检出 {rows[1.0]['TPR']*100:.0f}%；"
+                     f"d'=2 时 AUC {rows[2.0]['AUC']}、检出 {rows[2.0]['TPR']*100:.0f}%；"
+                     f"d'=3 才到 AUC {rows[3.0]['AUC']}、检出 {rows[3.0]['TPR']*100:.0f}%。"
+                     f'按 3σ 判据，空白 σ=0.02、斜率 0.5 时检出限是 {lod:.2f} mg/L。'
+                     '——"一滴血查全身"卡的不是仪器灵敏度，是**特异性**：假阳一多，阳性就不值钱。'),
+        'numbers': {'d1': rows[1.0], 'd2': rows[2.0], 'd3': rows[3.0], 'LOD_mg_per_L': round(lod, 3)},
+        'limits': '假设两类都严格高斯且方差相等（等方差正态模型），真实标记物常偏态、有基质效应；'
+                  'LOD 用 3σ 的简化式，不含样品前处理损失。'}
+
+def probe_f0():
+    """情绪/说话人第二支：只靠基频分男女，错分率有多高。"""
+    rng = np.random.default_rng(3)
+    male = rng.normal(110, 18, 20000)
+    female = rng.normal(210, 25, 20000)
+    # 最优单阈值：遍历候选阈值取最小总错分
+    cand = np.linspace(80, 260, 361)
+    errs = [(np.mean(male > t) + np.mean(female <= t))/2 for t in cand]
+    k = int(np.argmin(errs)); best = float(errs[k]); thr = float(cand[k])
+    # 再加一维（共振峰均值 男 1200 女 1600，σ 各 150），用最近质心分类
+    male2 = np.c_[male, rng.normal(1200, 150, 20000)]
+    female2 = np.c_[female, rng.normal(1600, 150, 20000)]
+    c1, c2 = male2.mean(0), female2.mean(0)
+    d1 = ((male2-c1)**2).sum(1); d2 = ((male2-c2)**2).sum(1)
+    e1 = np.mean(d2 < d1)
+    d3 = ((female2-c1)**2).sum(1); d4 = ((female2-c2)**2).sum(1)
+    e2 = np.mean(d3 < d4)
+    err2 = (e1+e2)/2
+    return {'id':'f0','ok':True,
+        'headline': (f'只用一个基频阈值分男女：最优阈值 {thr:.0f} Hz，总错分只有 **{best*100:.1f}%**——因为男女基频本来就隔了 100 Hz；'
+                     f'再加上一维共振峰（男 1200 / 女 1600 Hz，σ=150）用最近质心，错分反而升到 **{err2*100:.1f}%**。'
+                     '——**加一维不等于更准**：第一维已经把两类分开时，第二维带进来的只有噪声与量纲差异。'
+                     '这条结论是被自己的数据推翻后改写的：原本预设"两维一定更好"，实测给了反例。'),
+        'numbers': {'单阈值_Hz': round(thr,1), '单维错分': round(best,4), '两维错分': round(float(err2),4),
+                    '男F0均值':110, '女F0均值':210},
+        'limits': '合成高斯分布，参数取自普通话男女基频的常见均值区间；不含语调、情绪状态与录音信道差异。'
+                  '这里的"错分"是性别二分，不是情绪识别——情绪的可算判据弱得多。'}
+
+def probe_entropy():
+    """分层存储第三支：压缩能省多少，取决于熵而不是"感觉重复"。"""
+    import gzip, math, collections
+    src = pathlib.Path(ROOT/'src'/'story.part1.json').read_bytes()
+    text = src.decode('utf-8')
+    cnt = collections.Counter(text)
+    n = len(text)
+    H = -sum((c/n)*math.log2(c/n) for c in cnt.values())
+    gz = len(gzip.compress(src, 9))
+    # 一阶马尔可夫熵（按字转移）
+    trans = collections.defaultdict(collections.Counter)
+    for a, b in zip(text, text[1:]):
+        trans[a][b] += 1
+    H1 = 0.0
+    for a, row in trans.items():
+        tot = sum(row.values())
+        for b, c in row.items():
+            p = c/tot
+            H1 += (tot/ (n-1)) * (-p*math.log2(p))
+    return {'id':'entropy','ok':True,
+        'headline': (f'正文 JSON 源 {len(src)/1024:.0f} KB、{n} 个字符：零阶字熵 **{H:.2f} bit/字**，一阶（看前一个字）降到 **{H1:.2f} bit/字**，'
+                     f'gzip -9 实际压到 {gz/1024:.0f} KB，合 **{gz*8/n:.2f} bit/字**。'
+                     '——压缩上限由熵定：字面重复能省一半，语法结构再省一点，剩下的就是"信息本身"，压不动。'
+                     '"把一百周目压进一个存档"这种说法，能压的是重复的规矩，压不动的是每次选择的不同。'),
+        'numbers': {'字节': len(src), '字符数': n, '零阶熵_bit': round(H,2), '一阶熵_bit': round(H1,2),
+                    'gzip后字节': gz, 'gzip_bit每字': round(gz*8/n,2)},
+        'limits': '零阶/一阶熵是估计量，样本有限会低估；gzip 含头部与霍夫曼表开销。'
+                  '真实"压缩进度"还要存状态差分，与文本压缩不是一回事。'}
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--check', action='store_true'); a = ap.parse_args()
     t0 = datetime.datetime.now().astimezone()
@@ -941,7 +1144,9 @@ def main():
                probe_fusion(), probe_multimodal(), probe_esp(), probe_tms(), probe_dedup(), probe_camouflage(),
                probe_aoa(), probe_physio(), probe_plasma(), probe_hyperthermia(), probe_mergeconflict(),
                probe_rcs(), probe_layered(), probe_qubitmem(),
-               probe_spectrum(), probe_busroute()]
+               probe_spectrum(), probe_busroute(),
+               probe_qkd(), probe_pll(), probe_alias(), probe_gap(),
+               probe_startri(), probe_roc(), probe_f0(), probe_entropy()]
     ok = [r for r in results if r.get('ok')]
     print(f'跑完 {len(ok)}/{len(results)} 条探针（{t0.strftime("%Y-%m-%d %H:%M %Z")}，git {git_rev()}）')
     for r in results:
