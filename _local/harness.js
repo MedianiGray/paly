@@ -244,7 +244,7 @@ function makeEl(tag) {
     setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k] === undefined ? null : this[k]; },
     removeAttribute() { }, addEventListener() { }, removeEventListener() { }, dispatchEvent() { return true; },
     getBoundingClientRect() { return { left: 0, top: 0, right: VW, bottom: VH, width: VW, height: VH, x: 0, y: 0 }; },
-    getContext() { return ctx; }, toDataURL() { return 'data:image/png;base64,'; }, toBlob(cb) { cb && cb(null); },
+    getContext() { return ctxOf(this); }, toDataURL() { return 'data:image/png;base64,'; }, toBlob(cb) { cb && cb(null); },
     focus() { }, blur() { }, click() { }, remove() { }, cloneNode() { return makeEl(tag); },
     // 真浏览器有 Web Animations；垫片没有它，页面的反馈动画会抛错——而 pickOption 这类
     // 动作是「记账 → 动画 → 切相位」，抛在动画上会把相位切换一起掐掉，托管就永远卡在第一题
@@ -303,6 +303,13 @@ const documentStub = {
       const e = makeEl(/cv|canvas|stage|field|view|board/i.test(id) ? 'canvas' : 'div');
       // 真页面上这些元素都挂在 body 里，父链不能断——voice/find 的 parentElement.clientWidth 靠它
       e.parentElement = root;
+      const dc = declaredCanvases.get(id);
+      if (dc) {
+        e.tagName = 'CANVAS';
+        e.width = dc.w; e.height = dc.h;
+        e.clientWidth = dc.w; e.clientHeight = dc.h;
+        e.offsetWidth = dc.w; e.offsetHeight = dc.h;
+      }
       elCache.set(id, e);
     }
     return elCache.get(id);
@@ -311,6 +318,27 @@ const documentStub = {
   querySelectorAll() { return []; }, getElementsByClassName() { return []; }, getElementsByTagName() { return []; },
   addEventListener() { }, removeEventListener() { }, dispatchEvent() { return true; }
 };
+
+// 静态 HTML 里的 <canvas id="view" width="1200" height="640"> 是真存在的元素。
+// 以前 getElementById 一律现造一个 960×540 的替身，于是页面画在「真尺寸画布」与
+// 「替身画布」之间反复切，帧统计被切成碎块，覆盖率/色数全失真（打字页就是这么被误判的）。
+// 这里先把声明过的画布登记下来：id、真宽高都给对。
+const declaredCanvases = new Map();
+{
+  const cre = /<canvas\b([^>]*)>/gi;
+  let cm;
+  while ((cm = cre.exec(html))) {
+    const attrs = cm[1];
+    const gid = /\bid\s*=\s*["']([^"']+)["']/i.exec(attrs);
+    if (!gid) continue;
+    const gw = /\bwidth\s*=\s*["']?(\d+)/i.exec(attrs);
+    const gh = /\bheight\s*=\s*["']?(\d+)/i.exec(attrs);
+    declaredCanvases.set(gid[1], {
+      w: gw ? parseInt(gw[1], 10) : VW,
+      h: gh ? parseInt(gh[1], 10) : VH
+    });
+  }
+}
 
 const store = new Map();const localStorageStub = {
   getItem(k) { return store.has(k) ? store.get(k) : null; },
@@ -361,6 +389,40 @@ class AudioContextStub {
   createWaveShaper() { return audioNode(); }
   resume() { return Promise.resolve(); }
   close() { return Promise.resolve(); }
+}
+
+// ---------------------------------------------------------------------------
+// 一页多画布：所有画布共用同一个 ctx，也就共用同一份帧统计。
+// 后果是 A 画布画到一半，B 画布的 clearRect 把帧切断，读数取到的是「谁的半幅」说不清——
+// 多画布的页（打字页的稿纸 / 键台 / 曲线）因此永远拿不到自己那幅的完整分层。
+// 改法：每个画布一个 ctx 视图，换画布就当上一帧画完了，各自计数、各自成帧。
+const canvasFrames = new Map();        // canvas → 最近一帧统计
+let curCanvas = null;
+
+function ctxOf(cv) {
+  if (!cv.__ctxView) {
+    const v = Object.create(null);
+    cv.__ctxView = new Proxy(v, {
+      get(t, k) {
+        const f = ctx[k];
+        if (typeof f !== 'function') return f;
+        return function () {
+          if (curCanvas !== cv) {
+            // 换画布：把上一幅的这帧收进它自己的账上
+            if (cur.calls > 0) {
+              const prev = canvasFrames.get(curCanvas);
+              if (!prev || frameScore(cur) >= frameScore(prev)) canvasFrames.set(curCanvas, cur);
+            }
+            curCanvas = cv;
+            cur = newStat();
+          }
+          return f.apply(ctx, arguments);
+        };
+      },
+      set(t, k, val) { ctx[k] = val; return true; }
+    });
+  }
+  return cv.__ctxView;
 }
 
 const sandbox = {
@@ -497,10 +559,16 @@ function frameScore(s) {
   return c * 20 + (s.gradients || 0) * 10 + Math.min(s.calls || 0, 400) / 20;
 }
 function richerFrame() {
-  const a = cur, b = lastFrame;
-  if (!b) return a.calls > 0 ? a : null;
-  if (!a || a.calls === 0) return b;
-  return frameScore(a) >= frameScore(b) ? a : b;
+  // 候选：当前帧、上一帧、以及每个画布各自最全的那一帧。
+  // 多画布的页上，只比 cur / lastFrame 等于「谁最后画谁赢」，
+  // 结果常常是角上一块小面板把整幅稿纸挤掉——那不是在挑「最完整的画面」。
+  const cands = [cur, lastFrame].concat(Array.from(canvasFrames.values()));
+  let best = null;
+  for (const f of cands) {
+    if (!f || !f.calls) continue;
+    if (!best || frameScore(f) >= frameScore(best)) best = f;
+  }
+  return best;
 }
 
 const snapBefore = richerFrame();

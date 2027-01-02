@@ -1362,6 +1362,29 @@ function drawView() {
   const lv = LEVELS[G.lv] || LEVELS[0];
   const lines = layout.lines;
 
+  /* 当前行的「落笔带」：这一行正在打的那一段，先铺一层暖冷两段色，
+     视线不用自己去找位置；带子比行高略窄，压住字不压住行距。 */
+  const curLine = (function () {
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      if (G.pos >= ln.start && G.pos <= ln.start + ln.text.length) return i;
+    }
+    return 0;
+  })();
+  vctx.save();
+  const bandY = firstY + curLine * LH - FS * 1.45;
+  const warm = vctx.createLinearGradient(PAD * .5, 0, VW - PAD * .5, 0);
+  warm.addColorStop(0, 'rgba(232,163,74,.10)'); warm.addColorStop(.45, 'rgba(232,163,74,.03)');
+  warm.addColorStop(1, 'rgba(232,163,74,0)');
+  vctx.fillStyle = warm; vctx.fillRect(PAD * .5, bandY, VW - PAD, LH * 1.35);
+  vctx.fillStyle = 'rgba(20,32,40,.55)'; vctx.fillRect(PAD * .5, bandY + LH * 1.35 - 2, VW - PAD, 2);
+  // 行号刻度：贴左边一列冷色小段，打到第几行有一把尺
+  vctx.fillStyle = 'rgba(126,214,232,.26)';
+  vctx.fillRect(PAD * .5 - 10, bandY + LH * .35, 3, LH * .5);
+  vctx.fillStyle = '#8a6a33'; vctx.font = '500 10px ui-monospace,monospace'; vctx.textAlign = 'left';
+  vctx.fillText('第 ' + (curLine + 1) + ' / ' + lines.length + ' 行', PAD * .5, bandY - 6);
+  vctx.restore();
+
   /* 稿纸：整幅淡横线，只给纹理，不当装饰 */
   vctx.save();
   vctx.strokeStyle = 'rgba(255,255,255,.022)'; vctx.lineWidth = 1;
@@ -1462,10 +1485,28 @@ const PHYS_ROWS = [
   ['a','s','d','f','g','h','j','k','l',';'],
   ['z','x','c','v','b','n','m',',','.','/']
 ];
+// 键台底板：一层自上而下的冷色渐变 + 一条高热顶轨 + 四角刻线。
+// 不是装饰——键盘图要能一眼分出「按得多 / 按得少」，底板先给纵向明度差，
+// 热度色块才压得住；顶轨同时充当「这一局热在哪些行」的读数尺。
+function deckBase(kw, kh) {
+  kctx.clearRect(0, 0, kw, kh);
+  const g = kctx.createLinearGradient(0, 0, 0, kh);
+  g.addColorStop(0, '#101a21'); g.addColorStop(.55, '#0a1015'); g.addColorStop(1, '#05080a');
+  kctx.fillStyle = g; kctx.fillRect(0, 0, kw, kh);
+  const rail = kctx.createLinearGradient(0, 0, kw, 0);
+  rail.addColorStop(0, 'rgba(53,224,200,0)'); rail.addColorStop(.5, 'rgba(53,224,200,.55)');
+  rail.addColorStop(1, 'rgba(232,163,74,0)');
+  kctx.fillStyle = rail; kctx.fillRect(0, 4, kw, 2);
+  kctx.fillStyle = 'rgba(232,163,74,.28)'; kctx.fillRect(0, kh - 18, kw, 1);
+  kctx.strokeStyle = 'rgba(126,214,232,.22)'; kctx.lineWidth = 1;
+  [[6, 10, 18, 10], [kw - 24, 10, 18, 10], [6, kh - 30, 18, 10], [kw - 24, kh - 30, 18, 10]].forEach(function (r) {
+    kctx.strokeRect(r[0], r[1], r[2], r[3]);
+  });
+}
+
 function drawPhys() {
   const kw = 600, kh = 220;
-  kctx.clearRect(0, 0, kw, kh);
-  kctx.fillStyle = '#080b0e'; kctx.fillRect(0, 0, kw, kh);
+  deckBase(kw, kh);
   const keyW = 52, keyH = 36, gap = 5;
   const x0 = (kw - (10 * (keyW + gap) - gap)) / 2;
   let total = 0, errs = 0;
@@ -1493,8 +1534,7 @@ function drawPhys() {
 function drawKeymap() {
   if (G.kbdPhys) { drawPhys(); return; }
   const kw = 600, kh = 220;
-  kctx.clearRect(0, 0, kw, kh);
-  kctx.fillStyle = '#080b0e'; kctx.fillRect(0, 0, kw, kh);
+  deckBase(kw, kh);
   const map = keyCountMap();
   const keys = Object.keys(map).sort(function (a, b) { return map[b] - map[a]; });
   let total = 0, errs = 0;
@@ -1545,33 +1585,62 @@ function keyCount(k) { return keyCountMap()[k] || 0; }
 function drawCurve() {
   const cw = 600, chh = 200;
   cctx.clearRect(0, 0, cw, chh);
-  cctx.fillStyle = '#080b0e'; cctx.fillRect(0, 0, cw, chh);
+  // 底板：纵向渐变（上深下浅），让折线与填充都有依托，不是画在黑纸上
+  const base = cctx.createLinearGradient(0, 0, 0, chh);
+  base.addColorStop(0, '#0b1218'); base.addColorStop(1, '#060a0d');
+  cctx.fillStyle = base; cctx.fillRect(0, 0, cw, chh);
   const pts = G.track.slice(-60);
   const lv = LEVELS[G.lv] || LEVELS[0];
   const maxW = Math.max(lv.wpm * 1.5, 30, pts.reduce(function (a, b) { return Math.max(a, b.wpm); }, 0) + 6);
   const x0 = 34, y0 = 12, w = cw - 46, h = chh - 40;
+  const Y = function (v) { return y0 + h - clamp(v / maxW, 0, 1) * h; };
+  // 刻度线：四道横线，读数有参照
+  cctx.strokeStyle = 'rgba(120,150,170,.14)'; cctx.lineWidth = 1;
+  for (let g = 1; g <= 4; g++) {
+    const gy = y0 + h * (g / 5);
+    cctx.beginPath(); cctx.moveTo(x0, gy); cctx.lineTo(x0 + w, gy); cctx.stroke();
+  }
+  // 目标带：目标 ±8% 的容许区，用暖色薄层铺出来——一眼看出这一段是不是在带里
+  const hi = Y(lv.wpm * 1.08), lo = Y(lv.wpm * 0.92);
+  const band = cctx.createLinearGradient(0, hi, 0, lo);
+  band.addColorStop(0, 'rgba(255,179,71,.16)'); band.addColorStop(.5, 'rgba(255,179,71,.07)');
+  band.addColorStop(1, 'rgba(255,179,71,.16)');
+  cctx.fillStyle = band; cctx.fillRect(x0, Math.min(hi, lo), w, Math.abs(lo - hi) + 1);
   // 目标线
-  const ty = y0 + h - (lv.wpm / maxW) * h;
-  cctx.strokeStyle = 'rgba(255,179,71,.55)'; cctx.setLineDash([5, 4]); cctx.lineWidth = 1;
+  const ty = Y(lv.wpm);
+  cctx.strokeStyle = 'rgba(255,179,71,.62)'; cctx.setLineDash([5, 4]); cctx.lineWidth = 1;
   cctx.beginPath(); cctx.moveTo(x0, ty); cctx.lineTo(x0 + w, ty); cctx.stroke(); cctx.setLineDash([]);
-  cctx.fillStyle = '#c98f3c'; cctx.font = '500 10px ui-monospace,monospace'; cctx.textAlign = 'left';
+  cctx.fillStyle = '#e8b45c'; cctx.font = '500 10px ui-monospace,monospace'; cctx.textAlign = 'left';
   cctx.fillText('目标 ' + lv.wpm, x0 + 2, ty - 4);
-  // 折线
+  // 折线 + 线下填充：填充随速度走高变浓，节奏一眼看得出
   if (pts.length > 1) {
-    cctx.strokeStyle = C.typed; cctx.lineWidth = 2; cctx.beginPath();
+    const px = [], py = [];
     for (let i = 0; i < pts.length; i++) {
-      const x = x0 + w * (i / Math.max(1, pts.length - 1));
-      const y = y0 + h - clamp(pts[i].wpm / maxW, 0, 1) * h;
-      if (i === 0) cctx.moveTo(x, y); else cctx.lineTo(x, y);
+      px.push(x0 + w * (i / Math.max(1, pts.length - 1)));
+      py.push(Y(pts[i].wpm));
     }
+    const area = cctx.createLinearGradient(0, y0, 0, y0 + h);
+    area.addColorStop(0, 'rgba(53,224,200,.30)'); area.addColorStop(1, 'rgba(53,224,200,0)');
+    cctx.beginPath(); cctx.moveTo(px[0], y0 + h);
+    for (let i = 0; i < px.length; i++) cctx.lineTo(px[i], py[i]);
+    cctx.lineTo(px[px.length - 1], y0 + h); cctx.closePath();
+    cctx.fillStyle = area; cctx.fill();
+    cctx.strokeStyle = C.typed; cctx.lineWidth = 2; cctx.beginPath();
+    for (let i = 0; i < px.length; i++) { if (i === 0) cctx.moveTo(px[i], py[i]); else cctx.lineTo(px[i], py[i]); }
     cctx.stroke();
-    const lx = x0 + w, ly = y0 + h - clamp(pts[pts.length - 1].wpm / maxW, 0, 1) * h;
+    // 峰值与当前值两个读数：不靠读线，直接标数
+    let mi = 0;
+    for (let i = 1; i < py.length; i++) if (py[i] < py[mi]) mi = i;
+    cctx.fillStyle = '#7ff0dc'; cctx.beginPath(); cctx.arc(px[mi], py[mi], 2.4, 0, 6.2832); cctx.fill();
+    cctx.font = '500 9px ui-monospace,monospace'; cctx.textAlign = 'center';
+    cctx.fillText('峰 ' + Math.round(pts[mi].wpm), px[mi], Math.max(9, py[mi] - 6));
+    const lx = px[px.length - 1], ly = py[py.length - 1];
     cctx.fillStyle = C.caret; cctx.beginPath(); cctx.arc(lx, ly, 3, 0, 6.2832); cctx.fill();
   } else {
     cctx.fillStyle = '#3d4852'; cctx.font = '500 11px ui-monospace,monospace'; cctx.textAlign = 'center';
     cctx.fillText('开打后这里画出节奏', cw / 2, chh / 2);
   }
-  cctx.fillStyle = '#4a5762'; cctx.font = '500 9px ui-monospace,monospace';
+  cctx.fillStyle = '#5c6b77'; cctx.font = '500 9px ui-monospace,monospace';
   cctx.fillText('0', x0 - 8, y0 + h + 8); cctx.textAlign = 'left';
   cctx.fillText(String(Math.round(maxW)), x0 - 22, y0 + 10);
 }
@@ -1981,28 +2050,46 @@ function drawBars() {
   const cv = document.getElementById('bars');
   if (!cv) return;
   const c = cv.getContext('2d'); const W = cv.width, H = cv.height;
-  c.clearRect(0, 0, W, H); c.fillStyle = '#080b0e'; c.fillRect(0, 0, W, H);
+  c.clearRect(0, 0, W, H);
+  // 底板渐变：柱状图靠明度差读出高低，底色先给一层纵向变化，柱子才立得住
+  const bgc = c.createLinearGradient(0, 0, 0, H);
+  bgc.addColorStop(0, '#0d151b'); bgc.addColorStop(1, '#05080a');
+  c.fillStyle = bgc; c.fillRect(0, 0, W, H);
   const n = 12, gap = 6, bw = (W - 70 - gap * (n - 1)) / n;
   let maxW = 60;
   for (let i = 0; i < n; i++) { const r = G.levelsDone[i]; maxW = Math.max(maxW, (r ? r.wpm : LEVELS[i].wpm) * 1.1); }
+  const base = H - 30, h = H - 52;
+  // 三条参考横线：读数不用猜柱子落在哪一档
+  c.strokeStyle = 'rgba(120,150,170,.13)'; c.lineWidth = 1;
+  for (let g = 1; g <= 3; g++) {
+    const gy = base - h * (g / 4);
+    c.beginPath(); c.moveTo(52, gy); c.lineTo(W - 10, gy); c.stroke();
+  }
   for (let i = 0; i < n; i++) {
     const lv = LEVELS[i], r = G.levelsDone[i];
-    const x = 52 + i * (bw + gap), base = H - 30, h = H - 52;
+    const x = 52 + i * (bw + gap);
     const th = (lv.wpm / maxW) * h;
     const bh = r ? Math.min(h, (r.wpm / maxW) * h) : 0;
-    c.fillStyle = 'rgba(255,255,255,.04)'; c.fillRect(x, base - h, bw, h);
-    c.strokeStyle = 'rgba(255,179,71,.65)'; c.setLineDash([3, 3]); c.lineWidth = 1;
-    c.beginPath(); c.moveTo(x - 2, base - th); c.lineTo(x + bw + 2, base - th); c.stroke(); c.setLineDash([]);
+    c.fillStyle = 'rgba(255,255,255,.035)'; c.fillRect(x, base - h, bw, h);
     if (bh > 0) {
-      c.fillStyle = r.pass ? 'rgba(53,224,200,.85)' : 'rgba(255,95,109,.6)';
-      c.fillRect(x, base - bh, bw, bh);
+      const bar = c.createLinearGradient(0, base - bh, 0, base);
+      if (r.pass) { bar.addColorStop(0, 'rgba(127,240,220,.95)'); bar.addColorStop(1, 'rgba(35,150,132,.75)'); }
+      else { bar.addColorStop(0, 'rgba(255,143,154,.9)'); bar.addColorStop(1, 'rgba(150,52,60,.72)'); }
+      c.fillStyle = bar; c.fillRect(x, base - bh, bw, bh);
+      c.fillStyle = r.pass ? '#9ff7e6' : '#ffb4bb'; c.font = '500 8px ui-monospace,monospace';
+      c.textAlign = 'center'; c.fillText(String(Math.round(r.wpm)), x + bw / 2, base - bh - 3);
     }
-    c.fillStyle = '#5e6c79'; c.font = '500 8px ui-monospace,monospace'; c.textAlign = 'center';
+    c.strokeStyle = 'rgba(255,196,110,.7)'; c.setLineDash([3, 3]); c.lineWidth = 1;
+    c.beginPath(); c.moveTo(x - 2, base - th); c.lineTo(x + bw + 2, base - th); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#6d7d89'; c.font = '500 8px ui-monospace,monospace'; c.textAlign = 'center';
     c.fillText(pad2(lv.i), x + bw / 2, H - 16);
   }
-  c.fillStyle = '#4a5762'; c.font = '500 9px ui-monospace,monospace'; c.textAlign = 'left';
-  c.fillText('柱 = 本局 WPM，虚线 = 该关达标线', 12, 14);
-  c.fillText(String(Math.round(maxW)), 10, 30);
+  // 达标线画成一条贯穿的暖色尺，柱与它的距离就是「差多少」
+  c.fillStyle = 'rgba(255,196,110,.28)'; c.fillRect(52, base, W - 62, 1);
+  c.fillStyle = '#8a7345';
+  c.font = '500 9px ui-monospace,monospace'; c.textAlign = 'left';
+  c.fillText('柱 = 本局 WPM，横虚线 = 该关达标线', 12, 14);
+  c.fillStyle = '#6d7d89'; c.fillText(String(Math.round(maxW)), 10, 30);
 }
 function reportTips() {
   const tips = [];

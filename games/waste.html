@@ -843,6 +843,9 @@
   }
 
   function startRun() {
+    // 开局就把声音接上：玩家按下「出发」的那一下已经是手势，图建在这里比等第一次碰撞更早，
+    // 引擎声从起步就在，而不是撞了才发现有声音。
+    initAudio();
     applyFx();
     BIOME_CACHE = Object.create(null); CACHE_N = 0;
     OBS_CACHE = Object.create(null);
@@ -1816,6 +1819,7 @@
     window.addEventListener('keydown', function (e) {
       var k = e.key.toLowerCase();
       keys[k] = 1;
+      initAudio();   // 键盘也是「用户已交互」，不点画布就该有引擎声：两手都能起步
       if (k === ' ' || k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright') e.preventDefault();
       if (k === 'm') { initAudio(); setMuted(!MUTED); toast(MUTED ? '静音' : '声音开'); }
       if (k === 'p') { if (G.mode === 'run') { G.mode = 'pause'; showOverlay('PAUSED', '停一下', '轮子还在转，是时间停了。', '', '按 P 继续', ''); } else if (G.mode === 'pause') { G.mode = 'run'; overlay(false); } }
@@ -1901,6 +1905,10 @@
     var dt = Math.min((ts - lastT) / 1000, 0.06);
     lastT = ts;
 
+    // 引擎声是这趟车的一部分：只要真跑起来就保证音频图存在。
+    // 浏览器在首次手势前只给 suspended 上下文（不会出声），但图必须在——
+    // 不点画布、只用键盘开局的玩家也该有引擎声。
+    if (G.mode === 'run' && !AC) initAudio();
     if (G.mode === 'run' && !G.freeze) {
       acc += dt;
       var guard = 0;

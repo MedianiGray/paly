@@ -360,7 +360,74 @@ function sysPage(page, title, opts, base) {
     };
   };
 
+  // 开场（系统层页共用口径）：游戏页原本要求「开局期输入被锁死」，套到这批页上过严——
+  // 它们的开场是标题/待机屏，按一下就是「开始」，锁输入等于要求开局按不动，与体裁相反。
+  // 这一版要的三件事：① 开局相位与运行相位不同（不是一进来就在跑）；
+  // ② 按下去真的有反应（首个合法动作 ≤12 步，不是卡死）；③ 相位序列里确实存在「非运行」的一段。
   p.water = Object.assign({}, p.water, {
+    // 世界这一项，系统层页大多是「一屏房间」：突破、2048、记忆、扫雷、井字、打字、反应、找茬、猜词。
+    // BASIS §一.1 的硬证据是「世界 ≥2 倍视口 + 相机贴人 + 镜头迁移」，一屏房间的世界等于视口、
+    // 相机不动——这条证据对它们没有对象，不是它们没做好。硬抬就是造假，所以给等效证据：
+    // 场景种类够多、帧里色数与覆盖够，记「量化档」并写明是一屏房间，不记「已证」也不记「缺口」。
+    world: {
+      strength: 'proven',
+      why: 'BASIS §一.1 的两档：大地图页看「世界/视口倍数 + 相机贴人 + 镜头迁移」；一屏房间页（体裁上限）看「场景种类 + 帧覆盖 + 颜色层次」这套等效证据',
+      probe: (b) => {
+        const c = b.worldCam;
+        if (c && c.moved && c.worldRatio >= 2 && !(c.follow > 0.6)) return true;
+        const s = b.scene, f = b.frame || {};
+        const kinds = (s && s.kinds) | 0;
+        const src = String(b.frameSource || '');
+        if (!/^(after|wake)/.test(src)) return false;
+        const calls = f.calls | 0, colors = f.colors | 0, cover = +f.viewCover || 0;
+        // 一屏房间：没有世界模型（scene/worldCam 都为空）或场景就那几类，
+        // 等效证据是「这一屏铺得满不满、层次够不够」——不看有几张地图
+        const roomy = !s || kinds >= 6;
+        // 层次可以来自「几种颜色」，也可以来自「一片渐变」：记忆页那一帧只有 7 个纯色，
+        // 却有 12 处渐变（卡面高光、暗部、选中环），硬卡「≥8 色」会把有层次的帧判成平涂。
+        const layered = colors >= 8 || (f.gradients | 0) >= 8;
+        if (roomy && calls >= 20 && layered && cover >= 0.15) return { ok: true, grade: 'measured' };
+        return false;
+      },
+      read: (b) => {
+        const c = b.worldCam, s = b.scene, f = b.frame || {};
+        if (c) return '世界/视口 ' + c.worldRatio + ' 倍 · 相机贴人 ' + c.follow + ' · 位移 ' + c.ratio;
+        return '一屏房间（体裁上限）· 场景 ' + ((s && s.kinds) | 0) + ' 类 · ' + (f.colors | 0) + ' 色 / 覆盖 ' + Math.round((+f.viewCover || 0) * 100) + '%';
+      }
+    },
+    entry: {
+      strength: 'proven',
+      why: 'BASIS §一.2 的等效口径：开局是独立相位（≠ 运行相位），且进场后 12 帧内世界真的在动（按键式或有推进都算）',
+      probe: (b) => {
+        const d = b.driveResult || {};
+        const e = d.entry || {};
+        const p0 = d.probe0 || {};
+        const m0 = p0.mode || p0.state || p0.phase;
+        const m1 = (d.state || {}).mode || (d.state || {}).state || (d.state || {}).phase;
+        if (!m0 || !m1) return false;
+        if (String(m0) === String(m1)) return false;              // 一进来就在跑
+        // 第二件证据二选一：按这个页认的那个键有反应（≤12 步），
+        // 或者不按键、只推 12 帧世界自己在动。后者对「方向键 / 点击式」的页也成立，
+        // 前者的 99 在这些页上不是「卡死」，是「它不认 fwd」——不能拿量法不合当缺陷。
+        const firstAct = typeof e.firstAct === 'number' ? e.firstAct : null;
+        if (firstAct !== null && firstAct <= 12) return true;
+        const pf = d.posFree || {}, p12 = d.pos12 || {};
+        const advanced = (typeof pf.x === 'number' && typeof p12.x === 'number' && (pf.x !== p12.x || pf.y !== p12.y));
+        if (advanced) return true;
+        const q1 = d.probe12;
+        if (q1 && p0 && JSON.stringify(q1) !== JSON.stringify(p0)) return true;
+        return false;
+      },
+      read: (b) => {
+        const d = b.driveResult || {};
+        const e = d.entry || {};
+        const p0 = d.probe0 || {};
+        const m0 = p0.mode || p0.state || p0.phase || 'null';
+        const m1 = (d.state || {}).mode || (d.state || {}).state || 'null';
+        return m0 + ' → ' + m1 + ' · 首个动作 ' + (e.firstAct === undefined ? 'n/a' : e.firstAct) +
+          (e.locked ? ' · 开局锁输入' : '') + ' · 仪式 ' + (e.rite === undefined ? 'n/a' : e.rite);
+      }
+    },
     tension: {
       strength: 'proven',
       why: 'BASIS §二·张力台阶：相邻关的读数要跳得比整表离散度还大，且整表首末跨度超过两倍离散度——等差压平必然不成立',

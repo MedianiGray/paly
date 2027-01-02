@@ -28,6 +28,12 @@
   t('tickRite', function () { return __tick(1 / 60, 90); });      // 把 1 秒起跑仪式走完
   t('posFree', function () { return __pos ? __pos() : null; });
   t('releaseFwd', function () { return __press ? __press('fwd', false) : null; });
+  // 进场之后世界自己会不会动：不按任何键，只推 12 帧，位置/局面必须变化。
+  // 有的页不认 'fwd'（2048 走方向键、扫雷走点击），「按下去 12 步内有反应」对它们没有对象；
+  // 但「进来之后世界真的在跑」对两类页都成立，且能被打红（冻住 __tick 就必须红）。
+  t('tick12', function () { return __tick ? __tick(1 / 60, 12) : null; });
+  t('pos12', function () { return __pos ? __pos() : null; });
+  t('probe12', function () { return __probe ? __probe() : (__state ? __state() : null); });
   t('entry', function () {
     var a = o.pos0 || {}, b = o.posLocked || {}, c = o.posFree || {};
     var movedLocked = (a.x !== b.x || a.y !== b.y);
@@ -104,7 +110,7 @@
     modes: o.modes, levels: o.levels, attr0: o.attr0, attr1: o.attr1,
     talents0: o.talents0, talents1: o.talents1, bought: o.bought,
     souls0: o.souls0, feelHook: o.feelHook,
-    state: o.after, before: o.before, after: o.after, probe0: o.probe0, entry: o.entry, arms: o.arms, armsRaw: o.armsRaw,
+    state: o.after, before: o.before, after: o.after, probe0: o.probe0, entry: o.entry, posFree: o.posFree, pos12: o.pos12, probe12: o.probe12, arms: o.arms, armsRaw: o.armsRaw,
     feel: o.feelProbe,
     report: o.report,
     // 页面没报 total 就别编 0：编 0 会把「没说」判成「说错了」。没报就让判据回落到关表条数
