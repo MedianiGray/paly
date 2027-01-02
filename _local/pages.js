@@ -692,7 +692,7 @@ module.exports = {
   gc: labPage('gc', '垃圾回收', { noFail: true }),
   git: labPage('git', '提交链'),
   hooks: labPage('hooks', '契约'),
-  incparse: DEMO.page('incparse', '增量解析'),
+  incparse: labPage('incparse', '增量解析'),
   invert: labPage('invert', '倒排索引'),
   jupyter: DEMO.page('jupyter', '可重复'),
   layout: labPage('layout', '并行布局'),

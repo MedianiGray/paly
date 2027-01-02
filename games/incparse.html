@@ -73,6 +73,7 @@
 <meta name="twitter:title" content="增量解析 INCREMENTAL · Pro Max">
 <meta name="twitter:description" content="增量解析 INCREMENTAL：只重解析改过的那一段，改错范围整棵树就得重建，三章逼近编辑器的真实开销。">
 <meta name="twitter:image" content="https://medianigray.github.io/paly/assets/og.png">
+<script src="../assets/labkit.js?v=20270104"></script>
 <script src="../assets/net.js?v=20261201n"></script>
 <!-- mobile-baseline:start -->
 <style>
@@ -206,6 +207,7 @@ var W = 1000, H = 640;
 var DBG = /dbg=1/.test(location.search);
 
 /* ---------------- constants ---------------- */
+var CLK = 0;   /* 页面时钟：rAF 与 setInterval 都往它上面推，无头下靠 __step */
 var CHAPTERS = [
   { key:'Ⅰ', name:'单行编辑 EDIT',     dur:88,  gap:7000, target:12, maxLag:3, tag:'单行', bpm:72 },
   { key:'Ⅱ', name:'块传播 BLOCK',      dur:96,  gap:5400, target:17, maxLag:3, tag:'块',  bpm:92 },
@@ -543,7 +545,7 @@ function startChapter(n){
   G.editIdx=0; G.editTimer=0; G.lastRange=0; G.frameDrop=0; G.maxRange=0;
   G.particles=[]; G.log=[]; G.shakeAmt=0; G.flash=0;
   G.queue = buildQueue(G.ch);
-  G.boardUntil = performance.now() + 2600;
+  G.boardUntil = CLK + 2600;
   G.frozenStart = true;
   G.mode='play';
   document.getElementById('ovTitle').classList.remove('on');
@@ -629,7 +631,7 @@ function submit(e){
     G.score = Math.max(0, G.score - lost*12);
     G.streak = 0;
     G.missStreak++;
-    G.reveal = { from:e+1, to:must, until: performance.now()+460 };
+    G.reveal = { from:e+1, to:must, until: CLK+460 };
     shake(6); G.flash = 1;
     tone(160, 0.18, 'sawtooth', 0.07);
     unlock('miss');
@@ -787,7 +789,7 @@ function update(dt){
     }
   }
 
-  if (G.reveal && performance.now() > G.reveal.until) G.reveal = null;
+  if (G.reveal && CLK > G.reveal.until) G.reveal = null;
   tickP(dt);
   if (G.shakeAmt>0) G.shakeAmt*=0.87;
   if (G.flash>0) G.flash -= dt/220;
@@ -963,8 +965,11 @@ function syncHud(){
 }
 
 /* ---------------- loop ---------------- */
-var last = performance.now();
+var last = 0;
 function tick(now){
+  // 墙钟与 CLK 混用：头一帧 last 是十几位的真时间戳，now 是 CLK，
+  // dt 恒为负就会被下面那行 return 全挡掉（这一页与 nginx 同一个坑）
+  if (!last || now < last) last = now - 16.7;
   var dt = (now-last)/1000;
   if (dt < 0.004) return;
   last = now;
@@ -978,7 +983,7 @@ function tick(now){
 }
 function frame(now){ tick(now); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
-setInterval(function(){ tick(performance.now()); }, 60);
+setInterval(function(){ tick(CLK); }, 60);
 
 /* ---------------- input ---------------- */
 CV.addEventListener('pointerdown', function(ev){
@@ -1062,6 +1067,112 @@ G.cache = truthAll();
 G.queue = buildQueue(0);
 
 /* ---------------- probes ---------------- */
+/* ---------------- 实验台 ---------------- */
+window.__step = function (ms) {
+  var d = (typeof ms === 'number' && ms > 0) ? ms : 16.7;
+  try { CLK += d; tick(CLK); return true; }
+  catch (e) { window.__stepErr = String(e && e.message || e); return false; }
+};
+var pendFrames = 0;
+// 托管：看到待处理编辑后先自己数几帧（和玩家一样要看清差在哪），再点出收敛行
+window.__act = function () {
+  if (G.mode !== 'play' || G.frozenStart) return null;
+  if (!G.pending) { pendFrames = 0; return null; }
+  pendFrames++;
+  var need = (window.IP_LAB && window.IP_LAB.reactFrames) || 12;
+  if (pendFrames < need) return null;
+  pendFrames = 0;
+  return window.__solve();
+};
+
+var CH_BASE = CHAPTERS.map(function (c) { return { dur: c.dur, gap: c.gap, target: c.target, maxLag: c.maxLag }; });
+var LASTP = { ch: 0, dur: 88, gap: 7000, target: 12, maxLag: 3, hard: 0, react: 12 };
+function applyCfg(P) {
+  P = P || LASTP;
+  LASTP = { ch: Math.max(0, Math.min(2, P.ch | 0)), dur: Math.round(P.dur), gap: Math.round(P.gap),
+            target: Math.round(P.target), maxLag: Math.max(1, Math.round(P.maxLag)),
+            hard: P.hard ? 1 : 0, react: Math.round(P.react || 12) };
+  for (var i = 0; i < CHAPTERS.length; i++) {
+    CHAPTERS[i].dur = LASTP.dur;
+    CHAPTERS[i].gap = Math.round(CH_BASE[i].gap * (LASTP.gap / 7000));
+    CHAPTERS[i].target = Math.max(1, Math.round(CH_BASE[i].target * (LASTP.target / 12)));
+    CHAPTERS[i].maxLag = LASTP.maxLag;
+  }
+  try { settings.hard = !!LASTP.hard; } catch (e) {}
+  if (window.IP_LAB) window.IP_LAB.reactFrames = LASTP.react;
+}
+window.__applyLab = applyCfg;
+
+window.IP_LAB = window.LabKit.create({
+  id: 'incparse',
+  title: '模板解析',
+  params: [
+    { k: 'ch',    name: '打第几章（0/1/2）', min: 0, max: 2, step: 1, def: 0 },
+    { k: 'dur',   name: '一章多少秒', min: 40, max: 160, step: 8, def: 88 },
+    { k: 'gap',   name: '每处编辑间隔 ms', min: 2500, max: 12000, step: 500, def: 7000 },
+    { k: 'target',name: '及格处理数', min: 6, max: 30, step: 2, def: 12 },
+    { k: 'maxLag',name: '允许滞后几处', min: 1, max: 6, step: 1, def: 3 },
+    { k: 'react', name: '我几帧后才动手', min: 4, max: 40, step: 2, def: 12 }
+  ],
+  presets: [
+    { name: '单行', v: { ch: 0, dur: 88, gap: 7000, target: 12, maxLag: 3, react: 12, hard: 0 } },
+    { name: '模板撕裂', v: { ch: 2, dur: 104, gap: 4000, target: 25, maxLag: 3, react: 8, hard: 0 } },
+    { name: '硬核算账', v: { ch: 1, dur: 96, gap: 5400, target: 17, maxLag: 2, react: 20, hard: 1 } }
+  ],
+  apply: applyCfg,
+  reset: function (P) {
+    applyCfg(P);
+    pendFrames = 0;
+    CLK = 0; last = 0;
+    window.__jump(LASTP.ch);
+    return { mode: G.mode, ch: G.ch };
+  },
+  read: function () {
+    var p = window.__probe();
+    return { score: p.score, edits: p.edits, perfect: p.perfect, miss: p.miss,
+             over: p.over, lag: p.lag, panic: p.frameDrop };
+  },
+  missions: [
+    { k: 'single', name: '单行编辑：别把下行带崩', goalText: '满分 ≥ 8 · 滞后 0',
+      params: { ch: 0, dur: 88, gap: 7000, target: 12, maxLag: 3, react: 12, hard: 0 }, auto: true, ticks: 5400,
+      goal: function (m) {
+        if ((m.perfect | 0) < 8) return { ok: false, stars: 0, why: '满分 ' + (m.perfect | 0) };
+        if ((m.lag | 0) > 0) return { ok: false, stars: 0, why: '滞后 ' + (m.lag | 0) };
+        return { ok: true, stars: (m.perfect | 0) >= 11 ? 3 : 2, why: '满分 ' + (m.perfect | 0) };
+      } },
+    { k: 'tpl', name: '模板撕裂：两处一起传', goalText: '处理 ≥ 18 处 · 满分 ≥ 14',
+      params: { ch: 2, dur: 104, gap: 4000, target: 25, maxLag: 3, react: 8, hard: 0 }, auto: true, ticks: 6400,
+      goal: function (m) {
+        if ((m.edits | 0) < 18) return { ok: false, stars: 0, why: '处理 ' + (m.edits | 0) + ' 处' };
+        if ((m.perfect | 0) < 14) return { ok: false, stars: 0, why: '满分 ' + (m.perfect | 0) };
+        return { ok: true, stars: (m.perfect | 0) >= 20 ? 3 : 2, why: '处理 ' + (m.edits | 0) + ' 处' };
+      } },
+    { k: 'slow', name: '慢手：我二十帧才动手', goalText: '满分 ≥ 6 · 不失手',
+      params: { ch: 0, dur: 88, gap: 9000, target: 10, maxLag: 3, react: 36, hard: 0 }, auto: true, ticks: 5400,
+      goal: function (m) {
+        if ((m.perfect | 0) < 6) return { ok: false, stars: 0, why: '满分 ' + (m.perfect | 0) };
+        if ((m.miss | 0) + (m.over | 0) > 0) return { ok: false, stars: 0, why: '失手 ' + ((m.miss | 0) + (m.over | 0)) };
+        return { ok: true, stars: (m.perfect | 0) >= 9 ? 3 : 2, why: '满分 ' + (m.perfect | 0) };
+      } },
+    { k: 'tight', name: '紧滞后：只许压一处', goalText: '处理 ≥ 10 处 · 不崩',
+      params: { ch: 1, dur: 96, gap: 3000, target: 14, maxLag: 1, react: 6, hard: 0 }, auto: true, ticks: 6000,
+      goal: function (m) {
+        if ((m.edits | 0) < 10) return { ok: false, stars: 0, why: '处理 ' + (m.edits | 0) + ' 处' };
+        return { ok: true, stars: (m.edits | 0) >= 16 ? 3 : 2, why: '处理 ' + (m.edits | 0) + ' 处' };
+      } }
+  ],
+  tick: function (n) {
+    n = (n | 0) > 0 ? (n | 0) : 240;
+    for (var i = 0; i < n; i++) {
+      if (window.IP_LAB && window.IP_LAB.auto) window.__act();
+      window.__step(1000 / 60);
+      if (G.mode !== 'play') break;
+    }
+    return n;
+  }
+});
+window.IP_LAB.reactFrames = 12;
+
 window.__errs = [];
 window.onerror = function(m){ try{ window.__errs.push(String(m)); }catch(e){} };
 window.__probe = function(){
@@ -1106,7 +1217,7 @@ window.__shot = function(){ try{ return CV.toDataURL('image/jpeg',0.62); }catch(
 
   // ---- 统一内核入口（wire.js 注入）：让这一页也能被同一个探针拍帧、推时间 ----
   // 绘制：调页面自己的 draw()；推进：调自己的 tick(now)。没有另造逻辑。
-  var CLK = 0;
+  CLK = 0;
   window.__draw = function () { try { draw(); return true; } catch (e) { window.__drawErr = String(e); return false; } };
   window.__tick = function (dt, n) {
     var d = (typeof dt === "number" && dt > 0) ? dt : 1 / 60;
