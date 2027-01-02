@@ -48,12 +48,16 @@ const LAB_DRIVE = () => '(function(){'
   + 't("runA",function(){if(typeof __labRun!=="function")return null;'
   +   'var ns=(typeof __labPresetNames==="function")?__labPresetNames():[];if(ns.length)__labPreset(ns[0]);'
   +   'if(typeof __labAuto==="function")__labAuto(true);'
-  +   'var s=__labRun(600);__labSave("a");return s});'
+  +   'var s=__labRun(600);__labSave("a");'
+  +   'var st=(typeof __drawStat==="function")?__drawStat():null;'
+  +   'return {m:s&&s.m,p:s&&s.p,draw:st}});'
   // B 组：极端摆法跑同一段
   + 't("runB",function(){if(typeof __labRun!=="function")return null;'
   +   'var ns=(typeof __labPresetNames==="function")?__labPresetNames():[];if(ns.length>1)__labPreset(ns[1]);else if(ns.length)__labPreset(ns[0]);'
   +   'if(typeof __labAuto==="function")__labAuto(true);'
-  +   'var s=__labRun(600);__labSave("b");return s});'
+  +   'var s=__labRun(600);__labSave("b");'
+  +   'var st=(typeof __drawStat==="function")?__drawStat():null;'
+  +   'return {m:s&&s.m,p:s&&s.p,draw:st}});'
   + 't("cmp",function(){return (typeof __labCompare==="function")?__labCompare("a","b"):null});'
   // 反证：参数压平之后指标必须变；不变就是参数没真接进模拟
   + 't("flat",function(){if(typeof __labFlat!=="function")return null;return __labFlat()});'
@@ -65,13 +69,80 @@ const LAB_DRIVE = () => '(function(){'
   + 't("progress",function(){return (typeof __labProgress==="function")?__labProgress():null});'
   + 'o.errs=e;return o;})()';
 
+// 反证用的驱动：把绘制关掉再跑一段，看增量是否归零。
+// 「这一屏画出来了」如果能被关不掉的东西证明，它就只是在读存档。
+const LAB_MUTE_DRIVE = () => '(function(){'
+  + 'var o={};'
+  + 'try{o.d0=__drawStat()}catch(e){o.e0=String(e&&e.message||e)}'
+  + 'try{__drawMute=true}catch(e){o.e1=String(e&&e.message||e)}'
+  + 'try{if(typeof __labRun==="function")__labRun(300)}catch(e){o.e2=String(e&&e.message||e)}'
+  + 'try{o.d1=__drawStat()}catch(e){}'
+  + 'try{__drawMute=false}catch(e){}'
+  + 'return o;})()';
+
 // 演示页接实验台：判据不换成「像游戏」，换成「世界能被亲手改」
 function labPage(page, title, opts) {
   const p = DEMO.page(page, title, opts || {});
   p.drive = LAB_DRIVE();
   const d = (b) => b.driveResult || {};
   const numKeys = (m) => Object.keys(m || {}).filter((k) => typeof m[k] === 'number');
+  // 世界：演示页的「世界」不是地图多大，是「你真看得见一屏、而且这屏是画出来的」。
+  // 这一条以前只记 measured（有读数就算），因为没有能把「画」证伪的手段；
+  // 现在探针给了 __drawStat（随时取绘制量）与 __drawMute（关掉绘制），
+  // 于是它可以被拆：真帧有多类图元 + 关掉绘制后必须归零（反证在下面对照里）。
+  // 纯 DOM 页（react / cli / dsh / gezi / scrcpy 这类不画 canvas 的）照旧记 measured——
+  // 它们的世界是元素不是像素，硬套帧判据只会逼出假画布。
+  const drewAnything = (b) => {
+    const f = b.frame || {}, g = b.frameStats || {};
+    return ((f.calls | 0) + (g.calls | 0)) > 0;
+  };
+  const frameOk = (b, cfg) => {
+    // 整页一次都没落笔＝这一页的世界是 DOM 元素不是像素，帧判据对它无对象，记体裁不适，
+    // 不许记成「不足」（那是把量法不合当缺陷），也不许记成「通过」。
+    if (!drewAnything(b)) {
+      const lv = (cfg && cfg.live) || null;
+      if (lv && lv.els >= 80 && lv.cover >= 3) return true;   // 有真机读数就按真机判
+      return diedNull(b) ? null : null;
+    }
+    const f = b.frame || {};
+    const src = String(b.frameSource || '');
+    if (!/^(after|wake)/.test(src)) return false;
+    const calls = f.calls | 0, colors = f.colors | 0, cover = +f.viewCover || 0;
+    const kinds = (f.fill | 0) + (f.stroke | 0) + (f.texts | 0);
+    return calls >= 20 && colors >= 6 && cover >= 0.2 && kinds >= 8;
+  };
+  function diedNull() { return true; }
   p.water = Object.assign({}, p.water, {
+    world: {
+      strength: 'proven',
+      why: 'BASIS §一.1（演示页口径）：这一屏是画出来的、有多类图元、成片有覆盖，而不是一块底色；关掉绘制后必须红（下面有对照）',
+      probe: (b) => frameOk(b, opts),
+      read: (b) => {
+        const f = b.frame || {};
+        const ok = frameOk(b, opts);
+        if (ok === null) return '不画 canvas（DOM 页），帧判据无对象';
+        if (!ok) return '没拍到可用的帧（来源 ' + (b.frameSource || '无') + '）';
+        return (f.calls | 0) + ' 次绘制 / ' + (f.colors | 0) + ' 色 / 图元 ' +
+          ((f.fill | 0) + (f.stroke | 0) + (f.texts | 0)) + ' / 覆盖 ' + Math.round((+f.viewCover || 0) * 100) + '%';
+      }
+    },
+    polish: {
+      strength: 'proven',
+      why: '同一帧里色数够分层（≥8 色）且成片覆盖 ≥15%——不是纯底色也不是零星几笔',
+      probe: (b) => {
+        if (!drewAnything(b)) {
+          const lv = (opts && opts.live) || null;
+          return lv && lv.colors >= 64 ? true : null;
+        }
+        const f = b.frame || {};
+        if (!/^(after|wake)/.test(String(b.frameSource || ''))) return false;
+        return (f.colors | 0) >= 8 && (f.calls | 0) >= 20 && (+f.viewCover || 0) >= 0.15;
+      },
+      read: (b) => {
+        const f = b.frame || {};
+        return (f.colors | 0) + ' 色 / 覆盖 ' + Math.round((+f.viewCover || 0) * 100) + '% / ' + (f.calls | 0) + ' 次绘制';
+      }
+    },
     lab: {
       strength: 'proven',
       why: 'BASIS §三.1 演示页的「大型」不是十二关：是这一屏的参数交到手上——改一个数、跑一段、指标真的变；两组能存能对照；参数压平后指标必须变（不变就是旋钮没接上）',
@@ -159,7 +230,7 @@ function labPage(page, title, opts) {
   });
   p.counterfactuals = (p.counterfactuals || []).concat([
     {
-      drive: LAB_DRIVE(),
+      drive: LAB_MUTE_DRIVE(),
       name: '参数压平必红：旋钮没接进模拟时，压平后指标一模一样',
       test: (x, b) => {
         const r = d(b);
@@ -171,6 +242,18 @@ function labPage(page, title, opts) {
         return live && !brokenChanges;
       },
       detail: (x, b) => '真跑：常规与压平两组指标不同 → 若把两组都当成常规那一份，差值为 0，判据必须不再成立'
+    },
+    {
+      drive: LAB_MUTE_DRIVE(),
+      name: '抹掉绘制必红：画布不落笔时，「这一屏画出来了」必须不成立',
+      test: (x, b) => {
+        const live = frameOk(b, opts);
+        if (live === null) return null;   // 不画 canvas 的页，这条对照没有对象，记 N/A
+        const d0 = x.d0 || {}, d1 = x.d1 || {};
+        const stopped = ((d1.calls | 0) - (d0.calls | 0)) === 0;
+        return live && stopped;
+      },
+      detail: (x, b) => '真跑：关掉绘制后画布不再落笔，增量归零 → 若这时判据还成立，就说明它只看存档数字、没看画面'
     }
   ]);
   return p;

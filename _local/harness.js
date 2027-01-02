@@ -154,11 +154,12 @@ const baseCtx = {
   rect(x, y, w, h) { pbox(x, y, w, h); }, roundRect(x, y, w, h) { pbox(x, y, w, h); },
   quadraticCurveTo(cx, cy, x, y) { pmark(cx, cy); pmark(x, y); },
   bezierCurveTo(c1x, c1y, c2x, c2y, x, y) { pmark(c1x, c1y); pmark(c2x, c2y); pmark(x, y); },
-  fill() { totalS.fill++; cur.fill++; totalS.calls++; cur.calls++; pathDone(); },
-  stroke() { totalS.stroke++; cur.stroke++; totalS.calls++; cur.calls++; pathDone(); },
+  fill() { if (sandbox.__drawMute) return; totalS.fill++; cur.fill++; totalS.calls++; cur.calls++; pathDone(); },
+  stroke() { if (sandbox.__drawMute) return; totalS.stroke++; cur.stroke++; totalS.calls++; cur.calls++; pathDone(); },
   clip() { },
-  fillText() { totalS.texts++; cur.texts++; }, strokeText() { },
+  fillText() { if (sandbox.__drawMute) return; totalS.texts++; cur.texts++; }, strokeText() { },
   fillRect(x, y, w, h) {
+    if (sandbox.__drawMute) return;
     totalS.fillRect++; cur.fillRect++;
     // 全屏清屏视为新一帧开始
     if (Math.abs(x) < 1 && Math.abs(y) < 1 && w >= VW * 0.9 && h >= VH * 0.9) {
@@ -392,10 +393,22 @@ sandbox.top = sandbox; sandbox.parent = sandbox; sandbox.frameElement = null;
 sandbox.document.defaultView = sandbox;
 // 驱动里也要能泵帧：演示型页面的画面靠 rAF 循环，先 __jump 到第 1 步再泵，才拍得到东西
 sandbox.__pumpRaf = function (n) { return pumpRaf(typeof n === 'number' && n > 0 ? n : 2); };
+
+// 绘制快照：驱动里可以随时取一次「此刻画了多少」。
+// 有了这个口，判据才能证「三章各画了一屏、而且不是同一张图」——
+// 只取驱动结束那一帧的话，前面两章画了什么根本无从核。
+// __drawMute 是配套的反证开关：关掉绘制后增量必须是 0，世界判据必须红。
+sandbox.__drawStat = function () {
+  var c = cur || {};
+  var n = 0;
+  try { n = c.colors ? c.colors.size : 0; } catch (e) { n = 0; }
+  return { calls: c.calls | 0, fill: c.fill | 0, stroke: c.stroke | 0, texts: c.texts | 0, colors: n };
+};
 // 环境标记：这一份 DOM 是假的（innerHTML 只存字符串、不做节点解析）。
 // 页面自检凡是要「数渲染出来的节点」，在假 DOM 下必须换等价的量法，
 // 否则会把真机上好好的卡片判成 0 张 —— waste 的自检就被这样误判过。
 sandbox.__fakeDom = true;
+sandbox.__drawMute = false;
 
 const context = vm.createContext(sandbox);
 const results = { ran: [] };
