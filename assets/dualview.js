@@ -72,5 +72,25 @@
     return api;
   }
 
-  window.DualView = { VERSION: VERSION, create: create, roles: ROLES };
+  /* 统一自测骨架：四个纯问句，页面只负责答，不负责编排位份。
+     这样每多铺一页，就不必再抄一遍「进手、进眼、退出、数拦」的流程。 */
+  function selfTest(cfg) {
+    cfg = cfg || {};
+    var inst = cfg.inst, out = { ok: false, kind: 'dualview' };
+    try {
+      inst.enter('hand');
+      out.handHidden = !!cfg.hand();
+      inst.enter('eye');
+      out.eyeSees = !!cfg.eye();
+      var b0 = inst.read().blocked;
+      out.eyeBlocked = !!cfg.blocked() && inst.read().blocked === b0 + 1;
+      inst.exit();
+      out.soloPlain = !!cfg.solo() && inst.on() === false;
+      out.blocked = inst.read().blocked;
+      out.ok = !!(out.handHidden && out.eyeSees && out.eyeBlocked && out.soloPlain);
+    } catch (e) { out.err = String((e && e.message) || e); }
+    return out;
+  }
+
+  window.DualView = { VERSION: VERSION, create: create, roles: ROLES, selfTest: selfTest };
 })();

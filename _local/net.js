@@ -63,6 +63,17 @@ const PAGES = [
     }
   },
   {
+    page: 'g2048',
+    file: 'games/g2048.html',
+    qs: '',
+    onlyJudges: ['dualview'],
+    probe: '(function(){var d=__gz.dualtest();return {du:d.du||d, gzn:d.next, gzr:__gz.dv()}})()',
+    brk: {
+      // 分割没开：手那边的右上角也会写出「下一块 4」
+      dualview: '(function(){var d=__gz.dvinst();d.on=function(){return false}})();'
+    }
+  },
+  {
     page: 'find',
     file: 'games/find.html',
     qs: '',
@@ -152,9 +163,14 @@ const JUDGES = {
     }
   },
   dualview: {
-    only: ['minesweeper', 'reaction', 'find'],
+    only: ['minesweeper', 'reaction', 'find', 'g2048'],
     why: '信息分割要真分：眼看得见雷、按不动（按一次记一次拦），手看不见雷但点得动，单机回普通——缺一条就是假分割',
     test: (r) => {
+      const u = (r && r.du) || {};
+      if (u.kind === 'dualview') {
+        return !!(u.ok === true && u.handHidden === true && u.eyeSees === true
+          && u.eyeBlocked === true && u.soloPlain === true);
+      }
       const f = (r && r.fb) || {};
       if (f.ok !== undefined) {
         return !!(f.ok === true && f.handMasked === true && f.handHidden === true
@@ -172,6 +188,11 @@ const JUDGES = {
         && w.ok === true && w.sameBoard === true && w.eyeSaw === true && w.followed === true);
     },
     read: (r) => {
+      const u = (r && r.du) || {};
+      if (u.kind === 'dualview') {
+        return '手看不见那块 ' + (u.handHidden === true) + ' · 报块的看得见 ' + (u.eyeSees === true)
+          + ' · 报块的按不动 ' + (u.eyeBlocked === true) + ' · 下一块 ' + (r && r.gzn) + ' · 退出回普通 ' + (u.soloPlain === true);
+      }
       const f = (r && r.fb) || {};
       if (f.ok !== undefined) {
         return '手的单子是空的 ' + (f.handMasked === true) + ' · 客户看得见单子 ' + (f.eyeSeesTask === true)

@@ -371,6 +371,14 @@
     <div class="start">
       <button class="btn pri" id="btnStart" type="button">开始</button>
       <div class="btn" id="btnDaily" style="display:none">今日</div>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap;font:11px/1.3 ui-monospace,Menlo,monospace;color:#9fb4c4">
+        <b style="color:#8ff0dd">报块局</b>
+        <button id="gzHost" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:6px;padding:3px 7px;cursor:pointer">我当手 · 开房</button>
+        <input id="gzCode" maxlength="5" placeholder="房号" style="width:72px;background:#0b1116;border:1px solid #223040;color:#dbe7ef;border-radius:6px;padding:3px 5px;font:11px ui-monospace,monospace">
+        <button id="gzJoin" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:6px;padding:3px 7px;cursor:pointer">我当报块 · 进房</button>
+        <button id="gzOut" type="button" style="background:#1a1216;border:1px solid #40262c;color:#f0c3cb;border-radius:6px;padding:3px 7px;cursor:pointer">退出</button>
+        <span id="gzStat" style="color:#7f93a3">单机 · 下一块看得见</span>
+      </div>
     </div>
     <div class="tiny">12 × 180 + 三章 300 × 3 = 3060　·　零外部资源 · 离线可跑</div>
   </div>
@@ -527,6 +535,8 @@
   </div>
 </div>
 
+<script src="../assets/netplay.js?v=20270105"></script>
+<script src="../assets/dualview.js?v=20270106"></script>
 <script src="../assets/syskit.js?v=20270102"></script>
 <script>
 (function () {
@@ -574,6 +584,11 @@
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function lsJson(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 
+  const DV = window.DualView ? window.DualView.create({ id: 'g2048' }) : null;
+  const GZ = { net: null, role: '', code: '', moves: 0 };
+  let gzForce = false;
+  function gzNextVisible() { return !!(DV && DV.on() && DV.seesHidden()); }
+
   const G = {
     mode: 'title', phase: 'idle', seed: 90210, lv: 0, ch: 0, t: 0,
     score: 0, done: {}, chOk: [0, 0, 0], best: {}, runs: [], log: [],
@@ -582,7 +597,9 @@
     // 失败归因：这一关是「步数用完了」还是「盘面走不动了」，两种都不是一回事
     stalls: 0, exhaust: 0, allFail: [],
     paused: false, bot: false, audioOn: true, rank: null, settle: 0,
-    fps: 60, frameMs: 16.7, kFrame: 0, parts: [], shake: 0, glow: 0, lastMove: 0, readyWait: true, botAt: 0, rnd: null
+    fps: 60, frameMs: 16.7, kFrame: 0, parts: [], shake: 0, glow: 0, lastMove: 0, readyWait: true, botAt: 0, rnd: null,
+    /* 报块局：出块值先排进队列，眼能提前看见下一块，手只能猜 */
+    spawnQ: [], qRnd: null
   };
 
   let AC = null;
@@ -739,11 +756,22 @@
     return { changed, merges, gained };
   }
 
+  function rollTile(rnd) { return rnd() < (0.88 - 0.08 * (FX.four || 0)) ? 2 : 4; }
+  function qRoll() {
+    if (!G.qRnd) G.qRnd = mulberry(hashSeed('qz:' + G.seed));
+    return rollTile(G.qRnd);
+  }
+  function gzNext() {
+    if (!G.spawnQ.length) G.spawnQ.push(qRoll());
+    return G.spawnQ[0];
+  }
   function spawnTile(b, n, rnd) {
     const e = emptyIdx(b);
     if (!e.length) return null;
     const idx = e[Math.floor(rnd() * e.length)];
-    b[idx] = rnd() < (0.88 - 0.08 * (FX.four || 0)) ? 2 : 4;   // 手气那条线抬「出 4」的概率
+    if (!G.spawnQ.length) G.spawnQ.push(qRoll());
+    b[idx] = G.spawnQ.shift();
+    G.spawnQ.push(qRoll());      // 永远留一块「下一块」可读
     return idx;
   }
 
@@ -794,6 +822,7 @@
     G.spawns = []; G.lastMove = 0; G.readyWait = true;
     const rnd = mulberry(hashSeed(G.seed + ':spawn:' + i));
     G.rnd = rnd;
+    G.qRnd = mulberry(hashSeed('qz:' + G.seed)); G.spawnQ = [];
     // 开局那条线：多摆几块（用同一颗种子派生，不额外造随机源）
     for (var k2 = 0; k2 < (FX.start || 0); k2++) { try { spawnTile(G.board, G.n, G.rnd); } catch (e) {} }
     logLine('第 ' + pad2(L.i) + ' 关 · ' + L.name + ' · ' + L.n + '×' + L.n + ' · 要到 ' + L.target + ' · ' + G.budget + ' 步', '');
@@ -811,6 +840,8 @@
 
   function move(dir) {
     if (G.mode !== 'work' || G.paused || G.phase !== 'run') return false;
+    if (DV && !gzForce && !DV.canAct()) { DV.deny('报块位按不动'); logLine('你是报块的那个 —— 按不动，喊「下一块是几」给手', 'hot'); return false; }
+    if (DV && !gzForce) DV.act();
     const r = applyMove(dir);
     if (!r.changed) { sfx.lock(); G.shake = .25; return false; }
     G.used++;
@@ -825,6 +856,9 @@
       sfx.spawn();
     }
     G.maxTile = maxOf(G.board);
+    if (DV && !gzForce && DV.on() && GZ.role === 'hand' && GZ.net) {
+      try { GZ.net.send({ t: 'gz-move', dir: dir, used: G.used }); } catch (e) {}
+    }
     G.path.push({ b: Int32Array.from(G.board), m: G.maxTile, u: G.used });
     G.hist.push({ m: G.maxTile, u: G.used });
     G.lastMove = G.t;
@@ -961,6 +995,17 @@
 
   function draw() {
     vctx.clearRect(0, 0, VW, VH);
+    if (DV && DV.on()) {
+      /* 报块局：报块的人屏幕上写着下一块是几；手的屏幕上只有问号 */
+      try {
+        vctx.save();
+        vctx.font = '600 13px ui-monospace,monospace';
+        vctx.textAlign = 'right'; vctx.textBaseline = 'top';
+        vctx.fillStyle = gzNextVisible() ? '#8ff0dd' : 'rgba(255,255,255,.32)';
+        vctx.fillText(gzNextVisible() ? ('下一块 ' + gzNext()) : '下一块 ?', VW - 18, 14);
+        vctx.restore();
+      } catch (e) {}
+    }
 
     const n = G.n, cell = geo.cell, gap = geo.gap;
     const bw = cell * n;
@@ -1591,9 +1636,93 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
     });
   }
 
+  /* ===== 报块局：下一块出什么，只有报块的人看得见 ===== */
+  function gzStat(t) { const e = document.getElementById('gzStat'); if (e) e.textContent = t; }
+  function gzHost() {
+    if (!window.NetPlay) { gzStat('联机层没上来'); return; }
+    gzOut();
+    DV.enter('hand'); GZ.role = 'hand';
+    GZ.net = NetPlay.host({}); GZ.code = GZ.net.code;
+    GZ.net.on('msg', function (m) {
+      if (m.t === 'gz-hello') {
+        try { GZ.net.send({ t: 'gz-start', seed: G.seed, mode: G.mode, lv: G.lv, used: G.used }); } catch (e) {}
+        gzStat('报块的人进房了 · ' + GZ.code);
+      }
+    });
+    gzStat('房号 ' + GZ.code + ' · 你当手，下一块要听人说');
+  }
+  function gzJoin() {
+    if (!window.NetPlay) { gzStat('联机层没上来'); return; }
+    const el = document.getElementById('gzCode'), code = ((el && el.value) || '').trim().toUpperCase();
+    if (!code) { gzStat('先填房号'); return; }
+    gzOut();
+    DV.enter('eye'); GZ.role = 'eye';
+    GZ.net = NetPlay.join(code, {}); GZ.code = code;
+    GZ.net.on('msg', function (m) {
+      if (m.t === 'gz-start') {
+        startRun(m.seed >>> 0);
+        if (DV) DV.sync();
+        gzStat('房号 ' + code + ' · 你报块，看得见下一块，按不动');
+      } else if (m.t === 'gz-move') {
+        gzForce = true;
+        try { move(m.dir); } catch (e) {}
+        gzForce = false;
+        GZ.moves++;
+        if (DV) DV.sync();
+      }
+    });
+    setTimeout(function () { try { GZ.net.send({ t: 'gz-hello' }); } catch (e) {} }, 240);
+    gzStat('房号 ' + code + ' · 你报块，先等手开局');
+  }
+  function gzOut() {
+    if (GZ.net) { try { GZ.net.close(); } catch (e) {} }
+    GZ.net = null; GZ.role = ''; GZ.code = '';
+    if (DV) DV.exit();
+    gzStat('单机 · 下一块看得见');
+  }
+
+  /* 自测走内核的统一骨架：四个纯问句，页面只答不编排 */
+  function gzDualtest() {
+    const out = { ok: false, kind: 'dualview' };
+    const save = { mode: G.mode, phase: G.phase, board: G.board, used: G.used, seed: G.seed };
+    try {
+      if (G.mode !== 'work' || G.phase !== 'run' || !G.board) {
+        G.mode = 'work'; G.phase = 'run'; G.used = 0;
+        G.board = new Int32Array(16);
+        G.board[0] = 2; G.board[5] = 2; G.board[10] = 4;
+        G.spawnQ = []; G.qRnd = mulberry(hashSeed('qz:' + G.seed));
+      }
+      const core = DualView.selfTest({
+        inst: DV,
+        hand: function () { return gzNextVisible() === false; },
+        eye:  function () { return gzNextVisible() === true; },
+        blocked: function () {
+          const b0 = Array.from(G.board).join(',');
+          const r = move('left');
+          return r === false && Array.from(G.board).join(',') === b0;
+        },
+        solo: function () { return gzNextVisible() === false; }
+      });
+      out.du = core; out.core = core;
+      out.next = gzNext();
+      Object.keys(core).forEach(function (k) { out[k] = core[k]; });
+      out.ok = core.ok === true;
+    } catch (e) { out.err = String((e && e.message) || e); }
+    G.mode = save.mode; G.phase = save.phase; G.board = save.board; G.used = save.used;
+    return out;
+  }
+
+  window.__gz = {
+    dv: function () { return DV ? DV.read() : null; },
+    dvinst: function () { return DV; },
+    next: gzNext, host: gzHost, join: gzJoin, out: gzOut, dualtest: gzDualtest,
+    move: function (d) { gzForce = true; const r = move(d); gzForce = false; return r; }
+  };
+
   function bindButtons() {
     const b = function (id, fn) { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
     b('btnStart', function () { startRun(Date.now() >>> 0); });
+    b('gzHost', gzHost); b('gzJoin', gzJoin); b('gzOut', gzOut);
     b('btnBook', function () { renderBook(); openOv('ovBook'); });
     b('btnBookBack', function () { hideAllOv(); if (G.mode !== 'work') showOv('ovTitle'); else focusSink(); });
     b('btnResume2', function () { G.paused = false; hideAllOv(); focusSink(); });
