@@ -232,6 +232,10 @@
       last: { n: 0, wa: null, wb: null, ma: null, mb: null },
       hist: [], seal: '', peerSeal: '', agree: null,
       status: '', note: '', peerIn: false,
+      /* 对局产品的那几样：局数、系列胜场、断线宽限、观战 */
+      series: 0, wins: { a: 0, b: 0 }, seed: 0,
+      graceMs: cfg.graceMs == null ? 8000 : cfg.graceMs,
+      paused: false, graceUntil: 0, watchers: 0,
       t0: 0, cbs: {}
     };
     M.on = function (k, f) { M.cbs[k] = f; return M; };
@@ -240,8 +244,22 @@
 
     function bind() {
       M.net.on('msg', rx);
-      M.net.on('join', function () { M.peerIn = true; say('对方已进房'); M._fire('peer', true); });
-      M.net.on('leave', function () { M.peerIn = false; say('对方掉线了'); M._fire('peer', false); });
+      M.net.on('join', function () {
+        M.peerIn = true;
+        /* 宽限期内回来了：接着打，不用重开一局 */
+        if (M.paused) { M.paused = false; M.graceUntil = 0; say('对方回来了，接着打'); M._fire('resume', true); }
+        else { say('对方已进房'); M._fire('peer', true); }
+      });
+      M.net.on('leave', function () {
+        M.peerIn = false;
+        /* 宽限：对局进行中掉线，先停表等人，不是立刻判负 */
+        if (M.round && !M.over && M.role !== 'watch') {
+          M.paused = true; M.graceUntil = nowMs() + M.graceMs;
+          say('对方掉线，等 ' + Math.round(M.graceMs / 1000) + ' 秒');
+          M._fire('pause', true);
+          M.net && M.net.send({ t: 'rm-pause', ms: M.graceMs });
+        } else { say('对方掉线了'); M._fire('peer', false); }
+      });
       M.net.on('note', function (s) { M.note = s; });
     }
 
@@ -266,14 +284,42 @@
     M.start = function () {
       M.round = 0; M.a = 0; M.b = 0; M.over = null; M.why = '';
       M.hist = []; M.seal = ''; M.peerSeal = ''; M.agree = null; M.t0 = nowMs();
-      M.net && M.net.send({ t: 'rm-start', rounds: M.rounds, target: M.target });
+      if (M.seed == null) M.seed = M.t0;
+      M.paused = false; M.graceUntil = 0;
+      M.net && M.net.send({
+        t: 'rm-start', rounds: M.rounds, target: M.target,
+        series: M.series, wa: M.wins.a, wb: M.wins.b, seed: M.seed
+      });
       M._fire('start', M);
+      return M;
+    };
+
+    /* 再来一场：同一房间不清空，局数 +1、比分清零、种子换一颗。
+       这是「对局产品」和「一次性演示」的分界线：房间里的人能接着打。 */
+    M.rematch = function () {
+      if (M.role !== 'host') return false;
+      if (!M.over) return false;
+      if (M.over === 'a') M.wins.a++; else if (M.over === 'b') M.wins.b++; else M.wins.a += 0;
+      M.series++;
+      M.seed = (M.seed || M.t0) + 1;
+      M.start();
+      M._fire('rematch', { series: M.series, wins: M.wins });
+      return true;
+    };
+
+    /* 观战：只收快照、不提交。同机广播档天然广播给所有人；
+       WebRTC 档只有一个对端，观战要靠主机的转发（这里如实记 watchRtc=false）。 */
+    M.spectate = function (n) {
+      M.net = n; M.role = 'watch'; M.code = n.code; M.on = true; M.watcher = true;
+      bind();
+      M.net.send({ t: 'rm-watch' });
+      say('观战中 · ' + M.code);
       return M;
     };
 
     /* host 发令：本回合什么时候开始（时间戳也播过去，两边用同一个起点算） */
     M.go = function (delayMs) {
-      if (M.role !== 'host' || M.over) return null;
+      if (M.role !== 'host' || M.over || M.paused) return null;
       M.round++;
       var at = nowMs() + (delayMs == null ? 1200 : delayMs);
       M.net.send({ t: 'rm-round', n: M.round, at: at, rounds: M.rounds });
@@ -282,9 +328,10 @@
       return at;
     };
 
-    /* 双方报本回合成绩；guest 的成绩只是数据，胜负由 host 判 */
+    /* 双方报本回合成绩；guest 的成绩只是数据，胜负由 host 判。
+       观战位只收不报——这是「能看」和「能打」的分界，也是不许作弊的边界。 */
     M.submit = function (ms) {
-      if (M.over || !M.round) return false;
+      if (M.over || !M.round || M.role === 'watch' || M.paused) return false;
       var v = Math.max(0, Math.round(ms));
       if (M.role === 'guest') { M.net.send({ t: 'rm-sub', n: M.round, ms: v }); M.last.mb = v; M._fire('mine', v); return true; }
       M.last.ma = v; M._fire('mine', v);
@@ -309,16 +356,34 @@
     /* 一局结束：双方各自算码；host 的码发下去，客机比一遍 */
     function end() {
       M.over = M.a > M.b ? 'a' : (M.b > M.a ? 'b' : 'draw');
-      M.seal = seal({ seed: M.cfgSeed || M.t0, a: M.a, b: M.b, frame: M.hist.length, winner: M.over, target: M.target });
-      M.net && M.net.send({ t: 'rm-over', a: M.a, b: M.b, o: M.over, seal: M.seal, hist: M.hist, seed: M.cfgSeed || M.t0 });
-      M._fire('over', { a: M.a, b: M.b, o: M.over, seal: M.seal });
+      M.paused = false; M.graceUntil = 0;
+      M.seal = seal({ seed: M.seed || M.t0, a: M.a, b: M.b, frame: M.hist.length, winner: M.over, target: M.target });
+      M.net && M.net.send({ t: 'rm-over', a: M.a, b: M.b, o: M.over, seal: M.seal, hist: M.hist, seed: M.seed || M.t0, series: M.series, wa: M.wins.a, wb: M.wins.b });
+      M._fire('over', { a: M.a, b: M.b, o: M.over, seal: M.seal, series: M.series, wins: M.wins });
     }
 
     function rx(m) {
       if (!m || !m.t || m.t.indexOf('rm-') !== 0) return;
-      if (m.t === 'rm-start') { M.round = 0; M.a = 0; M.b = 0; M.over = null; M.hist = []; M.rounds = m.rounds || M.rounds; M.target = m.target || M.target; M._fire('start', M); return; }
+      if (m.t === 'rm-watch') { M.watchers++; M.watcher = true; M._fire('watch', M.watchers); M.net.send({ t: 'rm-watch-ack' }); return; }
+      if (m.t === 'rm-watch-ack') { M.peerIn = true; return; }
+      if (m.t === 'rm-start') {
+        M.round = 0; M.a = 0; M.b = 0; M.over = null; M.hist = [];
+        M.rounds = m.rounds || M.rounds; M.target = m.target || M.target;
+        M.series = m.series || 0; M.wins = { a: m.wa || 0, b: m.wb || 0 }; M.seed = m.seed;
+        M.paused = false; M.graceUntil = 0;
+        M._fire('start', M); return;
+      }
+      if (m.t === 'rm-pause') {
+        if (M.role !== 'watch' && M.round && !M.over) {
+          M.paused = true; M.graceUntil = nowMs() + (m.ms || M.graceMs);
+          say('对方掉线，等 ' + Math.round((m.ms || M.graceMs) / 1000) + ' 秒'); M._fire('pause', true);
+        }
+        return;
+      }
+      if (m.t === 'rm-resume') { M.paused = false; M.graceUntil = 0; say('对方回来了，接着打'); M._fire('resume', true); return; }
       if (m.t === 'rm-round') {
-        if (M.role === 'guest') { M.round = m.n; M._fire('round', { n: m.n, at: m.at, rounds: m.rounds }); }
+        /* 客机与观战位都跟镜头；观战位只跟不算分 */
+        if (M.role !== 'host') { M.round = m.n; M._fire('round', { n: m.n, at: m.at, rounds: m.rounds }); }
         return;
       }
       if (m.t === 'rm-sub') { if (M.role === 'host') { M.last.mb = m.ms; M._fire('theirs', m.ms); if (M.last.ma != null) judge(); } return; }
@@ -330,14 +395,36 @@
       }
       if (m.t === 'rm-over') {
         // 客机重算：用同一批数字自己算一遍码，和 host 的比
-        M.peerSeal = m.seal; M.cfgSeed = m.seed;
+        M.peerSeal = m.seal; M.seed = m.seed;
         M.a = m.a; M.b = m.b; M.over = m.o; M.hist = m.hist || M.hist;
+        if (m.series != null) M.series = m.series;
+        if (m.wa != null) M.wins = { a: m.wa || 0, b: m.wb || 0 };
         M.seal = seal({ seed: m.seed, a: m.a, b: m.b, frame: (M.hist || []).length, winner: m.o, target: M.target });
         M.agree = M.seal === M.peerSeal;
-        M._fire('over', { a: M.a, b: M.b, o: M.over, seal: M.seal, agree: M.agree });
+        M._fire('over', { a: M.a, b: M.b, o: M.over, seal: M.seal, agree: M.agree, series: M.series, wins: M.wins });
         return;
       }
     }
+
+    /* 宽限计时：页面在主循环里每帧调一次，用尽就记一笔（不自动判负，交给页面） */
+    M.tick = function () {
+      if (!M.paused) return false;
+      if (nowMs() <= M.graceUntil) return false;
+      if (!M.graceOver) { M.graceOver = true; say('宽限用尽'); M._fire('graceover', true); }
+      return true;
+    };
+
+    /* 读数口：验收只读这里，不去猜页面画了什么 */
+    M.read = function () {
+      return {
+        id: M.id, role: M.role, on: M.on, code: M.code,
+        round: M.round, rounds: M.rounds, a: M.a, b: M.b, over: M.over,
+        seal: M.seal, peerSeal: M.peerSeal, agree: M.agree,
+        series: M.series, wins: { a: M.wins.a, b: M.wins.b }, seed: M.seed,
+        paused: M.paused, graceLeft: M.paused ? Math.max(0, M.graceUntil - nowMs()) : 0,
+        watchers: M.watchers, spectator: M.role === 'watch', status: M.status
+      };
+    };
 
     M.close = function () { if (M.net) { try { M.net.close(); } catch (e) {} M.net = null; } M.on = false; };
     return M;
@@ -349,7 +436,7 @@
     join: join,
     seal: seal,
     rid: rid,
-    version: '20270105a',
+    version: '20270105b',
     /* 验收口：不靠猜，直接读 */
     selftest: function () {
       var okTab = typeof BroadcastChannel !== 'undefined';

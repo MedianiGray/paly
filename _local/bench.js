@@ -13,12 +13,12 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
+/* 只看代码：assets/ 与 games/。
+   总览页（core/quality/bench/index）是给人读的说明文字，里面提到「段位」「观战」
+   不代表站内实现了这层——把它们算进去，判据就会用说明文字骗自己。 */
 const SRC = [
   'assets',
-  'games',
-  'index.html',
-  'core.html',
-  'quality.html'
+  'games'
 ];
 
 function walk(p, out) {
@@ -84,7 +84,7 @@ const out = {
   at: new Date().toISOString().slice(0, 10),
   season: bench.season,
   scanned: corpus.length,
-  scope: 'assets/ + games/ + index/core/quality',
+  scope: 'assets/ + games/（只看代码，不收总览页的说明文字）',
   total,
   done,
   sparse,
