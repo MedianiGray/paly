@@ -2257,6 +2257,17 @@
     return out;
   };
   window.__report = function () { var r = runRec(); r.md = runMd().length; r.json = Object.keys(runJson()).length; return r; };
+
+  // 世界读数口：这一页真有半径 2900 的荒原，相机贴着车走。判据要的「世界/视口倍数 + 相机贴人 + 位移」
+  // 三项这一页全都长得出，只是以前没开这个口——不是它没有世界，是尺子没往这儿看。
+  window.__world = function () {
+    var z = cam.zoom || 1, vw = W / z, vh = H / z;
+    return {
+      w: WORLD.radius * 2, h: WORLD.radius * 2,
+      cam: { x: cam.x, y: cam.y }, view: { w: vw, h: vh },
+      player: { x: G.car ? G.car.x : 0, y: G.car ? G.car.y : 0 }
+    };
+  };
   window.__forceEnd = function () {
     if (G.mode !== 'run') startRun();
     for (var i = 0; i < G.bcn.length; i++) G.bcn[i].lit = 1;

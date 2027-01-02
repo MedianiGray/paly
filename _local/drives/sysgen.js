@@ -64,9 +64,22 @@
   });
 
   // 开局与「进来就能动」：先按战役开一局，推几步看状态真变没变
+  // 世界读数：这一页若真开了 __world 口（世界尺寸 + 相机 + 玩家），采开局与推完之后的两帧。
+  // 以前这份驱动根本不采，于是所有系统层页的「世界」一律落到「一屏房间」等效档——
+  // 有世界的页被当成没有，是尺子没看，不是页没长。
+  t('world0', function () { return (typeof __world === 'function') ? __world() : null; });
   t('before', function () { return __state(); });
   t('warm', function () { return __tick(1 / 60, 30); });
   t('after', function () { return __state(); });
+  // 采第二帧世界：真按住前推一秒，让相机跟一段。不按住只会有「世界没动」的假读数
+  t('worldDrive', function () {
+    if (typeof __world !== 'function') return null;
+    if (typeof __press === 'function') __press('fwd');
+    if (typeof __tick === 'function') __tick(1 / 60, 60);
+    if (typeof __press === 'function') __press('fwd', false);
+    return __world();
+  });
+  t('world1', function () { return o.worldDrive || ((typeof __world === 'function') ? __world() : null); });
 
   // 四臂：同一页、四种模式各跑一段（内核自己换模式、自己重置，再比差）
   // __deep 返回的是 {arms, wins, spread}，驱动只留 arms 数组（判据要的是那四条臂）
@@ -119,6 +132,23 @@
       total: (o.report.total === undefined || o.report.total === null) ? null : o.report.total
     } : null,
     settle: o.settle, settle2: o.settle2, shell: o.shell,
-    ach: o.ach, codex: o.codex, reenter: o.reenter, drew: o.drew
+    ach: o.ach, codex: o.codex, reenter: o.reenter, drew: o.drew,
+    worldCam: (function () {
+      var a = o.world0, b = o.world1;
+      if (!a || !b || !a.view || !b.view || !a.player) return null;
+      var r = Math.hypot(b.cam.x - a.cam.x, b.cam.y - a.cam.y) / Math.max(a.w, 1);
+      // 「相机贴人」量两件事：绝对偏心（第三人称前视相机天然偏心）与跟随后滞后。
+      // 滞后 = |相机位移 − 人位移| / 视口：相机没跟住时它必然变大，这一项打得住假。
+      var dcx = b.cam.x - a.cam.x, dcy = b.cam.y - a.cam.y;
+      var dpx = (b.player.x - a.player.x), dpy = (b.player.y - a.player.y);
+      var dP = Math.hypot(dpx, dpy), dC = Math.hypot(dcx, dcy);
+      return {
+        moved: dP > 1 || dC > 1, ratio: +r.toFixed(4),
+        follow: +(Math.abs(b.cam.x + b.view.w / 2 - b.player.x) / Math.max(b.view.w, 1)).toFixed(3),
+        lag: +Math.abs(dC - dP) / Math.max(b.view.w, 1).toFixed(3),
+        playerMoved: +dP.toFixed(1),
+        worldRatio: +Math.max(b.w / Math.max(b.view.w, 1), (b.h || 0) / Math.max(b.view.h, 1)).toFixed(2)
+      };
+    })()
   };
 })()
