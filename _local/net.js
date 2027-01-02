@@ -1,0 +1,159 @@
+// 联机层闸门：证明「房间码两个人真能进同一局」这件事，而不是只证明源码里有 netplay.js。
+//
+// 为什么单开一道闸：契约层与水位层量的都是「一个人玩得怎么样」。联机坏了不会让
+// 任何一条单机判据转红——它能坏得静悄悄（码给出去没人应答、对账算不一样、断网了
+// 还显示「已连接」）。所以联机的每一条都必须有自己的机器读数。
+//
+// 判据四条，逐页判：
+//   码      host 给出的房间码是 5 位且 guest 拿到的是同一个
+//   上行下行 host 真收到了对方的输入，guest 真收到了 host 的快照
+//   对账    两边拿同一份数据各自算码，算出来一致
+//   降级    开不了通道时必须如实记 off + 说清原因，不许假装 on
+//
+// 用法: node _local/net.js            写 _local/net.json
+//       node _local/net.js --cf       带反证（每条判据配一个只动一件事的破坏）
+//       node _local/net.js --json     打到标准输出
+const { execFileSync } = require('child_process');
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+
+const ROOT = path.resolve(__dirname, '..');
+const H = path.join(__dirname, 'harness.js');
+
+const PAGES = [
+  {
+    page: 'snake',
+    file: 'games/snake.html',
+    qs: '?selftest=1',
+    probe: '(function(){var a=__duel.selftest(),b=__duel.offcase();return {st:a,off:b}})()',
+    brk: {
+      code: '(function(){var H=NetPlay.host;NetPlay.host=function(o){var n=H(o||{});n.code="";return n}})();',
+      updown: '(function(){var J=NetPlay.join;NetPlay.join=function(c,o){var n=J(c,o);if(n._bc){try{n._bc.close()}catch(e){}n._bc=null}return n}})();',
+      seal: '(function(){var i=0;NetPlay.seal=function(){return "X"+(++i)}})();',
+      honest: '(function(){var H=NetPlay.host;NetPlay.host=function(o){var n=H(o||{});n.info.note="";return n}})();'
+    }
+  },
+  {
+    page: 'reaction',
+    file: 'games/reaction.html',
+    qs: '?selftest=1',
+    probe: '(function(){var a=__rv.selftest(),b=__rv.offcase();return {st:a,off:b}})()',
+    brk: {
+      code: '(function(){var H=NetPlay.host;NetPlay.host=function(o){var n=H(o||{});n.code="";return n}})();',
+      updown: '(function(){var J=NetPlay.join;NetPlay.join=function(c,o){var n=J(c,o);if(n._bc){try{n._bc.close()}catch(e){}n._bc=null}return n}})();',
+      // 这一页的对账走 roundMatch 内部：破坏点要落在「客机拿到的规则」上，
+      // 换掉两边的目标分（同一批数据按不同规则算），两枚码必须不一样
+      // 客机算出来的码被钉死成常量：它不再「自己算一遍」，对账必须当场翻脸
+      seal: '(function(){var R=NetPlay.roundMatch;NetPlay.roundMatch=function(c){var m=R(c);var AT=m.attach;m.attach=function(n){var r=AT(n);if(r.role==="guest"){try{Object.defineProperty(r,"seal",{get:function(){return "X"},"set":function(){}})}catch(e){}}return r};return m}})();',
+      honest: '(function(){var H=NetPlay.host;NetPlay.host=function(o){var n=H(o||{});n.info.note="";return n}})();'
+    }
+  }
+];
+
+// 判据（读的是页面自报的联机读数，与真机上走的是同一条消息路径）
+const JUDGES = {
+  code: {
+    why: '房间码是 5 位、且两个人手上是同一个（这就是「进同一个房」的全部含义）',
+    test: (r) => {
+      const s = (r && r.st) || {};
+      return !!(/^[A-Z0-9]{5}$/.test(String(s.code || '')) && s.sameCode === true);
+    },
+    read: (r) => { const s = (r && r.st) || {}; return '码 ' + (s.code || '空') + ' · 双方同码 ' + (s.sameCode === true); }
+  },
+  updown: {
+    why: 'host 收到对方的输入、guest 收到 host 的快照——两个方向都通，才叫同一局',
+    test: (r) => { const s = (r && r.st) || {}; return !!((s.up | 0) >= 1 && (s.down | 0) >= 1); },
+    read: (r) => { const s = (r && r.st) || {}; return '上行 ' + (s.up | 0) + ' 条 · 下行 ' + (s.down | 0) + ' 条'; }
+  },
+  seal: {
+    why: '两边拿同一份数据各自算一枚码，算出来必须一样；不一样说明两边的局不是同一局',
+    test: (r) => { const s = (r && r.st) || {}; return !!(s.agree === true && s.guestSeal && s.guestSeal === s.hostSeal); },
+    read: (r) => { const s = (r && r.st) || {}; return '本机 ' + (s.guestSeal || '—') + ' / 对面 ' + (s.hostSeal || '—'); }
+  },
+  honest: {
+    why: '开不了通道时必须如实记 off 并说明原因（不许显示「已连接」骗人）',
+    test: (r) => { const o = (r && r.off) || {}; return !!(o.ok === true && o.transport === 'off' && String(o.note || '').length > 0); },
+    read: (r) => { const o = (r && r.off) || {}; return '通道 ' + (o.transport || '?') + ' · 说明 ' + ((o.note || '').slice(0, 24) || '无'); }
+  }
+};
+
+function run(cfg, drive) {
+  const env = Object.assign({}, process.env);
+  env.HARNESS_DRIVE = drive;
+  const out = execFileSync(process.execPath, [H, path.join(ROOT, cfg.file), cfg.qs], {
+    cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    maxBuffer: 64 * 1024 * 1024, env
+  });
+  return JSON.parse(out);
+}
+
+function judgePage(cfg, breakKey) {
+  const brk = breakKey ? (cfg.brk[breakKey] || '') : '';
+  const drive = brk ? '(function(){' + brk + 'return ' + cfg.probe + '})()' : cfg.probe;
+  let harness = null, res = null;
+  try { harness = run(cfg, drive); res = harness.driveResult; } catch (e) { res = null; }
+  const row = { page: cfg.page, runError: harness ? harness.runError : String('harness 出错'), results: {} };
+  Object.keys(JUDGES).forEach((k) => {
+    let ok = false, read = 'n/a';
+    try { ok = !!JUDGES[k].test(res); read = JUDGES[k].read(res); } catch (e) { ok = false; read = '读数失败'; }
+    row.results[k] = { ok, read };
+  });
+  return row;
+}
+
+const argv = process.argv.slice(2);
+const withCf = argv.includes('--cf');
+const asJson = argv.includes('--json');
+
+const selfHash = crypto.createHash('sha256')
+  .update(fs.readFileSync(path.join(__dirname, 'net.js'))).update('\0')
+  .update(fs.readFileSync(path.join(ROOT, 'assets', 'netplay.js')))
+  .digest('hex').slice(0, 16);
+
+const out = { hash: selfHash, pages: [], pass: 0, fail: 0, cf: null };
+
+PAGES.forEach((cfg) => {
+  const row = judgePage(cfg, null);
+  out.pages.push(row);
+  Object.keys(row.results).forEach((k) => { if (row.results[k].ok) out.pass++; else out.fail++; });
+});
+
+if (withCf) {
+  const cfRows = [];
+  PAGES.forEach((cfg) => {
+    Object.keys(JUDGES).forEach((k) => {
+      const r = judgePage(cfg, k);
+      const judged = r.results[k];
+      cfRows.push({
+        page: cfg.page, judge: k,
+        red: judged ? judged.ok === false : false,     // 破坏了该判据赖以成立的那件事，它必须转红
+        read: judged ? judged.read : 'n/a',
+        others: Object.keys(r.results).filter((j) => j !== k).map((j) => [j, r.results[j].ok])
+      });
+    });
+  });
+  out.cf = {
+    total: cfRows.length,
+    red: cfRows.filter((x) => x.red).length,
+    green: cfRows.filter((x) => !x.red).length,
+    rows: cfRows
+  };
+}
+
+if (asJson) {
+  console.log(JSON.stringify(out, null, 1));
+} else {
+  console.log('联机闸门 · 版本 ' + selfHash);
+  out.pages.forEach((r) => {
+    const line = Object.keys(r.results).map((k) => k + (r.results[k].ok ? '✓' : '✗') + '(' + r.results[k].read + ')').join(' · ');
+    console.log('  ' + r.page + '  ' + line);
+  });
+  console.log('合计 ' + out.pass + ' 通过 / ' + out.fail + ' 失败');
+  if (out.cf) {
+    console.log('反证 ' + out.cf.total + ' 条：转红 ' + out.cf.red + ' · 照样绿 ' + out.cf.green);
+    out.cf.rows.filter((x) => !x.red).forEach((x) => console.log('  ⚠ 自欺: ' + x.page + ' 的 ' + x.judge + ' 破坏了还绿'));
+  }
+  fs.writeFileSync(path.join(__dirname, 'net.json'), JSON.stringify(out, null, 1));
+  console.log('→ _local/net.json');
+}

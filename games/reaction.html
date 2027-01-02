@@ -157,7 +157,8 @@
     <p><b>为什么三章：</b>三种注意成本不是一回事。<b>单点</b>考的是"有没有盯着"——提前动手就是抢跑，判据是"目标出现前 0ms 你就点了"；<b>序列</b>考的是预期，人会把下一个位置算出来，所以第二、三步通常比第一步快，Hick–Hyman 定律说选择越多越慢；<b>干扰</b>考的是抑制，同屏出现品红色的假目标时，你得先否掉它再落指，代价就是那几十毫秒。</p>
     <p><b>旧版为什么名不副实：</b>旧版只有一个大色块变绿、测一次、给一个毫秒数。它没有判据（多快算过？）、没有榜（测完就没了）、没有章（一次就结束），更没有"抢跑"这件事的正式判定。名字叫反应测试，实际是个秒表。</p>
     <p><b>改法：</b>把一次测量拆成三章三十四题：单点 12 题（每题独立等待 0.5–1.4 秒，抢跑作废）、序列 7 组（每组 4 个点按 1–4 顺序、每步 1.2 秒预算）、干扰 15 波（1 真 2–4 假，点假扣分并震屏）。目标位置由种子生成，且与上一题至少隔 150px——防止你把手停在原地白捡分。计分、达标线、评级尺、本机前五全部落地，满分 3060。</p>
-    <p><b>可证伪：</b>页面里留了 <code>__audit()</code>（三十四题逐题验几何与预算：目标是否落在场地内、与上一题的距离、序列四点是否互不重合、干扰波假目标是否 ≥2）、<code>__bot(true)</code>（自动打满 3060）、<code>__probe()</code>（把当前题号、目标、预算、上次毫秒全吐出来）。验收台里这一页的断言是 <code>chapterEnd / rankOf / pushRun / spawnParts / unlock</code> 五个词必须在源码里真的存在。</p>
+    <p><b>联机（抢点对决）：</b>同一条信号、两个人抢，先到 4 分赢。房间码两人共用一个：同机的两个窗口走浏览器同源广播（零依赖，一定连得上），两台机器走 WebRTC 直连（信令借公开中继，连不上会在面板上如实说「没连上」，不说「已连接」）。胜负不由谁先喊，由房主按两边报的毫秒数判；一局结束两边各算一枚战绩码，对不上就当场报「对不上」。</p>
+    <p><b>可证伪：</b><code>__rv.selftest()</code> 用一条假通道把两台机器接起来打满一局，吐出房间码 / 上行条数 / 下行条数 / 两边各自算的码；<code>__rv.offcase()</code> 在没有广播通道时验「如实记 off 并说明原因」。这两条读数由 <code>node _local/net.js</code> 逐页判，破坏一条就转红。页面里同时留了 <code>__audit()</code>（三十四题逐题验几何与预算：目标是否落在场地内、与上一题的距离、序列四点是否互不重合、干扰波假目标是否 ≥2）、<code>__bot(true)</code>（自动打满 3060）、<code>__probe()</code>（把当前题号、目标、预算、上次毫秒全吐出来）。验收台里这一页的断言是 <code>chapterEnd / rankOf / pushRun / spawnParts / unlock</code> 五个词必须在源码里真的存在。</p>
     <p><b>踩过的坑：</b>① 第一版把"等待期"也算进反应时间，读数虚高 200ms——等待期点击必须判抢跑、并从出现时刻重新起算；② 目标随机落点没约束，连续两题贴在一起，玩家手不用动就连中——加了 150px 最小间距；③ 序列题不标序号，玩家靠猜——每个点画编号，当前目标描青其余压暗；④ 干扰波的假目标跟真目标同色，只能靠位置猜——假目标统一品红，形状同尺寸同；⑤ 手机竖屏时 canvas 缩到 390 宽，目标半径按 CSS 像素算会变成 6px，点不中——半径按画布坐标算，最小 26px。</p>
   </div>
 
@@ -187,7 +188,36 @@
       <button class="btn" id="btnCont" type="button">继续上一次</button>
       <button class="btn" id="btnCodex" type="button">图鉴</button>
       <button class="btn" id="btnSet" type="button">设置</button>
+      <button class="btn" id="btnRv" type="button">抢点对决（联机）</button>
     </div>
+  </div>
+</div>
+
+<!-- 抢点对决 -->
+<div class="ov" id="ovDuel">
+  <div class="panel">
+    <h1 style="font-size:24px">抢点对决 <span>REACTION DUEL</span></h1>
+    <div class="sub">ONE SIGNAL · WHOEVER TAPS FIRST · ROOM CODE</div>
+    <div class="desc">
+      两个人看同一个信号：亮起后更快的那一方拿这一分，<b>先到 4 分</b>赢（最多 7 回合）。<br>
+      亮起之前按下去算抢跑，本回合按 1500ms 记——不是罚站，是让手学会等。<br>
+      同机两个窗口走浏览器同源广播；两台机器走 WebRTC 直连（信令借公开中继）。连不上会在这里如实说。
+    </div>
+    <div class="btns">
+      <button class="btn pri" id="rvHost" type="button">开房</button>
+      <button class="btn" id="rvJoin" type="button">进房</button>
+      <button class="btn" id="rvSolo" type="button">单人练</button>
+      <button class="btn" id="rvBack" type="button">返回</button>
+    </div>
+    <div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap">
+      <input id="rvCode" maxlength="6" placeholder="房间码" aria-label="房间码"
+        style="font-family:ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;background:#0b1116;border:1px solid #24323c;color:#dbe7ef;border-radius:8px;padding:10px 12px;width:150px;font-size:14px">
+      <button class="btn" id="rvGo" type="button">下一回合</button>
+    </div>
+    <div id="rvPad" role="button" tabindex="0"
+      style="height:140px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:19px;background:#0b1116;border:1px solid #24323c;color:#7f93a3;cursor:pointer;user-select:none">等信号</div>
+    <div class="desc" id="rvStat" style="margin-top:10px">—</div>
+    <div class="desc" id="rvNote" style="color:#ff8fa3"></div>
   </div>
 </div>
 
@@ -244,6 +274,7 @@
 
 </body>
 </html>
+<script src="../assets/netplay.js?v=20270105"></script>
 <script src="../assets/syskit.js?v=20270103"></script>
 <script>
 (function () {
@@ -1001,7 +1032,8 @@
   var ovTitle = document.getElementById('ovTitle'), ovCodex = document.getElementById('ovCodex'),
       ovSet = document.getElementById('ovSet'), ovPause = document.getElementById('ovPause'),
       ovEnd = document.getElementById('ovEnd');
-  var OVS = [ovTitle, ovCodex, ovSet, ovPause, ovEnd];
+  var ovDuel = document.getElementById('ovDuel');
+  var OVS = [ovTitle, ovCodex, ovSet, ovPause, ovEnd, ovDuel];
 
   function showOv(el) { OVS.forEach(function (n) { if (n) n.classList.toggle('on', n === el); }); G.dirty = true; }
   function hideOv(el) { if (el) el.classList.remove('on'); G.dirty = true; }
@@ -1475,6 +1507,220 @@ try { installSys(); } catch(e){ window.__sysErr = String(e); }
   }
 
   /* ===== 启动 ===== */
+
+/* ======================================================================
+   抢点对决（联机）—— 用 assets/netplay.js 的回合制对决器，不为这一页写第二套
+   ----------------------------------------------------------------------
+   为什么是回合制：房间里最不能信的是「谁先按的」这种自报。所以每回合两边各报
+   一个毫秒数，由 host 按同一份数据判，再把结果播回去；一局结束时双方各自算码，
+   算出来一致才写榜。抢跑按 1500ms 记，是被罚的一手，不是白按。
+   ====================================================================== */
+var RV = { M: null, phase: 'idle', t0: 0, at: 0, timer: null, mine: null, theirs: null,
+           lastW: '', over: null, agree: null, note: '', solo: false, msList: [] };
+function rvNow() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+function rvEl(id) { return document.getElementById(id); }
+function rvPad(txt, bg, fg) {
+  var p = rvEl('rvPad'); if (!p) return;
+  p.textContent = txt;
+  p.style.background = bg || '#0b1116';
+  p.style.color = fg || '#7f93a3';
+  p.style.borderColor = (bg && bg !== '#0b1116') ? bg : '#24323c';
+}
+function rvSay(t) { var e = rvEl('rvStat'); if (e) e.textContent = t; }
+function rvNote(t) { RV.note = t; var e = rvEl('rvNote'); if (e) e.textContent = t; }
+
+function rvClearTimer() { if (RV.timer) { clearTimeout(RV.timer); RV.timer = null; } }
+
+/* 信号到点：这一帧才算开始计 */
+function rvArm(at) {
+  rvClearTimer();
+  RV.phase = 'waiting'; RV.at = at; RV.t0 = 0; RV.mine = null; RV.theirs = null;
+  rvPad('等信号', '#0b1116', '#7f93a3');
+  var wait = Math.max(0, at - rvNow());
+  RV.timer = setTimeout(function () {
+    if (RV.phase !== 'waiting') return;
+    RV.phase = 'signal'; RV.t0 = rvNow();
+    rvPad('按！', '#35e0c8', '#04120f');
+  }, wait);
+}
+
+function rvTap() {
+  if (RV.phase === 'signal') {
+    var ms = Math.round(rvNow() - RV.t0);
+    RV.phase = 'done'; RV.mine = ms;
+    rvPad(ms + ' ms', '#131c22', '#dbe7ef');
+    rvClearTimer();
+    if (RV.solo) { RV.msList.push(ms); rvSay('单人练 · 这一下 ' + ms + ' ms · 最好 ' + Math.min.apply(null, RV.msList) + ' ms'); setTimeout(function(){ if (RV.solo) rvArm(rvNow() + 900 + Math.random() * 1200); }, 1100); return; }
+    if (RV.M) RV.M.submit(ms);
+    return;
+  }
+  if (RV.phase === 'waiting') {
+    // 抢跑：手先动了，按罚时记；这一回合照样走完判定
+    RV.phase = 'done'; RV.mine = 1500;
+    rvClearTimer(); rvPad('抢跑 1500 ms', '#3a1c22', '#ff8fa3');
+    if (RV.solo) { rvSay('单人练 · 抢跑。等信号亮了再按'); setTimeout(function(){ if (RV.solo) rvArm(rvNow() + 1200); }, 1100); return; }
+    if (RV.M) RV.M.submit(1500);
+    return;
+  }
+}
+
+function rvShowResult(r) {
+  RV.lastW = r.w; RV.theirs = r.w === 'a' ? r.mb : r.ma;
+  var mine = RV.M && RV.M.role === 'guest' ? r.mb : r.ma;
+  var who = r.w === 'draw' ? '平' : (r.w === 'a' ? (RV.M && RV.M.role === 'guest' ? '对方' : '你') : (RV.M && RV.M.role === 'guest' ? '你' : '对方'));
+  rvPad(who + '这回合', r.w === 'draw' ? '#131c22' : '#0f2a24', r.w === 'draw' ? '#dbe7ef' : '#35e0c8');
+  rvSay('第 ' + r.n + ' 回合 · 你 ' + mine + ' ms / 对方 ' + RV.theirs + ' ms · 比分 ' + r.a + ' : ' + r.b);
+}
+
+function rvShowOver(o) {
+  RV.over = o.o; RV.agree = (o.agree === undefined ? null : o.agree);
+  var mine = RV.M && RV.M.role === 'guest' ? o.b : o.a;
+  var theirs = RV.M && RV.M.role === 'guest' ? o.a : o.b;
+  var res = o.o === 'draw' ? '平局' : (mine > theirs ? '你赢了' : '你输了');
+  rvPad(res + ' ' + mine + ' : ' + theirs, '#131c22', '#dbe7ef');
+  rvSay('本局结束 · 战绩码 ' + (o.seal || '—') + (o.agree === undefined ? '' : (' · 对账 ' + (o.agree ? '一致' : '对不上'))));
+  if (RV.M && RV.M.role === 'host') setTimeout(function () { if (RV.M && RV.M.over) { RV.M.start(); RV.M.go(900 + Math.random() * 900); } }, 2600);
+}
+
+function rvHook() {
+  RV.M.on('round', function (r) { rvArm(r.at); rvSay('第 ' + r.n + ' 回合 · 等信号'); });
+  RV.M.on('result', function (r) { rvShowResult(r); });
+  RV.M.on('over', function (o) { rvShowOver(o); });
+  RV.M.on('peer', function (here) {
+    if (here && RV.M.role === 'host') { rvSay('对方进房 · 开局'); RV.M.start(); RV.M.go(1200); }
+  });
+  RV.M.net.on('note', function (t) { rvNote(t); });
+}
+
+function rvOpen() {
+  RV.phase = 'idle'; RV.solo = false; RV.msList = [];
+  rvPad('等信号', '#0b1116', '#7f93a3');
+  rvSay('开房拿码，或输对方的码进房；也可以先单人练两下找手感');
+  rvNote('');
+  showOv(ovDuel);
+}
+function rvHost() {
+  if (!window.NetPlay) { rvNote('联机层没加载出来，只能单人练'); return; }
+  if (RV.M) RV.M.close();
+  RV.M = NetPlay.roundMatch({ id: 'reaction-duel', rounds: 7, target: 4 }).host({ rtc: true });
+  rvHook();
+  rvSay('房间 ' + RV.M.code + ' · 把这串码给对方，他进房就开局');
+  var inp = rvEl('rvCode'); if (inp) inp.value = RV.M.code;
+}
+function rvJoin() {
+  if (!window.NetPlay) { rvNote('联机层没加载出来，只能单人练'); return; }
+  var code = ((rvEl('rvCode') || {}).value || '').trim().toUpperCase();
+  if (!code) { rvNote('先输房间码'); return; }
+  if (RV.M) RV.M.close();
+  RV.M = NetPlay.roundMatch({ id: 'reaction-duel', rounds: 7, target: 4 }).join(code, { rtc: true });
+  rvHook();
+  rvSay('正在进房 ' + code + ' …');
+}
+function rvSoloStart() {
+  RV.solo = true; RV.M = null; RV.msList = [];
+  rvSay('单人练 · 信号亮起就按，亮了之前按算抢跑');
+  rvArm(rvNow() + 1000);
+}
+function rvLeave() {
+  rvClearTimer();
+  if (RV.M) { try { RV.M.close(); } catch (e) {} RV.M = null; }
+  RV.solo = false; RV.phase = 'idle';
+  showOv(ovTitle);
+}
+
+function bindRv() {
+  var on = function (id, fn) { var e = rvEl(id); if (e) e.addEventListener('click', fn); };
+  on('btnRv', rvOpen);
+  on('rvHost', rvHost);
+  on('rvJoin', rvJoin);
+  on('rvSolo', rvSoloStart);
+  on('rvBack', rvLeave);
+  on('rvGo', function () {
+    if (RV.solo) { rvArm(rvNow() + 900 + Math.random() * 1200); return; }
+    if (!RV.M) { rvNote('先开房或进房'); return; }
+    if (RV.M.role !== 'host') { rvNote('发令的是房主'); return; }
+    RV.M.go(900 + Math.random() * 900);
+  });
+  var pad = rvEl('rvPad');
+  if (pad) {
+    pad.addEventListener('pointerdown', function (e) { e.preventDefault(); rvTap(); });
+    pad.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); rvTap(); } });
+  }
+}
+
+/* 验收口：不靠猜，直接读；selftest 用一条假通道把两个实例接起来打满一局 */
+window.__rv = {
+  open: rvOpen, host: rvHost, join: rvJoin, solo: rvSoloStart, tap: rvTap, leave: rvLeave,
+  go: function () { if (RV.M && RV.M.role === 'host') return RV.M.go(10); return null; },
+  state: function () {
+    var m = RV.M;
+    return { phase: RV.phase, solo: RV.solo, mine: RV.mine, theirs: RV.theirs, over: RV.over, agree: RV.agree,
+      note: RV.note, role: m ? m.role : '', code: m ? m.code : '', round: m ? m.round : 0,
+      a: m ? m.a : 0, b: m ? m.b : 0, seal: m ? m.seal : '', peerSeal: m ? m.peerSeal : '',
+      transport: m && m.net ? m.net.info.transport : 'off' };
+  },
+  /* 降级档：没有广播通道、也不联远程时，必须如实说开不了，不许假装连上 */
+  offcase: function () {
+    if (!window.NetPlay) return { ok: false, why: '没有 NetPlay' };
+    var had = typeof BroadcastChannel !== 'undefined', saved = window.BroadcastChannel, o = {};
+    try { delete window.BroadcastChannel; } catch (e) {}
+    try {
+      var n = NetPlay.host({ rtc: false });
+      o.transport = n.info.transport; o.note = n.info.note || '';
+      o.ok = (o.transport === 'off' && o.note.length > 0);
+      n.close();
+    } catch (e) { o.ok = false; o.why = String(e && e.message || e); }
+    if (had) { try { window.BroadcastChannel = saved; } catch (e) {} }
+    return o;
+  },
+  selftest: function () {
+    if (!window.NetPlay) return { ok: false, why: '没有 NetPlay' };
+    var had = typeof BroadcastChannel !== 'undefined';
+    var made = null;
+    if (!had) {
+      var box = {};
+      made = function C(n) { this.name = n; this.onmessage = null; (box[n] = box[n] || []).push(this); };
+      made.prototype.postMessage = function (m) {
+        var arr = box[this.name] || [];
+        for (var i = 0; i < arr.length; i++) if (arr[i] !== this && arr[i].onmessage) arr[i].onmessage({ data: m });
+      };
+      made.prototype.close = function () {};
+      window.BroadcastChannel = made;
+    }
+    try {
+      var hn = NetPlay.host({ rtc: false });
+      var gn = NetPlay.join(hn.code, { rtc: false, wait: 999999 });
+      var A = NetPlay.roundMatch({ id: 'rv-selftest', rounds: 7, target: 4 }).attach(hn);
+      var B = NetPlay.roundMatch({ id: 'rv-selftest', rounds: 7, target: 4 }).attach(gn);
+      A.start();
+      var log = [];
+      for (var i = 0; i < 6; i++) {
+        A.go(0);                       // 发令：假通道同步，guest 立刻收到本回合号
+        A.submit(200 + i * 10);        // host 报得更快
+        B.submit(240 + i * 10);        // guest 慢 40ms
+        log.push([A.round, A.a, A.b]);
+        if (A.over) break;
+      }
+      // 读数口与其它联机页保持一致：码 / 上行 / 下行 / 对账（本机与对面各一枚）
+      var out = {
+        ok: true, code: A.code, sameCode: A.code === B.code, codeLen: (A.code || '').length,
+        transport: hn.info.transport, note: hn.info.note || '',
+        up: hn.stats.got, down: gn.stats.got,
+        rounds: A.round, a: A.a, b: A.b, over: A.over,
+        guestSeal: B.seal, hostSeal: A.seal, peerSeal: B.peerSeal,
+        agree: (B.seal === B.peerSeal) && !!A.seal && A.seal === B.seal,
+        hist: A.hist.length, log: log
+      };
+      A.close(); B.close();
+      return out;
+    } catch (e) {
+      return { ok: false, why: String(e && e.message || e) };
+    } finally {
+      if (!had) { try { delete window.BroadcastChannel; } catch (e) { window.BroadcastChannel = undefined; } }
+    }
+  }
+};
+
   function boot() {
     try { soundOn = localStorage.getItem(SOUND_KEY) !== '0'; } catch (e) {}
     try { G.rtShow = localStorage.getItem('paly.reaction.rt') !== '0'; } catch (e) {}
@@ -1490,6 +1736,7 @@ try { installSys(); } catch(e){ window.__sysErr = String(e); }
       if (sv && sv.ch != null) cont.textContent = '继续 · CH ' + (['Ⅰ', 'Ⅱ', 'Ⅲ'][sv.ch] || 'Ⅰ');
       else cont.style.opacity = '.45';
     }
+    bindRv();
     requestAnimationFrame(frame);
   }
   boot();

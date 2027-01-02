@@ -424,8 +424,34 @@
       <button class="btn pri" id="btnStart" type="button">开始</button>
       <button class="btn" id="btnResume" type="button">继续上一次</button>
       <button class="btn" id="btnSys2" type="button">天赋 / 图鉴</button>
+      <button class="btn" id="btnDuel" type="button">双蛇对决（联机）</button>
     </div>
     <div class="tiny">12 × 180 + 三章 300 × 3 = 3060　·　零外部资源 · 离线可跑</div>
+  </div>
+</div>
+
+<div class="ov" id="ovDuel">
+  <div class="panel">
+    <div class="lit">DUEL · TWO SNAKES · ONE BOTTLE</div>
+    <div class="big-t">双蛇对决</div>
+    <div class="big-en">先吃到 12 口者胜 · 撞墙 / 咬自己 / 撞对方身子 / 正面对撞都算出局</div>
+    <p class="big-sub">同一个瓶子里两条蛇抢同一批食物。<br>对手可以是 AI、坐在旁边的人，或者是房间码对面的另一个人。<br>联机不需要自己的服务器：同一台机器的两个窗口走浏览器的同源广播；两台机器走 WebRTC 数据通道直连（信令借公开中继，连不上会在这里如实说，不假装连上）。</p>
+    <div class="modes" id="duelModes">
+      <button class="mode" id="duelAi1" type="button"><b>AI · 简单<s>只看食物</s></b><i>直线贪吃，不会躲</i></button>
+      <button class="mode" id="duelAi2" type="button"><b>AI · 中<s>顺路留空</s></b><i>顺手给自己留退路</i></button>
+      <button class="mode" id="duelAi3" type="button"><b>AI · 狠<s>还盯着你</s></b><i>绕开你的头，步频更快</i></button>
+      <button class="mode" id="duelCouch" type="button"><b>同屏双人<s>方向键 vs WASD</s></b><i>一台机器两个人，各一套键</i></button>
+      <button class="mode" id="duelHostBtn" type="button"><b>开房<s>拿房间码</s></b><i>你当主机，对方输码进房</i></button>
+    </div>
+    <div class="start" style="gap:10px;flex-wrap:wrap">
+      <input id="duelCode" maxlength="6" placeholder="房间码" aria-label="房间码"
+        style="font-family:ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;background:#0b1116;border:1px solid #24323c;color:#dbe7ef;border-radius:8px;padding:10px 12px;width:150px;font-size:14px">
+      <button class="btn" id="duelJoinBtn" type="button">进房</button>
+      <button class="btn" id="duelBack" type="button">回去</button>
+    </div>
+    <div class="tiny" id="duelStatus"></div>
+    <div class="tiny" id="duelNote" style="color:#ff8fa3"></div>
+    <div class="tiny" id="duelBoard"></div>
   </div>
 </div>
 
@@ -616,6 +642,7 @@
   </div>
 </div>
 
+<script src="../assets/netplay.js?v=20270105"></script>
 <script>
 (function () {
   'use strict';
@@ -1551,6 +1578,7 @@
   }
 
   function draw() {
+    if (DUEL.on) { duelDraw(); return; }
     vctx.clearRect(0, 0, VW, VH);
     const bg = vctx.createRadialGradient(VW / 2, VH * .2, 30, VW / 2, VH * .7, VH * 1.2);
     bg.addColorStop(0, '#0b1218'); bg.addColorStop(1, '#05080a');
@@ -1857,6 +1885,7 @@
   /* ================= 主循环 ================= */
   let LAST = 0, FPS_ACC = 0, FPS_N = 0;
   function update(dt) {
+    if (DUEL.on) { duelUpdate(dt); return; }
     G.shake = Math.max(0, G.shake - dt * 1.6);
     G.flash = Math.max(0, G.flash - dt * 3.2);
     for (let i = 0; i < G.trail.length; i++) G.trail[i].life -= dt * .55;
@@ -2035,7 +2064,10 @@
       + '<h2>怎么动</h2><p>方向键或 <code>WASD</code>，也可以在瓶子上划。蛇不能原地掉头；转向会排队，最多存两步。</p>'
       + '<h2>为什么会断</h2><p>三种：顶到瓶壁、撞墙、咬到自己。断了这一关重来，断点会记进死亡热图。</p>'
       + '<h2>界面</h2><p>左侧 12 关；中间是瓶子；右侧四颗读数（长度 / 食物 / 每口一步 / 速度）。热图、曲线、诊断在「分析」里，命令在「命令」里。</p>'
-      + '<h2>存档</h2><p>本机 <code>localStorage</code>：前五榜、每关最好、生涯档案。换机器不会带走。</p>';
+      + '<h2>双蛇对决（联机）</h2><p>同一个瓶子里两条蛇抢同一批食物：先吃到 <code>12</code> 口胜；撞墙 / 咬自己 / 撞对方身子 / 正面对撞都出局，双亡判平。对手可以是 AI 三档、坐在旁边的人（方向键 vs <code>WASD</code>），或者房间码对面的另一个人。</p>'
+      + '<h2>联机怎么连</h2><p>房主开房拿到五位码，对方输码进房。同一台机器的两个窗口走浏览器同源广播（零依赖，必然连得上）；两台机器走 WebRTC 数据通道直连，信令借公开中继，连不上会在面板上<b>如实说没连上</b>，不会显示「已连接」。房主跑模拟发快照、对面只发方向，所以两边看到的永远是同一个瓶子。</p>'
+      + '<h2>一局怎么算成立</h2><p>一局结束两边各算一枚战绩码（种子 + 两边口数 + 结束帧 + 胜方），一致才写进周榜；对不上就写「对不上」。周榜只留本机、只记本周（ISO 周），最多三十局。</p>'
+      + '<h2>存档</h2><p>本机 <code>localStorage</code>：前五榜、每关最好、生涯档案、对决周榜。换机器不会带走。</p>';
   }
 
   function syncSwitches() {
@@ -2312,6 +2344,7 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
 
   function bindInput() {
     document.addEventListener('keydown', function (e) {
+      if (DUEL.on) { duelKey(e); return; }
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && t.id !== 'sink') return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -2809,6 +2842,568 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
       reach: reachableCount(w, w.start, null), start: w.start, li: li, hsh: wHash >>> 0 };
   };
 
+  /* ================= 对决：双蛇联机（房间码 / 同屏双人 / AI） =================
+     一个瓶子两条蛇，抢同一批食物。谁先吃到 12 口谁赢；
+     撞墙、咬自己、撞对方身子、两边同时进一格（正面对撞）都算出局。
+     对手来源三种：AI（三档）、同屏双人（方向键 vs WASD）、房间码联机。
+     联机是主机权威：host 跑模拟发快照，guest 只发方向、只渲染。
+     一局结束双方各算一枚战绩码互验，对不上就不进榜。 */
+  var DUEL = {
+    on: false, kind: 'ai', ai: 1, role: 'host', target: 12, stepMs: 135,
+    acc: 0, frame: 0, t: 0, seed: 0, world: null, a: null, b: null, foods: [],
+    over: null, overT: 0, code: '', status: '', latency: -1, seal: '', peerSeal: '',
+    note: '', net: null, snaps: 0, ins: 0
+  };
+
+  function duelMake(x, y, dx, dy, name, color) {
+    var body = [];
+    for (var k = 0; k < 3; k++) body.push({ x: x - dx * k, y: y - dy * k });
+    return { name: name, color: color, body: body, dir: { x: dx, y: dy }, next: [], score: 0, alive: true, why: '' };
+  }
+
+  function duelCellTaken(x, y) {
+    if (DUEL.a && DUEL.a.body.some(function (c) { return c.x === x && c.y === y; })) return true;
+    if (DUEL.b && DUEL.b.body.some(function (c) { return c.x === x && c.y === y; })) return true;
+    if (DUEL.foods.some(function (f) { return f.x === x && f.y === y; })) return true;
+    return false;
+  }
+
+  function duelSpawnFood(rnd) {
+    var W = DUEL.world;
+    for (var i = 0; i < 400; i++) {
+      var x = 1 + Math.floor(rnd() * (W.cols - 2)), y = 1 + Math.floor(rnd() * (W.rows - 2));
+      if (wallAt(W, x, y) || duelCellTaken(x, y)) continue;
+      var kinds = ['plain', 'plain', 'plain', 'double', 'slow', 'ghost', 'poison', 'golden'];
+      return { x: x, y: y, kind: kinds[Math.floor(rnd() * kinds.length)] };
+    }
+    return null;
+  }
+
+  function duelReset(kind, opt) {
+    opt = opt || {};
+    DUEL.kind = kind; DUEL.ai = opt.ai || 1; DUEL.role = opt.role || 'host';
+    DUEL.seed = (opt.seed || (Date.now() >>> 0)) >>> 0;
+    DUEL.over = null; DUEL.overT = 0; DUEL.frame = 0; DUEL.t = 0; DUEL.acc = 0;
+    DUEL.seal = ''; DUEL.peerSeal = ''; DUEL.snaps = 0; DUEL.ins = 0;
+    DUEL.world = genWorld(DUEL.seed, 0);
+    G.world = DUEL.world; computeGeometry();
+    // 两条蛇错开一行起步：正对着开局，第一步就撞成平局，那不是对决是发车事故
+    var W = DUEL.world, mid = Math.max(1, Math.min(W.rows - 2, Math.floor(W.rows / 2)));
+    var ra = Math.max(1, mid - 1), rb = Math.min(W.rows - 2, mid + 1);
+    DUEL.a = duelMake(2, ra, 1, 0, '你', '#35e0c8');
+    DUEL.b = duelMake(W.cols - 3, rb, -1, 0,
+      kind === 'couch' ? '二号' : (kind === 'net' ? '对方' : 'AI'), '#ff8fa3');
+    DUEL.foods = [];
+    var rnd = mulberry((hashSeed(DUEL.seed) ^ 0x9e3779b9) >>> 0);
+    for (var k = 0; k < 4; k++) { var f = duelSpawnFood(rnd); if (f) DUEL.foods.push(f); }
+    DUEL.rnd = rnd;
+    DUEL.stepMs = kind === 'ai' && DUEL.ai >= 3 ? 118 : 135;
+  }
+
+  function duelBodyHit(s, x, y, skipTail) {
+    var n = s.body.length - (skipTail ? 1 : 0);
+    for (var i = 0; i < n; i++) if (s.body[i].x === x && s.body[i].y === y) return true;
+    return false;
+  }
+
+  function duelNextCell(s) {
+    var d = s.next.length ? s.next.shift() : s.dir;
+    s.dir = { x: d.x, y: d.y };
+    return { x: s.body[0].x + d.x, y: s.body[0].y + d.y };
+  }
+
+  /* 一格一步：两条蛇同时结算，四条死法分别在下面几行 */
+  function duelStepSim() {
+    if (!DUEL.on || DUEL.over) return;
+    var W = DUEL.world, A = DUEL.a, B = DUEL.b;
+    var an = duelNextCell(A), bn = duelNextCell(B);
+    var ad = '', bd = '';
+
+    if (!inBounds(W, an.x, an.y) || wallAt(W, an.x, an.y)) ad = '撞墙';
+    if (!inBounds(W, bn.x, bn.y) || wallAt(W, bn.x, bn.y)) bd = '撞墙';
+    if (!ad && !bd && an.x === bn.x && an.y === bn.y) { ad = '正面对撞'; bd = '正面对撞'; }
+    if (!ad) {
+      if (duelBodyHit(A, an.x, an.y, true)) ad = '咬到自己';
+      else if (duelBodyHit(B, bn.x, bn.y, true)) ad = '撞上对方身子';
+    }
+    if (!bd) {
+      if (duelBodyHit(B, bn.x, bn.y, true)) bd = '咬到自己';
+      else if (duelBodyHit(A, an.x, an.y, true)) bd = '撞上对方身子';
+    }
+
+    function grow(s, cell) {
+      s.body.unshift(cell);
+      var fi = DUEL.foods.findIndex(function (f) { return f.x === cell.x && f.y === cell.y; });
+      if (fi >= 0) {
+        var f = DUEL.foods[fi], def = foodOf(f.kind);
+        s.score += Math.max(0, def.score | 0);
+        if (f.kind === 'poison') { s.body.pop(); s.body.pop(); }
+        DUEL.foods.splice(fi, 1);
+        var nf = duelSpawnFood(DUEL.rnd);
+        if (nf) DUEL.foods.push(nf);
+        tone(520, .05, 'square', .04);
+      } else s.body.pop();
+      if (s.body.length < 1) { s.alive = false; s.why = s.why || '太短'; }
+    }
+    if (!ad) grow(A, an); else { A.alive = false; A.why = ad; }
+    if (!bd) grow(B, bn); else { B.alive = false; B.why = bd; }
+
+    if (!A.alive || !B.alive) {
+      var winner = (!A.alive && !B.alive) ? 'draw' : (!A.alive ? 'b' : 'a');
+      duelFinish(winner, !A.alive && !B.alive ? '两边同时出局' : ((A.alive ? B : A).why));
+      return;
+    }
+    if (A.score >= DUEL.target) return duelFinish('a', '先到 ' + DUEL.target + ' 口');
+    if (B.score >= DUEL.target) return duelFinish('b', '先到 ' + DUEL.target + ' 口');
+  }
+
+  function duelFinish(winner, why) {
+    DUEL.over = { winner: winner, why: why || '' };
+    DUEL.overT = 0;
+    DUEL.seal = (window.NetPlay && NetPlay.seal)
+      ? NetPlay.seal({ seed: DUEL.seed, a: DUEL.a.score, b: DUEL.b.score, frame: DUEL.frame, winner: winner, target: DUEL.target })
+      : '';
+    if (DUEL.kind === 'net' && DUEL.net) {
+      DUEL.net.send({ t: 'seal', seal: DUEL.seal });
+    }
+    duelBoardPush();
+    sfx.end();
+    logLine('对决结束 · ' + (winner === 'a' ? '你赢了' : winner === 'b' ? '对方赢了' : '平局') + ' · ' + why + ' · 战绩码 ' + DUEL.seal, winner === 'a' ? 'ok' : 'no');
+  }
+
+  /* 周榜：按 ISO 周分桶，本地存。联机对局只有双方战绩码一致才入榜 */
+  function duelWeek() {
+    var d = new Date(), t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    var day = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - day);
+    var y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    var wk = Math.ceil(((t - y0) / 86400000 + 1) / 7);
+    return t.getUTCFullYear() + '-W' + (wk < 10 ? '0' : '') + wk;
+  }
+
+  function duelBoardRead() {
+    try { return JSON.parse(localStorage.getItem('paly.snake.duel') || 'null') || { week: duelWeek(), rows: [] }; }
+    catch (e) { return { week: duelWeek(), rows: [] }; }
+  }
+
+  function duelBoardPush() {
+    var b = duelBoardRead();
+    if (b.week !== duelWeek()) b = { week: duelWeek(), rows: [] };
+    b.rows.push({
+      seal: DUEL.seal, win: DUEL.over ? DUEL.over.winner : '-', kind: DUEL.kind,
+      a: DUEL.a.score, b: DUEL.b.score, at: Date.now()
+    });
+    b.rows = b.rows.slice(-30);
+    try { localStorage.setItem('paly.snake.duel', JSON.stringify(b)); } catch (e) {}
+  }
+
+  /* AI：往最近的食物走，走之前先把「这一步会不会死」筛掉 */
+  function duelAI() {
+    var B = DUEL.b, W = DUEL.world;
+    if (!B || !B.alive) return;
+    var head = B.body[0];
+    var foods = DUEL.foods.slice().sort(function (p, q) {
+      return (Math.abs(p.x - head.x) + Math.abs(p.y - head.y)) - (Math.abs(q.x - head.x) + Math.abs(q.y - head.y));
+    });
+    var f = foods[0] || { x: head.x, y: head.y };
+    var dirs = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
+    var best = null, bestScore = -Infinity;
+    for (var i = 0; i < dirs.length; i++) {
+      var d = dirs[i];
+      if (d.x === -B.dir.x && d.y === -B.dir.y) continue;             // 不能直接回头
+      var nx = head.x + d.x, ny = head.y + d.y;
+      if (!inBounds(W, nx, ny) || wallAt(W, nx, ny)) continue;
+      if (duelBodyHit(B, nx, ny, true) || duelBodyHit(DUEL.a, nx, ny, true)) continue;
+      var dist = Math.abs(nx - f.x) + Math.abs(ny - f.y);
+      var room = 0;
+      for (var j = 0; j < dirs.length; j++) {
+        var ex = nx + dirs[j].x, ey = ny + dirs[j].y;
+        if (inBounds(W, ex, ey) && !wallAt(W, ex, ey) && !duelBodyHit(B, ex, ey, false)) room++;
+      }
+      // 难度：1 档只看距离；2 档顺手给自己留空；3 档还看对方会不会撞上来
+      var sc = -dist + (DUEL.ai >= 2 ? room * 0.6 : 0);
+      if (DUEL.ai >= 3) {
+        var head_gap = Math.abs(nx - DUEL.a.body[0].x) + Math.abs(ny - DUEL.a.body[0].y);
+        sc += head_gap <= 2 ? -2 : 0;
+      }
+      if (sc > bestScore) { bestScore = sc; best = d; }
+    }
+    if (best) B.next = [best];
+  }
+
+  function duelUpdate(dt) {
+    if (!DUEL.on) return;
+    DUEL.t += dt;
+    if (DUEL.over) { DUEL.overT += dt; return; }
+    if (DUEL.kind === 'net' && DUEL.role === 'guest') return;   // guest 只渲染 host 发来的快照
+    DUEL.acc += dt * 1000;
+    var guard = 0;
+    while (DUEL.acc >= DUEL.stepMs && guard++ < 5) {
+      DUEL.acc -= DUEL.stepMs;
+      if (DUEL.kind === 'ai') duelAI();
+      duelStepSim();
+      DUEL.frame++;
+      if (DUEL.kind === 'net' && DUEL.role === 'host' && DUEL.net && !DUEL.over) duelSendSnap();
+      if (DUEL.over) break;
+    }
+  }
+
+  function duelSendSnap() {
+    DUEL.snaps++;
+    DUEL.net.send({
+      t: 'snap', f: DUEL.frame,
+      a: DUEL.a.body.map(function (c) { return [c.x, c.y]; }),
+      b: DUEL.b.body.map(function (c) { return [c.x, c.y]; }),
+      fa: DUEL.foods.map(function (f) { return [f.x, f.y, f.kind]; }),
+      sa: DUEL.a.score, sb: DUEL.b.score,
+      o: DUEL.over ? DUEL.over.winner : null
+    });
+  }
+
+  function duelApplySnap(m) {
+    if (!DUEL.a || !DUEL.b) return;
+    DUEL.a.body = (m.a || []).map(function (c) { return { x: c[0], y: c[1] }; });
+    DUEL.b.body = (m.b || []).map(function (c) { return { x: c[0], y: c[1] }; });
+    DUEL.foods = (m.fa || []).map(function (f) { return { x: f[0], y: f[1], kind: f[2] }; });
+    DUEL.a.score = m.sa | 0; DUEL.b.score = m.sb | 0;
+    DUEL.frame = m.f | 0;
+    if (m.o && !DUEL.over) {
+      DUEL.over = { winner: m.o, why: 'host 判定' };
+      DUEL.overT = 0; sfx.end();
+      // 对账：guest 拿自己收到的最后一帧独立算一枚码，等 host 的码来了再比
+      DUEL.seal = (window.NetPlay && NetPlay.seal)
+        ? NetPlay.seal({ seed: DUEL.seed, a: DUEL.a.score, b: DUEL.b.score, frame: DUEL.frame, winner: m.o, target: DUEL.target })
+        : '';
+    }
+  }
+
+  function duelPushDir(who, d) {
+    if (!DUEL.on || DUEL.over) return;
+    var s = who === 'a' ? DUEL.a : DUEL.b;
+    if (!s || !s.alive) return;
+    var last = s.next.length ? s.next[s.next.length - 1] : s.dir;
+    if (last.x === -d.x && last.y === -d.y) return;
+    if (last.x === d.x && last.y === d.y) return;
+    if (s.next.length >= 2) return;
+    s.next.push(d);
+    if (DUEL.kind === 'net' && DUEL.role === 'guest' && who === 'b' && DUEL.net) {
+      DUEL.ins++;
+      DUEL.net.send({ t: 'in', d: d });
+    }
+  }
+
+  function duelKey(e) {
+    var k = e.key;
+    var map = {
+      ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+      w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0]
+    };
+    var lk = k && k.length === 1 ? k.toLowerCase() : k;
+    if (k === 'Escape') { e.preventDefault(); duelQuit(); return; }
+    if (k === 'r' || k === 'R') { e.preventDefault(); duelRun(DUEL.kind, { ai: DUEL.ai, role: DUEL.role, seed: (Date.now() >>> 0) }); return; }
+    var v = map[lk] || map[k];
+    if (!v) return;
+    e.preventDefault();
+    var who = 'a';
+    if (DUEL.kind === 'couch') who = (k === k.toLowerCase() && k.length === 1 && 'wasd'.indexOf(lk) >= 0) ? 'b' : 'a';
+    else if (DUEL.kind === 'net') who = DUEL.role === 'guest' ? 'b' : 'a';
+    duelPushDir(who, { x: v[0], y: v[1] });
+    if (DUEL.kind === 'couch') who = 'a';
+  }
+
+  /* ---- 开一局 / 退出 ---- */
+  function duelRun(kind, opt) {
+    opt = opt || {};
+    DUEL.on = true; DUEL.status = ''; DUEL.note = '';
+    hideAllOv();
+    var src = kind === 'ai' ? ('AI · ' + (opt.ai === 3 ? '狠' : opt.ai === 2 ? '中' : '简单'))
+      : kind === 'couch' ? '同屏双人（方向键 vs WASD）'
+      : kind === 'net' ? ('联机 · ' + (opt.role === 'guest' ? '进房 ' + (opt.code || '') : '房主 ' + (DUEL.code || ''))) : kind;
+    DUEL.srcText = src;
+    duelReset(kind, opt);
+    G.mode = 'duel'; G.phase = 'duel';
+    logLine('对决开始 · ' + src + ' · 先到 ' + DUEL.target + ' 口 · 种子 ' + DUEL.seed, 'ok');
+  }
+
+  function duelQuit() {
+    DUEL.on = false;
+    if (DUEL.net) { try { DUEL.net.close(); } catch (e) {} DUEL.net = null; }
+    DUEL.code = ''; DUEL.status = '';
+    G.mode = 'title'; G.phase = 'idle';
+    G.world = genWorld(G.seed, 0); computeGeometry();
+    showOv('ovTitle');
+  }
+
+  /* ---- 联机：开房 / 进房 ---- */
+  function duelHostRoom() {
+    if (!window.NetPlay) { DUEL.status = '联机层没加载上来（assets/netplay.js）'; return renderDuelPanel(); }
+    if (DUEL.net) { try { DUEL.net.close(); } catch (e) {} }
+    var net = NetPlay.host({});
+    DUEL.net = net; DUEL.code = net.code; DUEL.role = 'host';
+    net.on('join', function () { DUEL.status = '有人进房了 · 正在同步…'; renderDuelPanel(); });
+    net.on('msg', function (m) {
+      if (m.t === 'hello') {
+        DUEL.status = '对方已进房 · 开局'; renderDuelPanel();
+        duelRun('net', { role: 'host' });
+        net.send({ t: 'welcome', code: net.code, target: DUEL.target, seed: DUEL.seed });
+        duelSendSnap();
+      }
+      else if (m.t === 'in' && m.d) { duelPushDir('b', m.d); }
+    });
+    DUEL.status = '房间 ' + net.code + ' · 等对方（同机开第二个窗口输入这串码，或另一台机器）· 传输 ' + net.info.transport + '/远程 ' + net.info.rtc;
+    renderDuelPanel();
+  }
+
+  function duelJoinRoom(code) {
+    if (!window.NetPlay) { DUEL.status = '联机层没加载上来（assets/netplay.js）'; return renderDuelPanel(); }
+    if (DUEL.net) { try { DUEL.net.close(); } catch (e) {} }
+    var net = NetPlay.join(code, {});
+    DUEL.net = net; DUEL.code = net.code; DUEL.role = 'guest';
+    net.on('msg', function (m) {
+      if (m.t === 'welcome') {
+        DUEL.status = '进房成功 · 等 host 发第一帧'; renderDuelPanel();
+        // guest 用 host 的种子重摆同一个瓶子：墙与食物位置必须一模一样，否则看见的不是同一局
+        duelRun('net', { role: 'guest', code: net.code, seed: m.seed });
+      }
+      else if (m.t === 'snap') { duelApplySnap(m); }
+      else if (m.t === 'seal') { DUEL.peerSeal = m.seal || ''; }
+    });
+    net.on('note', function (s) { DUEL.note = s; renderDuelPanel(); });
+    DUEL.status = '正在进房 ' + net.code + ' …';
+    renderDuelPanel();
+  }
+
+  function renderDuelPanel() {
+    var st = document.getElementById('duelStatus');
+    if (st) st.textContent = DUEL.status || '';
+    var cd = document.getElementById('duelCode');
+    if (cd && DUEL.code && DUEL.role === 'host') cd.value = DUEL.code;
+    var nt = document.getElementById('duelNote');
+    if (nt) nt.textContent = DUEL.note || '';
+  }
+
+  /* ---- 画 ---- */
+  function duelDrawSnake(s, cell) {
+    if (!s || !s.body.length) return;
+    var col = s.color;
+    for (var i = s.body.length - 1; i >= 0; i--) {
+      var c = s.body[i], px = geo.ox + c.x * cell, py = geo.oy + c.y * cell;
+      var t = i / Math.max(1, s.body.length - 1);
+      vctx.fillStyle = col;
+      vctx.globalAlpha = s.alive ? (0.42 + 0.5 * (1 - t)) : 0.22;
+      rr(vctx, px + 1.5, py + 1.5, cell - 3, cell - 3, Math.max(3, cell * .22));
+      vctx.fill();
+      vctx.globalAlpha = 1;
+      if (i === 0) {
+        vctx.fillStyle = 'rgba(4,10,12,.85)';
+        var ex = s.dir.x * cell * .16, ey = s.dir.y * cell * .16;
+        vctx.beginPath(); vctx.arc(px + cell / 2 + ex - s.dir.y * cell * .16, py + cell / 2 + ey + s.dir.x * cell * .16, cell * .09, 0, 6.2832); vctx.fill();
+        vctx.beginPath(); vctx.arc(px + cell / 2 + ex + s.dir.y * cell * .16, py + cell / 2 + ey - s.dir.x * cell * .16, cell * .09, 0, 6.2832); vctx.fill();
+      }
+    }
+  }
+
+  function duelDraw() {
+    var W = DUEL.world;
+    vctx.clearRect(0, 0, VW, VH);
+    var bg = vctx.createRadialGradient(VW / 2, VH * .2, 30, VW / 2, VH * .7, VH * 1.2);
+    bg.addColorStop(0, '#0b1218'); bg.addColorStop(1, '#05080a');
+    vctx.fillStyle = bg; vctx.fillRect(0, 0, VW, VH);
+    if (!W) return;
+    var cell = geo.cell;
+
+    vctx.strokeStyle = '#22303a'; vctx.lineWidth = 2;
+    vctx.strokeRect(geo.ox - 2, geo.oy - 2, cell * W.cols + 4, cell * W.rows + 4);
+    vctx.strokeStyle = C.grid; vctx.lineWidth = 1;
+    for (var x = 1; x < W.cols; x++) { vctx.beginPath(); vctx.moveTo(geo.ox + x * cell, geo.oy); vctx.lineTo(geo.ox + x * cell, geo.oy + cell * W.rows); vctx.stroke(); }
+    for (var y = 1; y < W.rows; y++) { vctx.beginPath(); vctx.moveTo(geo.ox, geo.oy + y * cell); vctx.lineTo(geo.ox + cell * W.cols, geo.oy + y * cell); vctx.stroke(); }
+    for (var yy = 0; yy < W.rows; yy++) for (var xx = 0; xx < W.cols; xx++) {
+      if (!wallAt(W, xx, yy)) continue;
+      var px = geo.ox + xx * cell, py = geo.oy + yy * cell;
+      vctx.fillStyle = C.wall; rr(vctx, px + 2, py + 2, cell - 4, cell - 4, 4); vctx.fill();
+    }
+
+    for (var i = 0; i < DUEL.foods.length; i++) {
+      var f = DUEL.foods[i], def = foodOf(f.kind) || FOODS[0];
+      var cx = geo.cx(f.x), cy = geo.cy(f.y);
+      var pulse = 1 + Math.sin(DUEL.t * 5 + i) * .12;
+      var grd = vctx.createRadialGradient(cx, cy, 0, cx, cy, cell * .6 * pulse);
+      grd.addColorStop(0, def.color); grd.addColorStop(.45, def.color); grd.addColorStop(1, 'rgba(0,0,0,0)');
+      vctx.globalAlpha = .5; vctx.fillStyle = grd;
+      vctx.beginPath(); vctx.arc(cx, cy, cell * .6 * pulse, 0, 6.2832); vctx.fill();
+      vctx.globalAlpha = 1; vctx.fillStyle = def.color;
+      vctx.beginPath(); vctx.arc(cx, cy, cell * .26 * pulse, 0, 6.2832); vctx.fill();
+    }
+
+    duelDrawSnake(DUEL.b, cell);
+    duelDrawSnake(DUEL.a, cell);
+
+    /* HUD：双方比分条 + 房间/来源/延迟 */
+    var top = geo.oy - Math.max(34, cell * .9), bw = cell * W.cols, half = bw / 2 - 6;
+    vctx.textBaseline = 'alphabetic';
+    vctx.font = '600 ' + Math.round(Math.max(11, cell * .34)) + 'px ui-monospace,monospace';
+    vctx.textAlign = 'left';
+    vctx.fillStyle = DUEL.a.color;
+    vctx.fillText(DUEL.a.name + ' ' + DUEL.a.score + '/' + DUEL.target, geo.ox, top);
+    vctx.textAlign = 'right';
+    vctx.fillStyle = DUEL.b.color;
+    vctx.fillText(DUEL.b.score + '/' + DUEL.target + ' ' + DUEL.b.name, geo.ox + bw, top);
+    vctx.fillStyle = 'rgba(255,255,255,.08)';
+    rr(vctx, geo.ox, top + 5, half, 4, 2); vctx.fill();
+    rr(vctx, geo.ox + half + 12, top + 5, half, 4, 2); vctx.fill();
+    vctx.fillStyle = DUEL.a.color;
+    rr(vctx, geo.ox, top + 5, Math.max(2, half * Math.min(1, DUEL.a.score / DUEL.target)), 4, 2); vctx.fill();
+    vctx.fillStyle = DUEL.b.color;
+    var wb = Math.max(2, half * Math.min(1, DUEL.b.score / DUEL.target));
+    rr(vctx, geo.ox + bw - wb, top + 5, wb, 4, 2); vctx.fill();
+
+    vctx.textAlign = 'center';
+    vctx.font = '500 ' + Math.round(Math.max(10, cell * .27)) + 'px ui-monospace,monospace';
+    vctx.fillStyle = 'rgba(160,180,196,.6)';
+    var line = (DUEL.srcText || '') + (DUEL.code ? ' · 房间 ' + DUEL.code : '');
+    if (DUEL.kind === 'net' && DUEL.net) line += ' · 延迟 ' + (DUEL.net.latency >= 0 ? DUEL.net.latency + 'ms' : '—') + ' · 收 ' + DUEL.net.stats.got + ' 发 ' + DUEL.net.stats.sent;
+    vctx.fillText(line, VW / 2, geo.oy + cell * W.rows + Math.round(cell * .5));
+
+    if (DUEL.over) {
+      var a = Math.min(1, DUEL.overT * 2);
+      vctx.fillStyle = 'rgba(4,8,10,' + (0.58 * a) + ')';
+      vctx.fillRect(0, 0, VW, VH);
+      vctx.textAlign = 'center';
+      vctx.fillStyle = DUEL.over.winner === 'a' ? '#35e0c8' : DUEL.over.winner === 'b' ? '#ff8fa3' : '#ffd166';
+      vctx.font = '800 ' + Math.round(VW * .052) + 'px ui-monospace,monospace';
+      vctx.fillText(DUEL.over.winner === 'a' ? '你赢了' : DUEL.over.winner === 'b' ? '对方赢了' : '平局', VW / 2, VH * .42);
+      vctx.fillStyle = 'rgba(200,215,226,.8)';
+      vctx.font = '500 ' + Math.round(VW * .014) + 'px ui-monospace,monospace';
+      vctx.fillText(DUEL.over.why + ' · ' + DUEL.a.score + ' : ' + DUEL.b.score + ' · ' + DUEL.frame + ' 步', VW / 2, VH * .42 + Math.round(VW * .032));
+      vctx.fillStyle = 'rgba(160,180,196,.72)';
+      var sealLine = '战绩码 ' + (DUEL.seal || '—');
+      if (DUEL.kind === 'net') {
+        sealLine += ' · 对方 ' + (DUEL.peerSeal || '未交换');
+        if (DUEL.seal && DUEL.peerSeal) sealLine += ' · 对账 ' + (DUEL.seal === DUEL.peerSeal ? '一致' : '对不上');
+      }
+      vctx.fillText(sealLine, VW / 2, VH * .42 + Math.round(VW * .052));
+      vctx.fillStyle = 'rgba(140,160,176,.6)';
+      vctx.fillText('R 再来一局 · Esc 回标题', VW / 2, VH * .42 + Math.round(VW * .074));
+    }
+  }
+
+  /* ---- 验收口 ---- */
+  window.__duel = {
+    /* 验收口：用一条假通道把两台机器接起来，验「码同 / 上行 / 下行 / 对账」
+       为什么能在无头环境里验：BroadcastChannel 的语义只是「同名的另一个对象收到」，
+       换成同步假对象之后，整条 host→guest 的消息路径与真环境一样 */
+    selftest: function () {
+      if (!window.NetPlay) return { err: '没有 NetPlay' };
+      var had = typeof BroadcastChannel !== 'undefined';
+      if (!had) {
+        var box = {};
+        var C = function (n) { this.name = n; this.onmessage = null; (box[n] = box[n] || []).push(this); };
+        C.prototype.postMessage = function (m) {
+          var arr = box[this.name] || [];
+          for (var i = 0; i < arr.length; i++) if (arr[i] !== this && arr[i].onmessage) arr[i].onmessage({ data: m });
+        };
+        C.prototype.close = function () {};
+        window.BroadcastChannel = C;
+      }
+      var out = {};
+      try {
+        var hn = NetPlay.host({ rtc: false });
+        var gn = NetPlay.join(hn.code, { rtc: false, wait: 999999 });
+        out.code = hn.code; out.sameCode = hn.code === gn.code; out.codeLen = (hn.code || '').length;
+        out.transport = hn.info.transport; out.note = hn.info.note || '';
+        var seed = 20270105, sum = { a: 3, b: 5, frame: 9, winner: 'a', target: 12 };
+        var up = 0, down = 0, agree = null;
+        hn.on('msg', function (m) {
+          if (m.t === 'in') {
+            up++;
+            var sl = NetPlay.seal({ seed: seed, a: sum.a, b: sum.b, frame: sum.frame, winner: sum.winner, target: sum.target });
+            hn.send({ t: 'snap', seed: seed, sa: sum.a, sb: sum.b, f: sum.frame, o: sum.winner, seal: sl });
+          }
+        });
+        gn.on('msg', function (m) {
+          if (m.t === 'snap') {
+            down++;
+            var mine = NetPlay.seal({ seed: m.seed, a: m.sa, b: m.sb, frame: m.f, winner: m.o, target: sum.target });
+            agree = (mine === m.seal);
+            out.guestSeal = mine; out.hostSeal = m.seal;
+          }
+        });
+        gn.send({ t: 'in', d: { x: 0, y: 1 } });
+        out.up = up; out.down = down; out.agree = agree;
+        hn.close(); gn.close();
+      } catch (e) { out.err = String(e && e.message || e); }
+      finally { if (!had) { try { delete window.BroadcastChannel; } catch (e2) { window.BroadcastChannel = undefined; } } }
+      return out;
+    },
+    /* 降级这一档单独验：没有广播通道时，必须如实说「开不了」，不许假装连上 */
+    offcase: function () {
+      if (!window.NetPlay) return { err: '没有 NetPlay' };
+      var had = typeof BroadcastChannel !== 'undefined';
+      var saved = window.BroadcastChannel;
+      try { delete window.BroadcastChannel; } catch (e) {}
+      var o = {};
+      try {
+        var n = NetPlay.host({ rtc: false });
+        o.transport = n.info.transport; o.note = n.info.note || ''; o.ok = (o.transport === 'off' && o.note.length > 0);
+        n.close();
+      } catch (e) { o.err = String(e && e.message || e); }
+      if (had) { try { window.BroadcastChannel = saved; } catch (e) {} }
+      return o;
+    },
+
+    start: function (kind, opt) { duelRun(kind || 'ai', opt || { ai: 1 }); return this.state(); },
+    state: function () {
+      return {
+        on: DUEL.on, kind: DUEL.kind, role: DUEL.role, target: DUEL.target,
+        sa: DUEL.a ? DUEL.a.score : -1, sb: DUEL.b ? DUEL.b.score : -1,
+        la: DUEL.a ? DUEL.a.body.length : 0, lb: DUEL.b ? DUEL.b.body.length : 0,
+        aliveA: DUEL.a ? DUEL.a.alive : false, aliveB: DUEL.b ? DUEL.b.alive : false,
+        over: DUEL.over ? DUEL.over.winner : null, why: DUEL.over ? DUEL.over.why : '',
+        frame: DUEL.frame, foods: DUEL.foods.length, seal: DUEL.seal, code: DUEL.code,
+        net: DUEL.net ? DUEL.net.info : null, snaps: DUEL.snaps, ins: DUEL.ins
+      };
+    },
+    key: function (who, dx, dy) { duelPushDir(who || 'a', { x: dx, y: dy }); return this.state(); },
+    step: function () { if (DUEL.kind === 'ai') duelAI(); duelStepSim(); DUEL.frame++; if (DUEL.kind === 'net' && DUEL.role === 'host' && DUEL.net && !DUEL.over) duelSendSnap(); return this.state(); },
+    sim: function (n) { for (var i = 0; i < (n | 0); i++) { if (DUEL.over) break; this.step(); } return this.state(); },
+    quit: duelQuit,
+    week: duelWeek,
+    board: function () { return duelBoardRead(); },
+    host: duelHostRoom,
+    join: duelJoinRoom,
+    note: function (s) { DUEL.note = s; renderDuelPanel(); }
+  };
+
+  function renderDuelBoard() {
+    var el = document.getElementById('duelBoard');
+    if (!el) return;
+    var b = duelBoardRead();
+    if (!b.rows.length) { el.textContent = '本周（' + b.week + '）还没有对局'; return; }
+    var win = b.rows.filter(function (r) { return r.win === 'a'; }).length;
+    el.textContent = '本周（' + b.week + '）' + b.rows.length + ' 局 · 你赢 ' + win + ' · 最近：'
+      + b.rows.slice(-3).reverse().map(function (r) { return (r.win === 'a' ? '胜' : r.win === 'b' ? '负' : '平') + ' ' + r.a + ':' + r.b; }).join(' / ');
+  }
+
+  function bindDuel() {
+    var g = function (id) { return document.getElementById(id); };
+    var open = function () { hideAllOv(); showOv('ovDuel'); DUEL.status = ''; renderDuelPanel(); renderDuelBoard(); };
+    if (g('btnDuel')) g('btnDuel').addEventListener('click', open);
+    if (g('duelAi1')) g('duelAi1').addEventListener('click', function () { duelRun('ai', { ai: 1 }); });
+    if (g('duelAi2')) g('duelAi2').addEventListener('click', function () { duelRun('ai', { ai: 2 }); });
+    if (g('duelAi3')) g('duelAi3').addEventListener('click', function () { duelRun('ai', { ai: 3 }); });
+    if (g('duelCouch')) g('duelCouch').addEventListener('click', function () { duelRun('couch', {}); });
+    if (g('duelHostBtn')) g('duelHostBtn').addEventListener('click', function () { open(); duelHostRoom(); });
+    if (g('duelJoinBtn')) g('duelJoinBtn').addEventListener('click', function () {
+      var v = (g('duelCode') && g('duelCode').value) || '';
+      if (!v.trim()) { DUEL.status = '先输房间码'; renderDuelPanel(); return; }
+      duelJoinRoom(v.trim());
+    });
+    if (g('duelBack')) g('duelBack').addEventListener('click', function () {
+      if (DUEL.net) { try { DUEL.net.close(); } catch (e) {} DUEL.net = null; }
+      DUEL.code = ''; DUEL.status = ''; hideAllOv(); showOv('ovTitle');
+    });
+  }
+
   /* ================= 启动 ================= */
   function boot() {
     G.seed = 90210;
@@ -2816,7 +3411,7 @@ window.__draw = function (t) { try { draw(typeof t === "number" ? t : 1.0); } ca
     G.best = lsJson(K.best, {});
     loadPersist();
     renderBook(); renderLevels(); syncSwitches();
-    bindInput(); bindButtons(); bindSys(); renderSys();
+    bindInput(); bindButtons(); bindSys(); bindDuel(); renderSys();
     if (COARSE) {
       const j0 = document.getElementById('judge');
       if (j0) j0.textContent = '点一下画面开始 · 滑动转向';
