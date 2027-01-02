@@ -123,7 +123,9 @@ class Game:
                     return False
         return True
 
-    def play(self, picker, win_minigame=True, trace=False, max_step=300):
+    def play(self, picker, win_minigame=True, trace=False, max_step=600):
+        # 2027-01-02 P5-28：正文加厚后最长单周目路径 310 步（原 300 的环检测阈值误报），抬到 600；
+        # 该值只用于抓死循环，600 已远超任何可达路径长度。
         sid = self.story['meta']['start']
         path = []
         for _ in range(max_step):
