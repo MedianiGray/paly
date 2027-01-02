@@ -74,6 +74,17 @@ const PAGES = [
     }
   },
   {
+    page: 'sweep',
+    file: 'games/sweep.html',
+    qs: '',
+    onlyJudges: ['dualview'],
+    probe: '(function(){var d=__swd.dualtest();return {du:d.du||d}})()',
+    brk: {
+      // 分割没开：手那边立刻又看得见敌人
+      dualview: '(function(){var d=__swd.dvinst();d.on=function(){return false}})();'
+    }
+  },
+  {
     page: 'find',
     file: 'games/find.html',
     qs: '',
@@ -163,7 +174,7 @@ const JUDGES = {
     }
   },
   dualview: {
-    only: ['minesweeper', 'reaction', 'find', 'g2048'],
+    only: ['minesweeper', 'reaction', 'find', 'g2048', 'sweep'],
     why: '信息分割要真分：眼看得见雷、按不动（按一次记一次拦），手看不见雷但点得动，单机回普通——缺一条就是假分割',
     test: (r) => {
       const u = (r && r.du) || {};
@@ -190,8 +201,12 @@ const JUDGES = {
     read: (r) => {
       const u = (r && r.du) || {};
       if (u.kind === 'dualview') {
-        return '手看不见那块 ' + (u.handHidden === true) + ' · 报块的看得见 ' + (u.eyeSees === true)
-          + ' · 报块的按不动 ' + (u.eyeBlocked === true) + ' · 下一块 ' + (r && r.gzn) + ' · 退出回普通 ' + (u.soloPlain === true);
+        // 名字跟着页面自己说：页面给了 labels 就用页面的，没给就用通用三问
+        var L = (u && u.labels) || (r && r.labels) || {};
+        var s1 = L.hand || '手看不见藏的那半', s2 = L.eye || '另一边看得见', s3 = L.now || '';
+        return s1 + ' ' + (u.handHidden === true) + ' · ' + s2 + ' ' + (u.eyeSees === true)
+          + ' · ' + (L.blocked || '另一边按不动') + ' ' + (u.eyeBlocked === true)
+          + (s3 ? ' · ' + s3 : '') + ' · 退出回普通 ' + (u.soloPlain === true);
       }
       const f = (r && r.fb) || {};
       if (f.ok !== undefined) {

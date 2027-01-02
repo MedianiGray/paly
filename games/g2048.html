@@ -1703,8 +1703,9 @@ function focusSink(){ if(window.matchMedia&&window.matchMedia('(pointer:coarse)'
         },
         solo: function () { return gzNextVisible() === false; }
       });
-      out.du = core; out.core = core;
       out.next = gzNext();
+      core.labels = { hand: '手看不见下一块', eye: '报块的看得见', blocked: '报块的按不动', now: '下一块 ' + out.next };
+      out.du = core; out.core = core;
       Object.keys(core).forEach(function (k) { out[k] = core[k]; });
       out.ok = core.ok === true;
     } catch (e) { out.err = String((e && e.message) || e); }

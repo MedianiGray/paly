@@ -206,6 +206,15 @@
         <div class="rbtn" id="btnTurnR">▶</div>
       </div>
     </div>
+    <div id="swdBar" style="position:fixed;left:12px;bottom:12px;z-index:60;display:flex;gap:7px;align-items:center;flex-wrap:wrap;font:11px/1.3 ui-monospace,Menlo,monospace;color:#9fb4c4;background:rgba(6,10,14,.9);border:1px solid #22303c;border-radius:9px;padding:6px 9px">
+      <b style="color:#8ff0dd">盲射局</b>
+      <button id="swdHost" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:5px;padding:3px 7px;cursor:pointer">我当手 · 开房</button>
+      <input id="swdCode" maxlength="5" placeholder="房号" style="width:70px;background:#0b1116;border:1px solid #22303c;color:#dbe7ef;border-radius:5px;padding:3px 5px;font:11px ui-monospace,monospace">
+      <button id="swdJoin" type="button" style="background:#12202a;border:1px solid #2b4356;color:#cfe3ef;border-radius:5px;padding:3px 7px;cursor:pointer">我当报位 · 进房</button>
+      <button id="swdOut" type="button" style="background:#1a1216;border:1px solid #40262c;color:#f0c3cb;border-radius:5px;padding:3px 7px;cursor:pointer">退出</button>
+      <span id="swdStat" style="color:#7f93a3">单机 · 敌人看得见</span>
+    </div>
+    <canvas id="swRadar" width="230" height="150" style="position:fixed;left:12px;bottom:60px;z-index:60;display:none;background:#05090c;border:1px solid #22303c;border-radius:8px"></canvas>
     <div class="overlay" id="ov">
       <div class="ov-in" id="ovIn">
         <div class="ov-k" id="ovK">READY</div>
@@ -247,6 +256,8 @@
     本页不联网取任何资源；墙面的每一列、敌人的每一笔、枪声的每一个采样，都是打开这一页之后现算出来的。
   </p>
 </div>
+<script src="../assets/netplay.js?v=20270105"></script>
+<script src="../assets/dualview.js?v=20270106"></script>
 <script src="../assets/syskit.js?v=20270102"></script>
 <script>
 (function () {
@@ -665,6 +676,11 @@
     return { x: x, y: y, hit: 0 };
   }
   /* ================= 状态 ================= */
+  var DV = window.DualView ? window.DualView.create({ id: 'sweep' }) : null;
+  var SWD = { net: null, role: '', code: '', snap: null, at: 0, drawn: 0 };
+  function swdFoeHidden() { return !!(DV && DV.on() && DV.role() === 'hand'); }
+  function swdStat(t) { var e = document.getElementById('swdStat'); if (e) e.textContent = t; }
+
   var G = {
     mode: 'ready', ch: 0, li: 0, lv: null, seed: 1,
     p: { x: 0, y: 0, a: 0, hp: 100, mag: MAG, reloadT: 0, fireT: 0, bobT: 0, hurtT: 0 },
@@ -730,6 +746,7 @@
 
   /* ================= 输入 → 动作 ================= */
   function fire() {
+    if (DV && DV.on() && !DV.canAct()) { DV.deny('报位按不动'); return; }
     var p = G.p;
     if (G.mode !== 'run' || G.riteT > 0) return;
     if (p.reloadT > 0 || p.fireT > 0) return;
@@ -1301,7 +1318,7 @@
       var size = H / tY;
 
       if (sp.kind === 'exit') drawExit(scrX, size, horizon, tY);
-      else if (sp.kind === 'foe') drawFoe(sp.f, scrX, size, horizon, tY, t);
+      else if (sp.kind === 'foe') { if (!swdFoeHidden()) drawFoe(sp.f, scrX, size, horizon, tY, t); }
       else drawPart(sp.q, scrX, size, horizon, tY);
     }
 
@@ -1775,6 +1792,136 @@
   }
 
   /* ================= 输入 ================= */
+  /* ===== 盲射局：敌人只画给报位的人，手只拿枪 ===== */
+  function swdRadarDraw() {
+    var cv = document.getElementById('swRadar'); if (!cv) return false;
+    var cx = cv.getContext('2d'); if (!cx) return false;
+    var w = cv.width, h = cv.height, cxp = w / 2, cyp = h / 2;
+    cx.clearRect(0, 0, w, h);
+    cx.fillStyle = '#05090c'; cx.fillRect(0, 0, w, h);
+    cx.strokeStyle = 'rgba(53,224,200,.14)'; cx.lineWidth = 1;
+    for (var r = 1; r <= 3; r++) { cx.beginPath(); cx.arc(cxp, cyp, r * 18, 0, 6.2832); cx.stroke(); }
+    var sn = SWD.snap;
+    if (!sn) {
+      cx.fillStyle = 'rgba(255,255,255,.35)'; cx.font = '11px ui-monospace,monospace'; cx.textAlign = 'center';
+      cx.fillText('等手的画面', cxp, cyp + 4);
+      SWD.drawn++;
+      return true;
+    }
+    var sc = 9;                                  /* 一格 World 单位 = 9 像素 */
+    cx.strokeStyle = '#8ff0dd'; cx.lineWidth = 1.5;
+    cx.beginPath(); cx.moveTo(cxp, cyp);
+    cx.lineTo(cxp + Math.cos(sn.a) * 34, cyp + Math.sin(sn.a) * 34); cx.stroke();
+    var list = sn.f || [];
+    for (var i = 0; i < list.length; i++) {
+      var f = list[i];
+      if (f[2]) continue;
+      var dx = (f[0] - sn.x) * sc, dy = (f[1] - sn.y) * sc;
+      var mx = Math.max(-cxp + 5, Math.min(cxp - 5, dx)), my = Math.max(-cyp + 5, Math.min(cyp - 5, dy));
+      var edge = (mx !== dx || my !== dy);
+      cx.beginPath(); cx.arc(cxp + mx, cyp + my, edge ? 3 : 4, 0, 6.2832);
+      cx.fillStyle = edge ? 'rgba(255,95,109,.55)' : '#ff5f6d'; cx.fill();
+    }
+    cx.fillStyle = '#35e0c8'; cx.beginPath(); cx.arc(cxp, cyp, 3, 0, 6.2832); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.40)'; cx.font = '10px ui-monospace,monospace'; cx.textAlign = 'left';
+    cx.fillText('活敌 ' + list.filter(function (q) { return !q[2]; }).length + ' · 手 (' + (+sn.x).toFixed(1) + ', ' + (+sn.y).toFixed(1) + ')', 8, h - 6);
+    SWD.drawn++;
+    return true;
+  }
+
+  function swdPush() {
+    if (!SWD.net || SWD.role !== 'hand') return;
+    if (G.mode !== 'run' || !G.lv) return;
+    var list = [], fs = (G.lv.foes || []);
+    for (var i = 0; i < fs.length && list.length < 14; i++) {
+      list.push([+fs[i].x.toFixed(2), +fs[i].y.toFixed(2), fs[i].dead ? 1 : 0]);
+    }
+    try { SWD.net.send({ t: 'swp-s', x: G.p.x, y: G.p.y, a: G.p.a, f: list, mag: G.p.mag, hp: G.p.hp }); } catch (e) {}
+  }
+
+  function swdHost() {
+    if (!window.NetPlay) { swdStat('联机层没上来'); return; }
+    swdOut();
+    DV.enter('hand'); SWD.role = 'hand';
+    SWD.net = NetPlay.host({}); SWD.code = SWD.net.code;
+    SWD.net.on('msg', function (m) {
+      if (m.t === 'swp-hi') { swdPush(); swdStat('报位的人进房了 · ' + SWD.code + ' · 先问方位再开枪'); }
+    });
+    if (SWD.tick) clearInterval(SWD.tick);
+    SWD.tick = setInterval(swdPush, 180);
+    swdStat('房号 ' + SWD.code + ' · 你当手，敌人在别人屏幕上');
+  }
+
+  function swdJoin() {
+    if (!window.NetPlay) { swdStat('联机层没上来'); return; }
+    var el = document.getElementById('swdCode'), code = ((el && el.value) || '').trim().toUpperCase();
+    if (!code) { swdStat('先填房号'); return; }
+    swdOut();
+    DV.enter('eye'); SWD.role = 'eye';
+    var cv = document.getElementById('swRadar'); if (cv) cv.style.display = 'block';
+    SWD.net = NetPlay.join(code, {}); SWD.code = code;
+    SWD.net.on('msg', function (m) {
+      if (m.t === 'swp-s') { SWD.snap = m; SWD.at = Date.now(); swdRadarDraw(); if (DV) DV.sync(); }
+    });
+    setTimeout(function () { try { SWD.net.send({ t: 'swp-hi' }); } catch (e) {} }, 240);
+    swdStat('房号 ' + code + ' · 你报位，看得见敌人，按不动');
+  }
+
+  function swdOut() {
+    if (SWD.tick) { clearInterval(SWD.tick); SWD.tick = null; }
+    if (SWD.net) { try { SWD.net.close(); } catch (e) {} }
+    SWD.net = null; SWD.role = ''; SWD.code = ''; SWD.snap = null;
+    var cv = document.getElementById('swRadar'); if (cv) cv.style.display = 'none';
+    if (DV) DV.exit();
+    swdStat('单机 · 敌人看得见');
+  }
+
+  /* 自测走内核统一骨架：四个纯问句 */
+  function swdDualtest() {
+    var out = { ok: false, kind: 'dualview' };
+    var save = { mode: G.mode, mag: G.p.mag, fireT: G.p.fireT, reloadT: G.p.reloadT, shots: G.shots, lv: G.lv, snap: SWD.snap, drawn: SWD.drawn };
+    try {
+      if (G.mode !== 'run' || !G.lv) {
+        G.seed = 1 + ((SAVE.plays * 37) % 90000);
+        G.lv = genLevel(G.seed, 0, 0);
+        G.p.x = G.lv.start.x; G.p.y = G.lv.start.y; G.p.a = G.lv.start.a;
+        G.mode = 'run';
+      }
+      var core = DualView.selfTest({
+        inst: DV,
+        hand: function () { return swdFoeHidden() === true; },
+        eye:  function () {
+          SWD.snap = { x: G.p.x, y: G.p.y, a: 0, f: [[G.p.x + 2, G.p.y, 0], [G.p.x, G.p.y + 3, 0], [G.p.x - 1, G.p.y, 1]] };
+          var d0 = SWD.drawn; swdRadarDraw();
+          return SWD.drawn > d0;
+        },
+        blocked: function () {
+          G.p.mag = Math.max(1, G.p.mag); G.p.fireT = 0; G.p.reloadT = 0;
+          var s0 = G.shots;
+          fire();
+          return G.shots === s0;
+        },
+        solo: function () { return swdFoeHidden() === false; }
+      });
+      out.du = core;
+      Object.keys(core).forEach(function (k) { out[k] = core[k]; });
+      out.ok = core.ok === true;
+      core.labels = { hand: '手看不见敌人', eye: '报位的看得见雷达', blocked: '报位的按不动枪', now: '雷达点数 ' + SWD.drawn };
+    } catch (e) { out.err = String((e && e.message) || e); }
+    G.mode = save.mode; G.p.mag = save.mag; G.p.fireT = save.fireT; G.p.reloadT = save.reloadT;
+    G.shots = save.shots; G.lv = save.lv; SWD.snap = save.snap; SWD.drawn = save.drawn;
+    return out;
+  }
+
+  window.__swd = {
+    dv: function () { return DV ? DV.read() : null; },
+    dvinst: function () { return DV; },
+    host: swdHost, join: swdJoin, out: swdOut, push: swdPush,
+    radar: swdRadarDraw, dualtest: swdDualtest,
+    snap: function () { return SWD.snap; },
+    foeHidden: swdFoeHidden
+  };
+
   function bindInput() {
     window.addEventListener('keydown', function (e) {
       var k = e.key.toLowerCase();
@@ -2155,6 +2302,12 @@
     for (var j = 0; j < CODEX.length; j++) CODEX[j].on = SAVE.codex[CODEX[j].id] ? 1 : 0;
     initCanvas();
     bindInput();
+    (function () {
+      var h = document.getElementById('swdHost'), j = document.getElementById('swdJoin'), o = document.getElementById('swdOut');
+      if (h) h.onclick = swdHost;
+      if (j) j.onclick = swdJoin;
+      if (o) o.onclick = swdOut;
+    })();
     renderChapters();
     renderAchs();
 
